@@ -1,6 +1,7 @@
 # Still pieces for the "loser goes" moves (22 Dec, Tom liked Bracket Battle's glove and asked for more like it): Fill in
 # the Funny's stage hook, Real or Rubbish's crusher, paper bale and gold stamp, Nice Try's trapdoor, House Divided's
-# house, Going Once's gavel, desk and paddles, Rope a Point's rope and mud. Rendered once on a
+# house, Going Once's gavel, desk and paddles, Rope a Point's rope and mud, Who Said That?'s shredder, Fair Point's paper
+# ball and bin, the odd-one-out claw, the seesaw, the mole's mounds and mallet, Sketchy Alibi's cell door. Rendered once on a
 # transparent background; css/knock.css moves them with transforms only, so they cost the TV what the glove costs.
 # Run:  python3 tools/clips/knockkit.py --out art/knock [--samples 48] [--only hook,jaw]   (needs bpy)
 import argparse, math, os, random, sys
@@ -174,7 +175,7 @@ def house():
 
 
 def split_house():
-    """Cut the house down the middle along a jagged crack, with a pale raw edge on both sides: house-y and house-n."""
+    """Cut the house down the middle along a jagged crack, with a pale raw edge on both sides: house-y and house-n (house is the whole one, for before the crack)."""
     f = '/tmp/kn-house.png'
     if not os.path.exists(f) or (a.only and 'house' not in a.only.split(',')):
         return
@@ -185,7 +186,6 @@ def split_house():
         m = Image.new('L', im.size, 0); ImageDraw.Draw(m).polygon([(side, 0)] + pts + [(side, h)], fill=255); o = im.copy(); d = ImageDraw.Draw(o)
         d.line(pts, fill=(20, 12, 14, 255), width=20, joint='curve'); d.line(pts, fill=(226, 208, 176, 255), width=11, joint='curve')
         o.putalpha(ImageChops.multiply(im.getchannel('A'), m)); o.save(os.path.join(a.out, name + '.webp'), quality=86, method=6)
-    os.path.exists(os.path.join(a.out, 'house.webp')) and os.remove(os.path.join(a.out, 'house.webp'))
 
 
 def gavel():
@@ -208,6 +208,7 @@ def block():
 def paddle(col, rim):
     """A bidder's paddle: a round face the page writes on, a short handle."""
     def build():
+        bpy.context.scene.camera.data.ortho_scale = 2.4   # the frame's width: this one is taller than wide
         cyl('h', 0.16, 1.5, (0, 0.05, -1.35), noisy('w', '#4A2412', '#90552E', 0.35, (4, 4, 0.4), 3, 0.05), (0, 0, 0), 0.05)
         cyl('r', 1.12, 0.2, (0, 0, 0.45), metal('m', rim, 0.25), bevel=0.06, verts=96); cyl('f', 1.0, 0.24, (0, 0, 0.45), mat('f', col, 0.55), bevel=0.03, verts=96)
     return build
@@ -227,27 +228,37 @@ def rope():
 
 
 def mudmat():
-    m = noisy('mud', '#24130A', '#5A3519', 0.16, (1, 1, 1), 1.6, 0.5); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.2
+    m = noisy('mud', '#3B2412', '#55351B', 0.16, (1, 1, 1), 1.1, 0.12); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.2
     return m
 
 
-def lumps(rng, n, wide, base, top, y):
-    """A run of wet mud: many overlapping blobs melted together."""
-    mb = bpy.data.metaballs.new('mud'); mb.resolution = mb.render_resolution = 0.07; mb.threshold = 0.3; o = link('mud', mb)
-    for i in range(n):
-        x = -wide + 2 * wide * i / (n - 1); e = mb.elements.new(); edge = min(1, (wide - abs(x)) / 0.9 + 0.35)
-        e.co = (x, y + rng.uniform(-0.15, 0.15), base + rng.uniform(0, top) * edge); e.radius = rng.uniform(0.5, 0.78) * edge
-    mb.materials.append(mudmat())
-
-
 def mud():
-    """The far bank of the mud pit."""
-    lumps(random.Random(3), 44, 5.35, -0.18, 0.4, 0)
+    """Churned wet mud filling the frame, seen from a low angle. split_mud() cuts it to a pit and makes the near bank."""
+    n, m = 260, 150; rng = random.Random(3); wv = []
+    for _ in range(46):
+        k, t = rng.uniform(0.9, 6), rng.uniform(0.8, 2.3); wv.append((k * math.cos(t), 0.7 * k * math.sin(t), rng.uniform(0, 6), 0.17 / k))
+    vs = [(-7 + 14 * i / n, -6 + 12 * j / m, sum(h * math.sin(a * (-7 + 14 * i / n) + b * (-6 + 12 * j / m) + c) for a, b, c, h in wv)) for j in range(m + 1) for i in range(n + 1)]
+    me = bpy.data.meshes.new('pool'); me.from_pydata(vs, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)])
+    link('pool', me); me.materials.append(mudmat()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    c = bpy.context.scene.camera; c.location = (0, -11.5, 5.6); c.rotation_euler = (D(64), 0, 0)
 
 
-def mudf():
-    """The near bank, drawn over whatever is being dragged through."""
-    lumps(random.Random(8), 44, 5.4, -0.2, 0.3, 0)
+def split_mud():
+    """Cut the mud to a pit with a wobbly dark rim (mud), and its near part alone (mudf) to lie over whatever is dragged through."""
+    f = '/tmp/kn-mud.png'
+    if not os.path.exists(f) or (a.only and 'mud' not in a.only.split(',')):
+        return
+    from PIL import ImageChops, ImageDraw, ImageFilter
+    im = Image.open(f).convert('RGBA'); w, h = im.size
+
+    def oval(k):
+        return [(w / 2 + (w / 2 - 14) * k * math.copysign(abs(math.cos(t)) ** 0.75, math.cos(t)) * (1 + 0.012 * math.sin(9 * t)), h / 2 + (h / 2 - 10) * (1 - (1 - k) * 4) * math.sin(t) * (1 + 0.05 * math.sin(13 * t + 1) + 0.04 * math.sin(7 * t))) for t in (2 * math.pi * i / 240 for i in range(240))]
+
+    def cut(pts, blur):
+        m = Image.new('L', im.size, 0); ImageDraw.Draw(m).polygon(pts, fill=255); return m.filter(ImageFilter.GaussianBlur(blur))
+    dark = Image.blend(im.convert('RGB'), Image.new('RGB', im.size, (22, 14, 9)), 0.72); o = Image.composite(im.convert('RGB'), dark, cut(oval(0.972), 5)).convert('RGBA'); o.putalpha(cut(oval(1), 1.2))
+    o.save(os.path.join(a.out, 'mud.webp'), quality=84, method=6)
+    near = cut([(0, h), (0, h * 0.5)] + [(x, h * 0.5 + 5 * math.sin(x / 23) + 4 * math.sin(x / 9.0 + 1)) for x in range(0, w + 1, 4)] + [(w, h)], 1.4); o.putalpha(ImageChops.multiply(o.getchannel('A'), near)); o.save(os.path.join(a.out, 'mudf.webp'), quality=84, method=6)
 
 
 def splat(seed, r):
@@ -258,13 +269,125 @@ def splat(seed, r):
         def blob(x, z, q):
             e = mb.elements.new(); e.co = (x, 0, z); e.radius = q
         blob(0, 0, r)
-        for i in range(12):
-            t = math.pi * 2 * i / 12 + rng.uniform(-0.2, 0.2); L = r * rng.uniform(0.6, 1.25)
+        for i in range(9):
+            t = math.pi * 2 * i / 9 + rng.uniform(-0.2, 0.2); L = r * rng.choice((0.55, 0.7, 0.85, 1.15))
             for k in range(4):
-                blob(math.cos(t) * L * (0.4 + k * 0.2), math.sin(t) * L * (0.4 + k * 0.2), r * (0.36 - k * 0.06))
-            blob(math.cos(t) * L * 1.12, math.sin(t) * L * 1.12, r * rng.uniform(0.16, 0.26))
+                blob(math.cos(t) * L * (0.4 + k * 0.2), math.sin(t) * L * (0.4 + k * 0.2), r * (0.62 - k * 0.09))
+            blob(math.cos(t) * L * 1.12, math.sin(t) * L * 1.12, r * 0.4)
+            blob(math.cos(t + 0.3) * r * 1.5, math.sin(t + 0.3) * r * 1.5, r * rng.uniform(0.1, 0.24))
         o.scale = (1, 0.35, 1); mb.materials.append(mudmat())
     return build
+
+
+def shredder():
+    """The office shredder's head: a dark case with a steel slot along the top; paper goes in above and out below."""
+    c, dk, st = mat('c', '#2B2F3A', 0.35), mat('dk', '#0D0E12', 0.6), metal('st', '#C9D0D8', 0.2)
+    rbox('b', (9.6, 1.5, 0.96), (0, 0, -0.06), c, 0.16, sub=False); rbox('lip', (9.0, 0.5, 0.14), (0, -0.55, 0.45), st, 0.05, sub=False); rbox('gap', (8.7, 0.3, 0.08), (0, -0.75, 0.47), dk, 0.03, sub=False)
+    rbox('p', (3.0, 0.1, 0.46), (-2.7, -0.76, -0.1), dk, 0.06, sub=False)
+    for i in range(9):
+        rbox('v', (0.1, 0.12, 0.3), (-3.86 + i * 0.29, -0.82, -0.1), st, 0.03, sub=False)
+    ball('r', 0.17, (3.9, -0.74, -0.05), glow(mat('r', '#FF3B2E', 0.3), 1.6)); ball('g', 0.12, (3.4, -0.74, -0.05), mat('g', '#2A5A35', 0.3))
+    rbox('w', (1.5, 0.08, 0.3), (2.2, -0.76, -0.1), mat('y', '#E8AC22', 0.5), 0.05, sub=False)
+
+
+def paperball():
+    """A page crumpled in a fist: a ball of hard creases with ink lines still showing."""
+    import bmesh
+    rng = random.Random(7); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.2)
+    for v in bm.verts:
+        v.co *= rng.uniform(0.86, 1.05)
+    me = bpy.data.meshes.new('pb'); bm.to_mesh(me); bm.free(); o = link('pb', me)
+    m = mat('pp', '#F3EAD7', 0.85); me.materials.append(m)
+
+
+def bin_():
+    """A wire-look waste bin, seen from the front, open at the top."""
+    m, r = mat('m', '#B4BECC', 0.35), metal('r', '#D9A441', 0.22)
+    n = 26
+    for i in range(n):
+        t = 2 * math.pi * i / n; ct, stt = math.cos(t), math.sin(t)
+        tube([(1.28 * ct, 1.28 * stt, 1.3), (0.95 * ct, 0.95 * stt, -1.35)], 0.045, m)
+    for z, R in ((0.55, 1.19), (-0.4, 1.07)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=0.04, location=(0, 0, z), major_segments=72); bpy.context.object.data.materials.append(m)
+    for z, R, q in ((1.32, 1.3, 0.1), (-1.36, 0.97, 0.09)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=q, location=(0, 0, z), major_segments=72); o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(r)
+
+
+def claw(shut):
+    """The arcade claw on its cable: a chrome head and three jointed fingers, open or shut."""
+    def build():
+        bpy.context.scene.camera.data.ortho_scale = 4.4
+        ch, dk, rd = metal('ch', '#D5DBE2', 0.14), metal('dk', '#3A3F47', 0.35), mat('rd', '#C0281E', 0.3)
+        cyl('cb', 0.07, 9, (0, 0.1, 6.2), dk, (0, 0, 0), 0.01); cyl('nk', 0.3, 0.6, (0, 0, 2.0), ch, (0, 0, 0), 0.06); cyl('hd', 0.86, 0.62, (0, 0, 1.5), rd, (0, 0, 0), 0.14, verts=96); cyl('rg', 0.9, 0.13, (0, 0, 1.34), ch, (0, 0, 0), 0.04, verts=96); cyl('un', 0.5, 0.3, (0, 0, 1.08), dk, (0, 0, 0), 0.06)
+        k = 0.0 if shut else 1.0
+        for sx, y in ((-1, 0), (1, 0)):
+            pts = [(sx * 0.45, y, 1.1), (sx * (1.25 + 0.45 * k), y, 0.5), (sx * (1.45 + 0.6 * k), y, -0.6), (sx * (1.0 + 0.75 * k), y, -1.7), (sx * (0.5 + 0.85 * k), y, -2.1)]
+            sm = []
+            for i in range(41):   # a rounded path through the joints
+                t = i / 40; b = [math.comb(4, j) * t ** j * (1 - t) ** (4 - j) for j in range(5)]; sm.append(tuple(sum(b[j] * pts[j][q] for j in range(5)) for q in range(3)))
+            tube(sm, 0.24, ch); ball('j', 0.32, pts[0], dk); ball('tip', 0.28, sm[-1], rd)
+    return build
+
+
+def plank():
+    """The seesaw's board: painted wood with a steel edge and a seat pad at each end."""
+    w, st = noisy('w', '#8E1B1B', '#C43A2C', 0.4, (0.3, 5, 5), 3, 0.12), metal('st', '#D9A441', 0.24)
+    rbox('b', (10.8, 1.0, 0.44), (0, 0, -0.04), w, 0.08, sub=False); rbox('s', (10.9, 0.1, 0.1), (0, -0.52, 0), st, 0.03, sub=False)
+    for x in (-4.4, 4.4):
+        rbox('p', (1.7, 1.05, 0.16), (x, -0.03, 0.24), mat('pd', '#1F2A55', 0.6), 0.06, sub=False)
+
+
+def pivot():
+    """What the board rocks on."""
+    st, g = metal('st', '#59616E', 0.35), metal('g', '#D9A441', 0.22)
+    me = bpy.data.meshes.new('t'); me.from_pydata([(-1.25, y, -1.1) for y in (-0.5, 0.5)] + [(1.25, y, -1.1) for y in (-0.5, 0.5)] + [(0.28, y, 0.75) for y in (-0.5, 0.5)] + [(-0.28, y, 0.75) for y in (-0.5, 0.5)], [], [(0, 2, 4, 6), (1, 7, 5, 3), (0, 6, 7, 1), (2, 3, 5, 4), (4, 5, 7, 6), (0, 1, 3, 2)])
+    o = link('t', me); me.materials.append(st); b = o.modifiers.new('b', 'BEVEL'); b.width, b.segments = 0.09, 3
+    cyl('a', 0.4, 1.3, (0, 0, 0.72), g, bevel=0.06, verts=64); rbox('f', (3.0, 1.4, 0.22), (0, 0, -1.2), g, 0.06, sub=False)
+
+
+def mound(back):
+    """A molehill: back is the far rim and the dark hole, the front hides whoever is down there."""
+    def build():
+        import bmesh
+        from mathutils import noise
+        soil, turf = noisy('s', '#3A2415', '#6B4526', 0.95, (1, 1, 1), 5, 0.9), noisy('t', '#2F5A2A', '#5C9440', 0.9, (1, 1, 1), 8, 0.8)
+        if back:
+            o = cyl('hole', 1.42, 0.1, (0, 0, 0.35), mat('h', '#0A0604', 1.0), (0, 0, 0), 0.0, verts=64); o.scale = (1, 1, 1); o.rotation_euler = (D(72), 0, 0); o.scale = (1, 0.42, 1)
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=160, v_segments=90, radius=1)
+        for v in bm.verts:
+            f = noise.fractal(v.co * 3.2, 1.0, 2.0, 5); v.co = v.co * (1 + 0.09 * f); v.co.x *= 2.35; v.co.y *= 0.5; v.co.z *= 1.0
+            if v.co.z > -0.2:   # the middle dips where the hole is
+                v.co.z -= max(0, 1 - (v.co.x / 1.55) ** 2) * (0.62 if not back else 0.28) * (v.co.z + 0.2)
+        me = bpy.data.meshes.new('m'); bm.to_mesh(me); bm.free(); o = link('m', me); o.location = (0, 0.9 if back else -0.6, -0.55 if not back else -0.3); me.materials.append(soil)
+        rng = random.Random(3)
+        if not back:
+            for i in range(46):   # loose clods and grass along the foot
+                x = rng.uniform(-2.3, 2.3); q = ball('c', rng.uniform(0.06, 0.17), (x, -1.2, -1.15 + rng.uniform(-0.1, 0.35) * (1 - abs(x) / 2.6)), soil)
+            for i in range(70):
+                x = rng.uniform(-2.5, 2.5); tube([(x, -1.4, -1.35), (x + rng.uniform(-0.1, 0.1), -1.4, -1.0 + rng.uniform(-0.12, 0.12)), (x + rng.uniform(-0.3, 0.3), -1.4, -0.75 + rng.uniform(-0.2, 0.15))], 0.035, turf)
+    return build
+
+
+def mallet():
+    """The mallet, lying level with its head at the left; the page swings it from the handle's end."""
+    w, h, g = noisy('w', '#7A4A22', '#C08A4C', 0.4, (0.4, 5, 5), 3, 0.08), mat('h', '#C0281E', 0.32), metal('g', '#F2C25A', 0.2)
+    cyl('hd', 1.05, 2.5, (-3.1, 0, 0), h, (0, 0, 0), 0.22, verts=96)
+    for z in (-0.95, 0.95):
+        cyl('bd', 1.09, 0.2, (-3.1, 0, z), g, (0, 0, 0), 0.05, verts=96)
+    cyl('hn', 0.24, 6.6, (1.0, 0, 0), w, (0, D(90), 0), 0.06); ball('e', 0.34, (4.25, 0, 0), g)
+
+
+def bars():
+    """A cell door: round bars in a heavy frame, a lock plate on the right."""
+    m, dk, br = metal('m', '#7C8794', 0.28), metal('dk', '#343A44', 0.4), metal('b', '#D9A441', 0.25)
+    for z in (-2.3, 2.3):
+        rbox('h', (9.2, 0.5, 0.42), (0, 0, z), dk, 0.07, sub=False)
+    for x in (-4.4, 4.4):
+        rbox('v', (0.42, 0.5, 5.0), (x, 0, 0), dk, 0.07, sub=False)
+    for i in range(8):
+        cyl('b', 0.13, 4.6, (-3.66 + i * 1.046, 0, 0), m, (0, 0, 0), 0.01)
+    rbox('mid', (8.8, 0.3, 0.2), (0, -0.05, -0.2), dk, 0.05, sub=False); rbox('lk', (0.95, 0.4, 1.15), (4.0, -0.32, -0.2), br, 0.08, sub=False)
+    cyl('k', 0.13, 0.1, (4.0, -0.56, -0.06), mat('k', '#120C04', 0.8), bevel=0.02); rbox('k2', (0.1, 0.1, 0.34), (4.0, -0.54, -0.28), mat('k', '#120C04', 0.8), 0.01, sub=False)
 
 
 os.makedirs(a.out, exist_ok=True)
@@ -273,4 +396,7 @@ shoot('seal', 300, 300, seal); shoot('stamp', 300, 400, stamp); shoot('flap', 64
 shoot('house', 1060, 520, house); split_house()
 shoot('gavel', 860, 270, gavel); shoot('block', 310, 80, block); shoot('desk', 1300, 80, desk)
 shoot('paddle', 240, 370, paddle('#EFE4CC', '#8E1B1B')); shoot('paddle-win', 240, 370, paddle('#F5C451', '#FFE39A'))
-shoot('rope', 1200, 44, rope); shoot('mud', 1100, 150, mud); shoot('mudf', 1100, 120, mudf); shoot('splat1', 300, 280, splat(5, 0.72)); shoot('splat2', 220, 210, splat(11, 0.5))
+shoot('rope', 1200, 44, rope); shoot('mud', 1100, 220, mud); split_mud(); shoot('splat1', 300, 280, splat(5, 0.72)); shoot('splat2', 220, 210, splat(11, 0.5))
+shoot('shredder', 1000, 124, shredder); shoot('ball', 260, 260, paperball); shoot('bin', 280, 300, bin_)
+shoot('claw', 440, 900, claw(False)); shoot('claw-shut', 440, 900, claw(True)); shoot('plank', 1120, 80, plank); shoot('pivot', 320, 270, pivot)
+shoot('mound-b', 520, 200, mound(True)); shoot('mound', 520, 260, mound(False)); shoot('mallet', 920, 270, mallet); shoot('bars', 940, 520, bars)

@@ -8,6 +8,7 @@ export const CO = { first: 500, show: 950, hit: 1150, miss: 1450, gap: 180 };
 // Big rooms (review 7 Dec: 20 cards one at a time ran 30–45 s): past six answers the cards come a page at a time, up to
 // six together (DESIGN rule 23). A page lands at once, its results turn over in quick order, then it clears.
 export const PAGE = 6;
+// An item may carry `smash`: its miss breaks like glass instead of shaking red.
 // The first item may carry `after` (ms): the cards wait that long, so a game's own first beat (faces landing on bars)
 // plays before them.
 export function calloutPlan(items) {
@@ -34,6 +35,7 @@ export function calloutPlan(items) {
   }
   return { items: list, total: t, paged: true };
 }
+import { shatter } from './knock.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Several names on one card (players who gave the same answer): "Ana, Ben & Cy".
 const names = w => { const l = Array.isArray(w) ? w : [w]; return l.length < 2 ? l[0] || '' : l.slice(0, -1).join(', ') + ' & ' + l[l.length - 1]; };
@@ -41,6 +43,9 @@ const names = w => { const l = Array.isArray(w) ? w : [w]; return l.length < 2 ?
 export function calloutBox(plan, face) {
   const box = document.createElement('div');
   box.className = 'callouts' + (plan.paged ? ' paged' : '');
-  box.innerHTML = plan.items.map((it, i) => `<div class="co ${it.ok === true ? 'hit' : it.ok === false ? 'miss' : 'meh'}" data-i="${i}" style="--t:${it.start}ms;--x:${it.x}ms;--e:${it.end}ms${plan.paged ? `;--cx:${it.cx};--cy:${it.cy}` : ''}"><small>${(Array.isArray(it.who) ? it.who : [it.who]).map(face).join('')}<span>${esc(names(it.who))}</span></small><b>${esc(it.text || '—')}</b>${it.res ? `<span class="cores">${esc(it.res)}</span>` : ''}</div>`).join('');
+  // smash: a miss breaks like glass (Trivia Board, 22 Dec); its answer stays struck out in the air with the result.
+  const who = it => `<small>${(Array.isArray(it.who) ? it.who : [it.who]).map(face).join('')}<span>${esc(names(it.who))}</span></small>`;
+  const broken = it => `${shatter(`${who(it)}<b>${esc(it.text || '—')}</b>`, plan.paged)}<div class="coleft">${who(it)}<s>${esc(it.text || '—')}</s>${it.res ? `<span class="cores">${esc(it.res)}</span>` : ''}</div>`;
+  box.innerHTML = plan.items.map((it, i) => `<div class="co ${it.smash && it.ok === false ? 'smash' : ''} ${it.ok === true ? 'hit' : it.ok === false ? 'miss' : 'meh'}" data-i="${i}" style="--t:${it.start}ms;--x:${it.x}ms;--e:${it.end}ms${plan.paged ? `;--cx:${it.cx};--cy:${it.cy}` : ''}">${it.smash && it.ok === false ? broken(it) : `${who(it)}<b>${esc(it.text || '—')}</b>${it.res ? `<span class="cores">${esc(it.res)}</span>` : ''}`}</div>`).join('');
   return box;
 }

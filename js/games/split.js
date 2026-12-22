@@ -3,6 +3,7 @@
 // "The offer: you can fly. The catch: ____." (18 Dec: every prompt is an offer and a catch, in our own words, instead
 // of the "but ____. Do you…?" what-ifs.) While the room votes, the writer predicts the yes count (C132).
 import { askSpelling } from '../tidy.js';
+import { knock } from '../knock.js';
 import { voterFaces } from '../reveal.js';
 import { esc } from '../ui.js';
 import { winnerLine, winnerSay, nth } from './say.js';
@@ -140,7 +141,7 @@ export function friendOf(s, pid) {
   return v[(i + 1 + (s.round % (v.length - 1))) % v.length];
 }
 const doneFor = (s, pid) => s.pairs ? cur(s).every((it, side) => (it.pid === pid ? s.pred?.[pid] !== undefined : s.pv[side][pid] !== undefined)) : (pid === item(s).pid ? s.pred?.[pid] !== undefined : s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined));
-export const TIMES = { write: 70000, vote: 20000, result: 6500 };
+export const TIMES = { write: 70000, vote: 20000, result: 8700 };
 const ROUNDS = 2;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function cleanFill(t) {
@@ -259,7 +260,7 @@ export function cue(s) {
   if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'House Divided' : 'Round 2', sub: `Target: ${TARGET_WORDS[s.target]} say YES` };
   if (s.phase === 'vote') return { sound: 'vote', wait: 400 };
   // The line and the confetti wait for the points beat (data-beat 2), not the start of the reveal (8 Dec).
-  if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, sayAt: 2000, fx: s.result.hit ? 'confetti' : null, fxAt: 2000 };
+  if (s.phase === 'result') return { sound: 'whoosh', wait: 500, sayAt: 4200, fx: s.result.hit ? 'confetti' : null, fxAt: 4200 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
@@ -303,7 +304,12 @@ export function phoneView(s, pid) {
   return v;
 }
 
+// The house splits (22 Dec, Tom, after Bracket Battle's glove). The room's vote goes up on a house, YES on one half and NO on
+// the other; it cracks down the middle, the smaller side slides away, and the bar with the target takes its place. A tie
+// cracks and stays. The first beat is the house, so the bar comes on beat 3 and the result on beat 4. Styles: css/knock.css.
+const houseHtml = r => { if (!(r.yes + r.no)) return ''; const off = r.yes > r.no ? 'n' : r.no > r.yes ? 'y' : ''; return `<div class="sphouse ${off ? 'off-' + off : 'even'}" data-beat="1" data-beat-class="go" data-beat-snd="ice-crack@420"><i class="spwhole"></i>${[['y', 'YES', r.yes], ['n', 'NO', r.no]].map(([k, w, n]) => `<div class="sph ${k}"><i></i><p>${w} <b>${n}</b></p></div>`).join('')}</div>`; };
 export function renderTV(v, el) {
+  if (v.phase === 'vote') knock('house', 'house-y', 'house-n');
   document.body.classList.toggle('day', v.phase === 'result' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${Math.min(v.r, ROUNDS)} of ${ROUNDS}</p>`;
@@ -311,15 +317,15 @@ export function renderTV(v, el) {
   if (v.pair && (v.phase === 'vote' || v.phase === 'result')) {
     // Two catches to one offer, side by side (review pick 48).
     const col = (x, i) => { const r = x.r, t = r ? r.yes + r.no || 1 : 1;
-      return `<div class="sppair"><div class="cq"><span class="spfill">${esc(x.fill)}</span></div><p class="muted">by ${esc(x.by)}</p>${r ? `<div class="spbar" data-beat="1"><div class="yes" style="flex:${r.yes || 0.001}">YES ${r.yes}</div><div class="no" style="flex:${r.no || 0.001}">NO ${r.no}</div><i class="spaim" style="left:${(100 * r.aim) / t}%"><b>🎯 ${r.aim}</b></i></div><h3 class="center ${r.pts ? 'win' : 'lose'}" data-beat="2">+${r.pts.toLocaleString()}${r.hit ? ' · On target!' : ''}</h3><p class="small center" data-beat="2">${r.pred === null ? 'No call' : `Called ${r.pred}: ${r.called ? `<b class="win">right! +${PREDICT}</b>` : 'missed'}`}</p>` : `<p class="small center">${x.n} voted</p>`}</div>`; };
+      return `<div class="sppair"><div class="cq"><span class="spfill">${esc(x.fill)}</span></div><p class="muted">by ${esc(x.by)}</p>${r ? `<div class="spstage">${houseHtml(r)}<div class="spbar" data-beat="3"><div class="yes" style="flex:${r.yes || 0.001}">YES ${r.yes}</div><div class="no" style="flex:${r.no || 0.001}">NO ${r.no}</div><i class="spaim" style="left:${(100 * r.aim) / t}%"><b>🎯 ${r.aim}</b></i></div><h3 class="center ${r.pts ? 'win' : 'lose'}" data-beat="4">+${r.pts.toLocaleString()}${r.hit ? ' · On target!' : ''}</h3><p class="small center" data-beat="4">${r.pred === null ? 'No call' : `Called ${r.pred}: ${r.called ? `<b class="win">right! +${PREDICT}</b>` : 'missed'}`}</p></div>` : `<p class="small center">${x.n} voted</p>`}</div>`; };
     h += `<p class="muted">${v.k} of ${v.of} · two catches to one offer</p><div class="cq">${esc(v.parts[0])}…</div><div class="sppairs">${v.sides.map(col).join('')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES</div>`;
     h += v.phase === 'vote' ? `<p class="say center">Vote YES or NO on both. <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   } else if (v.phase === 'vote' || v.phase === 'result') {
     h += `<p class="muted">${v.k} of ${v.of} · by ${esc(v.by)}</p><div class="cq">${esc(v.parts[0])}<span class="spfill">${esc(v.fill)}</span>${esc(v.parts[1] || '')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES (${v.aim} of ${v.voters})</div>`;
     if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! ${esc(v.by)} is calling how many say yes. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
-    else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div><i class="spaim" style="left:${(100 * v.result.aim) / t}%"><b>🎯 ${v.result.aim}</b></i></div><div class="spwho"><div>${voterFaces(v.yesBy, '1.3s')}</div><div>${voterFaces(v.noBy, '1.3s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.hit ? ' · On target!' : ''}</h2><p class="say center" data-beat="2">${v.result.pred === null ? `${esc(v.by)} made no call` : `${esc(v.by)} called ${v.result.pred} yes: ${v.result.called ? `<b class="win">right! +${PREDICT}</b>` : `${v.result.said} said yes`}`}</p><button class="btn" data-host="next">Next</button>`; }
+    else { const t = v.result.yes + v.result.no || 1; h += `<div class="spstage">${houseHtml(v.result)}<div class="spbar" data-beat="3"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div><i class="spaim" style="left:${(100 * v.result.aim) / t}%"><b>🎯 ${v.result.aim}</b></i></div><div class="spwho"><div>${voterFaces(v.yesBy, '3.5s')}</div><div>${voterFaces(v.noBy, '3.5s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="4" data-beat-snd="${v.result.hit ? 'win' : v.result.pts ? 'safe' : 'lose'}">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.hit ? ' · On target!' : ''}</h2><p class="say center" data-beat="4">${v.result.pred === null ? `${esc(v.by)} made no call` : `${esc(v.by)} called ${v.result.pred} yes: ${v.result.called ? `<b class="win">right! +${PREDICT}</b>` : `${v.result.said} said yes`}`}</p></div><button class="btn" data-host="next">Next</button>`; }
   }
-  if (v.phase === 'result' && v.reads?.length) h += `<div class="reads" data-beat="2">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
+  if (v.phase === 'result' && v.reads?.length) h += `<div class="reads" data-beat="4">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} splits the room best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }

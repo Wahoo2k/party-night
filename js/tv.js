@@ -18,6 +18,7 @@ import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
+import { SPOT_MOVES } from './knock.js';
 import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn, hasSound, preload } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
@@ -609,7 +610,7 @@ function runBeats() {
 // mark the rows with spotRowAttrs() from js/reveal.js.
 // How long a spotlit row holds the middle of the screen: SPOT_GAP, or its own data-spot-hold (ms) for a game whose
 // results need longer to read (Fill in the Funny's answers, 11 Dec: each result holds at least 3.5 s).
-const spotHold = el => Math.max(SPOT_GAP, +el?.dataset?.spotHold || 0);
+const spotHold = el => Math.max(SPOT_GAP, +el?.dataset?.spotHold || 0) + (SPOT_MOVES[el?.dataset?.spotMove]?.extra || 0);
 // Milliseconds from the start of a reveal to beat n (the last beat when n is left out), with each spotlit beat's hold.
 // The score chips and the phones wait for this too, so the points never land before the last spotlight has played.
 function beatSpan(els, n) {
@@ -631,10 +632,16 @@ function spotRow(el) {
   box.innerHTML = `${d.spotFace ? `<i class="vspface" data-face="${esc(d.spotFace)}"></i>` : ''}<b class="vsptitle">${esc(d.spot || '')}</b>${d.spotSub ? `<small class="vspsub">${esc(d.spotSub)}</small>` : ''}
     <div class="vspvoters">${voters.map((n, k) => `<span style="animation-delay:${350 + k * step}ms">${ink ? '<i class="vspink"></i>' : `<i class="sfmini" data-face="${esc(n)}"></i>`}<em>${esc(n)}</em></span>`).join('') || '<span class="none">No votes</span>'}</div>
     <p class="vspcount" style="animation-delay:${450 + voters.length * step}ms">${d.spotUnit ? `${voters.length} ${esc(d.spotUnit)}` : voters.length === 1 ? '1 vote' : voters.length + ' votes'}</p>${d.spotStamp ? `<div class="vspstamp" style="animation-delay:${700 + voters.length * step}ms">${esc(d.spotStamp)}</div>` : ''}`;
+  const mv = SPOT_MOVES[d.spotMove], stampAt = 700 + voters.length * step;   // the game's own big move on this card (js/knock.js)
+  if (mv) {
+    box.classList.add('mv-' + d.spotMove); box.style.setProperty('--mv', stampAt + 'ms'); box.insertAdjacentHTML('beforeend', mv.html);
+    const st = box.querySelector('.vspstamp'); if (st) st.style.animationDelay = stampAt + mv.stamp + 'ms';
+    for (const [n, t] of mv.snd) setTimeout(() => { if (box.isConnected && sfx.on) play(n); }, stampAt + t);
+  }
   document.body.appendChild(box);
   box.querySelectorAll('[data-face]').forEach(f => { const p = host.players.find(x => x.name === f.dataset.face); if (!p) return; f.innerHTML = faceHtml(p.face, '🙂', 'wow'); f.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
   voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'thud'); }, 625 + k * step));   // as each one lands
-  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (d.shout) shout(d.shout); if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'reveal'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
+  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (d.shout) shout(d.shout); if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'reveal'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, stampAt + (mv?.stamp || 0));
   setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, hold - 350);
 }
 
@@ -686,8 +693,8 @@ function runCallouts(v) {
   plan.items.forEach((it, i) => {
     if (!it.sub) co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));   // one whoosh per page
     co.timers.push(setTimeout(() => {
-      if (sfx.on && !host.paused && !it.quiet) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
-      if (typeof it.ok === 'boolean' && !it.quiet && !host.paused) fxClip(it.ok ? 'right' : 'wrong');   // the rendered sting on trial screens
+      if (sfx.on && !host.paused && !it.quiet) play(it.ok === false ? (it.smash ? 'noise-glass' : 'buzzer') : it.ok === true ? 'ding' : 'pop');
+      if (typeof it.ok === 'boolean' && !it.quiet && !host.paused && !(it.smash && !it.ok)) fxClip(it.ok ? 'right' : 'wrong');   // the rendered sting on trial screens
       document.dispatchEvent(new CustomEvent('cc-callout', { detail: { who: whoOf(it), i } }));   // a game can move its own pieces as each card is read (Top Floor's climbers)
       for (const who of whoOf(it)) {
         if (it.ok !== false) feel(who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(who, 'sad', 1800);
@@ -902,6 +909,8 @@ function hoistStages() {
     document.getElementById('bigreveal')?.remove();
     const box = document.createElement('div'); box.id = 'bigreveal'; box.append(st); document.body.append(box);
     if (st.classList.contains('vsslam')) { if (sfx.on) { setTimeout(() => play('whoosh'), 1300); setTimeout(() => play('thud'), 1950); } setTimeout(() => box.remove(), 4800); continue; }
+    // The Mole and the mallet (js/games/wordhunt.js): plays by itself, with its own sounds. data-snds: name@ms, …
+    if (st.dataset.snds) { for (const x of st.dataset.snds.split(',')) { const [n, t] = x.split('@'); setTimeout(() => { if (box.isConnected && sfx.on) play(n); }, +t); } setTimeout(() => box.remove(), +st.dataset.ms || 5400); continue; }
     if (holdReveal(box, st)) continue;
     if (sfx.on) { setTimeout(() => play('drumroll'), 300); setTimeout(() => play('stamp'), 2800); }
     setTimeout(() => box.remove(), 6000);

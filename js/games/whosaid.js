@@ -9,6 +9,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { deal, winnerLine, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
+import { knock } from '../knock.js';
 
 export const meta = {
   how: ['Everyone answers a few questions about themselves on their phone.', 'The TV shows one answer at a time, without a name. Guess who said it on your phone.', 'Last round: Two Truths & a Lie. Three new questions, the last one answered with a lie. Find each player\'s lie.', 'Score for each right guess, and for keeping the room guessing about yours.'],
@@ -154,7 +155,7 @@ export const QUESTIONS = [
   { q: 'What\'s the best thing about weekends?', s: ['Sleeping in', 'Pancakes', 'No alarm', 'Family time'] },
 ];
 
-export const TIMES = { answer: 120000, guess: 25000, reveal: 6000, liewrite: 100000, lie: 30000, liereveal: 7500 };
+export const TIMES = { answer: 120000, guess: 25000, reveal: 6000, liewrite: 100000, lie: 30000, liereveal: 10000 };
 export const REV = '2026-12-14-lies';
 const LIE_MAX = 5;          // players in the Two Truths & a Lie round
 const PER_PLAYER = 2;       // questions each player answers
@@ -443,7 +444,11 @@ export function phoneView(s, pid) {
 const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const pts = n => n.toLocaleString();
 
+// The lie goes through the shredder (22 Dec, css/knock.css): the paper slides down behind it and comes out in strips; its
+// place keeps the words, struck out. One beat after the stamp.
+const shredHtml = st => { const page = `<small>${esc(st.q)}</small><b>“${esc(st.text)}”</b>`; return `<div class="wsshred" aria-hidden="true" data-beat="3" data-beat-class="go" data-beat-snd="guess-sharpener@450"><div class="wsin"><div class="wspage">${page}</div></div><div class="wsbox"><div class="wsout"><i></i></div></div></div>`; };
 export function renderTV(v, el) {
+  if (v.phase === 'lie') knock('shredder');
   document.body.classList.toggle('day', ['reveal', 'over'].includes(v.phase));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${pts(p.score)}${p.gained && v.phase === 'reveal' ? `<small> +${pts(p.gained)}</small>` : ''}</b></div>`).join('')}</div>`;
   let h = '';
@@ -456,12 +461,12 @@ export function renderTV(v, el) {
   }
   if (v.phase === 'lie' || v.phase === 'liereveal') {
     const rev = v.phase === 'liereveal';
-    h = `<p class="cat">Two Truths &amp; a Lie · ${v.j + 1} of ${v.of}</p><div class="wslier"><i class="wsface" data-face="${esc(v.liar)}"></i><h2>${esc(v.liar)}</h2></div><div class="wsstmts">${v.stmts.map((st, i) => `<div class="wsst" ${rev ? `data-beat="2" data-beat-class="${i === v.lieAt ? 'lie' : 'truth'}"` : ''} style="animation-delay:${i * 0.12}s"><small>${esc(st.q)}</small><b>“${esc(st.text)}”</b>${rev ? `<span class="wsstamp" data-beat="2" ${i === v.lieAt && v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="wl${v.j}"` : ''}>${i === v.lieAt ? 'LIE' : 'TRUE'}</span><span class="fa-voters" data-beat="1">${v.pickers[i].map((n, k) => `<i class="sfmini fa-slam" style="--j:${k}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
+    h = `<p class="cat">Two Truths &amp; a Lie · ${v.j + 1} of ${v.of}</p><div class="wslier"><i class="wsface" data-face="${esc(v.liar)}"></i><h2>${esc(v.liar)}</h2></div><div class="wsstmts">${v.stmts.map((st, i) => `<div class="wsst" ${rev ? `data-beat="2" data-beat-class="${i === v.lieAt ? 'lie' : 'truth'}"` : ''} style="animation-delay:${i * 0.12}s"><small>${esc(st.q)}</small><b>“${esc(st.text)}”</b>${rev ? `<span class="wsstamp" data-beat="2" ${i === v.lieAt && v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="wl${v.j}"` : ''}>${i === v.lieAt ? 'LIE' : 'TRUE'}</span><span class="fa-voters" data-beat="1">${v.pickers[i].map((n, k) => `<i class="sfmini fa-slam" style="--j:${k}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</span>${i === v.lieAt ? shredHtml(st) : ''}` : ''}</div>`).join('')}</div>`;
     h += rev ? `<button class="btn" data-host="next">${v.j + 1 < v.of ? 'Next player' : 'Finish'}</button>` : `<p class="say">Two are true. Which one is the lie? Pick on your phone.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
   }
   // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, p => p.score, n => `${n} knows everyone best!`))}</h2>${v.awards.length ? `<div class="awards">${v.awards.map(a => `<div><small>${esc(a.title)}</small><b>${esc(a.name)}</b><span>${esc(a.note)}</span></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'liereveal' ? 'wsrev" data-scorewait="5600' : ''}">${h}</div>${scores}</div>`;
 }
 
 export function renderPhone(v, el, send) {

@@ -18,6 +18,7 @@ import { audPick, audMine, audCount, audFav } from './aud.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twFrozen, twDone, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind } from '../twists.js';
 import { CHARGES, ALIBIS } from './alibi-bank.js';
 import { pick2 } from '../pick2.js';
+import { knock } from '../knock.js';
 
 // The game's own stylesheet (case-file look), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-alibi')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-alibi', rel: 'stylesheet', href: new URL('../../css/alibi.css', import.meta.url).href }));
@@ -324,6 +325,7 @@ const chargeCard = (accused, text, big = true) => `<div class="alcharge ${big ? 
 const alibiCard = (who, text, none, beat = '') => `<div class="alalibi" ${beat ? `data-beat="${beat}"` : ''}><p class="alwith">${esc(who)}'s alibi</p><p class="altyped">${none ? '<i>No alibi. They said nothing at all.</i>' : `“${esc(text)}”`}</p></div>`;
 let shownKey = '', shownAt = 0;   // the evidence replays once per case; a redraw carries on from where it was
 export function renderTV(v, el) {
+  if (v.phase === 'case') knock('bars');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'over') {
@@ -354,7 +356,7 @@ export function renderTV(v, el) {
     const r = v.result, win = r.verdict === 'guilty' ? 'g' : r.verdict === 'innocent' ? 'n' : '';
     // The losing side first, then the winning side with the stamp (shared vote spotlight); then who drew it.
     const row = (side, names, n) => { const g = side === 'g', label = g ? 'Guilty' : 'Not guilty', stamp = win === side ? { stamp: g ? 'GUILTY!' : 'NOT GUILTY!', good: !g } : null;
-      return `<div class="alrow ${g ? 'g' : 'n'} ${win === side ? 'won' : ''}" data-beat="${win === side ? 2 : 1}" ${n ? spotRowAttrs(c.accused, label, stamp) : ''}><b>${label}</b><em>${n}</em>${r.aud === side ? '<small>+ the audience</small>' : ''}${voterFaces(names, '0.2s')}</div>`; };
+      return `<div class="alrow ${g ? 'g' : 'n'} ${win === side ? 'won' : ''}" data-beat="${win === side ? 2 : 1}" ${n ? spotRowAttrs(c.accused, label, stamp) : ''}${win === 'g' && g ? ' data-spot-move="bars"' : ''}><b>${label}</b><em>${n}</em>${r.aud === side ? '<small>+ the audience</small>' : ''}${voterFaces(names, '0.2s')}</div>`; };
     const rows = r.verdict === 'dismissed' ? '<p class="altyped">There was no evidence, so there was nothing to vote on.</p>' : (win === 'g' ? [row('n', r.not, r.N), row('g', r.guilty, r.G)] : [row('g', r.guilty, r.G), row('n', r.not, r.N)]).join('');
     h = `${head}<div class="alcourt"><div class="alleft">${ex}${r.verdict === 'dismissed' ? `<p class="alby">${esc(r.artist)} drew nothing in time</p>` : `<p class="alby" data-beat="3">Drawn by <i class="tface" data-face="${esc(r.artist)}"></i><b>${esc(r.artist)}</b> <span class="algain" data-gain="${pts(r.artistGain)}" data-gain-key="aa${key}">${pts(r.artistGain)}</span></p>`}</div>
       <div class="alright">${chargeCard(c.accused, c.charge, false)}<div class="alrows">${rows}</div><div class="alstamp ${r.verdict}" data-beat="${r.verdict === 'dismissed' ? 1 : 2}"${r.verdict === 'guilty' ? ' data-shout="crowd-guilty"' : r.verdict === 'innocent' ? ' data-shout="crowd-notguilty"' : ''}>${STAMP[r.verdict]}</div>
@@ -371,7 +373,7 @@ function renderFinal(v, el, head, scores) {
   } else {
     const r = v.result, win = r.verdict === 'guilty' ? 'g' : r.verdict === 'innocent' ? 'n' : '';
     const row = (side, names, n) => { const g = side === 'g', label = g ? 'Guilty' : 'Not guilty', stamp = win === side ? { stamp: g ? 'GUILTY!' : 'NOT GUILTY!', good: !g } : null;
-      return `<div class="alrow ${g ? 'g' : 'n'} ${win === side ? 'won' : ''}" data-beat="${win === side ? 3 : 2}" ${n ? spotRowAttrs(v.leader, label, stamp) : ''}><b>${label}</b><em>${n}</em>${voterFaces(names, '0.2s')}</div>`; };
+      return `<div class="alrow ${g ? 'g' : 'n'} ${win === side ? 'won' : ''}" data-beat="${win === side ? 3 : 2}" ${n ? spotRowAttrs(v.leader, label, stamp) : ''}${win === 'g' && g ? ' data-spot-move="bars"' : ''}><b>${label}</b><em>${n}</em>${voterFaces(names, '0.2s')}</div>`; };
     const rows = (win === 'g' ? [row('n', r.gNot, r.N), row('g', r.gGuilty, r.G)] : [row('g', r.gGuilty, r.G), row('n', r.gNot, r.N)]).join('');
     h = `${head}<div class="alfinal"><div class="alright">${chargeCard(v.leader, v.charge, false)}<div class="alrows">${rows}</div><div class="alstamp ${r.verdict}" data-beat="3"${r.verdict === 'guilty' ? ' data-shout="crowd-guilty"' : r.verdict === 'innocent' ? ' data-shout="crowd-notguilty"' : ''}>${STAMP[r.verdict]}</div><p class="alpaid" data-beat="3">${esc(v.leader)} <b>${pts(r.leaderGain)}</b> for every Not guilty</p></div>${gal}</div><button class="btn" data-host="next">Finish</button>`;
   }

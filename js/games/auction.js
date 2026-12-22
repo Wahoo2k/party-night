@@ -4,6 +4,7 @@
 // build (stars for quality and for giving them what they asked for, stars off for junk and for missing the one thing
 // the build cannot do without), and then the builds go head to head, two at a time, with the room voting.
 import { audPick, audMine, audFav, audCount } from './aud.js';
+import { knock } from '../knock.js';
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
@@ -22,7 +23,7 @@ export const BIG = 7;   // 8 Dec (Tom, C158): from this many players, 12 lots an
 export const START = 1000, STEP = 10, RAISES = [10, 50, 100], STAR_PTS = 100, VOTE_PTS = 100, WIN_PTS = 100, VOTE_STARS = 2, CASH_PER_PT = 10, NO_CORE = -3, FLAW = -2, COMBO = 2;
 // open: how long a lot waits for a first bid. going: the count after each bid (once at 2/3, twice at 1/3).
 // 19 Dec review: brief 9 s cut the welcome line's last words with the first lot (about 1.2 s short).
-export const TIMES = { brief: 10800, open: 11000, going: 7500, sold: 4200, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
+export const TIMES = { brief: 10800, open: 11000, going: 7500, sold: 5000, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const round10 = x => Math.round(x / STEP) * STEP;
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
@@ -58,13 +59,13 @@ export function inspect(s, pid) {
   if (!mine.some(x => x.core && !x.flaw)) { stars += NO_CORE; lines.push({ icon: '🚫', name: T.missing, n: NO_CORE, note: '', bad: true }); }
   return { stars, lines };
 }
-function openLot(s, now) { s.high = null; s.outs = {}; s.call = 0; s.raises = 0; s.sold = null; s.phase = 'bid'; s.round++; s.deadline = now + TIMES.open; }
+function openLot(s, now) { s.high = null; s.bids = {}; s.outs = {}; s.call = 0; s.raises = 0; s.sold = null; s.phase = 'bid'; s.round++; s.deadline = now + TIMES.open; }
 // Who could still raise: not the one holding the bid, not out, and with the money for the smallest raise.
 const canRaise = (s, pid) => pid !== s.high?.pid && !s.outs[pid] && s.cash[pid] >= (s.high ? s.high.amount + STEP : STEP);
 function close(s, now) {
   const top = s.high;
   if (top) { s.cash[top.pid] -= top.amount; s.items[top.pid].push(s.lots[s.n]); }
-  s.sold = { to: top ? top.pid : null, paid: top ? top.amount : 0, raises: s.raises };
+  s.sold = { to: top ? top.pid : null, paid: top ? top.amount : 0, raises: s.raises, lost: top ? Object.entries(s.bids || {}).filter(([p]) => p !== top.pid).map(([pid, amount]) => ({ pid, amount })).sort((a, b) => b.amount - a.amount).slice(0, 5) : [] };
   s.phase = 'sold'; s.round++; s.deadline = now + TIMES.sold;
 }
 const inspectMs = (s, pid) => 900 + (inspect(s, pid).lines.length + 1) * TIMES.lineMs + TIMES.hold;
@@ -105,7 +106,7 @@ export function act(s, pid, a, now = Date.now()) {
     // A live bid: it must beat the bid on the table, be affordable, and not be a raise against yourself.
     const amount = round10(Number(a.amount)), floor = s.high ? s.high.amount + STEP : STEP;
     if (!(amount >= floor) || amount > s.cash[pid] || s.high?.pid === pid) return s;
-    s.high = { pid, amount }; s.raises++; s.call = 0; delete s.outs[pid]; s.ev = (s.ev || 0) + 1; s.deadline = now + TIMES.going;
+    s.high = { pid, amount }; (s.bids ||= {})[pid] = amount; s.raises++; s.call = 0; delete s.outs[pid]; s.ev = (s.ev || 0) + 1; s.deadline = now + TIMES.going;
     if (!s.players.some(p => canRaise(s, p.pid))) close(s, now);            // nobody left who can answer
   } else if (s.phase === 'bid' && a.type === 'out' && s.high?.pid !== pid && !s.outs[pid]) {
     s.outs[pid] = true;
@@ -149,7 +150,7 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'brief') return { sound: 'fanfare', wait: 2600, title: 'Going Once', sub: `Build ${theme(s).build}` };
-  if (s.phase === 'sold') return { sound: s.sold.to ? 'gavel' : 'stamp', wait: 700 };
+  if (s.phase === 'sold') return { sound: s.sold.to ? 'whoosh' : 'stamp', wait: s.sold.to ? 1200 : 700 };   // the gavel sounds as it lands (hammerHtml)
   if (s.phase === 'inspect') return s.at === 0 ? { sound: 'drumroll', wait: 1800, title: 'The Inspection', sub: THEMES[s.theme].clients[s.client] + ' takes a look' } : { sound: 'whoosh', wait: 500 };
   if (s.phase === 'bid') return { sound: 'whoosh', wait: 400 };
   if (s.phase === 'duel') return s.d === 0 ? { sound: 'fanfare', wait: 2200, title: 'Head to Head', sub: 'Two builds. One vote.', listen: 3000 } : { sound: 'whoosh', wait: 400 };
@@ -188,7 +189,7 @@ export function tvView(s, now = Date.now()) {
   v.wallets = s.players.map(p => ({ name: p.name, cash: s.cash[p.pid], items: haul(s, p.pid), done: s.phase === 'duel' ? !!s.votes[p.pid] : false, top: s.phase === 'bid' && s.high?.pid === p.pid, out: s.phase === 'bid' && !!s.outs[p.pid] }));
   if (s.phase === 'bid' || s.phase === 'sold') v.lot = pub(s, s.lots[s.n]);
   if (s.phase === 'bid') { v.high = s.high ? { name: nameOf(s, s.high.pid), amount: s.high.amount } : null; v.call = s.call; v.raises = s.raises; }
-  if (s.phase === 'sold') { v.to = s.sold.to ? nameOf(s, s.sold.to) : ''; v.paid = s.sold.paid; v.raises = s.sold.raises; }
+  if (s.phase === 'sold') { v.to = s.sold.to ? nameOf(s, s.sold.to) : ''; v.paid = s.sold.paid; v.raises = s.sold.raises; v.lost = (s.sold.lost || []).map(b => ({ name: nameOf(s, b.pid), amount: b.amount })); }
   if (s.phase === 'inspect') { const pid = s.order[s.at]; v.at = s.at + 1; v.count = s.order.length; v.who = nameOf(s, pid); v.cash = s.cash[pid]; v.result = inspect(s, pid); }
   if (s.phase === 'duel' || s.phase === 'duelEnd') {
     const side = pid => ({ name: nameOf(s, pid), items: haul(s, pid), stars: inspect(s, pid).stars });
@@ -215,7 +216,16 @@ const briefHtml = b => `<div class="gobrief"><small>The client: ${esc(b.client)}
 const lotHtml = l => `<div class="golot ${l.core ? 'core' : ''}"><i>${l.icon}</i><div><h2>${esc(l.name)}</h2><p>${l.core ? '<b class="gomust">MUST-HAVE</b>' : ''}${l.tags.map(t => `<span class="${t.want ? 'want' : ''}">${t.icon} ${esc(t.text)}${t.want ? ' ✓' : ''}</span>`).join('')}</p></div></div>`;
 const haulHtml = items => items.map(i => `<i class="${i.core ? 'core' : ''}" title="${esc(i.name)}">${i.icon}</i>`).join('') || '<small>nothing yet</small>';
 let said = '';
+// The gavel (22 Dec, Tom, after Bracket Battle's glove): everyone's last bid stands on the auctioneer's desk; the gavel comes
+// down so hard that the losing bids jump off and only the winning one is left, then SOLD lands. Styles: css/knock.css.
+let hammered = { key: '', at: 0 };
+function hammerHtml(v) {
+  const key = v.n + v.to + v.paid, pad = (b, j) => `<span class="gopad ${j < 0 ? 'win' : ''}" style="--j:${Math.max(0, j)}"><b>${$(b.amount)}</b><small>${esc(b.name)}</small></span>`;
+  if (hammered.key !== key) { hammered = { key, at: Date.now() }; import('../sfx.js').then(m => { for (const [ms, snd] of [[520, 'gavel'], [640, v.lost.length ? 'swoosh-steal' : ''], [1150, 'stamp']]) snd && setTimeout(() => hammered.key === key && m.play(snd), ms); }).catch(() => {}); }
+  return `<div class="godesk" style="--at:${hammered.at - Date.now()}ms"><div class="gopads">${pad({ name: v.to, amount: v.paid }, -1)}${v.lost.map(pad).join('')}</div><i class="goblk"></i><i class="gowood"></i><i class="gogav"></i><p class="ausold"><span>SOLD to ${esc(v.to)} for ${$(v.paid)}</span></p></div>`;
+}
 export function renderTV(v, el) {
+  if (v.phase === 'brief' || v.phase === 'bid') knock('gavel', 'block', 'desk', 'paddle', 'paddle-win');
   document.body.classList.toggle('day', false);
   const side = v.wallets ? `<div class="scores gowal"><h3>Builders</h3>${v.wallets.map(p => `<div class="srow ${p.done ? 'done' : ''} ${p.top ? 'gotop' : ''} ${p.out ? 'goout' : ''}"><span>${esc(p.name)}${p.done ? ' ✓' : ''}${p.top ? ' 🔨' : ''}${p.out ? ' <small>out</small>' : ''}<em>${haulHtml(p.items)}</em></span><b>${$(p.cash)}</b></div>`).join('')}</div>` : `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
@@ -223,7 +233,7 @@ export function renderTV(v, el) {
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.rows.map(r => ({ name: r.name, score: r.total })), undefined, n => `${n} built the best ${v.brief.build.replace(/^(an?|the) /, '')}!`))}</h2>${table(v.rows).replace(/ data-beat="\d+"/g, '')}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else if (v.phase === 'brief') h = `<p class="cat">The job</p><h2 class="gotitle">Build ${esc(v.brief.build)}</h2>${briefHtml(v.brief)}<p class="tsrule"><b>Everyone has ${$(START)}. ${v.of} lots are coming up, sold to the highest bidder.</b><span>Stars for quality and for each thing the client asked for. Some lots are junk in disguise. Do not miss the must-have. Then the builds go head to head.</span></p><button class="btn ghost" data-host="next">Start the sale</button>`;
   else if (v.phase === 'bid') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<div class="golive ${v.call ? 'call' + v.call : ''}" data-k="${v.n}.${v.raises}">${v.high ? `<b class="goprice">${$(v.high.amount)}</b><span class="gohigh">🔨 ${esc(v.high.name)} has it</span><em class="gocall">${v.call === 2 ? 'Going twice…' : v.call === 1 ? 'Going once…' : 'Any more bids?'}</em>` : `<b class="goprice dim">${$(STEP)}</b><span class="gohigh">to open</span><em class="gocall">Who will start the bidding? <span class="clock small ${v.left <= 4 ? 'hurry' : ''}">${v.left}</span></em>`}</div>${briefHtml(v.brief)}<button class="btn ghost" data-host="next">Bring the hammer down</button>`;
-  else if (v.phase === 'sold') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<p class="ausold">${v.to ? `SOLD to ${esc(v.to)} for ${$(v.paid)}` : 'No bids. Nobody wanted it.'}</p>${v.to && v.raises > 3 ? `<p class="muted center">${v.raises} bids. That one got heated.</p>` : ''}<button class="btn ghost" data-host="next">${v.n < v.of ? 'Next lot' : 'To the inspection'}</button>`;
+  else if (v.phase === 'sold') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}${v.to ? hammerHtml(v) : '<p class="ausold">No bids. Nobody wanted it.</p>'}${v.to && v.raises > 3 ? `<p class="muted center">${v.raises} bids. That one got heated.</p>` : ''}<button class="btn ghost" data-host="next">${v.n < v.of ? 'Next lot' : 'To the inspection'}</button>`;
   else if (v.phase === 'inspect') {
     const L = v.result.lines;
     h = `<p class="cat">Inspection ${v.at} of ${v.count}</p><h2 class="gotitle">${esc(v.who)}'s ${esc(v.brief.build.replace(/^(an?|the) /, ''))}</h2>${briefHtml(v.brief)}<div class="goinsp">${L.length ? L.map((l, i) => `<div class="goline ${l.bad ? 'bad' : l.combo ? 'combo' : ''}" data-beat="${i + 1}"><i>${l.icon}</i><span><b>${esc(l.name)}</b>${l.note ? `<small>${esc(l.note)}</small>` : ''}</span><em>${stars(l.n)}</em></div>`).join('') : ''}</div><p class="gototal" data-beat="${L.length + 1}">${v.result.stars} ★ <small>with ${$(v.cash)} left over</small></p><button class="btn ghost" data-host="next">Next</button>`;

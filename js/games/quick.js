@@ -13,6 +13,7 @@ import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
 import { HOLIDAY, WINTER_HOT, WINTER_WYR, WINTER_MLT } from '../season.js';
 import { QUESTIONS as METER } from './meter-bank.js';
 import { pick2 } from '../pick2.js';
+import { knock } from '../knock.js';
 export const BUCKETS = ['0 to 20%', '21 to 40%', '41 to 60%', '61 to 80%', '81 to 100%'];
 export const bucketOf = p => (p <= 20 ? 0 : p <= 40 ? 1 : p <= 60 ? 2 : p <= 80 ? 3 : 4);
 
@@ -713,6 +714,7 @@ export function callouts(v) {
   return v.reads.map((r, i) => ({ ...(i ? {} : { after }), who: r.name, text: r.guess === undefined || r.guess === null ? 'No guess' : v.options[r.guess], ok: r.right, res: r.right ? `✓ Read ${r.friend}: +${v.pts}` : `✕ ${r.friend} picked ${r.pick === undefined || r.pick === null ? 'nothing' : v.options[r.pick]}`, pts: r.right ? v.pts : 0 }));
 }
 export function renderTV(v, el) {
+  if (v.phase === 'vote' && v.kind === 'duel') knock('plank', 'pivot');
   document.body.classList.toggle('day', v.phase !== 'vote');
   const scores = `<div class="scores"><h3>Reading the room</h3>${v.scores.slice(0, 12).map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${p.gained && v.phase === 'reveal' ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">${esc(v.label)} · Round ${v.n} of ${v.total}</p>`;
@@ -729,7 +731,11 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') {
     const max = Math.max(1, ...v.counts), k = v.scored || 0;
     if (v.kind === 'meter') { const m = v.meter || { truth: 0, bucket: 0, guesses: [] }, gmax = Math.max(1, ...m.guesses); h += `<div class="cq">${esc(v.q)}</div><div class="qmeter"><div class="qmbar"><span style="width:${m.truth}%"></span></div><p class="qmpct">${m.truth}% <small>said yes</small></p></div><div class="bars">${v.buckets.map((b, i) => `<div class="barrow ${i === m.bucket ? 'top' : ''}"><span class="bl">${esc(b)}${i === m.bucket ? ' ✓' : ''}</span><div class="bt"><span class="${m.guesses[i] ? '' : 'none'}" style="--p:${(m.guesses[i] || 0) / gmax};width:${(100 * (m.guesses[i] || 0)) / gmax}%;background:${i === m.bucket ? '#7fc8a9' : '#a9b8ff'}"></span></div><b>${m.guesses[i] || 0}</b></div>`).join('')}</div>${resultBeat({ at: 2, line: k ? `${k} read the room` : 'Nobody read the room', pts: k ? v.pts : 0 })}<button class="btn" data-host="next">Next</button>`; }
-    else if (v.kind === 'duel') h += `<div class="cq">${esc(v.q)}</div><div class="qduel rev">${v.options.map((o, i) => `<div class="qd" data-beat="2" data-beat-class="${v.winners.includes(i) ? 'top' : 'lost'}" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b><span class="qdn" data-beat="2">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`).join('<em>vs</em>')}</div>${resultBeat({ at: 2, line: k ? `${k} sided with the room` : 'Nobody sided with the room', pts: k ? v.pts : 0 })}<button class="btn" data-host="next">Next</button>`;
+    // Two friends, one winner: a seesaw (22 Dec, css/knock.css). The votes land on the winner's end and the other one is off.
+    else if (v.kind === 'duel' && v.options.length === 2 && v.winners.length === 1) {
+      const side = i => `<div class="qsname qs${i}"><b>${esc(v.options[i])}</b><span class="qdn" data-beat="2">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`, face = i => `<span class="qsseat qs${i}"><i class="qdface" data-face="${esc(v.options[i])}" style="--c:${COLORS[i]}"></i></span>`;
+      h += `<div class="cq">${esc(v.q)}</div><div class="qsaw" style="--w:${v.winners[0] ? 1 : -1}" data-beat="2" data-beat-class="go" data-beat-snd="noise-boing@430"><div class="qsbox"><i class="qspivot"></i><div class="qsboard"><i class="qsplank"></i>${face(v.winners[0])}</div><div class="qsoff">${face(1 - v.winners[0])}</div></div><div class="qsnames">${side(0)}${side(1)}</div></div>${resultBeat({ at: 2, line: k ? `${k} sided with the room` : 'Nobody sided with the room', pts: k ? v.pts : 0 })}<button class="btn" data-host="next">Next</button>`;
+    } else if (v.kind === 'duel') h += `<div class="cq">${esc(v.q)}</div><div class="qduel rev">${v.options.map((o, i) => `<div class="qd" data-beat="2" data-beat-class="${v.winners.includes(i) ? 'top' : 'lost'}" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b><span class="qdn" data-beat="2">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`).join('<em>vs</em>')}</div>${resultBeat({ at: 2, line: k ? `${k} sided with the room` : 'Nobody sided with the room', pts: k ? v.pts : 0 })}<button class="btn" data-host="next">Next</button>`;
     else {
       // Most Likely To in vote order, the most votes first (it was in join order: "Tom 4" above "Ava 5").
       const rows = v.kind === 'mlt' ? mltShown(v) : v.options.map((_, i) => i), mine = v.reads?.length, order = rows.flatMap(i => v.voters[i]);
