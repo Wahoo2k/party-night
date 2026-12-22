@@ -53,7 +53,7 @@ game gets them without doing anything.
     sizes); choices in a `.row` share the width equally.
 15. **The header clears the notch.** Menu, game name, room chip and the time-left clock all start below it.
 16. **Lobby: you first.** Your character, then who is here, then extras (survey, prompts). The remote player's Start
-    button stays at the bottom of the screen.
+    button stays at the bottom of the screen. It fits one screen: extras are folded to one line (`.lfold`) and rows close up (`fitLobby`).
 17. **Give way before scrolling.** A screen that would run past the bottom tightens in steps, the same way in every
     game (`fitReach` adds `.tight`, `.tighter`, `.tightest` to the card): closer spacing, shorter buttons and a smaller
     picture; then no standing and no "Aim at" row; then no cheer row; then the whole card a little smaller (down to 84%, not

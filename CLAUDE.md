@@ -54,6 +54,8 @@ Add an entry there for anything you ship.
   a picture of every step at 390×844 with the notch's numbers in, measurements in `<id>.json`) and look at the pictures.
   With `HTML=1 CLIPS=1` it also saves each step; `node tools/phonelook.mjs /tmp/shots /tmp/sheet.jpg [ids]` then redraws all of
   them with the current styles in seconds (`PHONE=375x667` a small phone) and prints any that scroll.
+- Every phone screen of whole games, last rounds and final screen included, in about 4 minutes: `PHONE=375x667 NP=10 node tools/phoneall.mjs
+  /tmp/all [ids]` (local server; no TV: bots play at top speed and each view goes to the real play.html). Prints every step that scrolls.
 - A push takes three to five minutes to reach couchcommotion.com. "Live" means seen there (fetch a small changed file
   with a new `?v=`), not just pushed.
 - Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server. After any

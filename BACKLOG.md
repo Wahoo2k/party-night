@@ -7342,3 +7342,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Now the next player draws a card from the pond at once and you carry on. The test runs on its own clock and checks this every step.
 - Go Fish is shelved (js/packs.js), so no player can start it today; the fix is there for when it comes back.
 - Checked: unit tests, 3,000 two-player and 1,000 six-player games. Not checked: a real phone.
+## 22 Dec: phone screens, part two: later rounds, final screens and the lobby
+- `tools/phoneall.mjs`: bots play whole games in node, and every step's phone view goes to the real play.html. 64 games in about 4 minutes.
+- For everyone: later screens that ran past a small phone now fit. Pull It Off's missions (up to 518 px over in a big room), Medal Rush's
+  events, Crowded Floe, Nice Try's hearts, Bump Off, Map Dart, Sketchy Alibi. A playing field gives up height in `fitReach` (`field`).
+- Rope a Point's typing box was 55 px wide: textareas now fill the card.
+- The lobby fits one screen: low header, prompts and team name folded to one line, Leave and Report side by side, and rows that close up
+  (`fitLobby`). A half-typed prompt or team name survives someone joining.
+- Admin-linked TVs: the final screen's vote and victory poses use the game's plates.
+- Checked: every game to its final screen at 390x844 (5 players) and 375x667 (5 and 10 players); lobby for three games with 5 and 10
+  players, as the remote, after a game, with the extras open. Not checked: a real phone, screens with the keyboard up.

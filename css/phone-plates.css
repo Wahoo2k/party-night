@@ -24,7 +24,7 @@ body.phone.plated .panel :is(.opt,.btn)[disabled]{opacity:.6}
 body.phone.plated .panel .btn.small{border-radius:99px;background:#0006;border:1.5px solid var(--line);color:#fff}
 body.phone.plated .panel .row>.btn{min-height:64px;font-size:20px}
 /* typing boxes: a dark well cut into the card */
-body.phone.plated .panel :is(input:not([type]),input[type=text],input[type=number],input[type=search],textarea){background:#0009;border:2px solid var(--line);border-radius:12px;box-shadow:inset 0 3px 8px #000c;color:#fff}
+body.phone.plated .panel :is(input:not([type]),input[type=text],input[type=number],input[type=search],textarea){background:#0009!important;border:2px solid var(--line);border-radius:12px;box-shadow:inset 0 3px 8px #000c;color:#fff}
 /* status bar */
 body.phone.plated .actbar{border-radius:12px;box-shadow:0 4px 10px #0008}
 body.phone.plated .actbar.go{background:linear-gradient(#ffe08a,#e9a93a);color:var(--ongold)}
@@ -86,3 +86,8 @@ body.phone.plated .panel .btn.ghost.on:not(.small){border-image-source:var(--gol
 body.phone.plated[data-g=lob] .panel.tighter .lqscore{display:none}
 body.phone.plated .hint,body.phone.plated .bdhint{background:#0006}
 body.phone.plated .twused{text-shadow:none!important}
+/* The final screen: next-game votes and the winner's pose on the game's plates. */
+body.phone.plated .nextvote{background:#0006;border-color:#ffc83d55}
+body.phone.plated :is(.nvopt,.posebtn){border:0 solid #0000;border-image:var(--plate) 34 fill/14px;background:none;color:#fff;text-shadow:0 2px 3px #000b}
+body.phone.plated :is(.nvopt,.posebtn).on{border-image-source:url(../art/phone/gold.webp);color:#2b1700;text-shadow:none}
+body.phone.plated .nextvote select{background:#0009;border-color:var(--line);color:#fff}
