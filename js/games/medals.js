@@ -332,7 +332,7 @@ function frame(t) {
       x.restore();
     }
     const rows = P.map(p => ({ name: p.f.name, ...live(v.ev, p, W.tt) })).sort((p, q) => q.v - p.v);
-    const card = C.win >= 0 ? { name: P[C.win].f.name, by: C.by } : null;
+    const card = C.win >= 0 ? { name: P[C.win].f.name, by: C.by, top: v.ev === 'javelin' ? 0.05 : undefined } : null;
     overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);
     const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
     if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.84, h * 0.115);

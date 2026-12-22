@@ -109,10 +109,11 @@ export function overlays(x, w, h, H, rows, title, mode, q, card) {
   });
   if (mode === 'card' && card) {
     const k = Math.min(1, q * 5), s = 0.7 + 0.3 * k;
-    x.globalAlpha = k; x.fillStyle = '#0b1430e0'; x.fillRect(w * 0.22, h * 0.36, w * 0.56, h * 0.26);
-    x.strokeStyle = '#ffd84a'; x.lineWidth = 4; x.strokeRect(w * 0.22, h * 0.36, w * 0.56, h * 0.26);
-    H.put(x, H.tag(`🏆 ${card.name} wins`, Math.round(h * 0.075), '#ffd84a'), w / 2, h * 0.45, s);
-    if (card.by) H.put(x, H.tag(card.by, Math.round(h * 0.05), '#fff'), w / 2, h * 0.55, s);
+    const y = (card.top ?? 0.36) * h;   // javelin: up over the stands, so the top three below stay in view
+    x.globalAlpha = k; x.fillStyle = '#0b1430e0'; x.fillRect(w * 0.24, y, w * 0.52, h * 0.24);
+    x.strokeStyle = '#ffd84a'; x.lineWidth = 4; x.strokeRect(w * 0.24, y, w * 0.52, h * 0.24);
+    H.put(x, H.tag(`🏆 ${card.name} wins`, Math.round(h * 0.07), '#ffd84a'), w / 2, y + h * 0.085, s);
+    if (card.by) H.put(x, H.tag(card.by, Math.round(h * 0.048), '#fff'), w / 2, y + h * 0.175, s);
     x.globalAlpha = 1;
   }
 }
@@ -349,15 +350,19 @@ export function fieldCam(ev, x, w, h, P, W, t, dt, C, H) {
   const sAt = y => sFar + ((1 - sFar) * (y - y0)) / (y1 - y0), pxm = w / (jav ? 30 : 20);
   const S = P.map(({ d, a }, i) => { const z = fieldState(ev, d, T, t, i); a.best = z.best; return z; });
   const win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
-  const at = z => (z.sp && z.sp.fly ? z.sp.m : z.m);
+  const at = z => (z.sp ? z.sp.m : z.m);   // a thrown javelin: where it is, or where it landed (never back to the line)
   const act = S.filter(z => z.act), slow = W.mode !== 'run' && win >= 0;
   const focus = slow ? at(S[win]) + (jav ? 0 : 1) : act.length ? Math.max(...act.map(at)) : jav ? Math.max(14, ...S.map(z => (z.marks.length ? Math.max(...z.marks) : 0))) - 6 : BOARD + 3;
-  const lo = jav ? 8 : 9, hi = jav ? 106 : BOARD + 6, target = Math.max(lo, Math.min(hi, focus + (slow ? 0 : jav ? 2 : 1)));
+  // Javelin (Tom, 22 Dec: "let's not go back to the players"): once the winner's throw has landed, the camera stays out
+  // on the field and the top three walk out to stand by their best javelin.
+  const top3 = jav && win >= 0 && (W.mode === 'card' || W.after) ? P.map((p, i) => ({ i, b: S[i].best })).filter(r => r.b > 0).sort((a, b) => b.b - a.b).slice(0, 3) : [];
+  const pod = top3.length ? (15 + top3[0].b + 15 + top3[top3.length - 1].b) / 2 : null;
+  const lo = jav ? 8 : 9, hi = jav ? 106 : BOARD + 6, target = Math.max(lo, Math.min(hi, pod != null ? pod : focus + (slow ? 0 : jav ? 2 : 1)));
   C.cam = C.cam == null ? target : ease(C.cam, target, dt, slow ? 2.5 : 2.2);
-  C.z = ease(C.z || 1, slow ? 1.3 : 1, dt, 2.2);
+  C.z = ease(C.z || 1, slow && pod == null ? 1.3 : 1, dt, 2.2);
   const cam = C.cam, X = (m, y) => w * 0.5 + (m - cam) * pxm * sAt(y);
   x.save();
-  if (C.z > 1.01 && win >= 0) { const gy = edge[win] + (edge[win + 1] - edge[win]) * 0.78, fx = X(at(S[win]), gy), fy = gy - h * 0.12; x.translate(fx, fy); x.scale(C.z, C.z); x.translate(-fx, -fy); }
+  if (C.z > 1.01 && win >= 0 && pod == null) { const gy = edge[win] + (edge[win + 1] - edge[win]) * 0.78, fx = X(at(S[win]), gy), fy = gy - h * 0.12; x.translate(fx, fy); x.scale(C.z, C.z); x.translate(-fx, -fy); }
   const im = art('standswide'), sh = Math.round(y0 + h * 0.01), sw = im ? Math.max(w, Math.round((im.width * sh) / im.height)) : w;
   const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}`, sw, h, (c, Wd) => {
     if (im) c.drawImage(im, 0, 0, Wd, sh); else { const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, '#0a1534'); g.addColorStop(1, '#2b4c8a'); c.fillStyle = g; c.fillRect(0, 0, Wd, y0); }
@@ -381,6 +386,15 @@ export function fieldCam(ev, x, w, h, P, W, t, dt, C, H) {
     z.marks.forEach(mm => { const mx = X(mm, gy); x.fillStyle = p.a.color || '#fff'; x.fillRect(mx - 3, gy - size * 0.05, 6, size * 0.1); });
     if (z.sp) { const sp = z.sp, top = h * 0.4 * Math.sin(sp.ang) * Math.min(1, sp.dist / 70) * s2, Y = gy - size * 0.1 - (sp.fly ? Math.sin(sp.q * Math.PI) * top : 0), ang = sp.fly ? sp.ang * (1 - 2 * sp.q) : -0.5; shadow(x, X(sp.m, gy), gy, size * 0.12, 0.25); spear(x, X(sp.m, gy), sp.fly ? Y : gy - size * 0.06, ang, size * (sp.fly ? 0.9 : 0.55));
       if (sp.fly && i === win) { C.tx = X(sp.m, gy); C.ty = Y; } }
+    const tp = top3.findIndex(r => r.i === i);
+    if (tp >= 0) {   // walked out to their best javelin
+      if (!C.walk) C.walk = t; const q = Math.min(1, (t - C.walk) / 0.6), mx = X(15 + z.best, gy) + size * 0.32, yy = gy + (1 - q) * size * 0.2;
+      x.globalAlpha = q; shadow(x, mx, yy + 2, size * 0.2, 0.35);
+      const hd2 = athlete(x, tp === 0 ? 'cheer' : 'stand', mx, yy - (tp === 0 ? Math.abs(Math.sin(t * 6)) * size * 0.05 : 0), size, p.a.color, p.a.face) || [mx, gy - size * 0.8, size * 0.3];
+      H.put(x, H.tag(`${['🥇', '🥈', '🥉'][tp]} ${H.short(p.f.name)}`, Math.round(Math.max(h * 0.03, size * 0.11)), tp === 0 ? '#ffd84a' : '#fff'), hd2[0], hd2[1] - hd2[2] * 0.62);
+      H.put(x, H.tag(`${z.best.toFixed(1)} m`, Math.round(Math.max(h * 0.026, size * 0.1)), '#ffd84a'), hd2[0], hd2[1] - hd2[2] * 0.62 - size * 0.14);
+      x.globalAlpha = 1; continue;
+    }
     if (Xr < -size || Xr > w + size) continue;
     const lift = z.air >= 0 ? Math.sin(z.air * Math.PI) * size * 0.55 : 0;
     shadow(x, Xr, gy + 2, size * (0.2 - (lift / size) * 0.08), 0.35 - (lift / size) * 0.25);
