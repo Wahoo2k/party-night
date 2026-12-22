@@ -5708,8 +5708,8 @@ body.phone .panel.tighter .shmix input[type=range]{height:26px}
 body.phone .panel.tighter .shmix input[type=range]::-webkit-slider-thumb{height:36px;width:28px}
 body.phone .panel.tighter .shpart~.twd{display:none}   /* "Double points on this one!": the Lock it in button says it too */
 /* A played twist's note gives way on a short phone too (every twist game; 8 Dec, Hue Knew? at 375x667 ran 64 px long). */
-body.phone .panel.tight .twused{padding:8px 12px;margin-bottom:6px;font-size:15px}
-body.phone .panel.tight .twused small{margin-top:2px;font-size:12px}
+body.phone .panel.tight .twused{padding:6px 10px;margin-bottom:4px;font-size:14px;line-height:1.25}
+body.phone .panel.tight .twused small{display:inline;margin:0 0 0 5px;font-size:13px}
 /* Straight Face's claim pad on a short phone (8 Dec: 81 px past a 375x667 screen with a special card). */
 body.phone .panel.tight .sfmine{padding:8px;margin:4px 0 6px}
 body.phone .panel.tight .sfmine b{font-size:52px}

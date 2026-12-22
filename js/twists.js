@@ -208,7 +208,7 @@ export function twTvHtml(tw, settled) {
 
 // One twist's button: its name, and under it how many are left. Shared with the games that draw their own.
 export const twBtn = (icon, label, n, attrs = '', on = false) => `<button data-opt class="twb ${n ? (on ? 'on' : '') : 'spent'}" ${n ? attrs : 'disabled'}>${icon} ${esc(label)}<small>${n ? `${n} left` : 'none left'}</small></button>`;
-export const twLeftLine = (kind, n, jamCfg) => { const name = { down: 'Double down', steal: 'Steal', freeze: 'Freeze', bet: 'Side bet', jam: jamCfg?.name || 'Jam' }[kind]; return n ? `You have ${n} more ${name} for a later round.` : `That was your last ${name}.`; };
+export const twLeftLine = (kind, n, jamCfg) => { const name = { down: 'Double down', steal: 'Steal', freeze: 'Freeze', bet: 'Side bet', jam: jamCfg?.name || 'Jam' }[kind]; return n ? `${n} more ${name} left.` : `That was your last ${name}.`; };
 
 // Phone: the twist bar above a round's answer buttons. Which list is open survives a redraw.
 let open = '', frozeKey = '', frozeEnd = 0;
