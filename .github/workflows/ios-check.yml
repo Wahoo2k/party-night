@@ -11,16 +11,17 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Use the newest Xcode
+      - name: Use Tom's version of Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"
+          X=/Applications/Xcode_27.2.app; [ -d $X ] || X=/Applications/Xcode.app   # 27.2 is what Tom's Mac has
+          sudo xcode-select -s $X
           xcodebuild -version; swift --version; xcrun simctl list runtimes; xcodebuild -showsdks | grep -i simulator
       - name: Make the Xcode project
         working-directory: iosapp
@@ -43,14 +44,17 @@ jobs:
         working-directory: iosapp/ios
         run: |
           APP=build/Build/Products/Release-iphonesimulator/CouchCommotion.app
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; k=sorted((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])), key=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')]); print([x['udid'] for x in d[k[-1]] if 'iPhone' in x['name']][0])")
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; k=sorted((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])), key=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')]); print([x['udid'] for x in d[k[-1]] if x['name'] in ('iPhone 17','iPhone 18 Pro')][0])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" "$APP"
           mkdir -p /tmp/shots
-          xcrun simctl launch "$ID" com.toolshedapps.couchcommotion; sleep 20; xcrun simctl io "$ID" screenshot /tmp/shots/1-plain.png
-          xcrun simctl terminate "$ID" com.toolshedapps.couchcommotion
-          xcrun simctl launch "$ID" com.toolshedapps.couchcommotion -fakeTv
-          for n in 2 3 4; do sleep 15; xcrun simctl io "$ID" screenshot /tmp/shots/$n-tv.png; done
+          B=com.toolshedapps.couchcommotion; shot() { xcrun simctl io "$ID" screenshot /tmp/shots/$1.png > /dev/null 2>&1; }
+          # Safari first: if the page is blank there too, the machine is at fault and not the app (and its first web page is slow).
+          xcrun simctl openurl "$ID" https://couchcommotion.com/start.html; sleep 75; shot 0-safari
+          xcrun simctl launch "$ID" $B; sleep 45; shot 1-plain; xcrun simctl terminate "$ID" $B
+          xcrun simctl launch "$ID" $B -fakeTv
+          for n in 2 3 4 5; do sleep 25; shot $n-tv; done
+          xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'process == "CouchCommotion" AND (messageType == error OR messageType == fault)' | tail -40 | cut -c1-300 || true
           xcrun simctl spawn "$ID" launchctl list | grep -i couch || echo "NOT RUNNING"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i couch || echo "no crash reports"
       - name: Keep the pictures
