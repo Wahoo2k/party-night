@@ -4,9 +4,12 @@
 // by how much. Everything still comes from the phones' traces; the pictures are Blender stills and sprites
 // (tools/clips/medalski.py), so the TV only copies bitmaps and fills a few shapes each frame.
 import { art, athlete, runPose, HURDLES, hurdle } from './medals-events.js';
-import { SKI_LEN, gates } from './medals-more.js';
+import { SKI_LEN, gates, curlPts } from './medals-more.js';
 
 export const FULL = new Set(['hurdles', 'ski']);
+// The other nine events (22 Dec, Tom: "Give the other games same treatment"): the whole TV, the running order, a
+// camera that pushes in on the winner's deciding shot, throw or dive in slow motion, then who won and by how much.
+export const BIG = new Set(['hoops', 'darts', 'jump', 'stack', 'kick', 'javelin', 'dive', 'curl', 'lift']);
 // The deciding moment: from WIN[0] s before the winner crosses to WIN[1] s after, at SLOW speed, then the result card
 // held CARD s, then the rest at normal replay speed.
 export const SLOW = 0.25, WIN = [0.8, 0.5], CARD = 2.4;
@@ -25,17 +28,56 @@ export function finish(ev, players, d, sc) {
 export function warp(rp, real) {
   const k = rp.k || 1;
   if (rp.fx == null) return { tt: real * k, mode: 'run' };
-  const a = Math.max(0, rp.fx - WIN[0]), b = rp.fx + WIN[1], r1 = a / k, r2 = r1 + (b - a) / SLOW, r3 = r2 + CARD;
+  const sl = rp.sl || SLOW, a = Math.max(0, rp.fx - (rp.pre ?? WIN[0])), b = rp.fx + (rp.post ?? WIN[1]), r1 = a / k, r2 = r1 + (b - a) / sl, r3 = r2 + CARD;
   if (real < r1) return { tt: real * k, mode: 'run' };
-  if (real < r2) return { tt: a + (real - r1) * SLOW, mode: 'slow', q: (real - r1) / (r2 - r1) };
-  if (real < r3) return { tt: b + (real - r2) * SLOW, mode: 'card', q: (real - r2) / CARD };   // the race carries on slowly under the card: nobody freezes on the line
-  return { tt: b + CARD * SLOW + (real - r3) * k, mode: 'run', after: true };
+  if (real < r2) return { tt: a + (real - r1) * sl, mode: 'slow', q: (real - r1) / (r2 - r1) };
+  if (real < r3) return { tt: b + (real - r2) * sl, mode: 'card', q: (real - r2) / CARD };   // the race carries on slowly under the card: nobody freezes on the line
+  return { tt: b + CARD * sl + (real - r3) * k, mode: 'run', after: true };
 }
 // How long the replay runs in real ms for an event that lasts `end` event seconds.
 export function length(rp, end) {
   const k = rp.k || 1; if (rp.fx == null) return Math.round((end / k) * 1000);
-  const a = Math.max(0, rp.fx - WIN[0]), b = rp.fx + WIN[1];
-  return Math.round((a / k + (b - a) / SLOW + CARD + Math.max(0, end - b - CARD * SLOW) / k) * 1000);
+  const sl = rp.sl || SLOW, a = Math.max(0, rp.fx - (rp.pre ?? WIN[0])), b = rp.fx + (rp.post ?? WIN[1]);
+  return Math.round((a / k + (b - a) / sl + CARD + Math.max(0, end - b - CARD * sl) / k) * 1000);
+}
+
+// The other nine: the winner's deciding moment (event seconds: when their best or last scoring shot lands) and the
+// margin. pre/post: how much of it plays slowly; sl: slow enough to see, never more than about 6 s of slow motion.
+const UNIT = { hoops: [1, 0, 'basket', 'baskets'], darts: [1, 0, 'pt', 'pts'], jump: [100, 2, 'm'], stack: [1, 0, 'block', 'blocks'], kick: [1, 0, 'goal', 'goals'], javelin: [10, 1, 'm'], dive: [10, 1, 'pt', 'pts'], curl: [1, 0, 'pt', 'pts'], lift: [10, 1, 's'] };
+export function margin(ev, diff) {
+  const [k, dp, one, many] = UNIT[ev] || [1, 0, ''], v = diff / k;
+  return `by ${v.toFixed(dp)} ${many && v !== 1 ? many : one}`.trim();
+}
+const nums = a => (Array.isArray(a) ? a.map(Number) : []);
+function moment(ev, d) {
+  if (ev === 'hoops') { const i = String(d.h || '').lastIndexOf('o'), at = nums(d.ht)[i]; return i >= 0 && at >= 0 ? [at / 10 + 0.75, 1, 0.7] : null; }
+  if (ev === 'darts') { const pt = nums(d.pt).slice(0, 6), at = pt[pt.length - 1]; return at >= 0 ? [at / 10 + 0.35, 0.6, 0.7] : null; }
+  if (ev === 'stack') { const bt = nums(d.bt), at = bt[bt.length - 1]; return at >= 0 ? [at / 10 + 0.18, 0.5, 0.7] : null; }
+  if (ev === 'kick') { const i = String(d.g || '').lastIndexOf('g'), at = nums(d.gt)[i]; return i >= 0 && at >= 0 ? [at / 10 + 0.5, 0.8, 0.7] : null; }
+  const best = (a, f) => (Array.isArray(a) ? a.filter(Array.isArray).reduce((b, j) => (!b || f(j) > f(b) ? j : b), null) : null);
+  if (ev === 'jump') { const j = best(d.ja, j => +j[3] || 0); return j && j[3] > 0 ? [(+j[1] + 9) / 10, 1.6, 0.6] : null; }
+  if (ev === 'javelin') { const j = best(d.jv, j => +j[4] || 0); return j && j[4] > 0 ? [(+j[1] + 11) / 10, 1.6, 0.6] : null; }
+  if (ev === 'dive') { const j = best(d.dv, j => +j[2] || 0); return j ? [(+j[0] + 17) / 10, 1.8, 0.9] : null; }
+  if (ev === 'curl') { const j = best(d.cs, j => curlPts(j[2], j[3])); return j && curlPts(j[2], j[3]) > 0 ? [+j[1] / 10, Math.min(2.4, Math.max(0.6, (j[1] - j[0]) / 10)), 0.5] : null; }
+  if (ev === 'lift') { const end = d.dr ? d.dr / 1000 : (Math.max(1, nums(d.ms).length) - 1) * ((d.xi || 5) / 10); return end > 1 ? [end, 1.2, 0.8] : null; }
+  return null;
+}
+export function decide(ev, players, d, sc) {
+  const rows = players.map(p => ({ pid: p.pid, sc: sc[p.pid] || 0, d: d[p.pid] || {} })).sort((a, b) => b.sc - a.sc);
+  const w = rows[0]; if (!w || w.sc <= 0) return null;
+  const m = moment(ev, w.d); if (!m) return null;
+  const r2 = rows[1], by = !r2 ? '' : r2.sc === w.sc ? 'tied for gold' : margin(ev, w.sc - r2.sc);
+  return { fx: +m[0].toFixed(2), pre: m[1], post: m[2], sl: +Math.max(SLOW, (m[1] + m[2]) / 6).toFixed(3), who: w.pid, by };
+}
+// The push-in: during the slow motion the picture scales up around the winner's moment (C.tx, C.ty, set by the
+// event's drawing), never showing past the picture's edges.
+export function camOn(x, w, h, C, W, dt) {
+  const slow = W.mode !== 'run';
+  C.z = ease(C.z || 1, slow && C.tx != null ? 1.55 : 1, dt, 2.4);
+  if (C.tx != null) { C.cx = C.cx == null ? C.tx : ease(C.cx, C.tx, dt, 4); C.cy = C.cy == null ? C.ty : ease(C.cy, C.ty, dt, 4); }
+  if (C.z < 1.005 || C.cx == null) return;
+  const z = C.z, ox = Math.min(0, Math.max(w - w * z, w / 2 - C.cx * z)), oy = Math.min(0, Math.max(h - h * z, h * 0.5 - C.cy * z));
+  x.translate(ox, oy); x.scale(z, z);
 }
 
 // A smooth position from samples taken every `st` s (Catmull-Rom, kept between its neighbours so nobody runs back).
@@ -51,7 +93,7 @@ const ease = (c, target, dt, rate) => c + (target - c) * (1 - Math.exp(-dt * rat
 
 // ---------- shared overlays ----------
 // Left: the running order (finish times as they come in). Top right: the event. Slow motion: bars and a chip.
-function overlays(x, w, h, H, rows, title, mode, q, card) {
+export function overlays(x, w, h, H, rows, title, mode, q, card) {
   const px = Math.round(h * 0.028);
   if (mode === 'slow' || mode === 'card') {
     const b = h * 0.075 * Math.min(1, (mode === 'slow' ? q * 6 : 1));

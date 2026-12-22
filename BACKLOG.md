@@ -7072,3 +7072,4 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   waiting arrow for his own move and lost the turn.
 - Checked: all unit tests, `test/bumpoff-e2e.mjs`, TV pictures with 3 and 8 players, phone pictures at 390x844. Frame rates
   match the version before, measured side by side with the computer slowed 6x. Not checked: a real TV or phone, sounds by ear.
+- Same day, Tom "Give the other games same treatment": the other nine Medal Rush events now replay on the whole TV with the running order top left, a slow-motion push-in on the winner's deciding shot (best jump, throw or dive, last basket, goal, dart or block, best stone, end of the lift) and the "X wins / by …" card (`BIG`, `decide`, `camOn` in medals-cam.js). Event drawings are still the earlier ones, bigger; per-event cameras come next. Checked: unit tests, medals-e2e, bench stills of long jump and high dive. Not seen on the onn.
