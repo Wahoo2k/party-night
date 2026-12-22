@@ -195,16 +195,46 @@ function bar(scaleLR, { target, marks = [], big = false } = {}) {
   return `<div class="mscale ${big ? 'mbig' : ''}"><div class="mlabels"><span>${esc(scaleLR[0])}</span><span>${esc(scaleLR[1])}</span></div><div class="mbar">${bands}${pins}</div></div>`;
 }
 
+// The TV's rendered rail (css/plates.css): everyone's tag hangs over their spot, in up to four rows. When the whole room
+// guesses the same place, a row's tags are pushed apart until none covers another, and each stem still points at its own spot.
+const WIDE = 14.5;   // a tag's width, in % of the rail
+export function tagSpots(gs) {
+  const rows = [[], [], [], []], out = [];
+  gs.map((g, i) => ({ g, i })).sort((a, b) => a.g - b.g).forEach(t => {
+    const gap = r => t.g - (r.at(-1)?.g ?? -99);
+    (rows.find(r => gap(r) >= WIDE) || rows.reduce((a, b) => b.length < a.length ? b : a)).push(t);
+  });
+  rows.forEach((row, r) => {
+    const n = row.length, right = row.map(t => t.g), left = row.map(t => t.g);
+    for (let k = 1; k < n; k++) right[k] = Math.max(right[k], right[k - 1] + WIDE);
+    for (let k = n - 2; k >= 0; k--) left[k] = Math.min(left[k], left[k + 1] - WIDE);
+    row.forEach((t, k) => { out[t.i] = { r, x: Math.min(100 - WIDE * (n - k - 0.5), Math.max(WIDE * (k + 0.5), (left[k] + right[k]) / 2)) }; });
+  });
+  return out;
+}
+function rail(ends, { target, tags = [], room } = {}) {
+  const spots = tagSpots(tags.map(t => t.g));
+  const pins = tags.map((t, i) => {
+    const { r, x } = spots[i], dx = (x - t.g) * 12.78, up = 44 + r * 55;
+    return `<div class="mtag ${t.pts ? 'on' : ''}" style="left:${t.g}%;--r:${r};--dx:${dx.toFixed(0)}px;--h:${Math.hypot(dx, up).toFixed(0)}px;--a:${Math.atan2(dx, up).toFixed(3)}rad;--d:${(t.g * 0.012).toFixed(2)}s"><span><i class="sfmini" data-face="${esc(t.name)}"></i><b>${esc(t.name)}</b>${t.pts ? `<em>+${t.pts}</em>` : ''}</span></div>`;
+  }).join('');
+  let ball = '';
+  if (room) { ball = `<div class="mroom" style="left:${room.g}%;--from:${(((lastRoom ?? 50) - room.g) * 12.78).toFixed(0)}px"><b>${esc(room.label)}</b></div>`; lastRoom = room.g; } else lastRoom = null;
+  return `<div class="mscale mrail"><div class="mlabels"><span>${esc(ends[0])}</span><span>${esc(ends[1])}</span></div><div class="mbar">${target === undefined ? '' : `<div class="mglowbox"><div class="mglow" style="left:${target - REACH}%;width:${2 * REACH}%"></div></div><div class="mtarget" style="left:${target}%"></div>`}${ball}${pins}</div></div>`;
+}
+let lastRoom = null;
+
 export function renderTV(v, el) {
+  const big = document.body.classList.contains('world') && !document.body.classList.contains('phone');
   document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} gives the clue</h2>${bar(v.scale, { big: true })}<p class="say">${esc(v.reader)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
+  if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} gives the clue</h2>${big ? `<i class="sfmini mreader" data-face="${esc(v.reader)}"></i>${rail(v.scale)}` : bar(v.scale, { big: true })}<p class="say">${esc(v.reader)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
     <div class="how"><h3>How to play</h3><ol><li>The clue giver sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their pin on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The clue giver scores when the room gets close${v.scores.length === 2 ? ' (with two of you, half as much)' : ''}.</li></ol></div>`;
-  if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
-  if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Everyone was close!</b> ' : ''}${(d => d.length ? `<b class="win">Dead on: ${esc(d.join(', '))}!</b> ` : '')(v.result.list.filter(x => x.pts >= 10).map(x => x.name))}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
+  if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${big ? rail(v.scale, { room: v.avg === undefined ? null : { g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room' } }) : bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
+  if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${big ? rail(v.scale, { target: v.target, tags: v.result.list.filter(x => x.g !== undefined) }) : bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Everyone was close!</b> ' : ''}${(d => d.length ? `<b class="win">Dead on: ${esc(d.join(', '))}!</b> ` : '')(v.result.list.filter(x => x.pts >= 10).map(x => x.name))}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} finds the spot best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${big && v.phase !== 'over' ? `bare ml${v.phase}` : ''}">${h}</div>${scores}</div>`;
 }
 
 let dial = { round: -1, v: 50 };

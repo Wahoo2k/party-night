@@ -7479,3 +7479,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The boom and the crowd wait for the lid (`SLAM_AT`). The last player's take now gets its own moment before any verdict.
 - Art: `tools/clips/knockkit.py --only jar,jar-lid,jar-arm`. Film: `ADMIN=1 node tools/knockfilm.mjs cookiejar <dir>`.
 - Checked: unit tests, the game's browser test, a film frame by frame. Not checked: a real TV, the sounds by ear.
+
+## 22 Dec: Control Room and Somewhere Between get their own TV boards (admin-linked TVs only)
+- Control Room: a wall of monitors over a lit mixing desk. Each crew member works at their own monitor (character, name, who they
+  need, time left); the ON AIR sign, the ratings as lamps, and done, clock and bloopers in the desk's three windows. Before and
+  after a shift: a big screen between four small ones, which go dead when the show goes off the air.
+- Somewhere Between: a brass rail with an enamel strip in a wooden case, a plaque for each end. While the room guesses, a pearl
+  marble rolls to where the room stands; at the reveal a gold slide marks the secret spot and everyone's tag hangs over theirs
+  with their points. `tagSpots` keeps tags apart when the whole room guesses the same place (tested with 11 on one spot).
+- A straight rail on purpose, not a half-round dial, which would look like another product's.
+- Pieces: `tools/clips/threekit.py` (art/control, art/meld); styles at the end of css/plates.css.
+- Checked: unit tests, meld's browser test, every step at 3, 6, 10 and 12 players, the longest words, both ends of the rail,
+  customers' view against main (unchanged), frame rate against main (same). Not checked: a real TV, sound.

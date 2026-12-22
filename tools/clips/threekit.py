@@ -7,6 +7,9 @@
 #   art/pindrop/frame.webp, pin-0..9.webp, dart.webp  the map's frame, a push pin per player color, the right spot's dart (Map Dart)
 #   art/kids/bucket-<color>.webp, lens.webp, podium.webp   a paint bucket per color, a magnifying glass for everything else, the first three's steps (Color Fetch)
 #   art/kids/floor.webp, floor-ice.webp, ice.webp     the light-up dance floor, the same floor iced over, a block of ice for a frozen character (Freeze Dance)
+#   art/control/monitor.webp, screen.webp, desk.webp, onair.webp, onair-off.webp, lamp.webp, lamp-off.webp   a TV control room: a
+#                                                 monitor per crew member, the big screen, the desk, the sign, the ratings' lamps (Control Room)
+#   art/meld/case.webp, cursor.webp, marble.webp  a brass rail with an enamel strip in its case, the slide that marks the spot, the room's marble (Somewhere Between)
 # Run:  python3 tools/clips/threekit.py [--only house-lit,hand] [--samples 32] [--root art]      (needs bpy, ~10 s each)
 import argparse, math, os, random, sys
 import bpy
@@ -249,11 +252,92 @@ def iceblock():
     for k in range(9): o = ball('sn', .2 + .1 * rnd.random(), ((k - 4) * .28, -.05, 1.3), sn); o.scale = (1.3, 1, .6)
 
 
+def glow(name, hexc, k, rough=.2):
+    """A lit lens: its own colour, shining by itself."""
+    m = mat(name, hexc, rough); p = m.node_tree.nodes['Principled BSDF']; p.inputs['Emission Color'].default_value = srgb(hexc); p.inputs['Emission Strength'].default_value = k; return m
+
+
+def rimat(w, h, t, depth, m, rad, loc):
+    """A rim somewhere other than the middle (its hidden cutter has to move with it)."""
+    had = set(bpy.data.objects); pk.rim(w, h, t, depth, m, rad)
+    for o in set(bpy.data.objects) - had: o.location = loc
+
+
+def tv(w, h):
+    """A studio monitor: a dark case, a steel lip, a curved dark screen, vents and a power light."""
+    c = mat('case', '#23272F', .5); st = metal('st', 'steel'); slab(w, h, .12, .5, c, .22, .07); rimat(w - .28, h - .46, .06, .5, st, .16, (0, -.03, .08))
+    g = mat('scr', '#0A141B', .5); slab(w - .36, h - .54, -.1, .12, g, .13, .02).location = (0, 0, .08)
+    n = int((w - 1.1) / .13)
+    for k in range(n): box((.07, .05, .06), (-w / 2 + .3 + k * .13, -.15, -h / 2 + .135), mat('vent', '#0B0D11', .8), .01)
+    for k, q in enumerate(('#2ED3B7', '#FFC83D')): cyl('led', .05, .06, (w / 2 - .28 - k * .19, -.16, -h / 2 + .135), glow('led', q, 1.6), bevel=.015)
+
+
+def desk():
+    """The mixing desk from the front: lit buttons, faders and knobs on brushed steel, three dark windows for the numbers."""
+    W = 13.8; st, br = metal('st', 'steel'), surface('metal', '#2A3845', '#51677A'); dk = mat('dk', '#0B0E13', .35); rnd = random.Random(5)
+    box((W, .5, 2.3), (0, .1, 0), br, .1); box((W + .1, .8, .2), (0, 0, 1.12), st, .07); box((W + .1, .8, .22), (0, 0, -1.12), st, .07)
+    for x, w in ((0, 2.5), (-2.72, 2.3), (2.72, 2.3)):
+        slab(w, 1.55, -.17, .1, dk, .12, .02).location = (x, 0, 0); rimat(w + .12, 1.67, .07, .3, st, .16, (x, -.18, 0))
+    pal = ('#FF4A3D', '#FFC83D', '#2ED3B7', '#4C8DFF', '#C26BFF')
+    for s in (-1, 1):
+        for r in range(2):
+            for c in range(5):
+                x, z = s * (4.35 + c * .56), .62 - r * .44; q = pal[rnd.randrange(5)]; on = rnd.random() < .7
+                box((.46, .2, .34), (x, -.16, z), mat('b0', '#14181E', .5), .04); box((.38, .22, .26), (x, -.24, z), glow('bt', q, .75) if on else mat('bo', '#39434F', .4), .05)
+        for c in range(5):
+            x = s * (4.35 + c * .56)
+            if c in (1, 3): cyl('k', .2, .3, (x, -.25, -.42), mat('kn', '#15181D', .35), bevel=.04); cyl('kt', .13, .1, (x, -.43, -.42), st, bevel=.02); box((.035, .06, .16), (x + .03, -.49, -.36), mat('w', '#FFF4E0', .5), .005, .5 * s)
+            else: box((.07, .06, .86), (x, -.16, -.42), dk, .02); z = -.42 + rnd.uniform(-.24, .24); box((.3, .24, .17), (x, -.27, z), st, .04); box((.3, .03, .03), (x, -.4, z), mat('rd', '#C2182B', .4), .005)
+
+
+def sign(on):
+    """The ON AIR light box over the monitors."""
+    st = metal('st', 'steel'); slab(4.3, 1.3, .1, .5, mat('case', '#1C1F26', .45), .24, .06); pk.rim(4.3, 1.3, .1, .62, st, .24)
+    slab(4.0, 1.0, -.12, .16, glow('red', '#D8281C', .55) if on else mat('red', '#3A1414', .3), .14, .03)
+    word('t', 'ON AIR', .82, (0, -.26, -.01), glow('w', '#FFF3DC', .9) if on else mat('w', '#7A5A56', .5), extrude=.04)
+
+
+def lamp(on):
+    """One of the ratings' lamps: a jewel in a steel collar."""
+    cyl('c', .5, .2, (0, 0, 0), metal('st', 'steel'), bevel=.06); cyl('d', .4, .1, (0, -.1, 0), mat('d', '#0B0E13', .5), bevel=.02)
+    o = ball('l', .36, (0, -.14, 0), glow('g', '#FFB81F', .7, .1) if on else mat('g', '#3B2E22', .2)); o.scale = (1, .6, 1)
+
+
+def case():
+    """An instrument case lined with cloth: a brass rail with an enamel strip from blue to red, ticks, and a plaque for each end."""
+    W, H = 13.8, 6.5; br, wd = metal('br', 'brass'), surface('wood', '#2A1409', '#6E3D1E')
+    slab(W - .3, H - .3, .3, .2, surface('velvet', '#14152A', '#2B2D52'), .3); o = slab(W, H, .1, .7, wd, .42, .05); c = slab(W - .5, H - .5, 0, 4, wd, .26, 0); c.hide_render = True
+    b = o.modifiers.new('cut', 'BOOLEAN'); b.operation, b.object, b.solver = 'DIFFERENCE', c, 'EXACT'; pk.rim(W - .44, H - .44, .06, .84, br, .3); pk.corners(W, H, .13, 'screw', br, .075)
+    z, X = -1.2, 6.3
+    for s in (-1, 1): box((2 * X + .3, .5, .14), (0, 0, z + s * .33), br, .05); box((.2, .62, .9), (s * (X + .12), -.02, z), br, .07)
+    n = 40; q = ((.16, .36, .80), (.50, .30, .76), (.90, .24, .08))
+    for k in range(n):
+        t = (k + .5) / n; i = 0 if t < .5 else 1; f = t * 2 - i; h = '#%02X%02X%02X' % tuple(int(255 * (q[i][j] * (1 - f) + q[i + 1][j] * f)) for j in range(3))
+        m = mat('e', h, .3); p = m.node_tree.nodes['Principled BSDF']; p.inputs['Specular IOR Level'].default_value = .25; p.inputs['Emission Color'].default_value = srgb(h); p.inputs['Emission Strength'].default_value = .2
+        box((2 * X / n - .02, .2, .54), (-X + 2 * X * t, .05, z), m, .015)
+    for k in range(21): box((.035, .06, .11 if k % 5 else .2), (-X + 2 * X * k / 20, -.27, z - .5), br, .01)
+    for s, dk, lt in ((-1, '#173A86', '#2C5FC4'), (1, '#8E2A18', '#D2512E')):
+        slab(5.0, .9, .02, .3, surface('stone', dk, lt), .18).location = (s * 3.82, 0, -2.42); rimat(5.1, 1.0, .08, .44, br, .24, (s * 3.82, 0, -2.42))
+
+
+def cursor():
+    """The brass slide that stops at the secret spot: a frame round the strip with an arrowhead above and below."""
+    g = metal('gd', 'gold'); pk.rim(.8, 1.24, .13, .4, g, .2)
+    for s in (-1, 1): prism('a', [(-.3, s * .98), (.3, s * .98), (0, s * .62)][::s], -.2, .15, g)
+
+
+def marble():
+    """A glossy pearl ball for where the room stands so far."""
+    m = mat('m', '#F3EAD6', .12); m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .8; ball('m', .62, (0, 0, 0), m)
+
+
 ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('werewolf', 300, 440, lambda: house(False)), 'hand': ('quick', 300, 900, lambda: hand('#3E5E50', '#B57A3E', .34)),
        'hand-top': ('quick', 300, 900, lambda: hand('#D08A1E', '#FFCF5A', .24)), 'pad': ('sketch', 1100, 640, pad), 'clip': ('sketch', 190, 230, clip),
        'set': ('charades', 1240, 540, set_), 'curtain': ('charades', 620, 510, curtain), 'arch': ('charades', 1400, 640, arch),
        'frame': ('pindrop', 852, 572, lambda: pk.frame('brass', 'wood', '#2A1409', '#6E3D1E', 'screw')), 'dart': ('pindrop', 260, 380, dart), **{'pin-%d' % i: ('pindrop', 150, 220, lambda c=c: pin(c)) for i, c in enumerate(PINS)},
        'lens': ('kids', 480, 480, lens), 'podium': ('kids', 800, 260, podium), 'floor': ('kids', 1400, 360, lambda: dance(False)), 'floor-ice': ('kids', 1400, 460, lambda: dance(True)), 'ice': ('kids', 300, 320, iceblock),
+       'monitor': ('control', 330, 250, lambda: tv(3.1, 2.3)), 'screen': ('control', 860, 440, lambda: tv(8.4, 4.2)), 'desk': ('control', 1410, 260, desk), 'onair': ('control', 450, 150, lambda: sign(True)), 'onair-off': ('control', 450, 150, lambda: sign(False)),
+       'lamp': ('control', 110, 110, lambda: lamp(True)), 'lamp-off': ('control', 110, 110, lambda: lamp(False)), 'case': ('meld', 1400, 660, case), 'cursor': ('meld', 100, 210, cursor), 'marble': ('meld', 130, 130, marble),
        **{'bucket-' + k: ('kids', 320, 320, lambda c=c: pail(c)) for k, c in PAINTS.items()}}
 ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
 for k in a.only.split(',') if a.only else ART:

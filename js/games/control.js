@@ -175,17 +175,18 @@ export function endAwards(s) {
 const hullHtml = (h, m) => `<div class="crhull"><span class="cronair">ON AIR</span><span>Ratings</span><div>${Array.from({ length: m }, (_, i) => `<i class="${i < h ? 'ok' : ''}"></i>`).join('')}</div></div>`;
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
+  const big = document.body.classList.contains('world') && !document.body.classList.contains('phone');
   let h = '';
-  if (v.phase === 'brief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2>Check your panel</h2><p class="say">The show goes live in a moment. You have ${v.controls} controls. Orders on your phone are for someone else's controls: shout them out! Hear your control? Do it, fast.</p><div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(8)}</div><p class="clock">${v.left}</p><button class="btn" data-host="next">Start the shift</button>`;
+  if (v.phase === 'brief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2>Check your panel</h2><p class="say">The show goes live in a moment. You have ${v.controls} controls. Orders on your phone are for someone else's controls: shout them out! Hear your control? Do it, fast.</p><div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(8)}</div>${big ? `<p class="crpart">${v.controls}<small>controls each</small></p>` : ''}<p class="clock">${v.left}</p><button class="btn" data-host="next">Start the shift</button>`;
   if (v.phase === 'shift') {
-    const now = Date.now();
+    const now = Date.now(), n = v.crew.length;
     h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><div class="crtop">${hullHtml(v.hull, v.maxHull)}<div class="crcount"><b>${v.done}</b><small>done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p></div>
-      <div class="crcrew">${v.crew.map(c => { const left = Math.max(0, c.at + c.ms - now); return `<div class="crmate"><i class="sfmini" data-face="${esc(c.name)}"></i><b>${esc(c.name)}</b><small>${c.target ? `needs ${esc(c.target)}` : ''}</small><div class="crbar"><i style="animation-duration:${c.ms}ms;animation-delay:-${(c.ms - left)}ms" data-k="${c.n}"></i></div></div>`; }).join('')}</div>
+      <div class="crcrew" style="--n:${n <= 3 ? n : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5};--rows:${n <= 3 ? 1 : 2}">${v.crew.map(c => { const left = Math.max(0, c.at + c.ms - now); return `<div class="crmate"><i class="sfmini" data-face="${esc(c.name)}"></i><b>${esc(c.name)}</b><small>${c.target ? `needs ${esc(c.target)}` : ''}</small><div class="crbar"><i style="animation-duration:${c.ms}ms;animation-delay:-${(c.ms - left)}ms" data-k="${c.n}"></i></div></div>`; }).join('')}</div>
       <p class="crshout">SHOUT YOUR ORDERS!</p><button class="btn ghost" data-host="next">End the shift</button>`;
   }
-  if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div><button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
+  if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div>${big ? `<div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(4)}</div>` : ''}<button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><p class="say">The crew did ${v.total.done} orders, with ${v.total.fail} bloopers on air.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cr">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cr ${big && v.phase !== 'over' ? `bare cr${v.phase} ${v.broke ? 'off' : ''}` : ''}">${h}</div>${scores}</div>`;
 }
 // The panel answers at once on the phone (the TV catches up), and the order's countdown runs on the phone's own clock.
 let seenOrder = { n: -1, at: 0 };
