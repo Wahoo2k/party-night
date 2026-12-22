@@ -139,8 +139,10 @@ export function makeSim2(ev, seed = 1) {
     S.onUp = (x, y) => {
       const a = S.down; S.down = null; S.cur = null; if (!a || busy() || S.done) return;
       const dy = a.y - y, dx = x - a.x; if (dy < 0.06) return;
-      const tx = (dx / dy) * 1.5, ty = Math.max(0, (dy - 0.12) / 0.5), kd = [-0.6, 0, 0.6][Math.floor(R() * 3)];
-      const c = Math.abs(tx) > 1 || ty > 1 ? 'w' : Math.abs(tx - kd) < 0.3 && ty < 0.75 ? 's' : 'g';
+      // The keeper (22 Dec, Tom: "goalie is terrible"): reads the side a third of the time, guesses otherwise, and
+      // reaches higher. Low and central gets saved; the top corners beat him.
+      const tx = (dx / dy) * 1.5, ty = Math.max(0, (dy - 0.12) / 0.5), r = R(), kd = r < 0.34 ? Math.sign(tx || 1) * 0.6 : [-0.6, 0, 0.6][Math.floor(R() * 3)];
+      const c = Math.abs(tx) > 1 || ty > 1 ? 'w' : Math.abs(tx - kd) < 0.34 && ty < 0.85 ? 's' : 'g';
       S.ball = { t0: S.el, ts: tn(S), tx, ty, kd, c };
     };
     S.step = () => {
@@ -153,7 +155,7 @@ export function makeSim2(ev, seed = 1) {
       const gx = X => w / 2 + X * w * 0.38, gy = Y => h * 0.55 - Y * h * 0.33;
       goal(x, w / 2, h * 0.55, w * 0.76, h * 0.33);
       const b = S.ball, q = b ? Math.min(1, (S.el - b.t0) / 0.5) : 0, kx = b ? b.kd * q * (b.kd ? 1 : 0) : 0;
-      athlete(x, b && q > 0.1 ? 'shoot' : 'idle', gx(kx), h * 0.56, h * 0.3, '#ffd84a', null, b ? kx * 0.9 : 0);
+      keeper(x, gx(kx), h * 0.56, h * 0.3, b ? b.kd : 0, q);
       let bx = w / 2, by = h * 0.88, br = w * 0.06;
       if (b) { const ex = gx(b.tx), ey = gy(Math.min(1.25, b.ty)); bx = w / 2 + (ex - w / 2) * q; by = h * 0.88 + (ey - h * 0.88) * q - Math.sin(q * Math.PI) * h * 0.08; br *= 1 - q * 0.5; const k = Math.max(0, S.el - b.t0 - 0.5); if (k && b.c === 's') { by += k * h * 0.6; bx += (bx - w / 2) * k; } if (k && b.c === 'g') by = Math.min(h * 0.55, by + k * h * 0.4); }
       if (b && b.scored && S.el - b.t0 > 0.9 && S.d.g.length < 5) soccer(x, w / 2, h * 0.88, w * 0.06);
@@ -331,6 +333,18 @@ export function goal(x, cx, gy, gw, gh) {
   x.strokeStyle = '#ffffff55'; x.lineWidth = 1.5; for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(cx - gw / 2 + (gw * i) / 12, gy - gh); x.lineTo(cx - gw / 2 + (gw * i) / 12, gy); x.stroke(); } for (let j = 1; j < 5; j++) { x.beginPath(); x.moveTo(cx - gw / 2, gy - (gh * j) / 5); x.lineTo(cx + gw / 2, gy - (gh * j) / 5); x.stroke(); }
   x.strokeStyle = '#10142a'; x.lineWidth = Math.max(6, gw * 0.025); x.beginPath(); x.moveTo(cx - gw / 2, gy); x.lineTo(cx - gw / 2, gy - gh); x.lineTo(cx + gw / 2, gy - gh); x.lineTo(cx + gw / 2, gy); x.stroke();
   x.strokeStyle = '#fff'; x.lineWidth = Math.max(4, gw * 0.016); x.stroke();
+}
+// The goalkeeper: green kit and gloves, set in the middle, then a full-stretch dive to his side (or a jump up the middle).
+export function keeper(x, X, ground, size, kd, q) {
+  const side = Math.sign(kd), e = Math.min(1, q * 1.6), rot = side * e * 1.15, lift = (side ? Math.sin(e * Math.PI * 0.5) * 0.22 : Math.sin(Math.min(1, q * 2) * Math.PI) * 0.18) * size;
+  x.fillStyle = '#0a1534aa'; x.beginPath(); x.ellipse(X, ground + 2, size * 0.25, size * 0.05, 0, 0, 7); x.fill();
+  const hd = athlete(x, side ? 'air' : q > 0.05 ? 'cheer' : 'idle', X, ground - lift, size, '#2fbf6a', null, rot);
+  if (hd) { const [hx, hy, hs] = hd, r = hs * 0.47; x.fillStyle = '#f0c49a'; x.strokeStyle = '#10142a'; x.lineWidth = Math.max(1.5, r * 0.12); x.beginPath(); x.arc(hx, hy, r, 0, 7); x.fill(); x.stroke();   // a plain face under a green cap
+    x.fillStyle = '#1f8f4e'; x.beginPath(); x.arc(hx, hy - r * 0.1, r, Math.PI, 0); x.fill(); x.stroke(); x.fillRect(hx - r * 0.1, hy - r * 0.18, r * 1.3, r * 0.2);
+    x.fillStyle = '#10142a'; x.beginPath(); x.arc(hx - r * 0.35, hy + r * 0.2, r * 0.1, 0, 7); x.arc(hx + r * 0.35, hy + r * 0.2, r * 0.1, 0, 7); x.fill(); }
+  // gloves
+  const gx = X + side * size * 0.35 * e, gy = ground - lift - size * (0.9 - 0.25 * e * Math.abs(side));
+  x.fillStyle = '#ffd84a'; x.strokeStyle = '#10142a'; x.lineWidth = Math.max(1.5, size * 0.012); [-1, 1].forEach(k => { x.beginPath(); x.arc(gx + k * size * 0.07 * (side ? 0.4 : 1), gy + k * size * 0.04 * Math.abs(side), size * 0.045, 0, 7); x.fill(); x.stroke(); });
 }
 export function soccer(x, X, Y, r) {
   x.fillStyle = '#fff'; x.strokeStyle = '#10142a'; x.lineWidth = Math.max(1.5, r * 0.12); x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke();

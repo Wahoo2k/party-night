@@ -454,7 +454,7 @@ export const runPose = ph => 'run' + (((Math.floor((ph / (2 * Math.PI)) * 8) % 8
 // name and score tags), or null while the pictures load (the caller then draws its old look).
 export function athlete(x, pose, X, ground, size, color, face, rot = 0) {
   const st = strip(color); if (!st) return null;
-  if (rot) { const cy = ground - size * 0.5; x.save(); x.translate(X, cy); x.rotate(rot); const r = athlete(x, pose, 0, size * 0.5, size, color, face); x.restore(); return r && [X, cy, r[2]]; }
+  if (rot) { const cy = ground - size * 0.5; x.save(); x.translate(X, cy); x.rotate(rot); const r = athlete(x, pose, 0, size * 0.5, size, color, face); x.restore(); return r && [X + Math.cos(rot) * r[0] - Math.sin(rot) * r[1], cy + Math.sin(rot) * r[0] + Math.cos(rot) * r[1], r[2]]; }
   const i = Math.max(0, BODY.poses.indexOf(pose)), k = size / (BODY.ground - 12), F = BODY.frame * k, hd = BODY.head[pose] || BODY.head.stand;
   x.drawImage(st, i * FR, 0, FR, FR, X - F / 2, ground - BODY.ground * k, F, F);
   const hx = X + (hd[0] - BODY.frame / 2) * k, hy = ground - (BODY.ground - hd[1]) * k, hs = BODY.headSize * k * 1.7;

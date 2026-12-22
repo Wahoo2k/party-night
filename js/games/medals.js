@@ -10,7 +10,7 @@ import { winnerLine, topNames, nth } from './say.js';
 import { FULL, BIG, finish, decide, warp, length, hurdlesCam, skiCam, camOn, overlays, fieldCam } from './medals-cam.js';
 import { EVENTS as EVENTS1, EV as EV1, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
-import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell, curlRun, curlAt, CURL_GAP, CURL_R } from './medals-more.js';
+import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell, keeper, curlRun, curlAt, CURL_GAP, CURL_R } from './medals-more.js';
 // Eleven events in all (21 Dec): each game plays five of them (three in a short game), different from last game's where it can.
 export const EVENTS = [...EVENTS1, ...EVENTS2];
 export const EV = { ...EV1, ...EV2 };
@@ -86,6 +86,13 @@ function replay(s, now) {
   // Hurdles and slalom: the winner's crossing in slow motion, then who won and by how much (js/games/medals-cam.js).
   if (FULL.has(ev)) { const fz = finish(ev, s.players, s.d, s.sc); if (fz && fz.fx * 1000 <= end) Object.assign(s.rp, fz); s.rp.ms = length(s.rp, end / 1000 + 1.2); }
   else if (BIG.has(ev)) { const fz = decide(ev, s.players, s.d, s.sc); if (fz && fz.fx * 1000 <= end + 500) Object.assign(s.rp, fz); s.rp.ms = length(s.rp, Math.max(end / 1000, (s.rp.fx || 0) + (s.rp.post || 0) + 0.6)); }
+  // Penalty kicks (Tom, 22 Dec: "Should be one player at a time"): a shoot-out, everyone's first kick, then their second.
+  if (ev === 'kick') {
+    const ks = kickList(s.players.map(p => ({ pid: p.pid, d: s.d[p.pid] || {} }))), fz = decide('kick', s.players, s.d, s.sc);
+    s.rp = { k: 1, ms: Math.round((ks.length * KICK_T + 0.6) * 1000) };
+    if (fz) { let j = -1; ks.forEach((q, i) => { if (q.pid === fz.who && q.c === 'g') j = i; }); if (j >= 0) Object.assign(s.rp, { who: fz.who, by: fz.by, fx: +(j * KICK_T + 0.75).toFixed(2), pre: 0.75, post: 0.45, sl: 0.4 }); }
+    s.rp.ms = length(s.rp, ks.length * KICK_T + 0.6);
+  }
   // Curling: the TV slides the stones one by one and they knock each other, so the points come from that run.
   if (ev === 'curl') {
     const run = curlRun(s.players, s.d), th = run.throws, last = th[th.length - 1];
@@ -245,7 +252,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -332,7 +339,8 @@ function frame(t) {
   if (BIG.has(v.ev)) {
     const W = warp(rp, Math.max(0, Math.min(real, rp.ms / 1000))), C = E.C;
     C.win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
-    if (v.ev === 'curl' && E.curl) { x.clearRect(0, 0, w, h); curlCam(x, w, h, P, W, t / 1000, dt, C); }
+    if (v.ev === 'kick') { x.clearRect(0, 0, w, h); kickCam(x, w, h, P, W, t / 1000, dt, C); }
+    else if (v.ev === 'curl' && E.curl) { x.clearRect(0, 0, w, h); curlCam(x, w, h, P, W, t / 1000, dt, C); }
     else if (v.ev === 'jump' || v.ev === 'javelin') { x.clearRect(0, 0, w, h); fieldCam(v.ev, x, w, h, P, W, t / 1000, dt, C, { tag, put, short }); }
     else {
       x.save(); camOn(x, w, h, C, W, dt);
@@ -355,6 +363,38 @@ function frame(t) {
   const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
   put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.04), '#ff6b9a'), w * 0.1, h * 0.05);
   x.fillStyle = '#0007'; x.fillRect(0, h - 8, w, 8); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 8, w * q, 8);
+}
+// Penalty kicks on the TV: a shoot-out, one kick at a time, filmed from behind the spot with the whole goal in view.
+const KICK_T = 1.0;
+function kickList(ps) {
+  const out = [];
+  for (let r = 0; r < 5; r++) ps.forEach(({ pid, d }) => { const g = String(d.g || ''); if (g[r]) out.push({ pid, c: g[r], p: arr3(d.gx?.[r]), r }); });
+  return out;
+}
+function kickCam(x, w, h, P, W, t, dt, C) {
+  const ks = E.kicks || (E.kicks = kickList(P.map(p => ({ pid: p.f.pid, d: p.d })))), T = W.tt, k = Math.min(ks.length - 1, Math.floor(T / KICK_T)), q0 = T - k * KICK_T, kk = ks[k];
+  const gy = h * 0.56, gw = w * 0.58, gh = h * 0.34, GX = v => w / 2 + v * gw * 0.5, GY = v => gy - Math.min(1.25, v) * gh;
+  C.z = ease2(C.z || 1, W.mode !== 'run' ? 1.25 : 1, dt, 2.5);
+  x.save(); if (C.z > 1.01) { x.translate(w / 2, gy - gh * 0.4); x.scale(C.z, C.z); x.translate(-w / 2, -(gy - gh * 0.4)); }
+  const key = 'kick' + w + 'x' + h; if (E.kbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); pitch(g, w, h, gy); g.strokeStyle = '#ffffffcc'; g.lineWidth = 4; g.strokeRect(w * 0.1, gy, w * 0.8, h * 0.3); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(w / 2, h * 0.86, 8, 4, 0, 0, 7); g.fill(); goal(g, w / 2, gy, gw, gh); E.kbg = c; E.kbgK = key; }
+  x.drawImage(E.kbg, 0, 0);
+  if (!kk) { x.restore(); return; }
+  // Run-up 0.25 s, ball in flight 0.45 s, then the result.
+  const fly = Math.max(0, Math.min(1, (q0 - 0.25) / 0.45)), after = Math.max(0, q0 - 0.7), [tx, ty, kd] = kk.p, c = kk.c;
+  const kq = Math.max(0, Math.min(1, (q0 - 0.18) / 0.5));
+  keeper(x, GX(kd * kq), gy + 2, gh * 1.0, kd, kq);
+  let bx = w / 2 + (GX(tx) - w / 2) * fly, by = h * 0.86 + (GY(ty) - h * 0.86) * fly - Math.sin(fly * Math.PI) * h * 0.08, br = h * 0.04 * (1 - fly * 0.45);
+  if (after > 0) { if (c === 's') { bx += Math.sign(GX(tx) - w / 2 || 1) * after * w * 0.25; by += after * h * 0.4; } else if (c === 'g') { by = Math.min(gy - br, by + after * h * 0.25); } else { bx += (GX(tx) - w / 2) * after * 0.6; by -= after * h * 0.05; } }
+  if (c === 'g' && after > 0 && after < 0.25) { x.strokeStyle = '#ffffffaa'; x.lineWidth = 3; x.beginPath(); x.arc(GX(tx), GY(ty), h * 0.05 + after * h * 0.3, 0, 7); x.stroke(); }   // the net bulges
+  soccer(x, bx, by, br);
+  // The kicker, from behind the spot.
+  const p = P.find(q => q.f.pid === kk.pid);
+  if (p) { const kx = w / 2 - h * 0.24 + Math.min(1, q0 / 0.25) * h * 0.14; body(x, p.a, q0 < 0.3 ? runPose(q0 * 30) : after > 0.1 && c === 'g' ? 'cheer' : 'shoot', kx, h * 0.98, h * 0.36); put(x, tag(short(p.f.name), Math.round(h * 0.04), '#fff'), kx, h * 0.98 - h * 0.4); }
+  if (after > 0.02) put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.075), c === 'g' ? '#5be37d' : '#ff6b6b'), w / 2, gy - gh - h * 0.06);
+  x.restore();
+  // Goals so far, and the shoot-out round.
+  P.forEach(({ f, a }) => { a.goals = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid && q.c === 'g').length; });
+  put(x, tag(`Kick ${kk.r + 1} of 5 · ${ks.length - k - 1 ? ks.length - k - 1 + ' to go' : 'last kick'}`, Math.round(h * 0.032), '#ffffffcc'), w / 2, h * 0.04 + h * 0.02);
 }
 // Curling on the TV: looking straight down the sheet, the stones slide in one by one and knock each other; the camera
 // pushes in on the house as each stone arrives.
