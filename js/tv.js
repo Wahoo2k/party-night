@@ -86,6 +86,8 @@ freshNight();
 if (/[?&]phonehost\b/.test(location.search) && /[?&]newroom\b/.test(location.search)) host = { code: newCode(), players: [], gameId: 'fib', state: null, settings: host.settings };
 // A room left over from another day starts fresh: new code, empty seats, same settings.
 if (host.at && Date.now() - host.at > 12 * 3600 * 1000) host = { ...host, code: newCode(), players: [], audience: [], state: null, queue: [], night: null, hats: null, fans: {}, screen: 'menu', paused: 0 };
+// A TV saved in the middle of a game that has since been shelved (Pie Panic, 22 Dec) opens to the menu.
+if (!GAMES[host.gameId]) host = { ...host, gameId: 'funny', state: null, intro: null, queue: [], night: null, screen: 'menu', paused: 0 };
 host.audience = host.audience || [];
 host.settings = { relaxed: false, howto: true, kids: false, music: true, ...(host.settings || {}) };
 host.hidden = host.hidden || [];

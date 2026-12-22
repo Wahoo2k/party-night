@@ -7221,3 +7221,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   before, 3 frames over 50 ms against 4.
 - Checked: all unit tests, letters-e2e, pictures at 1920x1080 with 2, 5 and 12 players, with and without the admin backdrops, and the reveal
   filmed at 960x540. Phone screens unchanged. Not checked: the onn, sound.
+
+## 2026-12-22 · Pie Panic shelved (Tom: "get rid of Pie panic")
+- `pie` added to SHELVED in js/packs.js and taken out of the New Kinds lab pack: off every shelf, the game list, the
+  website and random picks; code and tests kept, like the other shelved games (take it out of SHELVED to bring it back).
+- New shell guard (js/tv.js): a TV saved with a game that is no longer in GAMES (shelved since) opens to the menu
+  with no game running, instead of trying to draw it. Checked by loading a TV saved mid Pie Panic: menu, no errors.
+- Kept: the per-phone lane (js/net.js openLane) and the `cc-changed` / `__held` hooks, used only by Pie Panic now;
+  party-ops still accepts kind `lag`. No delay numbers were logged from a real room before it was shelved.
+- Checked: unit tests. Not checked: on the onn.
