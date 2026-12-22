@@ -325,3 +325,156 @@ body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot b{font-size:30px
 body.world.onstage[data-game=freeze]:not(.phone) .stage :is(.fzrest,.fzearly){position:absolute;bottom:96px;width:230px;max-width:none;margin:0;padding:14px;box-sizing:border-box;border-radius:18px;background:#0b1428e0}
 body.world.onstage[data-game=freeze]:not(.phone) .stage .fzrest{left:0}body.world.onstage[data-game=freeze]:not(.phone) .stage .fzearly{right:0}body.world.onstage[data-game=freeze]:not(.phone) .stage :is(.fzrest>span,.fzearly small){width:100%;margin:0;text-align:center;font-size:24px}
 body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare>.rbline{top:190px;font-size:64px;color:#fff}
+
+/* ---- control desk and brass rail ---- */
+/* Control Room: a wall of monitors over a lit desk; every crew member works at their own monitor */
+body.world.onstage[data-game=control]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=control]:not(.phone) .stage .panel.bare{position:relative;display:block!important;width:1400px!important;max-width:none!important;height:auto!important;min-height:716px!important;margin:0 auto;padding:716px 0 0!important;box-sizing:border-box;background:none!important;border:0!important;box-shadow:none!important;transform:none;overflow:visible;animation:none}
+body.world.onstage[data-game=control]:not(.phone) .stage .panel.bare::before{content:'';position:absolute;left:0;right:0;top:470px;bottom:auto;width:1400px;height:246px;border:0;background:url(../art/control/desk.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=control]:not(.phone) .stage .panel.bare::after{display:none}
+body.world.onstage[data-game=control]:not(.phone) .stage .panel.bare>.cat{position:absolute;margin:0;z-index:1}
+body.world.onstage[data-game=control]:not(.phone) .stage .panel.bare .clock{position:absolute;left:570px;top:510px;width:260px;height:163px;margin:0;display:grid;place-items:center;font:900 92px/1 Rubik,Outfit,sans-serif;color:#ffd978}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift.bare{background:#0b1117!important;box-shadow:0 0 0 18px #0b1117!important;border-radius:16px}
+body.world.onstage[data-game=control]:not(.phone) .stage .panel.bare .clock.hurry{color:#ff6a5c}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift>.cat{right:0;top:2px;font-size:24px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift>.btn{position:absolute;right:0;top:38px;margin:0;font-size:20px;min-height:0;padding:8px 20px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crtop{position:static;display:block;margin:0}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crhull{position:absolute;left:0;top:0;height:96px;width:1160px;display:block}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crhull .cronair{position:absolute;left:0;top:0;width:288px;height:92px;padding:0;border-radius:0;font-size:0;background:url(../art/control/onair.webp?v=2) center/100% 100% no-repeat;box-shadow:none}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crhull span:nth-child(2){position:absolute;left:314px;top:0;font-size:22px;letter-spacing:.06em}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crhull div{position:absolute;left:310px;top:30px;gap:4px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crhull div i{width:56px;height:56px;border-radius:0;background:url(../art/control/lamp-off.webp?v=2) center/100% 100% no-repeat;box-shadow:none;transition:none}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crhull div i.ok{background-image:url(../art/control/lamp.webp?v=2)}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .crcount{position:absolute;top:510px;height:163px;width:240px;justify-content:center;gap:4px}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .crcount{left:306px}body.world.onstage[data-game=control]:not(.phone) .stage .bare .crcount.bad{left:854px}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .crcount b{font-size:88px}body.world.onstage[data-game=control]:not(.phone) .stage .bare .crcount small{font-size:24px;color:#cbd6e2}
+body.world.onstage[data-game=control]:not(.phone) .stage .crcrew{position:absolute;left:0;top:104px;width:1400px;height:320px;margin:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,440px));grid-template-rows:repeat(var(--rows),minmax(0,1fr));justify-content:center;gap:8px 12px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmate{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:center;column-gap:16px;padding:14px 26px 34px;border-radius:0;background:url(../art/control/monitor.webp?v=2) center/100% 100% no-repeat;border:0;box-shadow:none;text-align:left}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmate .sfmini{grid-row:1/3;width:88px;height:88px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmate b{grid-row:1;align-self:end;font:800 32px/1.1 Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmate small{grid-row:2;align-self:start;font-size:24px;line-height:1.15;color:#ffd978;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmate .crbar{position:absolute;left:26px;right:26px;bottom:32px;margin:0;height:10px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--n:5"] .crmate{padding:12px 20px 30px;column-gap:10px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--n:5"] .crmate .sfmini{width:74px;height:74px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--n:5"] .crmate b{font-size:27px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--n:5"] .crmate small{font-size:22px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--rows:1"]{top:112px;height:290px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--rows:1"] .crmate .sfmini{width:150px;height:150px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--rows:1"] .crmate b{font-size:44px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--rows:1"] .crmate small{font-size:32px}body.world.onstage[data-game=control]:not(.phone) .stage .crcrew[style*="--rows:1"] .crbar{bottom:48px;height:14px;left:34px;right:34px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crshift .crshout{position:absolute;left:0;right:0;top:424px;margin:0;font-size:38px;line-height:44px;text-shadow:0 2px 4px #000}
+/* before and after a shift: the big screen between four small ones */
+body.world.onstage[data-game=control]:not(.phone) .stage .panel:is(.crbrief,.crdebrief){background:url(../art/control/screen.webp?v=2) 280px 24px/840px 420px no-repeat!important}
+body.world.onstage[data-game=control]:not(.phone) .stage :is(.crbrief,.crdebrief)>.cat{left:330px;top:58px;font-size:24px}
+body.world.onstage[data-game=control]:not(.phone) .stage :is(.crbrief,.crdebrief)>h2{position:absolute;left:330px;width:740px;top:92px;margin:0;font-size:76px;line-height:1.1}
+body.world.onstage[data-game=control]:not(.phone) .stage .crdebrief>h2{top:92px;height:310px;display:grid;place-items:center;text-align:center;font:900 116px/1.05 Rubik,Outfit,sans-serif;text-wrap:balance}
+body.world.onstage[data-game=control]:not(.phone) .stage .crbrief>.say{position:absolute;left:330px;width:740px;top:190px;margin:0;font-size:34px;line-height:1.32;max-width:none}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .crmonitors{position:static;display:block;margin:0;max-width:none}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .crmonitors i{display:none;position:absolute;width:262px;height:194px;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;background:url(../art/control/monitor.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .crmonitors i:nth-child(-n+4){display:block}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmonitors i:nth-child(1){left:6px;top:36px}body.world.onstage[data-game=control]:not(.phone) .stage .crmonitors i:nth-child(2){left:6px;top:240px}body.world.onstage[data-game=control]:not(.phone) .stage .crmonitors i:nth-child(3){left:1132px;top:36px}body.world.onstage[data-game=control]:not(.phone) .stage .crmonitors i:nth-child(4){left:1132px;top:240px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crmonitors i::before{content:'';position:absolute;left:17px;right:17px;top:16px;bottom:32px;border-radius:9px;opacity:.85;background:linear-gradient(#0000 72%,#101418 72%),linear-gradient(90deg,#d9dde2 14.3%,#e0c63a 14.3% 28.6%,#38b9c4 28.6% 42.9%,#3dae4e 42.9% 57.2%,#b34bb4 57.2% 71.5%,#cf3b32 71.5% 85.8%,#3557c9 85.8%)}
+body.world.onstage[data-game=control]:not(.phone) .stage .crdebrief.off .crmonitors i::before{background:repeating-linear-gradient(#2a3038 0 3px,#171b21 3px 7px)}
+body.world.onstage[data-game=control]:not(.phone) .stage :is(.crbrief,.crdebrief)>.btn{position:absolute;margin:0;top:564px;width:210px;padding:10px 8px;font-size:24px;text-align:center;justify-content:center}
+body.world.onstage[data-game=control]:not(.phone) .stage .crbrief>.btn{left:869px}body.world.onstage[data-game=control]:not(.phone) .stage .crdebrief>.btn{left:595px}
+body.world.onstage[data-game=control]:not(.phone) .stage .crbrief>.crpart{margin:0;position:absolute;left:306px;top:510px;width:240px;height:163px;display:grid;place-content:center;text-align:center;font:900 88px/1 Rubik,Outfit,sans-serif;color:#2ed3b7}body.world.onstage[data-game=control]:not(.phone) .stage .crpart small{font:700 24px/1.2 Outfit,sans-serif;color:#cbd6e2}
+body.world.onstage[data-game=control]:not(.phone) .stage .bare .guide{margin:14px 0 0}
+
+/* Somewhere Between: a brass rail in its case; everyone's tag stands over their spot and a gold slide stops on the secret one */
+body.world.onstage[data-game=meld]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=meld]:not(.phone) .stage .panel.bare{position:relative;display:block!important;width:1400px!important;max-width:none!important;height:auto!important;min-height:660px!important;margin:0 auto;padding:660px 0 0!important;box-sizing:border-box;background:url(../art/meld/case.webp?v=2) 0 0/1400px 660px no-repeat!important;border:0!important;box-shadow:none!important;transform:none;overflow:visible;animation:none}
+body.world.onstage[data-game=meld]:not(.phone) .stage .panel.bare:is(::before,::after){display:none}
+body.world.onstage[data-game=meld]:not(.phone) .stage .panel.bare>.cat{position:absolute;left:0;right:0;top:30px;margin:0;font-size:24px;text-align:center}
+body.world.onstage[data-game=meld]:not(.phone) .stage .panel.bare>:is(.cq,h2){position:absolute;left:60px;right:60px;top:70px;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:64px;line-height:72px;text-align:center;white-space:nowrap}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail{position:static;margin:0}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mlabels{display:block}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mlabels span{position:absolute;top:530px;width:490px;height:90px;display:grid;place-items:center;text-align:center;font:800 36px/1.1 Outfit,sans-serif;color:#fff;text-shadow:0 2px 3px #0009;text-wrap:balance}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mlabels span:first-child{left:67px}body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mlabels span:last-child{left:843px;text-align:center}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mbar{position:absolute;left:61px;top:424px;width:1278px;height:54px;min-height:0!important;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mglowbox{position:absolute;inset:0;overflow:hidden}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mrail .mtarget{left:0;top:-53px;bottom:auto;width:77px;height:160px;margin-left:-38.5px;background:url(../art/meld/cursor.webp?v=2) center/100% 100% no-repeat;box-shadow:none;z-index:2}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag{position:absolute;bottom:58px;width:0;height:calc(30px + var(--r)*55px);animation:mtag .45s var(--d) cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes mtag{from{opacity:0;transform:translateY(-40px)}}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag::before{content:'';z-index:1;position:absolute;left:-2px;bottom:-14px;width:4px;height:var(--h);transform:rotate(var(--a));transform-origin:50% 100%;border-radius:2px;background:linear-gradient(90deg,#8a5a16,#ffd978 45%,#a8741f)}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag span{position:absolute;z-index:3;left:var(--dx);bottom:100%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:52px;max-width:176px;padding:0 12px 0 4px;box-sizing:border-box;border-radius:26px;background:#e9e4d6;color:#1a1d33;box-shadow:0 0 0 2px #0006}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag .sfmini{width:44px;height:44px}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag b{font:800 24px/1 Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag em{font:900 24px/1 Rubik,Outfit,sans-serif;color:#0b6b3c}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mtag:not(.on) span{background:#474b6b;color:#e8eaf6}body.world.onstage[data-game=meld]:not(.phone) .stage .mtag.on span{background:#ffe9ae}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mroom{position:absolute;top:2px;width:50px;height:50px;margin-left:-25px;background:url(../art/meld/marble.webp?v=2) center/100% 100% no-repeat;z-index:2;animation:mroom .6s cubic-bezier(.3,.7,.3,1) both}
+@keyframes mroom{from{transform:translateX(var(--from))}}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mroom b{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);padding:6px 16px;border-radius:10px;background:#f3ead6;color:#1a1d33;font:800 26px/1.1 Outfit,sans-serif;white-space:nowrap}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mroom b::after{content:'';position:absolute;left:50%;top:100%;margin-left:-9px;border:9px solid transparent;border-top-color:#f3ead6}
+body.world.onstage[data-game=meld]:not(.phone) .stage .bare .clock{position:absolute;left:0;right:0;top:160px;margin:0;text-align:center;font:900 150px/1 Rubik,Outfit,sans-serif}
+body.world.onstage[data-game=meld]:not(.phone) .stage .bare .meter{display:none}
+body.world.onstage[data-game=meld]:not(.phone) .stage .bare>.muted.center{position:absolute;left:575px;width:250px;top:526px;margin:0;font-size:22px;line-height:1.15;text-wrap:balance;text-align:center;color:#e6e7f2}
+body.world.onstage[data-game=meld]:not(.phone) .stage .bare>.btn{position:absolute;left:600px;width:200px;top:544px;margin:0;padding:10px 6px;font-size:22px;min-height:52px;text-align:center;justify-content:center}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlguess>.btn{top:582px;min-height:42px;padding:6px}
+body.world.onstage[data-game=meld]:not(.phone) .stage .bare>.say{position:absolute;left:60px;right:60px;margin:0;max-width:none;text-align:center}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlreveal>.say{top:138px;font-size:30px;line-height:36px}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue>.say{top:314px;font-size:32px;line-height:1.3;text-wrap:balance}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mreader{position:absolute;left:50%;top:146px;width:156px;height:156px;margin-left:-78px}
+body.world.onstage[data-game=meld]:not(.phone) .stage .bare .guide{margin:14px 0 0}
+
+/* ---- mine board and trapdoors ---- */
+/* Warmer Colder: a thermometer that climbs with every "Warmer", next to a plank board where the Host's answers hang as signs */
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .panel.bare{position:relative;display:block!important;width:1400px!important;max-width:none!important;height:auto!important;min-height:646px!important;margin:0 auto;padding:44px 116px 44px 316px!important;box-sizing:border-box;background:url(../art/wordhunt/board.webp?v=2) 230px 0/1160px 646px no-repeat!important;border:0!important;box-shadow:none!important;transform:none;overflow:visible;animation:none}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .panel.bare:is(::before,::after){display:none}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whtherm{position:absolute;left:0;top:0;width:192px;height:646px;background:url(../art/wordhunt/thermo.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whtherm span{position:absolute;left:82px;top:112px;width:28px;height:400px;border-radius:14px 14px 0 0;overflow:hidden}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whtherm i{position:absolute;left:0;top:0;width:28px;height:400px;background:url(../art/wordhunt/column.webp?v=2) center/100% 100% no-repeat;transform:translateY(var(--t));animation:whcol .9s cubic-bezier(.3,1.3,.5,1)}
+@keyframes whcol{from{transform:translateY(var(--f))}}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whtherm::after{content:'';position:absolute;left:55px;top:504px;width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 5%,#ff8a78 12%,#e8281c 45%,#8c100a)}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare:not(.whask){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare:not(.whask)>:is(.cat,h2,.say,.shres,.btn,.meter){margin:0}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare:not(.whask)>h2{font-size:70px;line-height:1.1;text-wrap:balance}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare:not(.whask)>.say{font-size:34px;line-height:1.35;max-width:none;text-wrap:balance}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whvote .say .clock{display:block;margin:12px auto 0;width:max-content;padding:0;background:none;font:900 88px/1 Rubik,Outfit,sans-serif;color:#ffd978}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whvote .meter{width:760px}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare.whvote{gap:12px}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whvote .whface{width:128px;height:128px}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whvote>h2{font-size:60px}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare .shres{font-size:32px}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whface{width:170px;height:170px;margin:0}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whend .shres span{padding:6px 18px;border-radius:12px;background:#0006}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.cat{margin:0;font-size:24px}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.cat+.cat{position:absolute;left:316px;top:84px}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.cq{position:absolute;left:316px;top:126px;width:620px;margin:0;padding:0;background:none;border:0;box-shadow:none;text-align:left;font-size:64px;line-height:1.1}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.clock{position:absolute;right:120px;top:52px;margin:0;font:900 128px/1 Rubik,Outfit,sans-serif;color:#ffd978}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.clock.hurry{color:#ff6a5c}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.say{position:absolute;left:316px;top:556px;margin:0;font-size:30px;text-align:left}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask>.btn{position:absolute;right:116px;top:576px;margin:0}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .whlog2{position:absolute;left:316px;top:222px;width:972px;max-width:none;margin:0;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:10px}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht{width:130px;flex:none;box-sizing:border-box;padding:50px 0 0;border-radius:0;background:center top/130px 48px no-repeat;box-shadow:none;opacity:1;color:#e9d8c4}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht b{display:none}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht small{font:700 18px/1.2 Outfit,sans-serif;opacity:.8}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht.big{flex:none;width:540px;height:200px;max-width:none;padding:0;margin:0 calc(100% - 540px) 6px 0;background-size:540px 200px;animation:whsign .4s cubic-bezier(.3,1.5,.5,1) both}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht.big small{display:none}
+@keyframes whsign{from{opacity:0;transform:translateY(-26px) rotate(-2deg)}}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht:nth-child(n+9){display:none}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .wht.yes{background-image:url(../art/wordhunt/sign-yes.webp?v=2)}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .wht.no{background-image:url(../art/wordhunt/sign-no.webp?v=2)}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .wht.warmer{background-image:url(../art/wordhunt/sign-warmer.webp?v=2)}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .wht.colder{background-image:url(../art/wordhunt/sign-colder.webp?v=2)}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht.none{border:5px dashed #ffffff40;border-radius:26px;place-content:center;display:grid}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht.none b{display:block;font-size:80px}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .wht.none small{display:block;font-size:26px}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .whcount{position:absolute;left:890px;top:232px;width:398px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;font-size:28px;opacity:1;text-align:left}body.world.onstage[data-game=wordhunt]:not(.phone) .stage .whask .whcount b{font:900 40px/1 Rubik,Outfit,sans-serif;float:right;color:#ffd978}
+body.world.onstage[data-game=wordhunt]:not(.phone) .stage .bare .guide{position:static;margin:0}
+
+/* Out You Go: every player stands on a trapdoor, the challenge is up in lights and the Hecklers sit in the balcony */
+body.world.onstage[data-game=knockout]:not(.phone) .stage.knkstage{--stage-w:1440}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .panel.bare{position:relative;display:block!important;width:1400px!important;max-width:none!important;height:auto!important;min-height:740px!important;margin:0 auto;padding:0!important;box-sizing:border-box;background:none!important;border:0!important;box-shadow:none!important;transform:none;overflow:visible;animation:none}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .panel.bare:is(::before,::after){display:none}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knktop{position:absolute;left:220px;top:0;width:960px;height:180px;background:url(../art/knockout/marquee.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knktop .cat{position:absolute;left:0;right:0;top:34px;margin:0;font-size:22px;text-align:center;color:#ffe9b8}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knktop h2{position:absolute;left:40px;right:40px;top:60px;margin:0;font-size:78px!important;line-height:88px;white-space:nowrap;color:#fff3d6;text-shadow:0 4px 0 #0006}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knktop .knksub{position:absolute;left:-200px;right:-200px;top:186px;margin:0;max-width:none;min-height:0;font-size:34px!important;line-height:42px;color:#ffd978;text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkfloor{position:absolute;left:0;top:236px;width:1400px;height:400px;display:block}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkjar{position:absolute;left:0;top:10px;width:190px}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkline{position:absolute;left:200px;width:1200px;top:0;height:400px;min-height:0;padding:0;box-sizing:border-box;gap:.8em .6em;font-size:10px;align-content:center;background:url(../art/knockout/trap-open.webp?v=2) 0 0/0 0 no-repeat}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkline.pairs{justify-content:center}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkline.pairs.n12{font-size:9.2px}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkline:is([style*="--cols:2"],[style*="--cols:3"],[style*="--cols:4"]):is(.n6){font-size:14px}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkline.n8{font-size:10px}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat{position:relative;display:block;width:19em;height:19.2em;background:url(../art/knockout/trap.webp?v=2) 0 6.6em/19em 9.3em no-repeat}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat .knkface{position:absolute;left:4.6em;top:0;width:9.8em;height:9.8em;background:none;box-shadow:none;border-radius:0;overflow:visible;font-size:1em;filter:none}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat .knkface :is(img,svg){object-fit:contain}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat>b{position:absolute;left:.6em;right:.6em;top:4.85em;width:auto;max-width:none;text-align:center;font-size:2.5em;line-height:1.5;color:#fff3d6;text-shadow:0 2px 2px #000}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkres{position:absolute;left:-1em;right:-1em;top:16.3em;display:flex;justify-content:center;align-items:center;gap:.5em;font-size:1em}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkres b{font-size:2.1em;line-height:1.2;padding:.02em .45em}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkres em{font-size:2.3em;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare :is(.knktick,.knkhzb){top:-.2em;width:1.9em;height:1.9em;font-size:2em}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knktick{right:1.4em}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhzb{left:1.4em}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat.gone{background-image:url(../art/knockout/trap-open.webp?v=2)}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat.gone .knkface{animation:trapfall .75s cubic-bezier(.4,0,.8,.6) both}
+@keyframes trapfall{0%{transform:none}25%{transform:translateY(-22%) scale(1.04)}100%{transform:translateY(62%) scale(.25);opacity:0}}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkseat.gone>b{opacity:.75}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkout{top:1em;font-size:2.7em}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkpair{display:flex;gap:0;padding:.4em .6em .2em;border:0;border-radius:1.6em;background:#1a0a0c99}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkpair.mutual{box-shadow:0 0 0 3px #ffd76a}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkpair small{font-size:1.9em}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks{position:absolute;left:125px;top:650px;width:1150px;height:90px;box-sizing:border-box;padding:18px 34px 0;border-radius:0;background:url(../art/knockout/balcony.webp?v=2) center/100% 100% no-repeat;flex-wrap:nowrap;gap:10px;font-size:24px;opacity:1}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks>small{font-size:20px;opacity:1;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkheck{align-self:flex-start;margin-top:-56px;opacity:1}body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkheck .sfmini{width:62px;height:62px}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkheck em{position:absolute;left:50%;top:64px;transform:translateX(-50%);font-size:22px;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkcalled,body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks>small{padding:3px 14px;border-radius:10px;background:#3a060b}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .roster{display:none}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knknext{position:absolute;right:0;top:56px;margin:0}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .guide{margin:752px 0 0}

@@ -96,7 +96,7 @@ Back returns to the previous screen. On the menu, pressing Back twice leaves the
 10. When it is approved: change "Fire TV is next" on `site/tv-setup.html` and the FAQ to the store link.
 
 ### Vega OS (the newest sticks)
-Researched 22 Dec, not built. Vega apps may be a full-screen web page (Amazon's WebView part for React Native), so the TV page
+Built 22 Dec in `vegaapp/` and run on Amazon's virtual TV only; not on a real stick, not submitted. See `vegaapp/README.md`. Vega apps may be a full-screen web page (Amazon's WebView part for React Native), so the TV page
 carries over; arrows and OK work as they are, Back needs `allowSystemKeyEvents`. The file (.vpkg) can be added to the same
 Amazon listing if the package name matches. It is built with Amazon's Vega tools on a Mac or Ubuntu.
 Docs: developer.amazon.com/docs/vega (WebView guide, app-submission).

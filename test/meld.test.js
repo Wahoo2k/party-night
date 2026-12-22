@@ -24,5 +24,10 @@ const others = ps.filter(p => p.pid !== s.reader);
 G.act(s, others[0].pid, { type: 'lock', v: s.target }); assert.equal(s.phase, 'guess');
 G.act(s, others[1].pid, { type: 'dial', v: 0 }); G.act(s, others[1].pid, { type: 'lock', v: 0 }); assert.equal(s.phase, 'reveal');
 assert.equal(s.scores[others[0].pid], 10);
+// on the TV, no guess's tag covers another in its row or leaves the rail, however close the room is
+for (const gs of [[1, 3, 99, 97, 98, 95, 90, 92, 50, 0, 100], Array(11).fill(50), Array(11).fill(0), Array(11).fill(100), [40], []]) {
+  const sp = G.tagSpots(gs); assert.equal(sp.length, gs.length);
+  for (const a of sp) { assert.ok(a.x >= 7.2 && a.x <= 92.8); for (const b of sp) if (a !== b && a.r === b.r) assert.ok(Math.abs(a.x - b.x) > 14.4); }
+}
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);
