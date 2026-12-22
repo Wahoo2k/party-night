@@ -39,9 +39,9 @@ const MAKERS = {
   // Stone Face (12 Dec, check 16): once the numbers have turned, the boldest bluff that got away, or else the catch.
   straight(v) {
     if (v.phase !== 'reveal' || !v.settled || !v.rows?.length) return null;
-    const away = v.rows.filter(r => r.lied && !r.callers.length).sort((a, b) => (b.claim - b.card) - (a.claim - a.card))[0];
+    const away = v.rows.filter(r => r.lied && !r.callerNames.length).sort((a, b) => (b.claim - b.card) - (a.claim - a.card))[0];
     if (away && away.claim - away.card >= 3) return { kind: 'quote', ask: `Claimed ${away.claim}. The real number: ${away.card}.`, text: 'Nobody called it.', by: away.name, foot: 'Stone face' };
-    const caught = v.rows.filter(r => r.lied && r.callers.length).sort((a, b) => b.callers.length - a.callers.length)[0];
+    const caught = v.rows.filter(r => r.lied && r.callerNames.length).sort((a, b) => b.callerNames.length - a.callerNames.length)[0];
     if (caught) return { kind: 'quote', ask: `Claimed ${caught.claim}. The real number: ${caught.card}.`, text: 'Busted!', by: caught.name, foot: `Caught by ${caught.callerNames.slice(0, 3).join(', ')}` };
     return null;
   },

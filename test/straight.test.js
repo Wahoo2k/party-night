@@ -73,3 +73,8 @@ for (let n = 3; n <= 12; n++) for (let t = 0; t < 200; t++) {
   const g = G.settle(s).gain; assert.equal(g.b, 9 * G.PTS); assert.equal(g.a, 9 * G.PTS + 7 * G.BLUFF); assert.equal(g.c, 6 * G.PTS + G.BLUFF);
   s.calls = { b: 'a' }; assert.equal(G.settle(s).gain.a, 0, 'caught: nothing'); }
 console.log('ok bluff bonus');
+
+// The moment to share reads the game's own TV view (22 Dec: a renamed field broke it and only a browser run noticed).
+{ const { momentOf } = await import('../js/moments.js'), m = G.setup(ps); m.special = null; m.cards = { a: 2, b: 5, c: 5, d: 5 };
+  ps.forEach(p => G.act(m, p.pid, { type: 'claim', n: p.pid === 'a' ? 9 : 5 }, now)); ps.forEach(p => G.act(m, p.pid, { type: 'call', who: p.pid === 'b' ? 'a' : 'none' }, now)); m.settled = true;
+  assert.equal(momentOf('straight', 'Stone Face', G.tvView(m, now)).text, 'Busted!'); }
