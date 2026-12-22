@@ -7480,6 +7480,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Art: `tools/clips/knockkit.py --only jar,jar-lid,jar-arm`. Film: `ADMIN=1 node tools/knockfilm.mjs cookiejar <dir>`.
 - Checked: unit tests, the game's browser test, a film frame by frame. Not checked: a real TV, the sounds by ear.
 
+## 22 Dec: Control Room and Somewhere Between get their own TV boards (admin-linked TVs only)
+- Control Room: a wall of monitors over a lit mixing desk. Each crew member works at their own monitor (character, name, who they
+  need, time left); the ON AIR sign, the ratings as lamps, and done, clock and bloopers in the desk's three windows. Before and
+  after a shift: a big screen between four small ones, which go dead when the show goes off the air.
+- Somewhere Between: a brass rail with an enamel strip in a wooden case, a plaque for each end. While the room guesses, a pearl
+  marble rolls to where the room stands; at the reveal a gold slide marks the secret spot and everyone's tag hangs over theirs
+  with their points. `tagSpots` keeps tags apart when the whole room guesses the same place (tested with 11 on one spot).
+- A straight rail on purpose, not a half-round dial, which would look like another product's.
+- Pieces: `tools/clips/threekit.py` (art/control, art/meld); styles at the end of css/plates.css.
+- Checked: unit tests, meld's browser test, every step at 3, 6, 10 and 12 players, the longest words, both ends of the rail,
+  customers' view against main (unchanged), frame rate against main (same). Not checked: a real TV, sound.
+
 ## 22 Dec: game music varies, and stops starting over
 - Tom: "some games may need a bit more exciting music - or at least vary at times". Measured all 107 recordings first. Causes found:
   most games looped one tune; after each clock's last ten seconds the tune went back to its first second, so a game of short
@@ -7495,6 +7507,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; tunes, fib, intro and medals browser tests; sound traces of Real or Rubbish and Fill in the Funny; bots through
   every game to see which tunes play when (Word Turf, Name Jar, Category Crasher and Flicker Phrase did not reach their finals that
   way). Not checked: by ear, the onn, an iPad.
+
+## 22 Dec: Warmer Colder and Out You Go get their own TV boards (admin-linked TVs only)
+- Warmer Colder: a tall thermometer that climbs a step for every "Warmer", drops for every "Colder" and fills when the word is
+  found, next to a plank board where the Host's answers hang as signs (the newest big, the seven before it small). The Host,
+  the finder and the Mole show as large characters on their steps.
+- Out You Go: the challenge's name on a bulb-lit marquee, every player on their own trapdoor with their name on its front, and the
+  Hecklers in a balcony. A knocked-out player's trapdoor opens and they drop through.
+- `tools/clips/threekit.py` can now render several pieces with words in one run (it kept a font from the scene before).
+- Pieces: art/wordhunt, art/knockout; styles at the end of css/plates.css.
+- Checked: unit tests, Warmer Colder's browser test, every step at 6 to 12 players, partner stages,
+  customers' view against main (unchanged), frame rate against main (same). Not checked: a real TV, sound.
+
 ## 22 Dec: dark titles for Groan Town, Bridge Out, Slow Getaway (admin TVs only)
 - Tom ("do those now"): the last three newer games with no title. tools/clips/night.py t_groan (diner at night, flickering
   lamp, green hands up from the lawn), t_bridge (a truck stops at the canyon edge as the plank bridge drops into the river),
