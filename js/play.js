@@ -313,6 +313,7 @@ function render0(v) {
   // Tests only (?local&autoplay): this phone plays like a bot, so whole games can be run with a real phone in them.
   if (params.has('local') && params.has('autoplay')) { autoV = v; autoG = G; if (!autoT) autoT = setInterval(() => { try { const a = autoG?.botAct?.(autoV, Math.random); if (a) send(a); } catch {} }, 1500); }
   polish(v, wrap, isNew);
+  if (seenSig) wrap.querySelector(':scope > .actbar')?.getAnimations().forEach(a => a.finish());   // the bar didn't change either
   // A funny moment on the TV can be sent to friends as a picture.
   if (v._next) nextPanel(v, wrap);
   // The host is still explaining the rules on the TV: buttons wait until he's done (js/tv.js openHold).
@@ -461,6 +462,14 @@ function chime() {
 // watch the TV when there's nothing to tap, your points the moment you score, and your place at the end.
 let aimAt = '', lastBadge = null;   // a reaction aimed at one player (js/tv.js aimReaction)
 let couldAct = false, lastGain = 0, lastPay = '', lastPlace = '', remoteOpen = false, lastWin = 0, lastFire = 0;
+// A game that redraws its own card between updates (Sort It Out's arrows, a twist list opening) wipes what the shell put on
+// it: the "Your move" bar went and the buttons jumped. Put the bar and the gap back before the phone paints.
+function keepBar(wrap, bar) {
+  new MutationObserver(() => {
+    if (app.firstElementChild !== wrap || bar.isConnected) return;
+    wrap.prepend(bar); bar.getAnimations().forEach(a => a.finish()); fitReach();
+  }).observe(wrap, { childList: true });
+}
 function polish(v, wrap, isNew) {
   typingCheck();
   // Cards you can tap (Hearts, Color Clash) are not buttons: they carry data-id or role=button only while playable.
@@ -485,6 +494,7 @@ function polish(v, wrap, isNew) {
     // The card's own heading saying only "Watch the TV" / "Look at the TV!" under the same bar is the message twice.
     if (!(go && !soft)) { const h = wrap.querySelector(':scope > h2'); if (h && /^\W*(watch|look at) the tv\W*$/i.test(h.textContent.replace(/\s+/g, ' ').trim())) h.remove(); }
     wrap.prepend(bar);
+    keepBar(wrap, bar);
     // Nothing to tap: show where you stand and let you cheer, instead of an empty screen. A game turns the pad off for
     // a screen with `_nocheer` in its phone view or `calm` from phoneHelp (Match Mates while memorising, 7 Dec).
     if (!go && !v._nocheer && !help?.calm) {
@@ -1112,7 +1122,9 @@ function sameStepAs(v) { const k = [v.game, v.phase, v.n ?? '', v.round ?? '', v
 const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textContent || '').slice(0, 48)}`;
 function sigsOf(root) { const m = new Set(); for (const e of root.querySelectorAll('*')) m.add(sigOf(e)); return m; }
 function settleRedraw(root, seen) {
-  try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target, tm = a.effect?.getTiming?.(); if (t instanceof Element && tm && tm.iterations !== Infinity && (tm.delay || 0) <= 60 && seen.has(sigOf(t))) a.finish(); } } catch {}
+  // The card itself always counts as seen. Matching it by its text never worked (the "Your move" bar goes in later), so the
+  // whole phone went blank and faded in again each time another player locked in (Tom's flag 209, 22 Dec).
+  try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target, tm = a.effect?.getTiming?.(); if (t instanceof Element && tm && tm.iterations !== Infinity && (tm.delay || 0) <= 60 && (t === root || seen.has(sigOf(t)))) a.finish(); } } catch {}
 }
 
 // Every choice on a phone shows it took (3 Dec, Tom): the tapped answer lights up and the others in the same list go

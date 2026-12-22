@@ -7319,3 +7319,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   each kick as a dot. Winner card is a lower third with the winner's face and colour.
 - Checked: unit tests pass; pictures of kick, hurdles, darts at 1280x720; bench 6x slowdown kick about the same as before
   (noisy, 21-38 fps both). Not checked: onn, real phone.
+## 22 Dec: flags 209 to 211 (phone flashing, Closest Wins scoring)
+- 209, "iPhone screen flashing" in Sort It Out: shared, any game. A redraw of the same step (someone else locked in) replayed the
+  whole card's entrance, so the phone went blank and faded back. `settleRedraw` (js/play.js) was meant to stop that but matched the
+  card by its text, which never matched. Now the card always counts as seen. Measured frame by frame before and after.
+  `keepBar` also puts "Your move" back when a game redraws its own card (it vanished on the first arrow tap).
+- 210 and 211, Closest Wins: "5×" was points, not a multiplier. Cards now say "Bet wins +5"; the TV and phone say +3 for the closest
+  guess and +2 to +8 for a right bet while people choose; the result lists what the guess and the bet each paid. Scoring unchanged.
+  The TV's cards no longer fade in again on every bet.  Years show without a comma (1889); the host caption still has one, because its clip is found by that text.
+- Checked: unit tests, lineup-e2e (now fails if the phone blanks or loses its bar), estimate-e2e, pictures at 390x844 with 6 players and
+  375x667 with 10, TV at 1280x720. Not checked: a real iPhone or TV.
