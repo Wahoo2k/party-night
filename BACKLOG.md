@@ -7451,3 +7451,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Weak spots: six people voting purely at random (always-max 26%, even 17%), and three sharp players, where fair play wins half.
   test/cookiejar.test.js fails if always-max reaches 30% at four players.
 - 13 new host sentences (434 characters) recorded the same day on Tom's yes, 0 failed.
+
+## 22 Dec: The Cookie Jar, the lid comes down on "Guilty!"
+- Tom said yes to a knockout-style move for the new verdict. The thief reaches into the jar, the lid slams on the arm, the
+  thief wriggles free. Full screen for 4.3 s, only when the room names a real thief; an innocent or no verdict plays as before.
+- The boom and the crowd wait for the lid (`SLAM_AT`). The last player's take now gets its own moment before any verdict.
+- Art: `tools/clips/knockkit.py --only jar,jar-lid,jar-arm`. Film: `ADMIN=1 node tools/knockfilm.mjs cookiejar <dir>`.
+- Checked: unit tests, the game's browser test, a film frame by frame. Not checked: a real TV, the sounds by ear.
