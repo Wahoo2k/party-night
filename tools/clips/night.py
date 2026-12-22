@@ -249,3 +249,75 @@ def t_alibi():
         cyl('bc%d' % k, 0.12, 0.03, (x, -0.085, z), rd, (D(90), 0, 0), 0.004, b, 20)
     cyl('lc', 0.03, 3, (3.2, 0.4, 5.1), mat('cd', '#101216', 0.5), (0, 0, 0), 0); cone('ls', 0.8, 0.5, (3.2, 0.4, 3.45), glaze(mat('lsm', '#1F4A3C', 0.35), 0.2), (0, 0, 0), None, 0.14); ball('lb', 0.18, (3.2, 0.4, 3.22), flat_mat('lbm', '#FFDFA0', 5))
     s = spot('lmp', (3.2, -0.6, 5.2), (3.2, 1.6, -0.6), 1, '#FFE2B0', 56, 0.5); snap_on(s, 2600, 0, 16); snap_on(spot('fr', (1.5, -7, 4), (3.2, 1, -0.3), 1, '#FFE2B0', 24, 0.6), 2400, 0, 16); spot('fill', (-5, -8, 4), (0, 2, 0), 700, '#8FB0FF', 70, 1.0); nm_([('SKETCHY', 5.0, -2.7, 1.5, 0.6), ('ALIBI', 3.7, -2.7, 0.1, 0.6)], metal('nmm', '#F0C46A', 0.3, 0.06)); snap_on(spot('nam', (-3, -9, 2), (-2.9, 0.6, 0.7), 1, '#FFE4B8', 40, 0.8), 1900, 0, 44); fly_in()
+
+
+def t_medals():
+    """A dark arena: three medals drop on their ribbons over a stone podium as the camera flashes go off in the stands."""
+    hall('#141C34', '#1E2A4A', 0.12, False); st = stone_mat('pdm', '#4A4E5E', '#6E7284', 1.6, 0.2); rn = random.Random(5)
+    for k, (x, h) in enumerate(((0, 1.9), (-2.7, 1.3), (2.7, 0.9))):
+        rbox('pd%d' % k, (2.5, 2.2, h), (x, 0.6, -3 + h / 2), st, 0.06, sub=False)
+    rbox('flr', (40, 20, 0.2), (0, 4, -3.1), mat('fl', '#0E1222', 0.5), 0.01, sub=False)
+    for i in range(70):   # camera flashes across the dark stands
+        b = ball('fx%d' % i, rn.uniform(0.04, 0.08), (rn.uniform(-11, 11), 7.5, rn.uniform(-1.5, 5.5)), flat_mat('fxm%d' % (i % 5), '#FFFFFF', 0.4)); f = rn.randrange(4, 80)
+        key(b, f - 1, scale=(1, 1, 1)); key(b, f, scale=(3, 3, 3)); key(b, f + 3, scale=(1, 1, 1))
+    rb = [mat('rb%d' % k, c, 0.6) for k, c in enumerate(('#B3261E', '#1F4FA8', '#E8E2D0'))]
+    for k, (x, top, col, f) in enumerate(((0, -1.1, '#E8B23A', 26), (-2.7, -1.7, '#C9CED8', 14), (2.7, -2.1, '#B8733A', 20))):
+        g = link('md%d' % k, None); g.rotation_mode = 'XYZ'; z = top + 1.05
+        m = metal('mm%d' % k, col, 0.3, 0.18); cyl('mdd%d' % k, 0.62, 0.13, (0, 0, 0), m, (D(90), 0, 0), 0.03, g); cyl('mdi%d' % k, 0.42, 0.16, (0, -0.01, 0), metal('mi%d' % k, col, 0.4), (D(90), 0, 0), 0.02, g)
+        for q in (-1, 1):
+            r = rbox('rbn%d%d' % (k, q), (0.3, 0.03, 1.5), (q * 0.27, 0.02, 1.0), rb[(k + (q > 0)) % 3], 0.005, g, sub=False); r.rotation_euler = (0, D(q * 12), 0)
+        key(g, f - 12, location=(x, 0.2, 10)); key(g, f, location=(x, 0.2, z - 0.15)); key(g, f + 4, location=(x, 0.2, z + 0.08)); key(g, f + 8, location=(x, 0.2, z))
+        key(g, f, rotation_euler=(0, D(16), 0)); key(g, f + 10, rotation_euler=(0, D(-9), 0)); key(g, f + 22, rotation_euler=(0, D(5), 0)); key(g, f + 36, rotation_euler=(0, D(-2), 0)); key(g, 89, rotation_euler=(0, 0, D(6))); ease_all(g)
+    for k, x in enumerate((-2.7, 0, 2.7)):
+        snap_on(spot('pl%d' % k, (x, -1.5, 8), (x, 0.4, -1.4), 1, '#FFE8C0', 22, 0.5), 2600, 0, 8 + k * 6)
+    spot('fill', (-6, -8, 4), (0, 2, 0), 600, '#7FA0FF', 70, 1.0); nm_([('MEDAL RUSH', 8.0, 0, 2.5, -0.6)]); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#FFE4B8', 50, 0.8), 1500, 0, 44); fly_in()
+
+
+def t_bumpoff():
+    """A rooftop pool at night: three rubber rings drift, two crash together and the third spins away."""
+    hall('#0C1830', '#142442', 0.12, False); wt = mat('pw', '#06303A', 0.05); wt.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = srgb('#0E7C8C'); wt.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0.35
+    rbox('wat', (18, 9, 0.2), (0, 1.8, -2.55), wt, 0.01, sub=False); tl = stone_mat('tile', '#BFC4C8', '#E2E4E2', 3, 0.1)
+    for (x, y, sx, sy) in ((0, -2.85, 19, 0.9), (0, 6.4, 19, 0.9), (-9.4, 1.8, 0.9, 9.6), (9.4, 1.8, 0.9, 9.6)):
+        rbox('rim%d%d' % (x, y), (sx, sy, 0.5), (x, y, -2.25), tl, 0.06, sub=False)
+    rn = random.Random(3)
+    bd = mat('bld', '#0A0F1E', 0.6); wl = [flat_mat('wn%d' % k, c, 1.4) for k, c in enumerate(('#FFC860', '#FFE2A0', '#9CC8FF'))]
+    for i, (x, w, h) in enumerate(((-10, 3.2, 4.5), (-6.6, 2.6, 6.8), (-3.4, 3.4, 3.6), (0.2, 2.8, 7.6), (3.6, 3.0, 5.0), (7.0, 2.6, 6.2), (10.2, 3.4, 4.2))):   # the city behind
+        rbox('bd%d' % i, (w, 1.0, h + 3), (x, 9.2, -2 + h / 2), bd, 0.02, sub=False)
+        for r_ in range(int(h / 0.9)):
+            for c_ in range(int(w / 0.7)):
+                if rn.random() < 0.45: rbox('w%d_%d_%d' % (i, r_, c_), (0.26, 0.04, 0.36), (x - w / 2 + 0.45 + c_ * 0.7, 8.68, -1.4 + r_ * 0.9), wl[rn.randrange(3)], 0.005, sub=False)
+    for k, (c, a, b_, f) in enumerate((('#FF5F57', (-6.5, 1.0), (-0.75, 1.0), 34), ('#2F8CFF', (6.5, 1.3), (0.75, 1.0), 34), ('#FFC83D', (1.6, 3.4), (3.6, 4.8), 44))):
+        g = link('rg%d' % k, None); g.rotation_mode = 'XYZ'; torus('rt%d' % k, 1.05, 0.42, (0, 0, 0), shine('rm%d' % k, c, 0.3, 0, 0.05), (0, 0, 0), g)
+        if k < 2:
+            key(g, 0, location=(a[0], a[1], -2.25)); key(g, f, location=(b_[0], b_[1], -2.25)); key(g, f + 10, location=(b_[0] * 2.6, b_[1] + 0.4, -2.25)); key(g, 89, location=(b_[0] * 3.2, b_[1] + 0.6, -2.25))
+            key(g, f, rotation_euler=(0, 0, 0)); key(g, f + 3, rotation_euler=(D(-12 if k else 12), D(10 if k else -10), 0)); key(g, f + 14, rotation_euler=(0, 0, D(40 if k else -40)))
+        else:
+            key(g, 0, location=(a[0], a[1], -2.25)); key(g, 89, location=(b_[0], b_[1], -2.25)); key(g, 0, rotation_euler=(0, 0, 0)); key(g, 89, rotation_euler=(0, 0, D(220)))
+        ease_all(g)
+    for k, x in enumerate((-5, 0, 5)):
+        spot('uw%d' % k, (x, 1.8, -3.4), (x, 1.8, 3), 700, '#3FE0E8', 70, 1.0)
+    snap_on(spot('key', (-4, -9, 7), (0, 1.2, -2.2), 1, '#FFE2C0', 50, 0.6), 2600, 120, 30); nm_([('BUMP OFF', 6.6, 0, 2.5, -0.6)]); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#FFE4B8', 50, 0.8), 1500, 0, 44); fly_in()
+
+
+def t_lob():
+    """A snowy yard at night: two snow forts, a lantern, and snowballs arcing across between them."""
+    hall('#0E1830', '#16244A', 0.16, False); sn = mat('snw', '#DCE6F4', 0.7); sb = mat('snb', '#B8C6DC', 0.75); rn = random.Random(9)
+    rbox('gnd', (40, 20, 0.4), (0, 4, -3.0), sn, 0.02, sub=False)
+    for i in range(9):
+        b = ball('drift%d' % i, rn.uniform(1.2, 2.4), (rn.uniform(-12, 12), rn.uniform(5, 9), -3.2), sn); b.scale = (1.6, 1, 0.45)
+    for q in (-1, 1):
+        for r in range(3):
+            for c in range(4 - r):
+                rbox('fb%d%d%d' % (q, r, c), (1.0, 0.8, 0.55), (q * 5.2 + (c - (3 - r) / 2) * 1.04, 0.6, -2.5 + r * 0.56), sb, 0.18, sub=False)
+    for i, (q, f) in enumerate(((-1, 6), (1, 18), (-1, 30), (1, 40), (-1, 54))):
+        o = ball('sb%d' % i, 0.26, (0, 0, 0), sn); x0, x1 = q * 4.6, -q * 4.8
+        for t in range(0, 31, 3):
+            u = t / 30; key(o, f + t, location=(x0 + (x1 - x0) * u, 0.4, -1.4 + 5.2 * u * (1 - u) * 2))
+        key(o, f + 31, scale=(1, 1, 1)); key(o, f + 33, scale=(2.2, 2.2, 0.3)); key(o, f - 1, scale=(0.01, 0.01, 0.01)); key(o, f, scale=(1, 1, 1))
+    for i in range(10):
+        x = -11 + i * 2.4 + rn.uniform(-0.5, 0.5); h = rn.uniform(2.6, 4.4); cone('pn%d' % i, h * 0.34, h, (x, 6.5, -2.8 + h / 2), mat('pine', '#163828', 0.7), (0, 0, 0), None, 0); cone('ps%d' % i, h * 0.2, h * 0.3, (x, 6.4, -2.8 + h * 0.8), sn, (0, 0, 0), None, 0)
+    for i in range(80):
+        ball('fl%d' % i, rn.uniform(0.02, 0.05), (rn.uniform(-10, 10), rn.uniform(-1, 7), rn.uniform(-2, 6)), flat_mat('flm', '#FFFFFF', 1.2))
+    cyl('lp', 0.06, 3.4, (0, 3.2, -1.4), metal('lpm', '#2A2A30', 0.4), (0, 0, 0), 0.01); rbox('lh', (0.5, 0.5, 0.6), (0, 3.2, 0.5), glaze(mat('lgm', '#FFC860', 0.3), 0.2), 0.05, sub=False); ball('lb', 0.18, (0, 3.2, 0.5), flat_mat('lbm', '#FFD890', 6))
+    spot('lamp', (0, 3.2, 0.4), (0, 1, -3), 900, '#FFC070', 120, 1.0); spot('moon', (-5, 6, 9), (0, 0, -2), 2400, '#9CC0FF', 70, 1.0); snap_on(spot('key', (-4, -9, 6), (0, 0.6, -1.8), 1, '#FFE4C8', 56, 0.6), 2000, 200, 20)
+    nm_([('LOB SQUAD', 7.2, 0, 2.5, -0.6)], metal('nmi', '#E4F4FF', 0.22, 0.1)); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#FFFFFF', 50, 0.8), 1500, 0, 44); fly_in()

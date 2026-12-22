@@ -426,7 +426,10 @@ const themeBufs = {};
 const nextTake = {}, rawTheme = {};
 // Borrowed themes (Tom, 18 Dec: reuse parts of the cut games): the newer games have no theme of their own, so each
 // plays a finished theme recorded for a game that was cut. Cold Feet's tuba cabaret was written for penguins on ice.
-export const THEME_FROM = { getaway: 'cases', groan: 'clash', thinice: 'trapdoor', cookiejar: 'missions', hide: 'cases', knockout: 'topspot', fairpoint: 'dontsay', bumpoff: 'shake', lob: 'dash', bridge: 'gofish' };
+// 22 Dec: Sketchy Alibi gets Doodle's sketchbook ukulele, Tucked Away Caption's quirky ukulele (it shared Slow Getaway's
+// heist track), Groan Town Bomb's ticking thriller (was a Latin card-table tune), Lob Squad Ladder's brass anthem (was the
+// chase music of Draw Fast, a game still in play).
+export const THEME_FROM = { getaway: 'cases', groan: 'bomb', thinice: 'trapdoor', cookiejar: 'missions', hide: 'caption', knockout: 'topspot', fairpoint: 'dontsay', bumpoff: 'shake', lob: 'ladder', bridge: 'gofish', alibi: 'doodle' };
 const themeId = id => (rec.sfx.has('theme-' + id) ? id : THEME_FROM[id] || id);
 const pickTake = id => { const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`); return takes[Math.floor(Math.random() * takes.length)]; };
 const fetchTheme = take => fetch(`${AUDIO}sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });

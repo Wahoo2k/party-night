@@ -6872,6 +6872,12 @@ body.phone .llbtn.on span{flex:none;padding:6px 10px;border-radius:8px;backgroun
 body.phone.ingame .panel.tight .llthing{padding-block:0}body.phone.ingame .panel.tighter .llphone{gap:1px}body.phone.ingame .panel.tighter .llbtn{min-height:40px}
 body.phone.ingame[data-g=lineup] .panel.tightest .llthing{font-size:14px;line-height:1.1}
 body.phone.ingame[data-g=lineup] .panel.tightest .llhow{display:none}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn{min-height:30px}body.phone.ingame[data-g=lineup] .panel.tightest .llitem{margin:0;font-size:24px}body.phone.ingame[data-g=lineup] .panel.tightest .tq{margin:0}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn.on span{padding:4px 8px}
+/* 22 Dec: a game with no title clip yet: its own box picture on a plain dark card, no moon or village behind */
+.tcard.own{background:#05071a}
+.tcard.own h2{display:none}
+.tcard.own .tc-art{margin:0;width:auto}
+.tcard.own .tc-art img{display:block;height:min(82vh,calc(82*var(--vw,1vw)*9/16));width:auto;border-radius:18px;box-shadow:0 20px 60px #000c;animation:tzoom 3.2s cubic-bezier(.2,.8,.2,1) both}
+.tcard.own .tc-s{display:none}
 /* A row with games out of view (22 Dec): an arrow on that side with how many, clickable with a mouse. */
 .railarrow{position:absolute;top:calc(50% - 34px);z-index:20;display:flex;align-items:center;gap:2px;height:52px;padding:0 12px 0 8px;border-radius:26px;background:#171b44e6;border:2px solid var(--moon,#ffcf6b);color:#fff;cursor:pointer;box-shadow:0 4px 14px #000a;font:800 18px/1 Outfit,sans-serif}
 .railarrow[hidden]{display:none}
