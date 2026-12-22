@@ -7269,3 +7269,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The "sad" face had its eyebrows upside down and looked angry, on the TV and the podium too. Fixed in js/avatars.js.
 - House Divided: the floating "+200" covered the "+1,000 on target" line. Removed; the line under it already says "right! +200".
 - Same day, Tom liked all three sporty tracks: Medal Rush now plays drumline funk, marching band and 70s TV groove in turn, one per event, changing only between events (`music(s)` game hook in js/tv.js, `startBed(kind, theme, exact)` plays that exact recording; no hurry-music switch, so nothing is cut off mid-event). Quick look fixes: the winner card sits low on penalties and curling, GOAL/SAVED drawn outside the push-in so it is never cut off, javelin shows only the athlete running or throwing (no column of waiting throwers), bots throw at different moments.
+## 22 Dec: the losing side goes, three games (knockout moves, part 1)
+- Tom liked Bracket Battle's glove knocking the losing card off and said yes to seven more. One move per game, about two seconds,
+  only when something is decided. These three replace a weaker moment each; four more follow (House Divided, Going Once, Rope a
+  Point, Trivia Board).
+- Fill in the Funny: after the winner's spotlight a stage hook yanks the losing jokes off (`HOOK_MS`). The empty place keeps
+  the joke struck out with its writer, votes and points.
+- Real or Rubbish: rubbish is crushed into a bale that drops away and FIB! lands; real gets a gold FACT! stamp. This took over from
+  the stamp on the tile. Points, names and phones wait for it (`verdictAt`, `busyUntil`), and score chips keep their order until
+  the next statement, because they gave the answer away.
+- Nice Try: a trapdoor opens under each fake answer; under the truth it rattles and holds. Same timing as before.
+- Shared: `js/knock.js`, `css/knock.css`, `art/knock/` (rendered by `tools/clips/knockkit.py`). Film any of them frame by frame:
+  `node tools/knockfilm.mjs <funny|fib|bluff> <dir>` (local server).
+- Checked: unit tests, funny, fib and bluff e2e, films at 1280x720 with 6 players. Not checked: a real TV, the sounds by ear, frame rate.

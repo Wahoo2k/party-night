@@ -2,6 +2,7 @@
 // that multiplies the points (x2, then x3), and one wrong answer resets it.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
+import { knock } from '../knock.js';
 import { winnerLine } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
@@ -69,7 +70,7 @@ export function tick(s, now = Date.now()) {
   // The reveal in order (review 7 Dec): the answer cards, then a drumroll, then the verdict with the host's line. The
   // shared shell moves settleAt later by the time the cards take, so the drumroll starts as the cards finish.
   if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) {
-    s.settled = true; s.lastEvent = 'settle'; s.eventId = (s.eventId || 0) + 1;
+    s.settled = true; s.verdictAt = now; s.lastEvent = 'settle'; s.eventId = (s.eventId || 0) + 1;
     // 19 Dec review: a long verdict (fact plus a twist line) was cut by the next statement. Stay until it is said.
     s.deadline = Math.max(s.deadline, now + 1600 + String(verdictLine(s) || '').length * 82);
     return s;
@@ -78,6 +79,8 @@ export function tick(s, now = Date.now()) {
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s;
 }
 
+// When the verdict has landed on the statement, ms after it is settled: only then do the tiles, names and points answer.
+const landAt = truth => (truth ? 420 : 700);
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
@@ -117,12 +120,14 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const held = s.phase === 'reveal' && !s.settled;
   const sc = held ? s.result.before : s.scores, st = held ? s.result.was : s.streak;
-  const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score) };
+  const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })) };
+  const by = s.phase === 'reveal' ? s.result.before : sc; v.scores.sort((a, b) => by[b.pid] - by[a.pid]);   // the chips keep their places until the next statement: moving first gave the answer away
   // One player alone: their own tally on the end screen (no podium for one).
   if (s.phase === 'over' && s.players.length === 1) { const pid = s.players[0].pid; v.solo = { right: s.rightN?.[pid] || 0, of: s.max, best: s.best?.[pid] || 0 }; }
   if (s.phase !== 'over') { v.tw = twTv(s, now); v.text = STATEMENTS[s.q][0]; v.players = s.players.map(p => ({ name: p.name, done: s.picks[p.pid] !== undefined, streak: st[p.pid] })); }
   if (s.phase === 'reveal') {
     const r = s.result; v.truth = STATEMENTS[s.q][1]; v.note = STATEMENTS[s.q][2]; v.settled = !!s.settled;
+    if (v.settled && s.verdictAt) v.busyUntil = s.verdictAt + landAt(v.truth);   // the points and the phones wait for the crusher or the stamp (js/tv.js holdScores)
     const side = val => s.players.filter(p => r.picks[p.pid] === val).map(p => ({ name: p.name, got: r.got[p.pid], streak: s.streak[p.pid], broke: r.was[p.pid] >= 3 && !(r.got[p.pid] > 0) ? r.was[p.pid] : 0 }));
     v.yes = side(true); v.no = side(false); v.none = s.players.filter(p => r.picks[p.pid] === undefined).map(p => p.name);
   }
@@ -155,6 +160,10 @@ export function phoneHelp(v) {
 }
 
 // ---------- renderers ----------
+// The verdict happens to the statement itself (22 Dec, Tom, after Bracket Battle's glove). Rubbish: two steel jaws crush it
+// into a bale that drops away, and its place keeps the words struck out with FIB! over them. Real: a gold stamp comes down
+// on it and leaves FACT! behind. This took over from the FACT!/FIB! that landed on the tile. Styles: css/knock.css.
+const verdictHtml = (text, truth, el0) => `<div class="fbqw ${truth ? 'fact' : 'fib'}" style="--at:${-el0}ms">${truth ? '' : `<div class="fbq fbslot"><s>${text}</s></div>`}<div class="fbq">${text}</div>${truth ? '<i class="fbseal"></i><i class="fbtool"></i>' : '<i class="fbbale"></i><i class="fbjaw l"></i><i class="fbjaw r"></i><div class="fbfib"><div class="fbverdict no">FIB!</div></div>'}</div>`;
 let revKey = '', revAt = 0;
 const fire = n => (n >= 2 ? `<i class="fbfire">🔥×${multOf(n + 1)}</i>` : '');
 export function renderTV(v, el) {
@@ -168,21 +177,23 @@ export function renderTV(v, el) {
     // under the cards (review 7 Dec: the stamp and its sounds came 1.9 s in, under the cards, and could show the answer
     // early). Then FACT! or FIB! lands, big.
     const rev = v.phase === 'reveal', done = rev && v.settled, key = 'q' + v.n;
+    if (v.phase === 'ask') knock('jaw', 'bale', 'seal', 'stamp');
     if (done && revKey !== key) {
       revKey = key; revAt = Date.now();
-      if (!v.truth && v.yes?.length) document.dispatchEvent(new CustomEvent('cc-shout', { detail: { name: 'crowd-fib', at: 40 } }));   // a fib that fooled someone
-      import('../sfx.js').then(m => { m.play('stamp'); const right = v.truth ? v.yes : v.no; setTimeout(() => m.play(right.length ? (right.some(p => p.streak >= 3) ? 'cheer' : 'points') : 'buzzer'), 600); }).catch(() => {});
+      if (!v.truth && v.yes?.length) document.dispatchEvent(new CustomEvent('cc-shout', { detail: { name: 'crowd-fib', at: 640 } }));   // a fib that fooled someone
+      import('../sfx.js').then(m => { setTimeout(() => m.play(v.truth ? 'stamp' : 'noise-crash'), v.truth ? 400 : 560); const right = v.truth ? v.yes : v.no; setTimeout(() => m.play(right.length ? (right.some(p => p.streak >= 3) ? 'cheer' : 'points') : 'buzzer'), 1100); }).catch(() => {});
     }
-    const el0 = done ? Date.now() - revAt : 0;   // a redraw part-way through carries on where it was
-    const names = (list, right) => list.map((p, i) => `<span class="${right ? 'ok' : 'bad'}" style="animation-delay:${200 + i * 120 - el0}ms">${esc(p.name)}${right && p.streak >= 2 ? ` <i>🔥${p.streak}</i>` : ''}${!right && p.broke ? ` <i>💔${p.broke}</i>` : ''}${right ? `<b style="animation-delay:${600 - el0}ms">+${p.got}</b>` : p.got < 0 ? `<b class="neg" style="animation-delay:${600 - el0}ms">${p.got}</b>` : ''}</span>`).join('');
+    const el0 = done ? Date.now() - revAt : 0, K = done ? landAt(v.truth) - el0 : 0;   // a redraw part-way through carries on where it was
+    const names = (list, right) => list.map((p, i) => `<span class="${right ? 'ok' : 'bad'}" style="animation:none">${esc(p.name)}${right && p.streak >= 2 ? ` <i style="animation:sline .3s ${K}ms both">🔥${p.streak}</i>` : ''}${!right && p.broke ? ` <i style="animation:sline .3s ${K}ms both">💔${p.broke}</i>` : ''}${right ? `<b style="animation-delay:${K + 200 + i * 120}ms">+${p.got}</b>` : p.got < 0 ? `<b class="neg" style="animation-delay:${K + 200}ms">${p.got}</b>` : '<b style="visibility:hidden">+100</b>'}</span>`).join('');
+    // Both sides get the same room for a number from the start, so the width of a name doesn't give the answer away.
     // During the drumroll the names sit on the side they picked, plain; at the stamp they turn right or wrong.
     const picked = list => list.map((p, i) => `<span style="animation-delay:${150 + i * 90}ms">${esc(p.name)}</span>`).join('');
-    const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${done ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${-el0}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${done && v.truth === val ? `<div class="fbstamp"><div class="fbverdict ${v.truth ? 'yes' : 'no'}" style="animation-delay:${-el0}ms">${v.truth ? 'FACT!' : 'FIB!'}</div></div>` : ''}${rev ? `<div class="fbnames">${done ? names(val ? v.yes : v.no, v.truth === val) : picked(val ? v.yes : v.no)}</div>` : ''}</div>`;
+    const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${done ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${K}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${rev ? `<div class="fbnames">${done ? names(val ? v.yes : v.no, v.truth === val) : picked(val ? v.yes : v.no)}</div>` : ''}</div>`;
     // Before the host has finished the directions the statement stays hidden (Tom's flag 185, 17 Dec).
     const text = v._listen ? '<span class="fbsoon">First statement coming up…</span>' : esc(v.text);
-    h = `<p class="cat">Statement ${v.n} of ${v.max} ${!rev ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="fbq">${text}</div>
+    h = `<p class="cat">Statement ${v.n} of ${v.max} ${!rev ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>${!done ? `<div class="fbq">${text}</div>` : verdictHtml(text, v.truth, el0)}
       <div class="fbtiles ${rev ? 'rev' : ''}">${tile(true)}${tile(false)}</div>${twTvHtml(v.tw, rev && v.settled)}
-      <div class="fbfoot">${done ? `<p class="fbnote" style="animation-delay:${400 - el0}ms">${esc(v.note)}</p>` : rev ? '' : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}${fire(p.streak)}</div>`).join('')}</div>`}</div>
+      <div class="fbfoot">${done ? `<p class="fbnote" style="animation-delay:${K + 500}ms">${esc(v.note)}</p>` : rev ? '' : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}${fire(p.streak)}</div>`).join('')}</div>`}</div>
       <button class="btn ghost" data-host="next">${rev ? (v.n >= v.max ? 'Finish' : 'Next') : 'Show the answer'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel fb">${h}</div>${scores}</div>`;

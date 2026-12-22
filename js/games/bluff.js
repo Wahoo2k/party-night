@@ -1,6 +1,7 @@
 // Nice Try (was Spin a Yarn, Tall Tales before that, Bluff first; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
 // then everyone tries to pick the truth from the lies. Points for finding the truth and for fooling others.
 import { esc, payCard } from '../ui.js';
+import { knock } from '../knock.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
@@ -573,7 +574,7 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', ['reveal', 'scores', 'over'].includes(v.phase));
   if (v.phase !== 'reveal') import('../sfx.js').then(m => m.stopLoop(REVEAL_BED)).catch(() => {});
   document.body.classList.toggle('yfinal', !!v.final && v.phase !== 'over');   // Bet the Tale's own lighting (css)
-  if (warmed !== v.n && (v.phase === 'write' || v.phase === 'pick')) { warmed = v.n; warm(); }   // each fact: sound may only have come on since
+  if (warmed !== v.n && (v.phase === 'write' || v.phase === 'pick')) { warmed = v.n; warm(); knock('flap'); }   // each fact: sound may only have come on since
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${pts(p.score)}${p.gained && ['scores', 'over'].includes(v.phase) ? `<small> +${pts(p.gained)}</small>` : ''}</b></div>`).join('')}</div>`;
   const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact">${blank(v.q)}${v.final ? '<span class="yfstamp" aria-hidden="true">Final case · ×2</span>' : ''}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
@@ -615,14 +616,18 @@ export function renderTV(v, el) {
       const faces = !it.truth && !it.house && it.authors.length <= 2 ? it.authors.map(nm => `<i class="sfmini" data-face="${esc(nm)}"></i>`).join('') : '';
       const verdict = it.truth ? (n ? `<span>${n === 1 ? esc(it.fooled[0]) : n + ' players'} found it${it.pts ? ` · <b>+${pts(it.pts)}</b>${n > 1 ? ' each' : ''}` : ''}</span>` : '<span>Nobody found it</span>')
         : `${faces}<span>${who}${it.dd ? ' ⚡ doubled down' : ''}</span><span>fooled ${n === 1 ? '1 player' : n + ' players'}${it.pts ? ` · <b>+${pts(it.pts)}</b>${it.authors.length > 1 ? ' each' : ''}` : ''}</span>`;
-      // Smooth mode: the dark surround is its own plain layer that only fades, instead of a screen-sized shadow on the card
+      // Every answer stands on a trapdoor (22 Dec, Tom, after Bracket Battle's glove): once a lie has been stamped the doors
+      // open and it drops off the screen, and its place on the board stays empty (css/knock.css). Under the truth the doors
+      // rattle and hold, so it is the only one left standing.
+      // The dark surround is its own plain layer that only fades, instead of a screen-sized shadow on the card
       // that zooms in (16 Dec: the onn 4K Pro still froze through every spotlight). Looks the same.
-      return `${lite ? `<div class="ybdim" aria-hidden="true" style="--on:${a.start - el}ms;--off:${a.stamp + a.after - 400 - el}ms"></div>` : ''}<div class="ybspot ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + a.after - 400 - el}ms">
+      return `<div class="ybdim" aria-hidden="true" style="--on:${a.start - el}ms;--off:${a.stamp + a.after - 400 - el}ms"></div><div class="ybspot ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + a.after - 400 - el}ms">
         ${it.truth ? '<p class="ysphead">And the truth is…</p>' : ''}
         <div class="ysptext">${esc(it.text)}</div>
         ${n ? `<p class="yspwho">Picked by</p><div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * (lite ? 0 : a.gap) - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
         <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'TOTAL WHOPPER!' : 'A LIE!'}</div>
         <p class="yspv">${verdict}</p>
+        <i class="kntrap"><i></i><i></i></i>
       </div>`;
     };
     const list = b.pages
@@ -653,6 +658,7 @@ export function renderTV(v, el) {
         it.fooled.forEach((_, k) => at(a.start + SLAM_AT + 275 + k * a.gap, () => m.play('thud')));
         if (it.truth) { at(a.start, () => { mus(0); bed(false); }); at(a.stamp - 1950, () => m.play('drumroll', loud)); }   // 2 s long: it ends on the stamp
         at(a.stamp, () => m.play('stamp', it.truth || i === topLie ? loud : {}));
+        if (!it.truth) { at(a.stamp + a.after - 400, () => m.play('thud')); at(a.stamp + a.after - 280, () => m.play('whoosh')); }
         if (it.truth) { at(a.stamp, () => mus(1)); at(a.stamp + 250, () => m.play(n ? (v.final ? 'fanfare' : 'win') : 'groan', v.final ? loud : {})); if (v.final && n) at(a.stamp + 900, () => m.play('applause')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
         else at(a.stamp + 250, () => m.play(i === topLie ? 'crowd-ooh' : FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length], i === topLie ? loud : {}));
         if (it.pts && n) at(a.stamp + 900, () => m.play('points'));
