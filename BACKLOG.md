@@ -7495,3 +7495,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; tunes, fib, intro and medals browser tests; sound traces of Real or Rubbish and Fill in the Funny; bots through
   every game to see which tunes play when (Word Turf, Name Jar, Category Crasher and Flicker Phrase did not reach their finals that
   way). Not checked: by ear, the onn, an iPad.
+## 22 Dec: dark titles for Groan Town, Bridge Out, Slow Getaway (admin TVs only)
+- Tom ("do those now"): the last three newer games with no title. tools/clips/night.py t_groan (diner at night, flickering
+  lamp, green hands up from the lawn), t_bridge (a truck stops at the canyon edge as the plank bridge drops into the river),
+  t_getaway (museum after hours, red lasers sweep past a gold frame on a plinth). Checked: frames of all three, unit tests.
+  Not checked: the onn, sound.
