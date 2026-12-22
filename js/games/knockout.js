@@ -9,6 +9,7 @@
 // playground games, no "last to let go", no offers to quit, no cash. See the avoid list in the 16 Dec concepts doc.
 import { esc, nameList } from '../ui.js';
 import { line, deal, winnerLine, topNames } from './say.js';
+import { at, face, kicker } from '../reel.js';
 import { CH, IDS, HAZARDS, rng, mount, running, stopChallenge } from './knockout-play.js';
 
 export const REV = '2026-12-17';
@@ -103,6 +104,8 @@ function toReveal(s, now, rnd = Math.random) {
   for (const p of s.players) s.scores[p.pid] += gains[p.pid];
   // Worst goes to the Hecklers first, so `out` stays in the order people left.
   for (const p of [...r.knocked].reverse()) { s.alive = s.alive.filter(x => x !== p); s.out.push(p); }
+  // For the highlight reel: who fell at which challenge, and what they had done.
+  (s.reel ||= []).push({ ch: s.ch, out: [...r.knocked], did: Object.fromEntries((s.duel ? units.map(u => u.m[0]) : r.knocked).map(p => [p, s.res[p]?.text || 'No go'])), ...(r.champ ? { champ: r.champ, wins: { ...s.duel.wins } } : {}) });
   s.phase = 'reveal'; s.round++;
   s.deadline = now + 2000 + (r.rows.length + r.knocked.length + 2) * 1100 + TIMES.after;
 }
@@ -276,6 +279,29 @@ export function renderTV(v, el) {
   }
 }
 const champShown = new Set();
+
+// The highlight reel (js/reel.js): every trapdoor in the order it opened, then the duel's last fall in slow motion.
+const TRAP = 'art/knockout/trap.webp?v=2', TRAP_OPEN = 'art/knockout/trap-open.webp?v=2';
+export function reel(s) {
+  const log = s.reel || [], end = log.find(x => x.champ), falls = log.filter(x => !x.champ && x.out.length), out = [];
+  const seat = (pid, t, did, cls = '', mood = t === null ? 'happy' : 'wow') => `<div class="rseat ${cls}">${t === null ? `<img class="rtrap" src="${TRAP}" alt=""><div class="rstand">${face(nameOf(s, pid), mood)}</div>` : `<img class="rtrap" src="${TRAP_OPEN}" alt=""><img class="rtrap rshut" src="${TRAP}" alt="" style="${at(t)}"><div class="rstand rfall" style="${at(t)}">${face(nameOf(s, pid), mood)}</div>`}<b>${esc(nameOf(s, pid))}</b>`;
+  if (falls.length) {
+    const gap = Math.min(1500, 7200 / falls.length), when = {}, did = {}, n = s.players.length, rows = n > 6 ? 2 : 1, cols = Math.ceil(n / rows);
+    falls.forEach((f, i) => f.out.forEach((p, k) => { when[p] = 900 + i * gap + k * 380; did[p] = f.did[p]; }));
+    const e = Math.min(24, 1720 / (cols * 20.2), 690 / (rows * 20.6));
+    out.push({ kind: 'falls', ms: Math.round(900 + falls.length * gap + 500), beats: Object.values(when).flatMap(t => [[t, 'thud'], [t + 250, 'whoosh']]),
+      html: `${kicker('Out they went')}${falls.map((f, i) => `<div class="rcap" style="${at(500 + i * gap)};--w:${Math.round(gap)}ms">${CH[f.ch].icon} ${esc(CH[f.ch].name)}: <b>${esc(nameList(f.out.map(p => nameOf(s, p))))}</b></div>`).join('')}
+        <div class="rline" style="--e:${e.toFixed(2)}">${s.players.map(p => `${seat(p.pid, when[p.pid] ?? null)}${when[p.pid] !== undefined ? `<small class="rin" style="${at(when[p.pid] + 450)}">${esc(did[p.pid])}</small>` : ''}</div>`).join('')}</div>` });
+  }
+  if (end) {
+    const w = end.champ, l = end.out[0], fall = 2100;
+    out.push({ kind: 'duel', ms: 5300, beats: [[700, 'pop'], [1100, 'pop'], [1300, 'drumroll'], [fall + 200, 'whoosh'], [fall + 2000, 'fanfare'], [fall + 2150, 'cheer']],
+      html: `${kicker(`The final duel: ${CH[end.ch].name}`)}<div class="rcap" style="${at(300)};--w:9s">The last round, in slow motion</div>
+        <div class="rline rduel" style="--e:30">${[w, l].map((p, i) => `${seat(p, i ? fall : null, '', i ? 'rslow' : '')}<small class="rin" style="${at(700 + i * 400)}">${esc(end.did[p])}</small></div>`).join('')}</div>
+        <div class="rvs rin" style="${at(400)}">${end.wins[w]}–${end.wins[l]}</div><div class="rfoot rslam" style="${at(fall + 1950)}">${esc(nameOf(s, w))} takes the jar!</div>` });
+  }
+  return out;
+}
 
 // Characters react (js/tv.js MOMENTS reads this): the stage's best cheers, the knocked-out sulk, the champion beams.
 export function moments(v) {

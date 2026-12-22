@@ -7568,3 +7568,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Sprint, A to Boom, Real or Rubbish, Top of the List, Nugget Hunt, Out You Go, Lob Squad, Bump Off; own openers for The Cookie Jar,
   Slow Getaway, Groan Town. Files `tune-<game>[-final]`, prompts in audio/SFX.md, about 1,030 credits each (17 takes, one a redo).
 - Checked: unit tests, the tunes browser test, measured energy and loop points. Not checked: by ear, the onn.
+
+## 22 Dec: a highlight reel after the podium (admin TVs only)
+- Tom: "is there anything we can show/replay on screen afterwards?" and yes to starting with three games. Between the winner's podium and
+  the final results the TV replays two or three moments, 15 seconds at most; it plays by itself and any button ends it.
+- Shared: js/reel.js, css/reel.css, `playReel` in js/tv.js (`?reel` shows it on any screen, `?noreel` turns it off). A game keeps `s.reel` as it
+  plays and exports `reel(s)`, best moment last. Pieces move by opacity and transform only.
+- Out You Go: every trapdoor in order, then the duel's last fall in slow motion. Nice Try: the truth nobody believed (or the boldest
+  bet), then the two best lies. Map Dart: the biggest comeback, the closest pin, the worst miss.
+- Not shown in Everyone vs. the TV, or where the podium itself is off (calm mode, reduced motion).
+- Checked: all unit tests (test/reel.test.js is new), test/reel-e2e.mjs, the Nice Try and Map Dart browser tests, pictures at 2 to 20 players,
+  60 fps in Chrome slowed 6x. Not checked: a real TV, sound. No host lines (nothing recorded fits yet).

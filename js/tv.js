@@ -18,6 +18,7 @@ import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
+import { buildReel, warmReel } from './reel.js';
 import { SPOT_MOVES } from './knock.js';
 import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, gameMusic, endMusic, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn, hasSound, preload } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
@@ -989,7 +990,7 @@ document.addEventListener('cc-redraw', () => { if (host.state && !host.paused &&
 // Faces dropped in by a game (cards landing on a wall, pickers on a reveal): each player's face is built once and copied
 // after that, instead of parsed again for every card (16 Dec: the onn box stalled as each batch of cards landed).
 const faceTpl = new Map();
-document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', 'sad'); let t = faceTpl.get(html); if (!t) { if (faceTpl.size > 60) faceTpl.clear(); t = document.createElement('template'); t.innerHTML = html; faceTpl.set(html, t); } el.replaceChildren(t.content.cloneNode(true)); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
+document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', el.dataset.mood || 'sad'); let t = faceTpl.get(html); if (!t) { if (faceTpl.size > 60) faceTpl.clear(); t = document.createElement('template'); t.innerHTML = html; faceTpl.set(html, t); } el.replaceChildren(t.content.cloneNode(true)); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
@@ -2167,6 +2168,26 @@ function warmEnd() {
 // ceremony; it comes back as the ceremony starts to fade out.
 function coverUp(el) { setTimeout(() => { if (el.isConnected && !el.classList.contains('out')) document.body.classList.add('cerfull'); }, 600); }
 function uncover() { document.body.classList.remove('cerfull'); }
+// The highlight reel (js/reel.js), between the podium and the final results. On trial on admin-linked screens, or ?reel;
+// ?noreel turns it off. reelOf() is called as the podium opens, so its pictures are there when the podium closes.
+const reelOn = () => (owned().admin || tq.has('reel')) && !tq.has('noreel');
+function reelOf() {
+  if (!reelOn() || !game().reel) return null;
+  try { const r = buildReel(game().reel(host.state)); if (r) warmReel(r); return r; } catch (e) { console.warn('reel', e); return null; }
+}
+function playReel(r) {
+  const el = document.createElement('div'); el.className = 'ceremony reel'; el.dataset.game = host.gameId;
+  el.innerHTML = r.html;
+  document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el })); coverUp(el);
+  tap.fn?.('ceremony', [el.className, '', el.innerHTML, 0, r.ms]);
+  const t0 = Date.now(), timers = r.beats.map(([ms, name]) => setTimeout(() => { if (sfx.on) play(name); }, ms));
+  const stop = () => { timers.forEach(clearTimeout); removeEventListener('keydown', key, true); if (ceremonyOff === off) ceremonyOff = null; tap.fn?.('ceremonyOff', []); uncover(); };
+  const close = () => { if (el.classList.contains('out')) return; stop(); el.classList.add('out'); setTimeout(() => el.remove(), 500); focusAfter(); };
+  // The press that closed the podium must not skip the reel as well.
+  const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && Date.now() - t0 > 700) close(); };
+  const off = () => { stop(); el.remove(); };   // the next game was picked on a phone
+  addEventListener('keydown', key, true); el.onclick = close; ceremonyOff = off; timers.push(setTimeout(close, r.ms));
+}
 function ceremony() {
   if (coopOn()) return coopCeremony();
   const v = tvView();
@@ -2200,7 +2221,7 @@ function ceremony() {
   if (none) el.classList.add('none');
   document.body.append(el); coverUp(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
-  const clip = winClip(el, tie || (top[2] && rankOf(2) < 3));
+  const clip = winClip(el, tie || (top[2] && rankOf(2) < 3)), highlights = reelOf();
   const liveFx = () => { takeFx(); celebrate(fxPlay, confetti, ['fireworks', 'disco', 'balloons', 'streamers', 'confetti']); setTimeout(() => { if (el.isConnected) spotlight(el.querySelector('.cpod.c1'), 3600); }, 400); };
   if (aw.length) { el.classList.add('hasawards'); setTimeout(() => { if (el.isConnected) { banter('awards'); if (sfx.on) play('rise'); } }, 5600 + PF); aw.forEach((a, i) => setTimeout(() => { if (el.isConnected) { if (sfx.on) play('stamp'); charSound(a[1], 200); } }, 6300 + PF + i * 1100)); }
   if (sfx.on && host.settings.music) setTimeout(() => play('music-win'), 3600 + PF);
@@ -2208,7 +2229,7 @@ function ceremony() {
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
-  const close = () => { tap.fn?.('ceremonyOff', []); uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true);  focusAfter(); };
+  const close = () => { if (el.classList.contains('out') || !el.isConnected) return; const more = highlights && host.state?.phase === 'over'; tap.fn?.('ceremonyOff', []); if (!more) uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true); if (more) playReel(highlights); else focusAfter(); };
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); uncover(); clip?.free(); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }

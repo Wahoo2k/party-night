@@ -4,6 +4,7 @@ import { esc, payCard } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { own, knows, any } from './bot-brain.js';
+import { at, face, kicker } from '../reel.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec; ties on the end screen 8 Dec.
 export const REV = '2026-12-12-pay';   // the phone's own result card
@@ -571,6 +572,7 @@ function reveal(s, now) {
   const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.pts >= 800 * (s.i === s.order.length - 1 ? FINAL : 1), pts: r.pts }])));   // 800 or more counts as "right" for the twists
   rows.forEach(r => (r.pts += extra[r.pid]));
   s.result = { rows, before };
+  (s.reel ||= []).push({ p: s.order[s.i], pins: rows.filter(r => r.d !== null).map(r => ({ pid: r.pid, at: s.pins[r.pid], d: r.d })), after: { ...s.scores } });   // for the highlight reel
   s.settled = false; s.settleAt = now + revealMs(rows.filter(r => r.d !== null).length);
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -697,8 +699,8 @@ const lay = box => `<div class="pdlay" style="--ar:${(box[2] / box[3]).toFixed(3
 const mapLayers = (box, inside, cls = '', wrap = false, over = '') => `${lay(box)}${mapSvg(box, '', cls, wrap)}<svg class="pdover" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inside}</svg>${over}</div>`;
 // A box around some points, with room to spare: never tighter than `min` wide and never past the home box.
 // wrap: the points may lie past the map's left or right edge (the world drawn again there), so the box may too.
-function boxAround(points, home, wrap = false) {
-  const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1])), ratio = home[2] / home[3], min = home[2] * 0.26;
+function boxAround(points, home, wrap = false, tight = 0.26) {
+  const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1])), ratio = home[2] / home[3], min = home[2] * tight;
   const w0 = Math.max(min, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 1.5 * ratio);
   const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
   const left = wrap ? home[0] - home[2] : home[0], right = wrap ? home[0] + 2 * home[2] : home[0] + home[2];
@@ -901,4 +903,40 @@ export function patchPhone(v, el) {
   if (v.phase !== 'place' || v.pinned) return false;
   const pd = el.querySelector('#pdpad');
   return !!pd && pd.dataset.key === 'p' + v.n + v.where0 && pd.dataset.tw === twPhoneHtml(v.tw);
+}
+
+// The highlight reel (js/reel.js): the biggest climb up the table, the closest pin, then the worst miss.
+export function reelPicks(s) {
+  const log = s.reel || [], R = region(s), out = [], pins = log.flatMap(x => x.pins.map(q => ({ ...q, p: x.p }))).sort((a, b) => a.d - b.d);
+  // Where each player stood after every place. Only a real climb counts: from the bottom half, two places or more, from after the second place on.
+  const rank = (after, pid) => 1 + Object.values(after).filter(v => v > after[pid]).length;
+  const climbs = log.length < 3 ? [] : s.players.map(p => { const ranks = log.map(x => rank(x.after, p.pid)), low = Math.max(...ranks.slice(1)), end = ranks[ranks.length - 1]; return { kind: 'climb', pid: p.pid, ranks, low, end, up: low - end, from: ranks.lastIndexOf(low) }; })
+    .filter(c => c.up >= 2 && c.low > s.players.length / 2).sort((a, b) => b.up - a.up || a.end - b.end);
+  if (climbs[0]) out.push(climbs[0]);
+  const near = pins[0], far = pins[pins.length - 1];
+  if (near && near.d < R.far * 0.3) out.push({ kind: 'near', ...near });
+  if (far && far !== near && far.d > R.far * 0.3) out.push({ kind: 'far', ...far });
+  return out;
+}
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+export function reel(s) {
+  const mapped = needMap(); useRegion(s.where); const home = homeBox(s.where);
+  return reelPicks(s).filter(m => mapped || m.kind === 'climb').map(m => {
+    const who = nameOf(s, m.pid);
+    if (m.kind === 'climb') {
+      const n = m.ranks.length, worst = Math.max(...m.ranks), best = Math.min(...m.ranks), W = 1300, H = 560, x = i => 54 + (i * (W - 108)) / Math.max(1, n - 1), y = r => 54 + ((r - best) * (H - 108)) / Math.max(1, worst - best), t = i => 500 + i * Math.min(300, 2200 / n), done = t(n - 1) + 300;
+      const u = v => `calc(${v.toFixed(1)}*var(--u))`;
+      const legs = m.ranks.slice(1).map((r, i) => { const dx = x(i + 1) - x(i), dy = y(r) - y(m.ranks[i]); return `<u style="left:${u(x(i))};top:${u(y(m.ranks[i]))};width:${u(Math.hypot(dx, dy))};--a:${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(2)}deg;${at(t(i + 1))}"></u>`; }).join('');
+      const dots = m.ranks.map((r, i) => `<em class="rslam ${i === n - 1 ? 'end' : i === m.from ? 'low' : ''}" style="left:${u(x(i))};top:${u(y(r))};${at(t(i))}">${nth(r)}</em>`).join('');
+      return { kind: 'climb', ms: 4500, beats: [...m.ranks.map((_, i) => [t(i), 'pop']), [done, 'cheer']],
+        html: `${kicker('The biggest comeback')}<div class="rq rin" style="${at(250)}">${esc(who)}, place by place</div><div class="rclimb">${legs}${dots}<div class="rhero rslam" style="left:${u(x(n - 1))};top:${u(y(m.end))};${at(done)}">${face(who)}</div></div><div class="rfoot rslam" style="${at(done + 200)}">From ${nth(m.low)} to ${nth(m.end)}</div>` };
+    }
+    const [what, where, lat, lon] = ALL[m.p], W = s.where === 'world' ? wrapPoints([lon, lat], [m.at]) : { target: [lon, lat], ats: [m.at], wrap: false };
+    const T = W.target, A = W.ats[0], near = m.kind === 'near', box = boxAround([T, A], home, W.wrap, near ? 0.08 : 0.26), spot = q => `left:${((X(q[0]) - box[0]) / box[2] * 100).toFixed(2)}%;top:${((Y(q[1]) - box[1]) / box[3] * 100).toFixed(2)}%`, mi = miles(m.d);
+    const pin = `<i class="rpin" style="${spot(A)};${at(800)}"><img src="art/pindrop/pin-0.webp?v=1" alt=""></i><i class="rpin dart" style="${spot(T)};${at(1700)}"><img src="art/pindrop/dart.webp?v=1" alt=""></i>`;
+    const map = mapLayers(box, `<line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(T[0])}" y2="${Y(T[1])}" class="pdline"/>`, 'zoomed' + (s.where !== 'world' ? ' region' : ''), W.wrap, pin);
+    return { kind: 'map', ms: 4600, beats: [[800, 'pop'], [1700, 'stamp'], [2350, near ? 'cheer' : 'groan']],
+      html: `${kicker(near ? 'The closest pin of the game' : 'The worst miss')}<div class="rq rin" style="${at(250)}">Where is ${esc(what)}?</div><div class="rmap" style="${at(2000)}">${map}</div>
+        <div class="rside"><div class="rin" style="${at(500)}">${face(who, near ? 'happy' : 'sad')}</div><b class="rin" style="${at(500)}">${esc(who)}</b><strong class="rslam" style="${at(2300)}">${mi < 1 ? 'Dead on!' : mi.toLocaleString()}</strong><span class="rin" style="${at(2400)}">${mi < 1 ? '' : `mile${mi === 1 ? '' : 's'} away`}</span><span class="rin" style="${at(2600)}">It is in ${esc(where)}</span></div>` };
+  });
 }
