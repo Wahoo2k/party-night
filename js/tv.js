@@ -3394,7 +3394,7 @@ function renderLobby() {
       <div class="code">${host.code}</div>
       <p class="muted">or scan</p>
       <div class="qr">${qr(url)}</div>
-      <p class="muted remoteline">Someone far away? They join the same way, then tap <b>📺 Show TV</b> on their phone, or open <b>${esc(watchUrl().replace(/\?.*/, '').replace(/^https?:\/\//, ''))}</b> on a laptop.${watching() && ROOM_NOTE[host.gameId] ? ` <b>${ROOM_NOTE[host.gameId][1]}</b>` : ''}</p>
+      <p class="muted remoteline">Someone far away? They join the same way, then tap <b>📺 Show TV</b>, or open <b>${esc(watchUrl().replace(/\?.*/, '').replace(/^https?:\/\//, ''))}</b> on a laptop.${watching() && ROOM_NOTE[host.gameId] ? ` <b>${ROOM_NOTE[host.gameId][1]}</b>` : ''}</p>
     </section>
     <section class="panel">
       ${(() => {
