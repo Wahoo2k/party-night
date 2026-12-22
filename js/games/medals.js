@@ -255,7 +255,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); if (['hurdles', 'jump', 'javelin'].includes(v.ev)) ['tile-track', 'tile-grass', 'tile-sand'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); if (['hurdles', 'jump', 'javelin'].includes(v.ev)) ['tile-track', 'tile-grass', 'tile-sand'].forEach(art); if (v.ev === 'stack' || v.ev === 'lift') art('arena'); if (v.ev === 'hoops') ['backboard', 'tile-wood'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -308,23 +308,33 @@ function body(x, a, pose, X, ground, size, rot = 0) {
 const jx = (m, w) => (m <= BOARD ? w * 0.03 + (m / BOARD) * w * 0.5 : w * 0.53 + ((m - BOARD) / 10) * w * 0.44);
 // Everything that doesn't move, drawn once per event, size and room: art, stands, lines, the hurdles in every lane.
 function background(v, w, h) {
-  const ev = v.ev, n = v.floor.length, key = ev + w + 'x' + h + 'n' + n + (art('stadium') ? 'a' : '') + (art('court') ? 'c' : '') + (art('pub') ? 'p' : '') + (art('board') ? 'b' : '') + (art('aquatic') ? 'q' : '') + (art('ice') ? 'i' : '') + (art('snow') ? 's' : '');
+  const ev = v.ev, n = v.floor.length, key = ev + w + 'x' + h + 'n' + n + (art('stadium') ? 'a' : '') + (art('court') ? 'c' : '') + (art('pub') ? 'p' : '') + (art('board') ? 'b' : '') + (art('aquatic') ? 'q' : '') + (art('ice') ? 'i' : '') + (art('snow') ? 's' : '') + (art('arena') ? 'r' : '') + (art('backboard') ? 'g' : '') + (art('tile-wood') ? 'w' : '');
   if (E.bgKey === key) return E.bg;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   const sky = (im, fy, gy = h * 0.6) => { if (im === art('stadium') && im) stadiumAt(x, w, h, gy); else if (im) { x.fillStyle = '#0b1430'; x.fillRect(0, 0, w, h); const H = Math.max((w * im.height) / im.width, gy / 0.62), W = (H * im.width) / im.height; if (fy === 'pub') cover(x, im, w, h); else { x.drawImage(im, (w - W) / 2, gy - H * 0.62, W, H); dim(x, w, gy); } } else { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1638'); g.addColorStop(1, '#2a4a80'); x.fillStyle = g; x.fillRect(0, 0, w, h); crowd(x, 0, h * 0.12, w, h * 0.22, 6); } };
   if (ev === 'hoops') {
     const im = art('court'); sky(im, 0, h * 0.6);
-    { const f = x.createLinearGradient(0, h * 0.6, 0, h); f.addColorStop(0, '#c98244'); f.addColorStop(1, '#e09b55'); x.fillStyle = f; x.fillRect(0, h * 0.6, w, h * 0.4); x.fillStyle = '#b7733566'; for (let i = 0; i < 16; i++) x.fillRect((i * w) / 16, h * 0.6, 2, h * 0.4); x.strokeStyle = '#ffffffaa'; x.lineWidth = 5; x.beginPath(); x.ellipse(w / 2, h * 0.6, w * 0.22, h * 0.12, 0, 0, Math.PI); x.stroke(); }
-    backboard(x, w / 2, h * 0.27, h * 1.15, h, 1.05);
+    { const wd = art('tile-wood'); if (wd) { const pt = x.createPattern(wd, 'repeat'); pt.setTransform?.(new DOMMatrix([h / 720 * 0.7, 0, 0, h / 720 * 0.45, 0, 0])); x.fillStyle = pt; x.fillRect(0, h * 0.6, w, h * 0.4); }
+      const f = x.createLinearGradient(0, h * 0.6, 0, h); if (wd) { f.addColorStop(0, 'rgba(10,16,40,0.3)'); f.addColorStop(0.4, 'rgba(255,240,210,0.08)'); f.addColorStop(1, 'rgba(10,16,40,0.12)'); } else { f.addColorStop(0, '#c98244'); f.addColorStop(1, '#e09b55'); } x.fillStyle = f; x.fillRect(0, h * 0.6, w, h * 0.4);
+      if (!wd) { x.fillStyle = '#b7733566'; for (let i = 0; i < 16; i++) x.fillRect((i * w) / 16, h * 0.6, 2, h * 0.4); } x.strokeStyle = '#ffffffaa'; x.lineWidth = 5; x.beginPath(); x.ellipse(w / 2, h * 0.6, w * 0.22, h * 0.12, 0, 0, Math.PI); x.stroke(); }
+    const gb = art('backboard');
+    if (!gb) backboard(x, w / 2, h * 0.27, h * 1.15, h, 1.05);
+    else {   // the rendered glass board (tools/clips/medalarena.py): 1.83 m of board is 468 px of the 512 px picture
+      const k = (h * 0.4347) / 468, bwp = 512 * k, bhp = 320 * k, bot = h * 0.27 + h * 0.02, cy = bot - 137 * k;
+      x.fillStyle = '#8a93a8'; x.fillRect(w / 2 - h * 0.012, bot, h * 0.024, h * 0.6 - bot); x.fillStyle = '#0005'; x.fillRect(w / 2 - h * 0.012 + 4, bot, 4, h * 0.6 - bot);
+      x.drawImage(gb, w / 2 - bwp / 2, cy - bhp / 2, bwp, bhp);
+    }
   }
   if (ev === 'darts') { const im = art('pub'); sky(im, 'pub'); if (!im) { x.fillStyle = '#0b1a3399'; x.fillRect(0, 0, w, h); } target(x, w / 2, h * 0.42, h * 0.34); }
-  if (ev === 'stack') { sky(art('stadium'), 0, h * 0.75); x.fillStyle = '#3a4560'; x.fillRect(0, h * 0.965, w, h * 0.035); }
+  if (ev === 'stack') { const ar = art('arena'); if (ar) cover(x, ar, w, h); else sky(art('stadium'), 0, h * 0.75); x.fillStyle = '#3a4560'; x.fillRect(0, h * 0.965, w, h * 0.035); }
   if (ev === 'jump') { sky(art('stadium'), 0, h * 0.72); const gy = h * 0.72, X = m => jx(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(BOARD), h * 0.1); x.fillStyle = '#f0d08a'; x.fillRect(X(BOARD + 1), gy, X(40) - X(BOARD + 1), h * 0.1); x.fillStyle = '#fff'; x.fillRect(X(BOARD) - 4, gy, 8, h * 0.1); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffffffcc'; for (let k = 4; k <= 9; k++) x.fillText(k + (k === 9 ? ' m' : ''), X(BOARD + k), gy + h * 0.16); }
   if (ev === 'kick') { pitch(x, w, h, h * 0.62); goal(x, w / 2, h * 0.62, h * 1.0, h * 0.42); }
   if (ev === 'javelin') { sky(art('stadium'), 0, h * 0.7); const gy = h * 0.7, X = m => JX(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(15), h * 0.07); x.fillStyle = '#fff'; x.fillRect(X(15) - 3, gy, 6, h * 0.09); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; for (let m = 20; m <= 90; m += 10) { x.fillStyle = '#ffffff55'; x.fillRect(X(15 + m) - 1, gy, 2, h * 0.3); x.fillStyle = '#ffffffcc'; if (m % 20 === 0 || m === 90) x.fillText(m + ' m', X(15 + m), gy + h * 0.12); } }
   if (ev === 'dive') { pool(x, w, h, h * 0.86); if (art('aquatic')) dim(x, w, h * 0.86); const { sx } = cols(n, w); for (let i = 0; i < n; i++) { const X = w / 2 + (i - (n - 1) / 2) * sx; x.fillStyle = '#8a93a8'; x.fillRect(X - sx * 0.3, h * 0.22, sx * 0.6, 6); x.fillStyle = '#d8dde866'; x.fillRect(X - sx * 0.36, h * 0.22, 5, h * 0.64); } }
   if (ev === 'curl') { iceSheet(x, w, h); }
-  if (ev === 'lift') { sky(art('stadium'), 0, h * 0.8); x.fillStyle = '#5a3a22'; x.fillRect(0, h * 0.8, w, h * 0.2); }
+  if (ev === 'lift') { const ar = art('arena'); if (ar) { cover(x, ar, w, h); const { sx } = cols(n, w);   // a wooden platform under each lifter
+      for (let i = 0; i < n; i++) { const X = w / 2 + (i - (n - 1) / 2) * sx, pw = sx * 0.8, py = h * 0.8; x.fillStyle = '#0006'; x.fillRect(X - pw / 2 + 4, py + 6, pw, h * 0.05); x.fillStyle = '#c69250'; x.fillRect(X - pw / 2, py, pw, h * 0.045); x.fillStyle = '#10142a'; x.fillRect(X - pw / 2, py, pw * 0.18, h * 0.045); x.fillRect(X + pw / 2 - pw * 0.18, py, pw * 0.18, h * 0.045); x.fillStyle = '#ffffff33'; x.fillRect(X - pw / 2, py, pw, 2); } }
+      else { sky(art('stadium'), 0, h * 0.8); x.fillStyle = '#5a3a22'; x.fillRect(0, h * 0.8, w, h * 0.2); } }
   E.bg = c; E.bgKey = key; return c;
 }
 // Javelin on the TV: the run-up squeezed to the left, the field over the rest.
@@ -597,7 +607,7 @@ const DRAW = {
       face(x, a, cx + top[0] * U, ty, s);
       if (i === C.win) { C.tx = cx + top[0] * U; C.ty = ty + h * 0.12; }
       put(x, tag(String(bs.length - 1), Math.round(s * 0.34), '#ffd84a'), cx + top[0] * U, ty - s * 0.72);
-      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), cx, h * 0.1 + (i % 2) * h * 0.035);
+      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.1, h * 0.026))), cx + top[0] * U, ty - s * 1.0);
     });
   },
   // One goal, one keeper who dives for each kick as it comes; every player kicks from the bottom.
@@ -636,7 +646,6 @@ const DRAW = {
       else if (cur && T >= cur[0] + 17) { const q = (T - cur[0] - 17) / 13; splash(x, X, wy, sx * 0.08 + (10 - Math.min(10, cur[2])) * sx * 0.035, q); if (q < 0.8) put(x, tag(cur[2].toFixed(1), Math.round(h * 0.045), cur[2] >= 8 ? '#5be37d' : '#ffd84a'), X, wy - h * 0.14); }
       else if (cur || !dv.length) body(x, a, 'stand', X, top, s);
       put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), X, h * 0.95);
-      put(x, tag(a.pts.toFixed(1), Math.round(Math.min(sx * 0.2, h * 0.05)), '#ffd84a'), X, h * 0.1);
     });
   },
   // Every stone on one target, sliding in at the moment it was thrown.
@@ -657,7 +666,7 @@ const DRAW = {
       if (i === C.win) { C.tx = X; C.ty = g - s * 0.5; }
       barbell(x, X, hd[1] - hd[2] * 0.55 + dq * h * 0.3, sx * 0.85, mk * 0.6 + dq * 0.5, 1 + Math.floor(Math.min(19.9, held) / 5));
       put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), X, h * 0.93);
-      put(x, tag(dropped ? `${held.toFixed(1)} s` : `${held.toFixed(1)} s`, Math.round(Math.min(sx * 0.18, h * 0.045)), dropped ? '#ff6b6b' : '#ffd84a'), X, h * 0.1);
+      put(x, tag(`${held.toFixed(1)} s`, Math.round(Math.min(sx * 0.16, h * 0.04)), dropped ? '#ff6b6b' : '#ffd84a'), X, hd[1] - hd[2] * 1.3);
     });
   },
 };

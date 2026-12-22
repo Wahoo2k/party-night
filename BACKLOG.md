@@ -7389,3 +7389,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   frame cost about 3 fps on the bench).
 - Bench, 8 players, 6x slowdown, before/after: hurdles 11.9/12.6, jump 12.7/12.4, javelin 17.3,20.7,15.8/16.1,17.1
   (noisy cloud numbers; no change). Not on the onn.
+
+## 22 Dec: Medal Rush last events in the commercial look
+- tools/clips/medalarena.py: an indoor arena with a lit stage (art/medals/arena.webp) behind stacking and weightlifting
+  (lifters now stand on wooden platforms), and a glass backboard (backboard.webp) for free throws. medaltiles.py adds
+  court planks (tile-wood.webp) for the free-throw floor. All in the cached background, nothing per frame.
+- Numbers at the top of diving, weightlifting and stacking collided with the scoreboard: dive totals dropped (the
+  scoreboard has them), lift times above each lifter, stack names above each tower.
+- Darts (Blender board and pub) and slalom (Blender skier and alps) were already rendered; unchanged.
+- Bench, 6x slowdown, before/after: hoops 14.9/14.2, stack 20.9/21.5, lift 10.1/12.9, dive 20.1/35.8 (noisy). Not on the onn.
