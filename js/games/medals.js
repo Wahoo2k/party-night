@@ -255,7 +255,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -431,9 +431,7 @@ function kickCam(x, w, h, P, W, t, dt, C) {
   // Goals so far (and each player's kicks as dots), and the shoot-out round.
   P.forEach(({ f, a }) => { const mine = ks.filter(q => q.pid === f.pid), done = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid); a.goals = done.filter(q => q.c === 'g').length; a.marks = mine.map((q, j) => (j < done.length ? (q.c === 'g' ? 'g' : 'x') : '-')).join(''); });
   // Lower third: who is shooting, in their colour.
-  if (p && W.mode !== 'card') { const t1 = tag(`${short(p.f.name)} to shoot`, Math.round(h * 0.042), '#fff'), t2 = tag(`Kick ${kk.r + 1} of 5`, Math.round(h * 0.026), '#ffd84a'), bw = Math.max(t1.width, t2.width) + h * 0.06, y0 = h * 0.86;
-    x.fillStyle = '#0e142cee'; x.fillRect(w * 0.016, y0, bw, h * 0.1); x.fillStyle = p.a.color || '#ffc400'; x.fillRect(w * 0.016, y0, h * 0.012, h * 0.1);
-    x.drawImage(t1, w * 0.016 + h * 0.035, y0 + h * 0.035 - t1.height / 2); x.drawImage(t2, w * 0.016 + h * 0.035, y0 + h * 0.077 - t2.height / 2); }
+  if (p && W.mode !== 'card') lowerThird(x, w, h, p.a.color, `${short(p.f.name)} to shoot`, `Kick ${kk.r + 1} of 5`);
 }
 // The rendered keeper: set, diving (flipped for the left), jumping for a high ball.
 function keeperSprite(x, X, ground, mpx, kd, q) {
@@ -454,7 +452,10 @@ function curlCam(x, w, h, P, W, t, dt, C) {
   C.z = ease2(C.z || 1, near ? 1.55 : 1, dt, 2); C.fy = ease2(C.fy ?? cy(0.5), near ? cy(1) : cy(0.6), dt, 2);
   x.save(); const z = C.z, oy = Math.min(0, Math.max(h - h * z, h * 0.42 - C.fy * z)); x.translate(w / 2 - (w / 2) * z, oy); x.scale(z, z);
   // The sheet, drawn once.
-  const key = 'curl' + w + 'x' + h; if (E.cbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const cbg = art('curlbg'), key = 'curl' + w + 'x' + h + (cbg ? 'a' : ''); if (E.cbgK !== key && cbg) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    // The Blender hall (tools/clips/medalcurl.py) is rendered to this exact mapping: u = 0.62 h per sheet unit, centred.
+    g.fillStyle = '#1c2a52'; g.fillRect(0, 0, w, h); g.drawImage(cbg, w / 2 - (640 * h) / 720, 0, (1280 * h) / 720, h); E.cbg = c; E.cbgK = key; }
+  if (E.cbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     g.fillStyle = '#0b1430'; g.fillRect(0, 0, w, h); const im = art('ice'); if (im) { g.globalAlpha = 0.5; cover(g, im, w, h); g.globalAlpha = 1; }
     const x0 = cx(-0.62), x1 = cx(0.62); g.fillStyle = '#e9f2fb'; g.fillRect(x0, 0, x1 - x0, h); g.fillStyle = '#d5e3f2'; for (let k = 0; k < 40; k++) g.fillRect(x0 + ((x1 - x0) * k) / 40, 0, 1, h);
     g.fillStyle = '#1c2a52'; g.fillRect(x0 - 10, 0, 10, h); g.fillRect(x1, 0, 10, h);
@@ -467,14 +468,29 @@ function curlCam(x, w, h, P, W, t, dt, C) {
   const r = CURL_R * u;
   (at.pos || []).forEach((q, i) => { if (!q) return; const pi = P.findIndex(p => p.f.pid === run.owners[i]), a = P[pi]?.a || {}; const X = cx(q[0]), Y = cy(q[1]);
     if (th && i === th.n && at.moving) { x.fillStyle = '#ffffff55'; x.fillRect(X - r * 0.5, Y, r, Math.max(0, cy(-0.1) - Y)); }
-    stone(x, X, Y, r, a.color || '#e8443a');
-    if (a.face && (i === th?.n || !at.moving)) x.drawImage(a.face, X - r * 0.55, Y - r * 0.55, r * 1.1, r * 1.1); });
+    stoneSprite(x, X, Y, r, a.color || '#e8443a');
+    if (a.face && (i === th?.n || !at.moving)) x.drawImage(a.face, X - r * 0.5, Y - r * 0.5, r, r); });
   // Knocks: a burst where stones hit.
   if (th) th.hits.forEach(([ht, hx, hy]) => { const e = (at.el ?? 99) - ht; if (e < 0 || e > 0.8) return; const k = e / 0.8; x.strokeStyle = `rgba(255,216,74,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.arc(cx(hx), cy(hy), r * (1.2 + k * 2.5), 0, 7); x.stroke(); put(x, tag('KNOCK!', Math.round(h * 0.035), '#ffd84a'), cx(hx), cy(hy) - r * 2.2 - k * h * 0.03); });
   x.restore();
   P.forEach(({ f, a }) => { a.pts = at.tot[f.pid] || 0; });
   // Whose stone this is, and how many are left.
-  if (th) { const p = P.find(q => q.f.pid === th.pid); if (p) { const left = run.throws.length - at.k - 1; put(x, tag(`🥌 ${short(p.f.name)}${left ? ` · ${left} to go` : ' · last stone'}`, Math.round(h * 0.04), '#fff'), w / 2, h * 0.94); if (p.a.face) x.drawImage(p.a.face, w / 2 - h * 0.17, h * 0.94 - h * 0.035, h * 0.07, h * 0.07); } }
+  if (th && W.mode !== 'card') { const p = P.find(q => q.f.pid === th.pid); if (p) { const left = run.throws.length - at.k - 1; lowerThird(x, w, h, p.a.color, `${short(p.f.name)} throws`, left ? `${left} stone${left > 1 ? 's' : ''} to go` : 'Last stone'); } }
+}
+// Lower third, bottom left: who is up, in their colour.
+function lowerThird(x, w, h, col, line1, line2) {
+  const t1 = tag(line1, Math.round(h * 0.042), '#fff'), t2 = tag(line2, Math.round(h * 0.026), '#ffd84a'), bw = Math.max(t1.width, t2.width) + h * 0.06, y0 = h * 0.86;
+  x.fillStyle = '#0e142cee'; x.fillRect(w * 0.016, y0, bw, h * 0.1); x.fillStyle = col || '#ffc400'; x.fillRect(w * 0.016, y0, h * 0.012, h * 0.1);
+  x.drawImage(t1, w * 0.016 + h * 0.035, y0 + h * 0.035 - t1.height / 2); x.drawImage(t2, w * 0.016 + h * 0.035, y0 + h * 0.077 - t2.height / 2);
+}
+// A rendered granite stone with its handle in the player's colour (the tinted handle is made once per colour).
+const STONES = new Map();
+function stoneSprite(x, X, Y, r, col) {
+  const st = art('stone'), hd = art('handle'); if (!st || !hd) return stone(x, X, Y, r, col);
+  let c = STONES.get(col);   // shadow, granite and the handle in this colour, put together once per colour
+  if (!c) { const h = document.createElement('canvas'); h.width = h.height = 128; let g = h.getContext('2d'); g.drawImage(hd, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'destination-in'; g.drawImage(hd, 0, 0);
+    c = document.createElement('canvas'); c.width = c.height = 128; g = c.getContext('2d'); g.fillStyle = 'rgba(10,16,40,0.28)'; g.beginPath(); g.arc(66, 68, 52, 0, 7); g.fill(); g.drawImage(st, 0, 0); g.drawImage(h, 0, 0); STONES.set(col, c); }
+  const S = r * 2.5; x.drawImage(c, X - S / 2, Y - S / 2, S, S);
 }
 const ease2 = (c, target, dt, rate) => c + (target - c) * (1 - Math.exp(-dt * rate));
 // The running order on the full-screen replays: each player's score so far, as the drawing has counted it.

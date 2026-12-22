@@ -7368,3 +7368,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Boom, The Moon Diamond. Any list of exactly two answers (`.opts`) gets the size by itself. Pictures: tools/clips/pickkit.py.
 - Checked: pictures of the results in 42 games at 960x540; the choice screens at 390x844, 375x667 and 360x740; frames while
   points land on a slowed computer, before and after (same). Not checked: a real TV or phone; the "mixed" sad face in a real room.
+
+## 22 Dec: Medal Rush curling in the commercial look
+- tools/clips/medalcurl.py renders the curling hall straight down to the TV's exact sheet mapping (art/medals/curlbg.webp:
+  glossy pebbled ice, painted house, lines, side boards, the neighbouring sheets in shadow) and a granite stone plus a white
+  handle (stone.webp, handle.webp). curlCam draws the hall once per size; each colour's stone (shadow, granite, tinted
+  handle) is put together once. Who is throwing is a lower third (shared lowerThird with penalties).
+- Checked: unit tests; pictures at 1280x720 mid-game and on the card. Bench at 6x slowdown: about 16 fps vs 17 before
+  (noise range); curling was already the slowest replay on the bench (the zoomed full-screen sheet). Not on the onn.
