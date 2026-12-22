@@ -158,18 +158,27 @@ const tokenRow = (t, log) => {
   return `<div class="whlog2">${recent.map((k, i) => `<div class="wht ${k} ${i === 0 ? 'big' : ''}" style="--o:${Math.max(0.35, 1 - i * 0.06).toFixed(2)}"><b>${TOKENS[k]}</b><small>#${total - i}</small></div>`).join('')}</div>
     <p class="whcount">${Object.entries(TOKENS).map(([k, label]) => `<span class="${k}">${label} <b>${t[k]}</b></span>`).join('')}</p>`;
 };
+// The TV's thermometer (css/plates.css): up a step for every "Warmer", down for every "Colder", full once the word is found.
+let lastHeat = 0.3;
+function thermometer(v) {
+  const heat = v.phase === 'pick' ? 0.3 : v.phase === 'ask' ? Math.min(0.94, Math.max(0.08, 0.3 + 0.09 * (v.tokens.warmer - v.tokens.colder))) : v.found || v.result?.found ? 1 : lastHeat, px = h => `${Math.round((1 - h) * 400)}px`;
+  const html = `<div class="whtherm" aria-hidden="true"><span><i style="--f:${px(lastHeat)};--t:${px(heat)}"></i></span></div>`;
+  lastHeat = heat; return html;
+}
 export function renderTV(v, el) {
+  const big = document.body.classList.contains('world') && !document.body.classList.contains('phone') && v.phase !== 'over';
   if (v.phase === 'vote') knock('mound', 'mound-b', 'mallet');
   document.body.classList.toggle('day', v.phase === 'vote' || v.phase === 'over' || (v.phase === 'end' && v.result?.caught));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+  const face = n => (big && n ? `<i class="sfmini whface" data-face="${esc(n)}"></i>` : '');
   let h = `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
-  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes or No, and Warmer or Colder as you get nearer or further.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
+  if (v.phase === 'pick') h += `${face(v.host)}<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes or No, and Warmer or Colder as you get nearer or further.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
   if (v.phase === 'ask') h += `<p class="cat">Category</p><div class="cq">${esc(v.cat)}</div><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say center">Ask <b>${esc(v.host)}</b> yes-or-no questions out loud!</p>${tokenRow(v.tokens, v.log)}<button class="btn ghost" data-host="next">Give up</button>`;
-  if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
+  if (v.phase === 'vote') h += `${face(v.found)}<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'end' && v.result.found) h += moleStage(v.mole, v.result.caught);
-  if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.earlyNames?.length ? `<p class="say">🔒 Secret guess right: <b>${v.earlyNames.map(esc).join(', ')}</b> +1</p>` : ''}${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'end') h += `${v.result.found ? face(v.mole) : ''}<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.earlyNames?.length ? `<p class="say">🔒 Secret guess right: <b>${v.earlyNames.map(esc).join(', ')}</b> +1</p>` : ''}${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${big ? `bare wh${v.phase}` : ''}">${big ? thermometer(v) : ''}${h}</div>${scores}</div>`;
 }
 
 let picking = false;

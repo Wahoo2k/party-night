@@ -10,10 +10,13 @@
 #   art/control/monitor.webp, screen.webp, desk.webp, onair.webp, onair-off.webp, lamp.webp, lamp-off.webp   a TV control room: a
 #                                                 monitor per crew member, the big screen, the desk, the sign, the ratings' lamps (Control Room)
 #   art/meld/case.webp, cursor.webp, marble.webp  a brass rail with an enamel strip in its case, the slide that marks the spot, the room's marble (Somewhere Between)
+#   art/wordhunt/board.webp, thermo.webp, column.webp, sign-*.webp   a plank board, a big thermometer with its red column, a sign per answer (Warmer Colder)
+#   art/knockout/marquee.webp, trap.webp, trap-open.webp, balcony.webp   a bulb-lit marquee, a trapdoor per player, the Hecklers' balcony (Out You Go)
 # Run:  python3 tools/clips/threekit.py [--only house-lit,hand] [--samples 32] [--root art]      (needs bpy, ~10 s each)
 import argparse, math, os, random, sys
 import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit                                              # noqa: E402
 import platekit as pk                                   # noqa: E402
 from kit import ball, cyl, link, light, mat, rbox, srgb, word  # noqa: E402
 from platekit import metal, slab, surface               # noqa: E402
@@ -331,6 +334,76 @@ def marble():
     m = mat('m', '#F3EAD6', .12); m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .8; ball('m', .62, (0, 0, 0), m)
 
 
+def planks():
+    """A board of old mine planks held by iron straps."""
+    W, H = 11.4, 6.4; ir = metal('ir', 'iron'); rnd = random.Random(6)
+    for k in range(6):
+        a_ = rnd.uniform(-.04, .04); o = box((W - rnd.uniform(0, .16), .3, H / 6 - .05), (rnd.uniform(-.04, .04), rnd.uniform(0, .04), H / 2 - (k + .5) * H / 6), surface('wood', *(('#22130B', '#4A2C19'), ('#28170E', '#54331E'), ('#1E110A', '#432817'))[k % 3]), .05); o.data.materials[0].node_tree.nodes['Mapping'].inputs['Location'].default_value = (k * 3.1, 0, k * 1.7)
+    for s in (-1, 1):
+        box((.36, .12, H + .06), (s * (W / 2 - .42), -.2, 0), ir, .03)
+        for k in range(6): ball('b', .085, (s * (W / 2 - .42), -.28, H / 2 - (k + .5) * H / 6), ir)
+
+
+def thermo():
+    """A thermometer as tall as the board: a dark slot for the column, brass marks, a flame at the top and a snowflake at the foot."""
+    W, H = 1.9, 6.4; g = metal('g', 'copper'); slab(W, H, .1, .35, surface('wood', '#2E190D', '#63391F'), .5, .06); pk.rim(W, H, .09, .5, g, .52)
+    dk = mat('dk', '#140C0A', .3); slab(.44, 4.0, -.12, .1, dk, .2, .02).location = (0, 0, .15); rimat(.58, 4.14, .07, .3, g, .28, (0, -.14, .15))
+    cyl('bw', .56, .3, (0, -.12, -2.2), g, bevel=.06); cyl('bi', .46, .1, (0, -.26, -2.2), dk, bevel=.02)
+    for k in range(17):
+        z = -1.6 + k * .225; w = .3 if k % 4 == 0 else .17
+        for s in (-1, 1): box((w, .06, .045), (s * (.4 + w / 2), -.12, z), g, .01)
+    fl = [(0, .5), (.1, .3), (.26, .1), (.3, -.12), (.2, -.32), (0, -.4), (-.2, -.32), (-.3, -.1), (-.24, .08), (-.14, 0), (-.12, .24)]
+    prism('f', [(x * 1.05, z * .85 + 2.72) for x, z in fl][::-1], -.24, -.02, glow('f', '#FF7A1E', .5)); prism('f2', [(x * .5, z * .42 + 2.62) for x, z in fl][::-1], -.3, -.1, glow('f2', '#FFD23E', .8))
+    ic = glow('ic', '#BFE6FF', .5)
+    for k in range(3): a_ = D(60 * k + 30); beam(.21 * math.cos(a_) - .56, .21 * math.sin(a_) - 2.74, -.21 * math.cos(a_) - .56, -.21 * math.sin(a_) - 2.74, .055, ic, -.14, .1)
+
+
+def column():
+    """The red column inside it, bulb and all; the page slides it up and down."""
+    m = glow('m', '#E8281C', .25, .12); m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .8
+    o = cyl('c', .15, 4.2, (0, 0, 0), m, rot=(0, 0, 0), bevel=.1)
+
+
+def answer(t, dk, lt):
+    """An answer's sign: an enamel plate in an iron rim, the word raised on it."""
+    ir = metal('ir', 'iron'); slab(5.3, 1.9, .05, .3, surface('stone', dk, lt), .3); pk.rim(5.4, 2.0, .11, .46, ir, .34); pk.corners(5.4, 2.0, .3, 'stud', ir, .08)
+    w = word('w', t, {2: 1.35, 3: 1.3}.get(len(t), .98), (0, -.2, -.02), mat('w', '#FFF6E4', .4), extrude=.07)
+
+
+def marquee():
+    """The theater's sign: red enamel in a gold frame with a ring of lit bulbs."""
+    W, H = 9.6, 1.9; g = metal('g', 'gold'); slab(W - .3, H - .3, .1, .3, surface('stone', '#5A0E12', '#8E1C20'), .25); pk.rim(W, H, .34, .4, g, .4); b = glow('b', '#FFE9A8', .7, .2)
+    nx, nz = 34, 5
+    for k in range(nx):
+        for s in (-1, 1): ball('b', .085, ((k - (nx - 1) / 2) * (W - .5) / (nx - 1), -.24, s * (H / 2 - .17)), b)
+    for k in range(1, nz):
+        for s in (-1, 1): ball('b', .085, (s * (W / 2 - .17), -.24, (k - nz / 2) * (H - .34) / nz), b)
+
+
+def trap(opened):
+    """One player's piece of stage: boards with a trapdoor in them, and a front edge for the name. Open, there is only a hole."""
+    W = 2.3; wd = surface('wood', '#4A2610', '#8E5228'); g = metal('g', 'brass'); z0, z1 = 0, .62; X = lambda u, v: (u - .5) * W * (1 - .16 * v); Z = lambda v: z0 + (z1 - z0) * v
+    q = lambda n, u0, v0, u1, v1, y0, y1, m: prism(n, [(X(u0, v0), Z(v0)), (X(u1, v0), Z(v0)), (X(u1, v1), Z(v1)), (X(u0, v1), Z(v1))], y0, y1, m)
+    q('top', 0, 0, 1, 1, 0, .2, wd)
+    if opened:
+        q('rm', .13, .12, .87, .9, -.03, .1, g); q('hole', .17, .19, .83, .85, -.05, .1, mat('h', '#050304', .9)); q('in', .17, .7, .83, .85, -.07, .1, mat('h2', '#2A120A', .9))
+    else:
+        q('rm', .13, .12, .87, .9, -.03, .1, g)
+        for k in range(4): q('d', .16 + k * .17 + .004, .18, .16 + (k + 1) * .17 - .004, .85, -.07, .1, surface('wood', '#6A1A14', '#A8352A'))
+        bpy.ops.mesh.primitive_torus_add(major_radius=.09, minor_radius=.022, rotation=(D(90), 0, 0), location=(0, -.12, .2)); o = bpy.context.object; o.scale = (1.3, .6, 1); o.data.materials.append(g)
+    box((W, .3, .5), (0, -.1, -.26), surface('wood', '#2E150A', '#5E3218'), .04); box((W + .04, .36, .07), (0, -.12, -.02), g, .02); box((W + .04, .36, .06), (0, -.12, -.5), g, .02)
+
+
+def balcony():
+    """The Hecklers' balcony: a red velvet front with gold swags and a padded rail."""
+    W = 11.4; g = metal('g', 'gold'); v = surface('velvet', '#5A0A12', '#A01A26'); box((W, .3, .92), (0, .1, -.1), v, .05); o = cyl('rail', .13, W + .1, (0, -.1, .4), surface('velvet', '#7A0F1A', '#BE2632'), rot=(0, D(90), 0), bevel=.05); box((W + .1, .4, .1), (0, 0, -.56), g, .03); box((W, .1, .05), (0, -.1, .24), g, .01)
+    n = 12
+    for k in range(n):
+        x = (k - (n - 1) / 2) * W / n
+        for j in range(9): t = j / 8 * 2 - 1; ball('s', .042, (x + t * W / n * .46, -.12, .12 - .3 * (1 - t * t)), g)
+    for k in range(n + 1): ball('t', .085, ((k - n / 2) * (W - .2) / n, -.14, .12), g)
+
+
 ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('werewolf', 300, 440, lambda: house(False)), 'hand': ('quick', 300, 900, lambda: hand('#3E5E50', '#B57A3E', .34)),
        'hand-top': ('quick', 300, 900, lambda: hand('#D08A1E', '#FFCF5A', .24)), 'pad': ('sketch', 1100, 640, pad), 'clip': ('sketch', 190, 230, clip),
        'set': ('charades', 1240, 540, set_), 'curtain': ('charades', 620, 510, curtain), 'arch': ('charades', 1400, 640, arch),
@@ -338,7 +411,11 @@ ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('
        'lens': ('kids', 480, 480, lens), 'podium': ('kids', 800, 260, podium), 'floor': ('kids', 1400, 360, lambda: dance(False)), 'floor-ice': ('kids', 1400, 460, lambda: dance(True)), 'ice': ('kids', 300, 320, iceblock),
        'monitor': ('control', 330, 250, lambda: tv(3.1, 2.3)), 'screen': ('control', 860, 440, lambda: tv(8.4, 4.2)), 'desk': ('control', 1410, 260, desk), 'onair': ('control', 450, 150, lambda: sign(True)), 'onair-off': ('control', 450, 150, lambda: sign(False)),
        'lamp': ('control', 110, 110, lambda: lamp(True)), 'lamp-off': ('control', 110, 110, lambda: lamp(False)), 'case': ('meld', 1400, 660, case), 'cursor': ('meld', 100, 210, cursor), 'marble': ('meld', 130, 130, marble),
+       'board': ('wordhunt', 1160, 660, planks), 'thermo': ('wordhunt', 210, 660, thermo), 'column': ('wordhunt', 50, 440, column),
+       **{'sign-' + k: ('wordhunt', 560, 220, lambda a_=a_: answer(*a_)) for k, a_ in {'yes': ('YES', '#0E5A34', '#1F9058'), 'no': ('NO', '#7A1414', '#C2302A'), 'warmer': ('WARMER', '#A8440A', '#EE7F1C'), 'colder': ('COLDER', '#14508E', '#2F8AD0')}.items()},
+       'marquee': ('knockout', 980, 210, marquee), 'trap': ('knockout', 250, 130, lambda: trap(False)), 'trap-open': ('knockout', 250, 130, lambda: trap(True)), 'balcony': ('knockout', 1160, 130, balcony),
        **{'bucket-' + k: ('kids', 320, 320, lambda c=c: pail(c)) for k, c in PAINTS.items()}}
 ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
 for k in a.only.split(',') if a.only else ART:
+    kit._fonts.clear()   # each piece starts from an empty scene, fonts included
     d, w, h, f = ART[k]; os.makedirs(os.path.join(a.root, d), exist_ok=True); pk.shoot(os.path.join(a.root, d, k + '.webp'), w, h, f); print('done', k, flush=True)

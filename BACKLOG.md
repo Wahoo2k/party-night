@@ -7507,3 +7507,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; tunes, fib, intro and medals browser tests; sound traces of Real or Rubbish and Fill in the Funny; bots through
   every game to see which tunes play when (Word Turf, Name Jar, Category Crasher and Flicker Phrase did not reach their finals that
   way). Not checked: by ear, the onn, an iPad.
+
+## 22 Dec: Warmer Colder and Out You Go get their own TV boards (admin-linked TVs only)
+- Warmer Colder: a tall thermometer that climbs a step for every "Warmer", drops for every "Colder" and fills when the word is
+  found, next to a plank board where the Host's answers hang as signs (the newest big, the seven before it small). The Host,
+  the finder and the Mole show as large characters on their steps.
+- Out You Go: the challenge's name on a bulb-lit marquee, every player on their own trapdoor with their name on its front, and the
+  Hecklers in a balcony. A knocked-out player's trapdoor opens and they drop through.
+- `tools/clips/threekit.py` can now render several pieces with words in one run (it kept a font from the scene before).
+- Pieces: art/wordhunt, art/knockout; styles at the end of css/plates.css.
+- Checked: unit tests, Warmer Colder's browser test, every step at 6 to 12 players, partner stages,
+  customers' view against main (unchanged), frame rate against main (same). Not checked: a real TV, sound.
