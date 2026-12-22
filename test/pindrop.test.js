@@ -34,6 +34,11 @@ assert.equal(s.phase, 'over'); assert.ok(ps.every(p => s.scores[p.pid] === 0));
 // a human's phone is never told where the place is before the reveal has played
 assert.equal(G.phoneView(G.setup(ps), 'p0')._t, undefined);
 // region games: only places inside the region, half landmarks and half states or countries, tighter scoring
+// The regional maps only ask for places in that region, not neighbors inside the same box.
+for (const [where, bad] of [['usa', /Canada|Cuba|Bahamas/], ['europe', /Morocco|Tunisia|Iraq/]]) for (let k = 0; k < 60; k++) {
+  const st = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { where }), all = [...G.PLACES, ...G.REGION_PLACES];
+  for (const i of st.order) assert.ok(!bad.test(all[i][1]), `the ${where} map asked for ${all[i][0]}`);
+}
 for (const where of ['usa', 'europe']) {
   const R = G.REGIONS[where], st = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { where, twists: false });
   assert.equal(st.where, where); assert.equal(st.order.length, 8);
