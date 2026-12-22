@@ -12,7 +12,7 @@ import { thumbs } from '../pick2.js';
 import { isRude } from '../names.js';
 import { askSpelling } from '../tidy.js';
 import { winnerLine, deal, line } from './say.js';
-import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
+import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, twBtn, twLeftLine, DOWN_ONLY } from '../twists.js';
 import { knock } from '../knock.js';
 
 export const REV = '2026-12-19';
@@ -153,7 +153,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   s.usedFinals.push(s.finalOp);
   // Double down on one of your own lines a round (the case or the comeback): win the room on it and its points
   // double; lose it and you lose 100. Settled as that card's result lands.
-  twInit(s, opts, rnd, nR, PTS.vote, { ...DOWN_ONLY, bar: 'win the room on that line', each: 3600 });
+  twInit(s, opts, rnd, nR, PTS.vote, { ...DOWN_ONLY, bar: 'win the room with that line', each: 3600 });
   startRound(s, Date.now(), rnd);
   return s;
 }
@@ -496,10 +496,11 @@ let draft = { key: '', t: '' }, ddOpen = false, ideaAt = 0;
 // The double down on the phone: once a line is written, stake one still to come up.
 function stakeHtml(v) {
   const t = v.tw; if (!t) return '';
-  if (v.staked) return `<p class="twused">⚡ You doubled down on “${esc(v.staked.text)}”.<small>${v.staked.done ? 'Settled: see the TV.' : 'Win the room on it and its points double; lose and you lose 100.'}</small></p>`;
-  if (t.used || !t.down || !v.stakes?.length) return '';
-  if (!ddOpen) return `<div class="twbar slim"><button class="twb" data-ddopen>⚡ Double down<i>${t.down}</i></button></div>`;
-  return `<div class="twlist"><small>Stake one of your lines. If the room goes your way on it, its points double; if not, you lose 100. Once a round, no taking it back.</small>${v.stakes.map(m => `<button class="twt go" data-dd="${m.i}">⚡ ${m.role === 'case' ? 'Your case' : 'Your comeback'}: “${esc(m.text)}”</button>`).join('')}<button class="twt" data-ddopen>Not now</button></div>`;
+  if (v.staked) return `<p class="twused">You doubled down on “${esc(v.staked.text)}”.<small>${v.staked.done ? esc((t.mine[0] || '').replace('⚡ ', '')) : 'If it wins the room, its points double. If not, you lose 100.'} ${twLeftLine('down', t.down)}</small></p>`;
+  if (t.used || !v.stakes?.length) return '';
+  if (!t.down) return `<div class="twbar slim">${twBtn('⚡', 'Double down', 0)}</div>`;
+  if (!ddOpen) return `<div class="twbar slim">${twBtn('⚡', 'Double down', t.down, 'data-ddopen')}</div>`;
+  return `<div class="twlist"><small>Pick one of your lines. If it wins the room, its points double. If not, you lose 100. No taking it back.</small>${v.stakes.map(m => `<button data-opt class="twt go" data-dd="${m.i}">⚡ ${m.role === 'case' ? 'Your case' : 'Your comeback'}: “${esc(m.text)}”</button>`).join('')}<button data-opt class="twt" data-ddopen>Not now</button></div>`;
 }
 const opCard = (op, kick = 'Your opinion') => `<div class="fpop"><small>${esc(kick)}</small><b>${esc(op)}</b></div>`;
 function writeForm(el, v, key, starts, ideas, placeholder, send, type) {

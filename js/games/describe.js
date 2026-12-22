@@ -159,7 +159,7 @@ export function renderTV(v, el) {
   if (v.phase === 'vote' || v.phase === 'result') {
     const top = v.phase === 'result' ? Math.max(0, ...v.gallery.map(g => g.votes)) : -1;
     h = `<p class="cat">Picture ${v.n} of ${v.of} · described by ${esc(v.describer)}</p><div class="dwgal"><div class="dworig"><b>The real one</b>${svgFor(v.pic)}</div><div class="dwcopies" style="--n:${v.gallery.length}">${v.gallery.map((g, k) => `<div class="dwcopy ${v.phase === 'result' && g.votes === top && top > 0 ? 'best' : ''}" style="--k:${k}"><span class="dwnum">${k + 1}</span>${svgFor(g.strokes, '', v.phase === 'vote')}<small>${v.phase === 'result' ? `${esc(g.name)} · ${g.votes} vote${g.votes === 1 ? '' : 's'}` : '&nbsp;'}</small>${v.phase === 'result' ? voterFaces(g.voters, `${0.3 + k * 0.15}s`) : ''}</div>`).join('')}</div></div>
-      ${v.phase === 'vote' ? `<p class="muted">Vote on your phone for the closest copy. ${v.voted} voted. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Show the votes</button>` : `<p class="say">${v.best ? `${esc(v.describer)} scores ${v.descGain} for the best copy.` : 'No votes this time.'}</p><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`}`;
+      ${v.phase === 'vote' ? `<p class="muted">Vote on your phone for the closest copy. The describer scores its votes too. ${v.voted} voted. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Show the votes</button>` : `<p class="say">${v.best ? `${esc(v.describer)} scores ${v.descGain} for the best copy.` : 'No votes this time.'}</p><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`}`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel dw">${h}</div>${scores}</div>`;
@@ -183,7 +183,7 @@ export function renderPhone(v, el, send) {
     el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-pick]').forEach(x => (x.disabled = true)); b.classList.add('picked'); send({ type: 'vote', pick: b.dataset.pick }); }));
     return;
   }
-  if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">${v.gain ? `+${v.gain}` : 'No points this time'}</h2><p class="say">${v.role === 'describe' ? 'For how close the best copy came.' : v.votes !== null ? `${v.votes} vote${v.votes === 1 ? '' : 's'} for your copy.` : ''}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
+  if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">${v.gain ? `+${v.gain}` : 'No points this time'}</h2><p class="say">${v.role === 'describe' ? (v.gain ? '100 for every vote the best copy got.' : 'You score when a copy gets votes.') : v.votes !== null ? `${v.votes} vote${v.votes === 1 ? '' : 's'} for your copy.` : ''}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
 }
 
 // The audience votes too (5 Dec, review item 31): their favorite drawing counts as one more vote.

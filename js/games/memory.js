@@ -179,7 +179,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🧩 Remember along!</h2><p class="say">You are watching this game. Try to remember the animals too!</p>'; return; }
   // A miss: a short double buzz as the cards turn back (review 7 Dec: no feel on a miss).
   if (v.phase === 'play' && v.peeking && v.misses !== lastMiss) { lastMiss = v.misses; import('../sfx.js').then(m => m.buzz([90, 60, 90])).catch(() => {}); }
-  if (v.phase === 'look') { el.innerHTML = '<div class="huntbig ready mmlook">👀</div>'; return; }
+  if (v.phase === 'look') { el.innerHTML = '<div class="huntbig ready mmlook">👀<b>Look at the TV!</b></div>'; return; }
   if (v.phase === 'result') { el.innerHTML = `<h2>${v.done ? '🎉 You found them all!' : '⏰ Time!'}</h2>${gotRow(v)}`; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great job!'}</h2><p class="kidscore">⭐ ${v.mine}</p>`; return; }
   if (v.done) { el.innerHTML = `<h2 class="win">🎉 All pairs found!</h2>${gotRow(v)}`; return; }

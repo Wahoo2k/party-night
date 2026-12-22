@@ -498,6 +498,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'guess') { v.imposterName = nameOf(s, s.imposter); if (isImposter) { v.allClues = s.clues.map(c => c.text); v.six = s.six; } }
   if (s.phase === 'result') {
     v.word = s.word; v.result = s.result;
+    v.votedRight = !isImposter && s.votes?.[pid] === s.imposter; v.who = nameOf(s, s.imposter);
     v.won = isImposter ? s.result !== 'caught' : s.result !== 'escaped';
     v.gained = s.gained[pid] || 0; v.score = s.scores[pid] || 0; v.rnd = s.rnd + 1; v.rounds = s.rounds;
   }
@@ -567,7 +568,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2><div class="opts ipvote">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
   else if (v.phase === 'guess' && v.isImposter) h = `<h2>You've been caught!</h2><p class="say">Pick the secret word for +${PTS.guessed}.</p><p class="muted">Category: <b>${esc(v.category)}</b></p><div class="ipsix">${(v.six || []).map(w => `<button class="btn ghost" data-six="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   else if (v.phase === 'guess') h = `<h2>${esc(v.imposterName)} was caught!</h2><p class="say">They're picking the word out of six now. Fingers crossed…</p>`;
-  else if (v.phase === 'result') h = `<p class="muted">Round ${v.rnd} of ${v.rounds}</p><h2 class="${v.won ? 'win' : 'lose'}">${v.gained ? `+${v.gained} point${v.gained === 1 ? '' : 's'}` : 'No points this round'}</h2><p>The word was <b>${esc(v.word)}</b>.</p><p class="say">${v.score} total</p>`;
+  else if (v.phase === 'result') h = `<p class="muted">Round ${v.rnd} of ${v.rounds}</p><h2 class="${v.won ? 'win' : 'lose'}">${v.gained ? `+${v.gained} point${v.gained === 1 ? '' : 's'}` : 'No points this round'}</h2><p class="say">${v.isImposter ? (v.result === 'escaped' ? 'You got away with it!' : v.result === 'guessed' ? 'Caught, but you picked the right word.' : 'They caught you.') : v.result === 'escaped' ? `${esc(v.who)} got away.${v.votedRight ? ' You voted for them, so you still score.' : ''}` : `The room caught ${esc(v.who)}.${v.votedRight ? ' You voted for them too: extra points.' : ''}`}</p><p>The word was <b>${esc(v.word)}</b>.</p><p class="muted">${v.score} total</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || '')}</h2><p class="say">${v.score} point${v.score === 1 ? '' : 's'}</p>`;
   el.innerHTML = h;
 

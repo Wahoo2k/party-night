@@ -3167,7 +3167,7 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .twev span.win{box-shadow:0 0 0 3px #ffd60a}.twev span.lose{box-shadow:0 0 0 3px #ff8fa0}
 .twbar{display:flex;gap:8px;margin:0 0 8px}
 .twb{flex:1;position:relative;padding:10px 6px;border-radius:14px;border:2px solid #ffffff33;background:#0f1336;color:#fff;font:800 14px/1.2 Outfit,'DM Sans',sans-serif;cursor:pointer}
-.twb i{position:absolute;top:-7px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#ffd60a;color:#221a3a;font:800 12px/20px Outfit,sans-serif;font-style:normal}
+.twb small{display:block;margin-top:1px;color:#ffd60a;font:800 12px/1.2 Outfit,sans-serif}.twb.on small{color:#221a3a}
 .twb.on{background:#ffd60a;color:#221a3a;border-color:#ffd60a}
 .twlist{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;padding:10px;border-radius:14px;background:#0f1336}
 .twlist small{flex:1 1 100%;color:var(--dim)}
@@ -3230,9 +3230,9 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 @keyframes twbanout{to{transform:translateX(-50%) translateY(-140%);opacity:0}}
 [data-who].twhit{animation:twhit .7s both}
 @keyframes twhit{0%,100%{transform:none}15%{transform:translate(-10px,4px) rotate(-14deg) scale(1.25)}35%{transform:translate(10px,-4px) rotate(12deg) scale(1.2)}55%{transform:translate(-8px,2px) rotate(-8deg)}75%{transform:translate(6px,0) rotate(5deg)}}
-.twb:disabled,.twb.used{opacity:.38;filter:grayscale(1);text-decoration:line-through}
-.twb.used i{background:#8a8fb8}
-.twleft{margin-left:8px;padding:2px 8px;border-radius:99px;background:#ffd60a;color:#221a3a;font:800 12px/1.5 Outfit,sans-serif}.twb.used .twleft{background:#8a8fb8}
+.twb:disabled,.twb.spent{opacity:.5;filter:grayscale(1)}
+.twb.spent small{color:inherit}.twbar .twb{text-align:center;align-self:stretch}
+.twleft{margin-left:8px;padding:2px 8px;border-radius:99px;background:#ffd60a;color:#221a3a;font:800 12px/1.5 Outfit,sans-serif}.twb.spent .twleft{background:#8a8fb8}
 /* Deep Cut: the dig */
 .dcsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:calc(1.6*var(--vw,1vw));align-items:stretch}
 .dcmain{min-width:0;display:flex;flex-direction:column}
@@ -5709,7 +5709,7 @@ body.phone .panel.tighter .shmix input[type=range]::-webkit-slider-thumb{height:
 body.phone .panel.tighter .shpart~.twd{display:none}   /* "Double points on this one!": the Lock it in button says it too */
 /* A played twist's note gives way on a short phone too (every twist game; 8 Dec, Hue Knew? at 375x667 ran 64 px long). */
 body.phone .panel.tight .twused{padding:8px 12px;margin-bottom:6px;font-size:15px}
-body.phone .panel.tight .twused small{display:none}
+body.phone .panel.tight .twused small{margin-top:2px;font-size:12px}
 /* Straight Face's claim pad on a short phone (8 Dec: 81 px past a 375x667 screen with a special card). */
 body.phone .panel.tight .sfmine{padding:8px;margin:4px 0 6px}
 body.phone .panel.tight .sfmine b{font-size:52px}

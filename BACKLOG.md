@@ -7451,3 +7451,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Weak spots: six people voting purely at random (always-max 26%, even 17%), and three sharp players, where fair play wins half.
   test/cookiejar.test.js fails if always-max reaches 30% at four players.
 - 13 new host sentences (434 characters) are silent until recorded.
+
+## 22 Dec: every game's rules made clear, twists that explain themselves
+- Tom: "I want it to be very clear around what each person is supposed to do", and twists "very obvious on their phone of how to use
+  them (and how many they have to use/left)".
+- Twists: every twist game's How-to gets a step for them by itself (`twHow`, `TWIST_GAMES` in js/twists.js; a test fails when a twist
+  game is missing), and seven sample rounds mention them. Buttons say "2 left" or "none left"; each opens and says what wins, what
+  a miss costs, then asks. `bar` in twInit must follow "if you …".
+- Settings: "Steal and Freeze" controlled two twists that are gone. It is now "Slow down a rival" and turns those twists off.
+- "Your move" says what to do in 18 games (js/nowdo.js, for games with no line of their own in phoneHelp). `help.must` forces the bar
+  on when the phone has no button (Map Dart's map).
+- Results that say why you scored: Bracket Battle, Category Crasher, The Moon Diamond, Fair Point, Fill in the Funny. Draw What I Say
+  says how the describer scores.
+- Not changed, waiting on Tom's picks: Face Down, Stone Face, Rope a Point and Nugget Hunt's last question.
+- New sample-round sentences are silent until recorded.
+- Checked: unit tests, the browser tests of the games touched, phone screens at 375x667 in a browser. Not on a real phone.

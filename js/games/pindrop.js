@@ -552,7 +552,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     usedPlaces: [...used, ...order],
     phase: 'place', deadline: Date.now() + TIMES.place,
   };
-  twInit(st, opts, rnd, n, 250, { bar: 'a pin worth 800 or more', jam: { name: 'Lights out', icon: '🌑', verb: 'turned the lights out on', look: 'dark', what: 'Their map goes dark for a few seconds.' } }); twRound(st, 1, Date.now());
+  twInit(st, opts, rnd, n, 250, { bar: 'drop a pin worth 800 or more', jam: { name: 'Lights out', icon: '🌑', verb: 'turned the lights out on', look: 'dark', what: 'Their map goes dark for a few seconds.' } }); twRound(st, 1, Date.now());
   return st;
 }
 const place = s => ALL[s.order[s.i]];
@@ -574,7 +574,7 @@ function reveal(s, now) {
 function next(s, now) {
   if (s.i + 1 >= s.order.length) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
   s.i++; s.pins = {}; s.result = null; s.settled = false; s.phase = 'place'; s.round++; s.deadline = now + TIMES.place;
-  twRound(s, s.i + 1, now);
+  twRound(s, s.i + 1, now); if (s.tw && s.i === s.order.length - 1) s.tw.bar = `drop a pin worth ${(800 * FINAL).toLocaleString()} or more`;   // the last place pays double
 }
 
 export function act(s, pid, a, now = Date.now()) {
@@ -865,7 +865,7 @@ export function renderPhone(v, el, send) {
 
 // The bar at the top of the phone (DESIGN rule 7).
 export function phoneHelp(v) {
-  if (v.phase === 'place') return v.pinned ? { wait: true } : {};
+  if (v.phase === 'place') return v.pinned ? { wait: true } : { must: true, now: 'Tap the map.' };
   return v.phase === 'reveal' ? { wait: true } : null;
 }
 

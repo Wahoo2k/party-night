@@ -186,7 +186,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {} };
   s.seen = remember(prev?.seen, s.list, PUZZLES.length);
   s.players.forEach(p => (s.scores[p.pid] = 0));
-  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it', jam: { name: 'Smudge', icon: '🖍️', verb: 'smudged', look: 'fog', what: 'Their puzzle is smudged for a few seconds.' } });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
+  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solve it', jam: { name: 'Smudge', icon: '🖍️', verb: 'smudged', look: 'fog', what: 'Their puzzle is smudged for a few seconds.' } });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
   ready(s, Date.now());
   return s;
 }
