@@ -17,6 +17,7 @@
 import { esc } from '../ui.js';
 import { nth, winnerLine } from './say.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
+import { knock } from '../knock.js';
 
 // The game's own stylesheet (its screens, colours and backdrop), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css?v=2', import.meta.url).href }));
@@ -34,7 +35,7 @@ export const meta = {
 export const SHARE = 3, SPARE = 3, EXTRA = 2, UNIT = 100, FINAL = 2;
 // From 8 players two jars go round at once (review pick #11, Tom 19 Dec), so the pass takes about half as long.
 export const TWO_AT = 8;
-export const TIMES = { turn: 20000, turnFast: 15000, claim: 20000, vote: 45000, voteMin: 15000, named: 3200, namedNobody: 4900, lead: 1200, step: 1500, stepFast: 1100, verdict: 3600, clean: 4800, result: 9000 };
+export const TIMES = { turn: 20000, turnFast: 15000, claim: 20000, vote: 45000, voteMin: 15000, named: 3200, namedNobody: 4900, lead: 1200, step: 1500, stepFast: 1100, verdict: 3600, clean: 4800, result: 9000, slam: 4300 };   // slam: the lid comes down on a guilty thief (full screen), before the verdict is read
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // How many jars: bigger rooms get fewer (Tom's flag 19 Dec). Settings' short and long take one off or add two.
@@ -114,8 +115,9 @@ function toCount(s, now) {
 function stepCount(s, now) {
   if (s.stage === 'named') { s.stage = 'counting'; s.stepAt = now + TIMES.lead; }
   else if (s.stage === 'counting') {
-    s.step++;
-    if (s.step >= s.order.length) { s.stage = 'verdict'; s.stepAt = now + stepMs(s) + TIMES.verdict; } else s.stepAt = now + stepMs(s);
+    // The last take gets its own moment before the verdict.
+    if (s.step < s.order.length) { s.step++; s.stepAt = now + stepMs(s); }
+    else { s.stage = 'verdict'; s.stepAt = now + TIMES.verdict + (s.thief && stole(s, s.thief) ? TIMES.slam : 0); }
   } else toResult(s, now);
 }
 function toResult(s, now) {
@@ -209,6 +211,7 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
+const SLAM_AT = 1650;   // ms into the lid move (css/knock.css cjslam) when the lid lands: the boom and the crowd wait for it
 // A tick as the jar moves on, the suspect, one sound per take, then the verdict.
 export function cueEvent(s) {
   const id = `cj${s.n}.`;
@@ -218,9 +221,9 @@ export function cueEvent(s) {
   if (s.stage === 'counting' && s.step > 0) return { id: id + s.step, sound: stole(s, s.order[s.step - 1]) ? 'crowd-ooh' : s.step % 2 ? 'coins' : 'board-ding' };
   if (s.stage === 'counting') return { id: id + 'count', say: nth(SAY.count, s.n) };
   if (!missing(s)) return { id: id + 'v', delay: 300, sound: 'safe', react: 'cheer', say: nth(SAY.clean, s.n), clip: 'jarsafe', clipDelay: 350, live: '<b>Nothing missing!</b><span>Nobody sneaked a thing</span>' };
-  const delay = stepMs(s);
+  const guilty = s.thief && stole(s, s.thief), delay = guilty ? SLAM_AT : 0;
   if (!s.thief) return { id: id + 'v', delay, sound: 'groan', say: nth(SAY.free, s.n) };
-  return stole(s, s.thief) ? { id: id + 'v', delay, sound: 'boom', loud: true, react: 'cheer', fx: 'boom', shout: 'crowd-guilty', shoutAt: delay + 120, say: nth(SAY.guilty, s.n + s.caught) }
+  return guilty ? { id: id + 'v', delay, sound: 'boom', loud: true, react: 'cheer', fx: 'boom', shout: 'crowd-guilty', shoutAt: delay + 120, say: nth(SAY.guilty, s.n + s.caught) }
     : { id: id + 'v', delay, sound: 'buzzer', react: 'groan', shout: 'crowd-innocent', shoutAt: delay + 120, say: nth(SAY.innocent, s.n) };
 }
 
@@ -348,6 +351,9 @@ function breakLine(b) {
   if (!b.to) return `<b>${esc(b.from)}</b> says ${b.said}, so ${Math.max(0, b.said - SHARE * b.gap)} should be left. There ${b.next === 1 ? 'is' : 'are'} ${b.next || 'none'}.`;
   return `<b>${esc(b.from)}</b> says ${b.said}, then <b>${esc(b.to)}</b> says ${b.next}. That should be ${b.next + b.off}.`;
 }
+// Guilty: the thief reaches into the jar and the lid comes down on the arm (22 Dec, css/knock.css). Full screen, js/tv.js
+// hoistStages plays it once with these sounds; the boom and the crowd come from cueEvent at SLAM_AT.
+const slamStage = name => `<div class="ipstage cjslam" data-ms="${TIMES.slam}" data-snds="whoosh@550,thud@1650,noise-boing@2750"><p class="ipq">Hand in the jar?</p><div class="cjs"><div class="cjsarm"><i class="cjsa"></i><i class="ipbig" data-face="${esc(name)}"></i></div><i class="cjsjar"></i><i class="cjslid"></i><span class="cjsstars"><i>★</i><i>★</i><i>★</i></span></div><p class="mlsay"><b>${esc(name)}</b><em>Guilty!</em></p></div>`;
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   if (v.phase === 'over') { el.innerHTML = `<div class="stage"><div class="panel cj"><h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div></div>${scores}</div>`; return; }
@@ -371,6 +377,8 @@ export function renderTV(v, el) {
     }
     side = `${v.verdict?.clean ? '' : gone}${verdict || call || suspect}`;
   }
+  if (v.phase === 'vote' || v.phase === 'count') knock('jar', 'jar-lid', 'jar-arm');
+  if (v.phase === 'count' && v.verdict?.guilty) side += slamStage(v.thief.name);
   const btn = v.phase === 'pass' ? 'Skip this turn' : v.phase === 'claim' ? 'Move on' : v.phase === 'vote' ? 'Count the votes' : v.phase === 'count' ? 'Skip ahead' : v.n >= v.of ? 'Finish' : 'Next jar';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cj cj-${v.phase}" ${v.phase === 'result' ? 'data-scorewait="1600"' : ''}>${head}
     <div class="cjrow"><div class="cjjarbox">${jarSvg(v.phase === 'pass' ? 0 : v.size, v.phase === 'pass' ? 0 : v.jarLeft, { mystery: v.phase === 'pass', done: v.phase === 'result' })}</div><div class="cjside">${side}</div></div>

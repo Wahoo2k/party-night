@@ -239,3 +239,22 @@
 @keyframes mlstar{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(160deg) scale(1.2)}}
 /* the bottom statement's shredder hangs over the score chips, which wait for it */
 body.onstage:not(.phone) .stage>.panel.wsrev{position:relative;z-index:5}
+
+/* ---- The Cookie Jar: the lid comes down on the thief's arm (js/games/cookiejar.js slamStage; the lid lands at 1.65 s) ----
+   --u: one unit of the rendered pieces (100 px of art). The jar is 5 x 6.4 units, the arm 5.6 x 7.4, the lid 4 x 2. */
+.ipstage.cjslam{--u:calc(4.7*var(--vw,1vw));grid-template-columns:calc(34*var(--vw,1vw)) auto;justify-content:center;gap:calc(2*var(--vw,1vw));animation:cjslam 4.3s ease both;background:radial-gradient(circle at 50% 50%,#3b2415,#0c0705)}
+.cjslam .ipbig,.cjslam .ipbig *{animation:none!important}
+@keyframes cjslam{0%{opacity:0}5%,93%{opacity:1}100%{opacity:0}}
+.cjs{position:relative;width:calc(9.6*var(--u));height:calc(8.2*var(--u))}
+.cjs>i,.cjsarm{position:absolute}
+.cjsjar{z-index:2;left:0;bottom:0;width:calc(5*var(--u));height:calc(6.4*var(--u));background:url(../art/knock/jar.webp?v=1) center/100% 100% no-repeat;transform-origin:50% 96%;animation:cjsjar 4.3s both}
+.cjslid{z-index:3;left:calc(.5*var(--u));top:calc(.78*var(--u));width:calc(4*var(--u));height:calc(2*var(--u));background:url(../art/knock/jar-lid.webp?v=1) center/100% 100% no-repeat;transform-origin:50% 90%;animation:cjslid 4.3s both}
+.cjsarm{z-index:1;left:calc(1.6*var(--u));top:calc(-.6*var(--u));width:calc(5.6*var(--u));height:calc(7.4*var(--u));animation:cjsarm 4.3s both}
+.cjsa{position:absolute;inset:0;background:url(../art/knock/jar-arm.webp?v=1) center/100% 100% no-repeat}
+.cjsarm .ipbig{position:absolute;left:calc(3.45*var(--u));top:calc(4.9*var(--u));width:calc(3.4*var(--u));aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--pc,#232a5c)}
+.cjsstars{position:absolute;z-index:4;left:calc(2.5*var(--u));top:calc(2.4*var(--u));color:#ffd60a;font:900 calc(3.6*var(--vw,1vw))/1 Outfit,sans-serif}
+.cjsstars i{position:absolute;font-style:normal;animation:mlstar 1s 1.67s both;--x:calc(-13*var(--vw,1vw));--y:calc(-7*var(--vw,1vw))}.cjsstars i+i{--x:0px;--y:calc(-12*var(--vw,1vw))}.cjsstars i+i+i{--x:calc(11*var(--vw,1vw));--y:calc(-8*var(--vw,1vw))}
+.cjslam .ipq,.cjslam .mlsay{grid-area:1/1;max-width:100%}.cjslam .cjs{grid-area:1/2}.cjslam .ipq{font-size:calc(4.6*var(--vw,1vw));animation-duration:1.5s;animation-delay:0s}.cjslam .mlsay{flex-direction:column;gap:.3em;text-align:center;overflow-wrap:anywhere;font-size:calc(5*var(--vw,1vw));animation-delay:1.75s}.cjslam .mlsay em{font-size:1.25em}.cjslam .mlsay em{color:#ff6b5e;animation-delay:1.85s}
+@keyframes cjsarm{0%,9%{transform:translate(38%,-200%)}24%{transform:translateY(3%);animation-timing-function:ease-out}28%,37%{transform:none}39%{transform:translateY(2.5%)}42%{transform:translate(1.5%,-3%) rotate(2deg)}46%{transform:translate(-1%,1%) rotate(-1.5deg)}50%{transform:translate(1.5%,-3%) rotate(2deg)}54%{transform:translate(-1%,1%) rotate(-1.5deg)}58%{transform:translate(1%,-2%) rotate(1.5deg)}63%{transform:translateY(3%);animation-timing-function:cubic-bezier(.5,0,.9,.5)}76%,100%{transform:translate(60%,-210%) rotate(18deg)}}
+@keyframes cjslid{0%,4%{transform:none}12%{transform:translate(-34%,-95%) rotate(-24deg)}30%{transform:translate(-20%,-125%) rotate(-14deg);animation-timing-function:cubic-bezier(.7,0,1,.6)}38.4%{transform:translateY(-6%) rotate(0)}42%{transform:translateY(-16%) rotate(5deg)}46%{transform:translateY(-6%) rotate(-3deg)}50%{transform:translateY(-16%) rotate(5deg)}54%{transform:translateY(-6%) rotate(-3deg)}58%{transform:translateY(-14%) rotate(4deg)}64%{transform:translateY(-6%)}69%{transform:translateY(-62%) rotate(16deg)}77%{transform:none}80%{transform:translateY(-7%) rotate(-2deg)}84%,100%{transform:none}}
+@keyframes cjsjar{0%,38.4%{transform:none}40%{transform:scale(1.05,.94)}43%{transform:scale(.98,1.02) rotate(1deg)}47%{transform:rotate(-1.2deg)}51%{transform:rotate(1.2deg)}55%{transform:rotate(-1deg)}60%,63%{transform:none}67%{transform:rotate(2.5deg)}72%{transform:rotate(-1.2deg)}77%,100%{transform:none}}
