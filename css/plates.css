@@ -1,0 +1,139 @@
+/* Every game's own materials (22 Dec, Tom: "similar polish ... top notch visuals", after Bracket Battle's board): score plates,
+   answer plates and board frames rendered once per game (tools/clips/platekit.py, art/plates/) and stretched with
+   border-image, so they cost a TV nothing while they stand still. Loaded with css/world.css, so only on screens that show
+   the games' rendered places (admin-linked TVs) until Tom turns those on for everyone.
+   --chip a square plate, --plate a wide one, --frame the rim round the board. */
+body.world[data-game=quick]{--chip:url(../art/plates/quick-chip.webp?v=1);--plate:url(../art/plates/quick-plate.webp?v=1);--frame:url(../art/plates/quick-frame.webp?v=1)}
+body.world[data-game=ducks]{--chip:url(../art/plates/ducks-chip.webp?v=1);--plate:url(../art/plates/ducks-plate.webp?v=1);--frame:url(../art/plates/ducks-frame.webp?v=1)}
+body.world[data-game=potato]{--chip:url(../art/plates/potato-chip.webp?v=1);--plate:url(../art/plates/potato-plate.webp?v=1);--frame:url(../art/plates/potato-frame.webp?v=1)}
+body.world[data-game=fib]{--chip:url(../art/plates/fib-chip.webp?v=1);--plate:url(../art/plates/fib-plate.webp?v=1);--frame:url(../art/plates/fib-frame.webp?v=1)}
+body.world[data-game=sound]{--chip:url(../art/plates/sound-chip.webp?v=1);--plate:url(../art/plates/sound-plate.webp?v=1);--frame:url(../art/plates/sound-frame.webp?v=1)}
+body.world[data-game=funny]{--chip:url(../art/plates/funny-chip.webp?v=1);--plate:url(../art/plates/funny-plate.webp?v=1);--frame:url(../art/plates/funny-frame.webp?v=1)}
+body.world[data-game=bluff]{--chip:url(../art/plates/bluff-chip.webp?v=1);--plate:url(../art/plates/bluff-plate.webp?v=1);--frame:url(../art/plates/bluff-frame.webp?v=1)}
+body.world[data-game=trivia]{--chip:url(../art/plates/trivia-chip.webp?v=1);--plate:url(../art/plates/trivia-plate.webp?v=1);--frame:url(../art/plates/trivia-frame.webp?v=1)}
+body.world[data-game=sketch]{--chip:url(../art/plates/sketch-chip.webp?v=1);--plate:url(../art/plates/sketch-plate.webp?v=1);--frame:url(../art/plates/sketch-frame.webp?v=1)}
+body.world[data-game=faker]{--chip:url(../art/plates/faker-chip.webp?v=1);--plate:url(../art/plates/faker-plate.webp?v=1);--frame:url(../art/plates/faker-frame.webp?v=1)}
+body.world[data-game=grid]{--chip:url(../art/plates/grid-chip.webp?v=1);--plate:url(../art/plates/grid-plate.webp?v=1);--frame:url(../art/plates/grid-frame.webp?v=1)}
+body.world[data-game=bowl]{--chip:url(../art/plates/bowl-chip.webp?v=1);--plate:url(../art/plates/bowl-plate.webp?v=1);--frame:url(../art/plates/bowl-frame.webp?v=1)}
+body.world[data-game=dash]{--chip:url(../art/plates/dash-chip.webp?v=1);--plate:url(../art/plates/dash-plate.webp?v=1);--frame:url(../art/plates/dash-frame.webp?v=1)}
+body.world[data-game=crowd]{--chip:url(../art/plates/crowd-chip.webp?v=1);--plate:url(../art/plates/crowd-plate.webp?v=1);--frame:url(../art/plates/crowd-frame.webp?v=1)}
+body.world[data-game=charades]{--chip:url(../art/plates/charades-chip.webp?v=1);--plate:url(../art/plates/charades-plate.webp?v=1);--frame:url(../art/plates/charades-frame.webp?v=1)}
+body.world[data-game=straight]{--chip:url(../art/plates/straight-chip.webp?v=1);--plate:url(../art/plates/straight-plate.webp?v=1);--frame:url(../art/plates/straight-frame.webp?v=1)}
+body.world[data-game=shade]{--chip:url(../art/plates/shade-chip.webp?v=1);--plate:url(../art/plates/shade-plate.webp?v=1);--frame:url(../art/plates/shade-frame.webp?v=1)}
+body.world[data-game=whosaid]{--chip:url(../art/plates/whosaid-chip.webp?v=1);--plate:url(../art/plates/whosaid-plate.webp?v=1);--frame:url(../art/plates/whosaid-frame.webp?v=1)}
+body.world[data-game=spin]{--chip:url(../art/plates/spin-chip.webp?v=1);--plate:url(../art/plates/spin-plate.webp?v=1);--frame:url(../art/plates/spin-frame.webp?v=1)}
+body.world[data-game=bracket]{--chip:url(../art/plates/bracket-chip.webp?v=1);--plate:url(../art/plates/bracket-plate.webp?v=1);--frame:url(../art/plates/bracket-frame.webp?v=1)}
+body.world[data-game=auction]{--chip:url(../art/plates/auction-chip.webp?v=1);--plate:url(../art/plates/auction-plate.webp?v=1);--frame:url(../art/plates/auction-frame.webp?v=1)}
+body.world[data-game=pindrop]{--chip:url(../art/plates/pindrop-chip.webp?v=1);--plate:url(../art/plates/pindrop-plate.webp?v=1);--frame:url(../art/plates/pindrop-frame.webp?v=1)}
+body.world[data-game=rps]{--chip:url(../art/plates/rps-chip.webp?v=1);--plate:url(../art/plates/rps-plate.webp?v=1);--frame:url(../art/plates/rps-frame.webp?v=1)}
+body.world[data-game=clock]{--chip:url(../art/plates/clock-chip.webp?v=1);--plate:url(../art/plates/clock-plate.webp?v=1);--frame:url(../art/plates/clock-frame.webp?v=1)}
+body.world[data-game=freeze]{--chip:url(../art/plates/freeze-chip.webp?v=1);--plate:url(../art/plates/freeze-plate.webp?v=1);--frame:url(../art/plates/freeze-frame.webp?v=1)}
+body.world[data-game=hunt]{--chip:url(../art/plates/hunt-chip.webp?v=1);--plate:url(../art/plates/hunt-plate.webp?v=1);--frame:url(../art/plates/hunt-frame.webp?v=1)}
+body.world[data-game=copycat]{--chip:url(../art/plates/copycat-chip.webp?v=1);--plate:url(../art/plates/copycat-plate.webp?v=1);--frame:url(../art/plates/copycat-frame.webp?v=1)}
+body.world[data-game=memory]{--chip:url(../art/plates/memory-chip.webp?v=1);--plate:url(../art/plates/memory-plate.webp?v=1);--frame:url(../art/plates/memory-frame.webp?v=1)}
+body.world[data-game=story]{--chip:url(../art/plates/story-chip.webp?v=1);--plate:url(../art/plates/story-plate.webp?v=1);--frame:url(../art/plates/story-frame.webp?v=1)}
+body.world[data-game=imposter]{--chip:url(../art/plates/imposter-chip.webp?v=1);--plate:url(../art/plates/imposter-plate.webp?v=1);--frame:url(../art/plates/imposter-frame.webp?v=1)}
+body.world[data-game=bluffcards]{--chip:url(../art/plates/bluffcards-chip.webp?v=1);--plate:url(../art/plates/bluffcards-plate.webp?v=1);--frame:url(../art/plates/bluffcards-frame.webp?v=1)}
+body.world[data-game=mystery]{--chip:url(../art/plates/mystery-chip.webp?v=1);--plate:url(../art/plates/mystery-plate.webp?v=1);--frame:url(../art/plates/mystery-frame.webp?v=1)}
+body.world[data-game=wordhunt]{--chip:url(../art/plates/wordhunt-chip.webp?v=1);--plate:url(../art/plates/wordhunt-plate.webp?v=1);--frame:url(../art/plates/wordhunt-frame.webp?v=1)}
+body.world[data-game=cookiejar]{--chip:url(../art/plates/cookiejar-chip.webp?v=1);--plate:url(../art/plates/cookiejar-plate.webp?v=1);--frame:url(../art/plates/cookiejar-frame.webp?v=1)}
+body.world[data-game=describe]{--chip:url(../art/plates/describe-chip.webp?v=1);--plate:url(../art/plates/describe-plate.webp?v=1);--frame:url(../art/plates/describe-frame.webp?v=1)}
+body.world[data-game=monster]{--chip:url(../art/plates/monster-chip.webp?v=1);--plate:url(../art/plates/monster-plate.webp?v=1);--frame:url(../art/plates/monster-frame.webp?v=1)}
+body.world[data-game=debate]{--chip:url(../art/plates/debate-chip.webp?v=1);--plate:url(../art/plates/debate-plate.webp?v=1);--frame:url(../art/plates/debate-frame.webp?v=1)}
+body.world[data-game=knockout]{--chip:url(../art/plates/knockout-chip.webp?v=1);--plate:url(../art/plates/knockout-plate.webp?v=1);--frame:url(../art/plates/knockout-frame.webp?v=1)}
+body.world[data-game=fairpoint]{--chip:url(../art/plates/fairpoint-chip.webp?v=1);--plate:url(../art/plates/fairpoint-plate.webp?v=1);--frame:url(../art/plates/fairpoint-frame.webp?v=1)}
+body.world[data-game=alibi]{--chip:url(../art/plates/alibi-chip.webp?v=1);--plate:url(../art/plates/alibi-plate.webp?v=1);--frame:url(../art/plates/alibi-frame.webp?v=1)}
+body.world[data-game=deepcut]{--chip:url(../art/plates/deepcut-chip.webp?v=1);--plate:url(../art/plates/deepcut-plate.webp?v=1);--frame:url(../art/plates/deepcut-frame.webp?v=1)}
+body.world[data-game=lineup]{--chip:url(../art/plates/lineup-chip.webp?v=1);--plate:url(../art/plates/lineup-plate.webp?v=1);--frame:url(../art/plates/lineup-frame.webp?v=1)}
+body.world[data-game=letters]{--chip:url(../art/plates/letters-chip.webp?v=1);--plate:url(../art/plates/letters-plate.webp?v=1);--frame:url(../art/plates/letters-frame.webp?v=1)}
+body.world[data-game=tower]{--chip:url(../art/plates/tower-chip.webp?v=1);--plate:url(../art/plates/tower-plate.webp?v=1);--frame:url(../art/plates/tower-frame.webp?v=1)}
+body.world[data-game=gold]{--chip:url(../art/plates/gold-chip.webp?v=1);--plate:url(../art/plates/gold-plate.webp?v=1);--frame:url(../art/plates/gold-frame.webp?v=1)}
+body.world[data-game=rebus]{--chip:url(../art/plates/rebus-chip.webp?v=1);--plate:url(../art/plates/rebus-plate.webp?v=1);--frame:url(../art/plates/rebus-frame.webp?v=1)}
+body.world[data-game=dares]{--chip:url(../art/plates/dares-chip.webp?v=1);--plate:url(../art/plates/dares-plate.webp?v=1);--frame:url(../art/plates/dares-frame.webp?v=1)}
+body.world[data-game=haunted]{--chip:url(../art/plates/haunted-chip.webp?v=1);--plate:url(../art/plates/haunted-plate.webp?v=1);--frame:url(../art/plates/haunted-frame.webp?v=1)}
+body.world[data-game=control]{--chip:url(../art/plates/control-chip.webp?v=1);--plate:url(../art/plates/control-plate.webp?v=1);--frame:url(../art/plates/control-frame.webp?v=1)}
+body.world[data-game=agents]{--chip:url(../art/plates/agents-chip.webp?v=1);--plate:url(../art/plates/agents-plate.webp?v=1);--frame:url(../art/plates/agents-frame.webp?v=1)}
+body.world[data-game=crew]{--chip:url(../art/plates/crew-chip.webp?v=1);--plate:url(../art/plates/crew-plate.webp?v=1);--frame:url(../art/plates/crew-frame.webp?v=1)}
+body.world[data-game=meld]{--chip:url(../art/plates/meld-chip.webp?v=1);--plate:url(../art/plates/meld-plate.webp?v=1);--frame:url(../art/plates/meld-frame.webp?v=1)}
+body.world[data-game=split]{--chip:url(../art/plates/split-chip.webp?v=1);--plate:url(../art/plates/split-plate.webp?v=1);--frame:url(../art/plates/split-frame.webp?v=1)}
+body.world[data-game=estimate]{--chip:url(../art/plates/estimate-chip.webp?v=1);--plate:url(../art/plates/estimate-plate.webp?v=1);--frame:url(../art/plates/estimate-frame.webp?v=1)}
+body.world[data-game=hide]{--chip:url(../art/plates/hide-chip.webp?v=1);--plate:url(../art/plates/hide-plate.webp?v=1);--frame:url(../art/plates/hide-frame.webp?v=1)}
+body.world[data-game=thinice]{--chip:url(../art/plates/thinice-chip.webp?v=1);--plate:url(../art/plates/thinice-plate.webp?v=1);--frame:url(../art/plates/thinice-frame.webp?v=1)}
+body.world{--good:url(../art/plates/x-good-plate.webp?v=1);--bad:url(../art/plates/x-bad-plate.webp?v=1);--goldp:url(../art/plates/x-gold-plate.webp?v=1);--darkp:url(../art/plates/x-dark-plate.webp?v=1)}
+
+/* a border-image can show a hair of background between its slices on a scaled stage: the same dark colour sits under it */
+body.world.onstage:not(.phone) .stage.railed>.scores .srow,body.world.onstage:not(.phone) .scores.team{background:color-mix(in srgb,var(--panel) 80%,#000) padding-box!important}
+
+/* ---- the players: big characters on plates that stand on the set, no bar behind them ---- */
+body.world.onstage:not(.phone) .stage.railed>.scores{flex-wrap:nowrap;background:none!important;border:0;box-shadow:none!important}
+body.world.onstage:not(.phone) .stage.railed>.scores .srow{flex:0 1 134px;min-width:0;padding:10px 10px 11px;border-radius:20px;border:0 solid transparent;border-image:var(--chip) 54 fill/25px;text-shadow:0 2px 3px #000c}
+body.world.onstage:not(.phone) .stage.railed>.scores .srow .pface{width:58px;height:58px;font-size:36px;margin:-14px 0 0}
+body.world.onstage:not(.phone) .stage.railed>.scores .srow b{font-size:26px;color:#ffdc85}
+body.world.onstage:not(.phone) .stage.railed>.scores.many{gap:7px;flex-wrap:nowrap}
+body.world.onstage:not(.phone) .stage.railed>.scores.many .srow{flex:0 1 104px;min-width:0;padding:8px 6px 8px;border-image-width:19px}
+body.world.onstage:not(.phone) .stage.railed>.scores.many .srow b{font-size:22px}
+body.world.onstage:not(.phone) .stage.railed>.scores.many .srow .pface{width:46px;height:46px;font-size:29px}
+/* two teams: each on a plate */
+body.world.onstage:not(.phone) .scores.team{border-radius:30px;border:0 solid transparent;border-image:var(--chip) 54 fill/38px;box-shadow:none;transform:none!important;padding:24px 28px;text-shadow:0 2px 3px #000c}
+body.world.onstage:not(.phone) .scores.team.ctl{box-shadow:0 0 0 4px #ffd166,0 0 34px #ffd16677;border-radius:30px}
+
+/* ---- the board: a rendered frame, and the set showing through a little ---- */
+body.world.onstage:not(.phone) .stage .panel:not(.bare){border-color:transparent!important;border-radius:26px!important;background:color-mix(in srgb,var(--panel) 86%,transparent);box-shadow:inset 0 0 70px #0007!important}
+body.world.onstage:not(.phone) .stage .panel:not(.bare)::before{content:'';position:absolute;inset:-9px;pointer-events:none;border:0 solid transparent;border-image:var(--frame) 60/44px}
+/* these draw their board another way */
+body.world.onstage:is([data-game=bluff],[data-game=trivia],[data-game=whosaid],[data-game=ducks],[data-game=faker],[data-game=sketch],[data-game=potato],[data-game=bracket],[data-game=letters],[data-game=lineup],[data-game=hide],[data-game=pindrop]):not(.phone) .stage .panel:not(.bare){border-radius:0;box-shadow:none!important}
+body.world.onstage:is([data-game=bluff],[data-game=trivia],[data-game=whosaid],[data-game=ducks],[data-game=faker],[data-game=sketch],[data-game=potato],[data-game=bracket],[data-game=letters],[data-game=lineup],[data-game=hide],[data-game=pindrop]):not(.phone) .stage .panel:not(.bare)::before{display:none}
+
+/* ---- small shared parts: clocks, progress bars, notes, names ---- */
+body.world:not(.phone) .stage .clock.small{background:#0009;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--line) 70%,transparent);color:#ffe7b0}
+body.world:not(.phone) .stage .tsrule{background:#0007}
+body.world:not(.phone) .stage .meter{background:#0009;border:0;box-shadow:inset 0 2px 5px #000,0 0 0 2px color-mix(in srgb,var(--line) 65%,transparent)}
+body.world:not(.phone) .stage .meter span{background:linear-gradient(#ffe9ae,var(--line) 55%,color-mix(in srgb,var(--line) 70%,#000));box-shadow:none}
+body.world:not(.phone) .stage .roster .chip{background:none;border:0 solid transparent;border-image:var(--plate) 34 fill/17px;text-shadow:0 2px 3px #000b}
+
+/* ---- answers and rows: one plate each ---- */
+body.world:not(.phone) .stage :is(.ncoption,.loq,.loopt,.grev,.goline,.gorow,.goduel,.golive,.pdrow,.cluerow,.hqopt,.hspot,.sftile,.ebslot,.ptside,.finalbox,.solvebox,.chase .ct,.fbq,.rpcol,.owhint,.owguess,.encore){background:color-mix(in srgb,var(--panel) 80%,#000);border:0 solid transparent;border-radius:16px;border-image:var(--plate) 34 fill/18px;box-shadow:none;text-shadow:0 2px 3px #000a}
+body.world:not(.phone) .stage :is(.goduel,.golive,.hspot,.sftile,.ebslot,.finalbox,.solvebox,.rpcol,.owguess,.encore){border-image:var(--chip) 54 fill/26px}
+body.world[data-game=funny]:not(.phone) .stage .answers .ans{background:none;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;text-shadow:0 2px 3px #000a}
+/* right, wrong and gold are the same three plates in every game, so a verdict reads at once */
+body.world:not(.phone) .stage :is(.ncopts.lit .ncoption.isright,.loopts.rev .loopt.right,.hqopt.right,.pdrow.best,.grev.share,.ebslot.win,.ddfeed .ok){border-image-source:var(--good);border-image-slice:34 fill;color:#fff}
+body.world:not(.phone) .stage :is(.goline.bad,.owword.wrong,.grev.fools){border-image-source:var(--bad);border-image-slice:34 fill}
+body.world:not(.phone) .stage :is(.gorow.win,.chase .ct.lit,.loopt.gcright){border-image-source:var(--goldp);border-image-slice:34 fill;color:#33200a;text-shadow:0 1px 0 #ffe9b0}
+body.world:not(.phone) .stage .gorow.win :is(strong,em,small,b,span){color:#33200a}
+
+/* Name Jar: a real glass jar that empties (tools/clips/jarkit.py), the count on a gold tag */
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl{width:330px;aspect-ratio:1;margin:0 auto -18px;border-radius:0;box-shadow:none;background:url(../art/bowl/jar-4.webp?v=1) center/contain no-repeat;align-content:end;padding-bottom:34px;color:#33200a}
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl.j0{background-image:url(../art/bowl/jar-0.webp?v=1)}
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl.j1{background-image:url(../art/bowl/jar-1.webp?v=1)}
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl.j2{background-image:url(../art/bowl/jar-2.webp?v=1)}
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl.j3{background-image:url(../art/bowl/jar-3.webp?v=1)}
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl .jtag{display:grid;justify-items:center;padding:4px 22px 7px;border-radius:12px;border:0 solid transparent;border-image:var(--goldp) 34 fill/15px}
+body.world.onstage[data-game=bowl]:not(.phone) .saladbowl span{font-size:58px}
+/* Bars: a glossy bar in a dark trough */
+body.world:not(.phone) .stage .barrow .bt{background:none;border-radius:12px;border:0 solid transparent;border-image:var(--darkp) 34 fill/13px;height:52px}
+body.world:not(.phone) .stage .barrow .bt span{background:none!important;border:0 solid transparent;border-image:var(--goldp) 34 fill/15px}
+body.world:not(.phone) .stage .barrow.top .bt{box-shadow:0 0 26px #ffd16688}
+body.world[data-game=crowd]:not(.phone) .stage .cboard.cbars{background:#0006;box-shadow:inset 0 0 30px #0009;border-radius:18px}
+body.world[data-game=crowd]:not(.phone) .stage .cboard.cbars .cslot{background:none;border:0 solid transparent;border-image:var(--darkp) 34 fill/14px}
+body.world[data-game=crowd]:not(.phone) .stage .cboard.cbars .cslot.on::before{background:none;border:0 solid transparent;border-image:url(../art/plates/x-coral-plate.webp?v=1) 34 fill/15px}
+/* Real or Rubbish: the two answers are the two verdict plates */
+body.world:not(.phone) .stage .fbtile.yes{background:none;border:0 solid transparent;border-image:var(--good) 34 fill/22px}
+body.world:not(.phone) .stage .fbtile.no{background:none;border:0 solid transparent;border-image:var(--bad) 34 fill/22px}
+/* Flicker Phrase: each rung a dark plate, the lit one gold */
+body.world:not(.phone) .stage .chase{background:#0007;box-shadow:inset 0 0 30px #000a}
+body.world:not(.phone) .stage .chase .ct{border-image:var(--darkp) 34 fill/12px}
+body.world:not(.phone) .stage .chase .ct.lit{border-image:var(--goldp) 34 fill/13px;box-shadow:0 0 26px #ffc83d}
+/* Who Said That: quotes on paper cards with a brass edge, the list on the game's leather */
+body.world.onstage[data-game=whosaid]:not(.phone) .stage .quote,body.world:not(.phone) .stage .wsst{background:none;border:0 solid transparent;border-image:url(../art/plates/x-paper-plate.webp?v=1) 34 fill/22px;box-shadow:none;background:#efe4c9 padding-box;border-radius:20px}
+body.world:not(.phone) .stage .wsst.lie{border-image-source:var(--bad);background-color:#8c1e2c;color:#fff}
+body.world:not(.phone) .stage .wsst.lie .wsstamp{color:#fff;opacity:1}
+body.world.onstage[data-game=whosaid]:not(.phone) .stage .qlist li{background:none;border:0 solid transparent;border-image:var(--plate) 34 fill/18px}
+body.world:not(.phone) .stage .fbtiles:not(.rev) .fbtile{display:grid;align-content:center}
+/* Going Once: the lot on a big auction card */
+body.world.onstage[data-game=auction]:not(.phone) .stage .goduel.win{box-shadow:0 0 0 5px #ffd166,0 0 40px #ffd16688}
+body.world.onstage[data-game=auction]:not(.phone) .stage .golot{background:none;border:0 solid transparent;border-image:url(../art/plates/x-paper-plate.webp?v=1) 34 fill/28px;box-shadow:none;background:#efe4c9 padding-box;border-radius:26px}
+/* Small dark boxes inside a board take the board's own colour, not navy */
+body.world:not(.phone) .stage :is(.ldseat,.fpline,.huntbig.ready,.owbig,.dfeed>div){background-color:color-mix(in srgb,var(--panel) 70%,#000)}
+body.world:not(.phone) .stage .dfeed .ok{background:none;border:0 solid transparent;border-image:var(--good) 34 fill/14px}
+/* Trivia Board's clock sits on paper */
+body.world.onstage[data-game=trivia]:not(.phone) .say .clock:not(.hurry){color:#ffe7b0}

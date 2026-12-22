@@ -7234,3 +7234,63 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Groan Town Bomb's, Lob Squad Ladder's.
 - Checked: unit tests, intro and again e2e, every new title and scene as pictures, four titles playing in their games.
   Not checked: the onn, sound.
+## 2026-12-22 · Pie Panic shelved (Tom: "get rid of Pie panic")
+- `pie` added to SHELVED in js/packs.js and taken out of the New Kinds lab pack: off every shelf, the game list, the
+  website and random picks; code and tests kept, like the other shelved games (take it out of SHELVED to bring it back).
+- New shell guard (js/tv.js): a TV saved with a game that is no longer in GAMES (shelved since) opens to the menu
+  with no game running, instead of trying to draw it. Checked by loading a TV saved mid Pie Panic: menu, no errors.
+- Kept: the per-phone lane (js/net.js openLane) and the `cc-changed` / `__held` hooks, used only by Pie Panic now;
+  party-ops still accepts kind `lag`. No delay numbers were logged from a real room before it was shelved.
+- Checked: unit tests. Not checked: on the onn.
+## 22 Dec: boxes past the sixth in a row were invisible
+- Tom (onn and Mac browser): New Kinds seemed to end at Lob Squad; pressing right changed the big picture to Groan Town,
+  Bridge Out and Slow Getaway, but no boxes appeared. Cause: a row with seven or more games got a fade on its right edge
+  (css "A longer row scrolls as before", 19 Dec), drawn on the row itself. Since 17 Dec the row slides by transform, so
+  the fade slid with it and everything past the sixth box sat outside it, fully faded. Fixed in css/app.css.
+- Only New Kinds (9, admin screens) has more than six today; customer rows are all six or fewer.
+- A row with games out of view now has an arrow on that side with how many ("› +3"); a mouse click moves the
+  highlight to the next hidden game. The remote passes over the arrows. Rows of seven or more say "9 games" by the title.
+- Checked: unit tests, remote-e2e; pictures at 1440x900 of the row before and after pressing right and after clicking
+  the arrow (all nine boxes show). Not checked: the onn.
+
+## 22 Dec: every game's boards, answers and score plates in its own material (Tom: "review across all games for similar polish to make the visuals top notch", after Bracket Battle's board)
+- Reviewed 57 games from about 240 TV pictures. The 3D places are strong; the same flat things sat on top of every one of them:
+  navy score boxes on a coloured bar, a thin line round the board, navy answer boxes, a flat progress bar.
+- `tools/clips/platekit.py` renders a square score plate, a wide answer plate and a board frame for 56 games (`art/plates/`), each
+  game in its own metal and material (table `SETS`), plus shared right, wrong, gold, dark, coral and cream plates.
+  `css/plates.css` stretches them with border-image, so nothing extra moves. Bigger characters, no bar behind them, and the board
+  lets the place show through a little. Letter Lists, Sort It Out, Bracket Battle and Map Dart keep their own boards; Medal Rush,
+  Werewolf and the newest canvas games are untouched.
+- Boards with new pieces: Name Jar's real glass jar that empties (`tools/clips/jarkit.py`, `art/bowl/`), Crowd Pleaser and
+  Hands Up bars, Real or Rubbish verdict plates, Flicker Phrase rungs, Going Once lot card, Who Said That quote cards.
+- Only on `body.world` screens (admin-linked TVs, `?clips`). Everyone else sees no change. Bump `PLATES_V` in js/tv.js for
+  plates.css and `?v=` in it for a picture.
+- Don't run `tools/looks.py` as it stands: it moves its block in css/app.css past later rules and drops two hand-written lines.
+- Checked: pictures of every step of the games it touches at 1920x1080 with 6 players, one step each with up to 12 players at 960x540, no page errors;
+  frame rate with and without the plates on a 4x slowed computer (about the same); all unit tests; bowl-e2e. Not checked: a real TV.
+
+
+## 22 Dec: your character on your phone after every round
+- From looking at other party games (Tom: review "game, style, presentation" of the ones viewed). Their phones answer each round
+  with your character and your points; ours showed text over an empty screen.
+- Shared (`youCard`, js/play.js; last block of css/app.css): on a screen with nothing to tap, your character jumps beside a big
+  "+N", droops for a loss, or shows "No points this time" when others scored in a reveal and you didn't (`_flat` from js/tv.js;
+  sad only when at least half the room scored). It replaces the small points toast there. With a game's own result card the
+  character stands on the card. On the end screen it sits beside your place. Phones still hear the result only after the
+  TV's reveal. It grows into the free room and gives way first on a small phone (`fitReach`). Off for team totals without a card.
+- The "sad" face had its eyebrows upside down and looked angry, on the TV and the podium too. Fixed in js/avatars.js.
+- House Divided: the floating "+200" covered the "+1,000 on target" line. Removed; the line under it already says "right! +200".
+- Same day, Tom liked all three sporty tracks: Medal Rush now plays drumline funk, marching band and 70s TV groove in turn, one per event, changing only between events (`music(s)` game hook in js/tv.js, `startBed(kind, theme, exact)` plays that exact recording; no hurry-music switch, so nothing is cut off mid-event). Quick look fixes: the winner card sits low on penalties and curling, GOAL/SAVED drawn outside the push-in so it is never cut off, javelin shows only the athlete running or throwing (no column of waiting throwers), bots throw at different moments.
+## 22 Dec: the losing side goes, three games (knockout moves, part 1)
+- Tom liked Bracket Battle's glove knocking the losing card off and said yes to seven more. One move per game, about two seconds,
+  only when something is decided. These three replace a weaker moment each; four more follow (House Divided, Going Once, Rope a
+  Point, Trivia Board).
+- Fill in the Funny: after the winner's spotlight a stage hook yanks the losing jokes off (`HOOK_MS`). The empty place keeps
+  the joke struck out with its writer, votes and points.
+- Real or Rubbish: rubbish is crushed into a bale that drops away and FIB! lands; real gets a gold FACT! stamp. This took over from
+  the stamp on the tile. Points, names and phones wait for it (`verdictAt`, `busyUntil`), and score chips keep their order until
+  the next statement, because they gave the answer away.
+- Nice Try: a trapdoor opens under each fake answer; under the truth it rattles and holds. Same timing as before.
+- Shared: `js/knock.js`, `css/knock.css`, `art/knock/` (rendered by `tools/clips/knockkit.py`). Film any of them frame by frame:
+  `node tools/knockfilm.mjs <funny|fib|bluff> <dir>` (local server).
+- Checked: unit tests, funny, fib and bluff e2e, films at 1280x720 with 6 players. Not checked: a real TV, the sounds by ear, frame rate.

@@ -86,6 +86,8 @@ freshNight();
 if (/[?&]phonehost\b/.test(location.search) && /[?&]newroom\b/.test(location.search)) host = { code: newCode(), players: [], gameId: 'fib', state: null, settings: host.settings };
 // A room left over from another day starts fresh: new code, empty seats, same settings.
 if (host.at && Date.now() - host.at > 12 * 3600 * 1000) host = { ...host, code: newCode(), players: [], audience: [], state: null, queue: [], night: null, hats: null, fans: {}, screen: 'menu', paused: 0 };
+// A TV saved in the middle of a game that has since been shelved (Pie Panic, 22 Dec) opens to the menu.
+if (!GAMES[host.gameId]) host = { ...host, gameId: 'funny', state: null, intro: null, queue: [], night: null, screen: 'menu', paused: 0 };
 host.audience = host.audience || [];
 host.settings = { relaxed: false, howto: true, kids: false, music: true, ...(host.settings || {}) };
 host.hidden = host.hidden || [];
@@ -1260,7 +1262,7 @@ function viewFor0(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', _gameId: host.gameId, ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _need: game().meta.min, _picks: noTvGames() } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(game().CAST ? { _cast: Object.fromEntries(host.players.map(p => [p.pid, (p.face || []).slice(0, 2)])) } : {}), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
+  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(game().CAST ? { _cast: Object.fromEntries(host.players.map(p => [p.pid, (p.face || []).slice(0, 2)])) } : {}), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(flats[pid] ? { _flat: flats[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -1269,7 +1271,7 @@ let thirtySaid = 0;
 let sixSeven = {};   // who has had the six-seven moment this game
 // A game's own "you came Nth" uses its list order; at the end, tied players get the same place as on the TV.
 const placeFix = (v, pid) => { if (v?.phase !== 'over' || !places[pid]?.n) return v; const o = { ...v }; if (typeof v.place === 'number') o.place = places[pid].n; if (typeof v.rank === 'number') o.rank = places[pid].n; return o; };
-let gains = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
+let gains = {}, flats = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
 function scoreList() {
   const v = game().tvView(host.state, Date.now());
   return Array.isArray(v.scores) && v.scores[0]?.name && typeof v.scores[0].score === 'number' ? v.scores : null;
@@ -1305,6 +1307,11 @@ function trackScores() {
   const list = scoreList();
   if (!list) return;
   const over = host.state.phase === 'over';
+  // Someone scored in a reveal and you didn't: your phone says so (js/play.js youCard). `most`: most of the room scored.
+  if (!over && list.length > 2 && !game().meta.secret && !game().meta.teams && REVEALISH.test(host.state.phase)) {
+    const pidOf = r => host.players.find(x => x.name === r.name)?.pid, up = list.filter(r => r.score > lastScore[pidOf(r)]).length;
+    if (up) for (const r of list) { const id = pidOf(r); if (id && r.score === lastScore[id]) flats[id] = { id: ++gainId, ...(up * 2 >= list.length ? { most: 1 } : {}) }; }
+  }
   list.forEach((row, i) => {
     const p = host.players.find(x => x.name === row.name);
     if (!p) return;
@@ -2286,7 +2293,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
 // and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
-const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt']), WORLD_V = 2;
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt']), WORLD_V = 2, PLATES_V = 1;
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
@@ -2294,6 +2301,7 @@ function worldBack(on) {
   const id = on && worldOn() ? host.gameId : ''; if (id === worldAt) return;
   worldAt = id; const b = document.body; b.style.removeProperty('--pat'); b.classList.toggle('world', !!id); document.getElementById('worldbg')?.remove(); if (!id) return;
   if (!document.getElementById('css-world')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-world', rel: 'stylesheet', href: `css/world.css?v=${WORLD_V}` }));
+  if (!document.getElementById('css-plates')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-plates', rel: 'stylesheet', href: `css/plates.css?v=${PLATES_V}` }));   // each game's score plates, answer plates and board frame (22 Dec)
   // A layer of its own, not the page's background: the lobby's picture stayed on the top of the screen in two games.
   const el = Object.assign(document.createElement('div'), { id: 'worldbg' }); el.style.background = `var(--wash,linear-gradient(#070a2073,#070a2033 38%,#070a20a6)),url(${worldArt()}) center/cover`; b.prepend(el);
 }
@@ -2685,7 +2693,7 @@ function startGame(again) {
   host.coop = coopOn() ? { target: coopTarget() } : null;
   announceRivalry();
   { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => { flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`); momentClip('twist', `<small>Tonight's twist</small><b>${e} ${esc(n)}</b><span>${esc(d)}</span>`, holdFor); }, 1500); } }
-  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
+  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; flats = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;
@@ -3083,7 +3091,7 @@ function renderLobby() {
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prizes</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff" title="Secret missions are on: press to end them">🕵️ End missions</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
-    const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="railbox"><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div></div>`;
+    const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}${r.games.length > 6 ? ` <small class="gcount">${r.games.length} games</small>` : ''}</h3><div class="railbox"><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div></div>`;
     // A ready-made night's card shows the boxes of the games it plays, fanned out (Tom, 1 Dec: new icons, and the row
     // moved below the packs).
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="railbox"><div class="rail">${NIGHTS.map(x => { const gs = x.games.filter(id => GAMES[id] && !hiddenHere(id)).slice(0, 4); return `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg">${gs.map((id, i) => `<span class="nfan" style="--i:${i};--n:${gs.length}">${thumb(id, ICONS[id])}</span>`).join('')}<em class="ncount">${gs.length} games</em></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`; }).join('')}</div></div></div>`;
@@ -3134,7 +3142,32 @@ function renderLobby() {
       const tf = down ? `translate3d(0,${-x}px,0)` : `translate3d(${-x}px,0,0)`;
       if (!smooth) { el.style.transition = 'none'; el.style.transform = tf; el.offsetWidth; el.style.transition = ''; }
       else el.style.transform = tf;
+      if (!down && el.classList.contains('rail')) edges(el);
     };
+    // A row with more games than fit says so (22 Dec: Tom, on the onn and in a browser on his Mac, took Lob Squad for the
+    // last New Kinds game; three more sat past the edge with nothing to show it). Each side with games out of view gets
+    // an arrow with how many; a mouse clicks it to slide a screenful, the remote just keeps going (the arrows are not
+    // stops for the remote). The row's title also says how many games it holds.
+    function edges(rail) {
+      const bx = rail.parentElement, w = bx.clientWidth, x = rail._x || 0; let l = 0, r = 0;
+      for (const c of rail.children) { const mid = c.offsetLeft + c.offsetWidth / 2; if (mid < x) l++; else if (mid > x + w) r++; }
+      const set = (el, n) => { if (!el) return; el.hidden = !n; el.querySelector('b').textContent = '+' + n; };
+      set(bx.querySelector('.railarrow.l'), l); set(bx.querySelector('.railarrow.r'), r);
+    }
+    // Clicking an arrow moves the highlight to the nearest game out of view on that side; the row slides to it the same
+    // way it does for the remote.
+    const pageRail = (rail, d) => {
+      const w = rail.parentElement.clientWidth, x = rail._x || 0, cards = [...rail.children];
+      const out = cards.filter(c => { const mid = c.offsetLeft + c.offsetWidth / 2; return d > 0 ? mid > x + w : mid < x; });
+      const to = d > 0 ? out[0] : out[out.length - 1]; to?.focus();
+    };
+    app.querySelectorAll('.railbox').forEach(bx => {
+      const rail = bx.firstElementChild; if (!rail || rail.children.length < 2) return;
+      bx.insertAdjacentHTML('beforeend', '<span class="railarrow l" role="button" aria-label="Earlier games" hidden><i>‹</i><b></b></span><span class="railarrow r" role="button" aria-label="More games" hidden><i>›</i><b></b></span>');
+      bx.querySelector('.railarrow.l').addEventListener('click', e => { e.stopPropagation(); pageRail(rail, -1); });
+      bx.querySelector('.railarrow.r').addEventListener('click', e => { e.stopPropagation(); pageRail(rail, 1); });
+      edges(rail);
+    });
     const show = (c, smooth) => {
       const row = c.closest('.grow'), rail = c.closest('.rail'); nearRows(row);
       // Up and Down glide the same way: the rows' column is one layer moved up or down, the chosen row at the top.
@@ -3572,7 +3605,7 @@ function timerBar() {
   // One piece of music at a time: a game with its own theme keeps it on screens without a clock too (the sound trace,
   // 5 Dec, found the family bed starting on top of the theme on every reveal and vote screen).
   if (!s && introMusic()) return;   // the ready screen's music (see render)
-  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
+  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed && game().music?.(s)) { stopTheme(); startBed('think', game().music(s), true); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
   // The bar glides: one straight run from where it is now to empty at the deadline, instead of a hop every second.
   // A new screen starts it full; a clock that was only moved (a pause, a twist being announced) carries on from
   // where it stood rather than jumping back to full.
@@ -3591,6 +3624,7 @@ function timerBar() {
   // A flagship game with its own theme plays that (calm → intense of the same tune); the others use the family beds.
   const hurryNow = tense || (barTotal >= 12000 && left <= 10000);
   if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, hurryNow ? 'intense' : 'calm'); }
+  else if (wantsBed && game().music?.(s)) { stopTheme(); startBed('think', game().music(s), true); }   // a game's own pick of music, no hurry switch: never cut off mid-event
   else if (wantsBed) { stopTheme(); startBed(hurryNow ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); } else stopBed();
 }
 setInterval(timerBar, 1000);

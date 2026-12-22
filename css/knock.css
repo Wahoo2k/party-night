@@ -1,0 +1,68 @@
+/* The "loser goes" moves (22 Dec, js/knock.js). One per game, about a second and a half, only when something is decided.
+   Rendered stills (art/knock/) moved with transform and opacity only (DESIGN rule 20). */
+
+/* ---- Fill in the Funny: the stage hook ---- */
+.fwrap{position:relative}
+.fhooks{position:absolute;inset:0;pointer-events:none}
+.fhooks.beat-in{animation:none}
+.fghosts{position:absolute;inset:0;margin:0;opacity:0}
+.fhooks.go .fghosts{opacity:1}.fhooks.go.beat-in .fghosts{animation:fadein .3s .75s both}
+.fghosts>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;padding:14px 18px;text-align:center}
+.fghosts>div:not(:empty){border-radius:14px;background:#120d2b;box-shadow:inset 0 4px 14px #000c,inset 0 0 0 2px #ffffff24}
+.fghosts b{font:700 clamp(20px,calc(2.1*var(--vw,1vw)),36px)/1.14 Outfit,sans-serif;color:#d9d2ee;text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#ff6a5e;overflow-wrap:anywhere}
+.fghosts span{font:700 21px/1.2 Outfit,sans-serif;color:#b6acd6}
+.fhook{position:absolute;z-index:4;top:50%;width:1500px;height:330px;margin-top:-165px;background:url(../art/knock/hook.webp?v=1) center/contain no-repeat;visibility:hidden}
+.fhook.offr{left:calc((100% + 22px)*var(--i)/var(--n) - 46px)}
+.fhook.offl{right:calc((100% + 22px)*(var(--n) - 1 - var(--i))/var(--n) - 46px);scale:-1 1}
+.fhook.offt{left:calc((100% + 22px)*(var(--i) + .5)/var(--n) - 11px);top:auto;bottom:-34px;margin:0 0 0 -165px;transform-origin:165px 165px;rotate:-90deg}
+.fhooks.go{z-index:4}
+.fhooks.go.beat-in .fhook.offr,.fhooks.go.beat-in .fhook.offl,.fhooks.go.beat-in .fhook.offt{animation:fhookpull 1.35s both}
+.fhooks.go+.trio .offl,.fhooks.go+.trio .offr,.fhooks.go+.trio .offt{visibility:hidden}
+.fhooks.go.beat-in+.trio .offr{animation:foffr 1.35s both}.fhooks.go.beat-in+.trio .offl{animation:foffl 1.35s both}.fhooks.go.beat-in+.trio .offt{animation:fofft 1.35s both}
+@keyframes fhookpull{0%{visibility:visible;transform:translateX(1700px);animation-timing-function:cubic-bezier(.15,.8,.3,1)}32%{transform:translateX(-26px);animation-timing-function:ease-in-out}44%{transform:translateX(0);animation-timing-function:cubic-bezier(.6,0,.9,.5)}80%,100%{visibility:visible;transform:translateX(1900px)}}
+@keyframes foffr{0%,38%{visibility:visible;transform:none;animation-timing-function:ease-in-out}44%{transform:rotate(-4deg);animation-timing-function:cubic-bezier(.6,0,.9,.5)}80%,100%{visibility:visible;transform:translateX(1900px) rotate(9deg)}}
+@keyframes foffl{0%,38%{visibility:visible;transform:none;animation-timing-function:ease-in-out}44%{transform:rotate(4deg);animation-timing-function:cubic-bezier(.6,0,.9,.5)}80%,100%{visibility:visible;transform:translateX(-1900px) rotate(-9deg)}}
+@keyframes fofft{0%,38%{visibility:visible;transform:none;animation-timing-function:ease-in-out}44%{transform:rotate(-3deg);animation-timing-function:cubic-bezier(.6,0,.9,.5)}80%,100%{visibility:visible;transform:translateY(-1900px) rotate(6deg)}}
+
+/* ---- Real or Rubbish: the crusher and the gold stamp (every time runs from --at, the moment of the verdict) ---- */
+.fbqw{position:relative;z-index:3;container-type:inline-size;margin:6px 0 14px}
+.fbqw .fbq{margin:0}
+.fbslot{position:absolute;inset:0;display:grid;place-items:center;background:#0a0d12!important;border-color:#0000!important;border-image:none!important;box-shadow:inset 0 6px 18px #000,inset 0 0 0 2px #ffffff1f}
+.fbslot s{color:#98a1b3;text-decoration-color:#ff5d4d;text-decoration-thickness:5px;animation:fadein .3s calc(var(--at) + 1.15s) both}
+.fib>.fbq:not(.fbslot){animation:fbcrush .7s var(--at) both}
+.fbjaw{position:absolute;z-index:3;top:-40px;height:calc(100% + 80px);aspect-ratio:1400/380;background:url(../art/knock/jaw.webp?v=1) right center/contain no-repeat;animation:fbjaw 1.45s var(--at) both}
+.fbjaw.l{right:calc(50% + 64px);--d:-1}.fbjaw.r{left:calc(50% + 64px);--d:1;scale:-1 1}
+.fbjaw.r{--d:-1}
+.fbbale{position:absolute;z-index:2;left:50%;top:50%;width:210px;height:202px;margin:-101px 0 0 -105px;background:url(../art/knock/bale.webp?v=1) center/contain no-repeat;animation:fbbale 1.6s var(--at) both}
+.fbfib{position:absolute;z-index:4;right:-38px;top:-62px;pointer-events:none}
+.fbfib .fbverdict{margin:0;font-size:clamp(40px,calc(5*var(--vw,1vw)),92px);rotate:-6deg;animation:slam .5s calc(var(--at) + 1.2s) both}
+@keyframes fbcrush{0%,52%{transform:none;animation-timing-function:linear}94%{opacity:1;transform:scale(.13,1.05)}100%{opacity:0;transform:scale(.13,1.05)}}
+@keyframes fbjaw{0%{transform:translateX(calc(-50cqw - 620px));animation-timing-function:cubic-bezier(.3,.6,.5,1)}25%{transform:translateX(calc(-50cqw + 64px));animation-timing-function:linear}45.4%{transform:none}50%{transform:translateX(-7px)}54%,60%{transform:none;animation-timing-function:cubic-bezier(.5,0,.8,.6)}100%{transform:translateX(calc(-50cqw - 620px))}}
+@keyframes fbbale{0%,39%{opacity:0;transform:scale(.94,1.04)}41%{opacity:1;transform:scale(.94,1.04)}58%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{opacity:1;transform:translateY(1300px) rotate(50deg)}}
+.fact>.fbq{animation:fbthump .5s calc(var(--at) + .38s) both}
+.fbseal{position:absolute;z-index:2;right:-118px;top:-72px;width:204px;height:204px;background:url(../art/knock/seal.webp?v=1) center/contain no-repeat;rotate:-10deg;animation:fbseal .5s calc(var(--at) + .4s) both}
+.fbtool{position:absolute;z-index:3;right:-158px;top:-278px;width:285px;height:380px;background:url(../art/knock/stamp.webp?v=1) center/contain no-repeat;animation:fbtool 1.15s var(--at) both}
+@keyframes fbthump{0%{transform:none}25%{transform:translateY(12px) rotate(.8deg)}60%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes fbseal{0%{opacity:0;transform:scale(.96)}1%{opacity:1;transform:scale(.96)}40%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes fbtool{0%{transform:translateY(-900px) rotate(10deg);animation-timing-function:cubic-bezier(.6,0,.9,.6)}35%{transform:none}38%{transform:translateY(10px)}52%{transform:none;animation-timing-function:cubic-bezier(.4,0,.8,.5)}100%{transform:translateY(-1100px) rotate(-14deg)}}
+
+/* ---- Nice Try: the trapdoor under every answer ---- */
+.ybspot{box-shadow:none}
+.kntrap{position:absolute;left:0;right:0;top:100%;height:70px;margin-top:-4px}
+.kntrap i{position:absolute;top:0;width:50%;height:100%;background:url(../art/knock/flap.webp?v=1) center/100% auto no-repeat}
+.kntrap i{transform-origin:5% 50%}.kntrap i:first-child{left:0}.kntrap i:last-child{left:95%;transform:scaleX(-1)}
+.ybspot:not(.truth){animation:yspin .4s var(--on) cubic-bezier(.3,1.4,.5,1) forwards,kndrop .68s var(--off) cubic-bezier(.55,.02,.9,.6) forwards}
+.ybspot:not(.truth) .kntrap{animation:knstay .68s var(--off) cubic-bezier(.55,.02,.9,.6) forwards}
+.ybspot:not(.truth) .kntrap i:first-child{animation:knopen .4s var(--off) cubic-bezier(.4,0,.7,1) forwards}
+.ybspot:not(.truth) .kntrap i:last-child{animation:knopen2 .4s var(--off) cubic-bezier(.4,0,.7,1) forwards}
+.ybspot.truth .kntrap{animation:knrattle .5s calc(var(--stamp) - 1.2s) 2 both}
+@keyframes kndrop{0%{opacity:1;transform:translate(-50%,-50%)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,calc(-50% + 1500px))}}
+@keyframes knstay{to{transform:translateY(-1500px)}}
+@keyframes knopen{to{transform:rotate(86deg)}}@keyframes knopen2{to{transform:scaleX(-1) rotate(86deg)}}
+@keyframes knrattle{0%,100%{transform:none}20%{transform:translate(3px,5px) rotate(.3deg)}40%{transform:translate(-3px,1px)}60%{transform:translate(2px,6px) rotate(-.3deg)}80%{transform:translate(-2px,1px)}}
+/* the board: a lie's place is an empty hole after it has dropped; the truth keeps its card */
+.yb:not(.truth){animation:dbwait .01s both,dbon .4s var(--on) cubic-bezier(.3,1.4,.5,1) both,dboff .45s var(--off) ease forwards,knhole .25s var(--off) forwards}
+.yb.none:not(.truth){animation:dbwait .01s both,knnone .3s var(--stamp) both,knhole .25s var(--stamp) forwards}
+.yb:not(.truth) .ybtag{color:#ff9c8a}.yb.top:not(.truth) .ybtag{color:#ffc65c}
+@keyframes knnone{to{opacity:.85}}
+@keyframes knhole{to{background:#120b06;color:#cbb48c;box-shadow:inset 0 5px 14px #000,inset 0 0 0 2px #d9b66f40}}

@@ -494,7 +494,8 @@ function polish(v, wrap, isNew) {
   // points toast doesn't buzz again on top of it.
   const pay = wrap.querySelector('[data-pay]'), payNew = pay && pay.dataset.pay !== lastPay;
   if (payNew) { lastPay = pay.dataset.pay; buzz(pay.hasAttribute('data-pay-good') ? [30, 30, 30, 30, 140] : [120]); }
-  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); if (!pay) buzz([30, 30, 30, 30, 120]); roomGlow('up'); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); if (!pay) buzz([160, 90, 160]); roomGlow('down'); } }
+  const newGain = !!v._gain && v._gain.id !== lastGain, shownBig = youCard(v, wrap, go, help, newGain, isNew);
+  if (newGain) { lastGain = v._gain.id; if (v._gain.n > 0) { if (!shownBig) toast('+' + v._gain.n.toLocaleString(), 'gain'); if (!pay) buzz([30, 30, 30, 30, 120]); roomGlow('up'); } else { if (!shownBig) toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); if (!pay) buzz([160, 90, 160]); roomGlow('down'); } }
   if (v._place?.even && v.phase === 'over') {
     // Nobody pulled ahead: say so, over whatever the game's own end screen said about places.
     const h = wrap.querySelector('h2'), say = wrap.querySelector('h2 ~ p.say, h2 ~ p.muted');
@@ -504,11 +505,42 @@ function polish(v, wrap, isNew) {
   } else if (v._place && v.phase === 'over') {
     const key = v._place.n + '/' + v._place.of;
     const nth = ['', '1st', '2nd', '3rd'][v._place.n] || v._place.n + 'th';
-    wrap.insertAdjacentHTML('afterbegin', `<div class="myplace p${Math.min(v._place.n, 4)}"><b>${v._place.n === 1 ? '🏆 ' : ''}${v._place.tie ? 'Tied ' : ''}${nth}</b><span>of ${v._place.of}</span></div>`);
+    wrap.insertAdjacentHTML('afterbegin', `<div class="myplace p${Math.min(v._place.n, 4)}">${youFace(v, v._place.n <= 3 && v._place.n < v._place.of ? 'happy' : v._place.n === v._place.of ? 'sad' : 'neutral')}<b>${v._place.n === 1 ? '🏆 ' : ''}${v._place.tie ? 'Tied ' : ''}${nth}</b><span>of ${v._place.of}</span></div>`);
     if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) { buzz([80, 60, 80, 60, 200]); roomGlow('win'); } }
   } else lastPlace = '';
   if (v.phase === 'over') showInvite(wrap);
   partyBits(v, wrap);
+}
+
+// Your own character, big, on your phone after every round (22 Dec, from looking at other party games: the phone's
+// result was text over an empty screen). It jumps with your points, droops when you lost some or when most of the room
+// scored and you didn't, and shrugs it off when only a few did (js/tv.js `_flat`). A game's own result card (payCard) keeps its words and points and the
+// character stands on it. Only on a screen with nothing to tap, and it gives way first on a small phone (fitReach).
+const youFace = (v, mood) => {
+  const f = v._me?.[0]; if (!f) return '';
+  const pic = store.get('pg-draw'), src = f[0] === '~' ? avatarUrl(+f.slice(1), mood) : pic && /^data:image|^https?:/.test(pic) ? pic : '';
+  return `<i class="youface ${mood}${src ? '' : ' emoji'}${f[0] !== '~' && src ? ' pic' : ''}" aria-hidden="true">${src ? `<img alt="" src="${esc(src)}">` : esc(f)}</i>`;
+};
+let youNow = { step: '', n: 0, at: 0, id: 0 }, lastFlat = 0;   // the moment on show: the step it belongs to, its points
+function youCard(v, wrap, go, help, newGain, isNew) {
+  const step = v.game + '|' + v.phase + '|' + (v.round || ''), pay = wrap.querySelector('[data-pay]');
+  const flat = v._flat && v._flat.id !== lastFlat; if (flat) lastFlat = v._flat.id;
+  if (isNew) youNow = { step, n: 0, at: 0 };
+  if (newGain) youNow = { step, n: (youNow.step === step && Date.now() - youNow.at < 12000 ? youNow.n : 0) + v._gain.n, at: Date.now(), fresh: true };
+  else if (flat && !youNow.at) youNow = { step, n: 0, at: Date.now(), fresh: true, most: v._flat.most };
+  if (v.phase === 'over' || v._listen || v._revealWait || v._nocheer || help?.calm) return false;
+  if (pay) {
+    pay.insertAdjacentHTML('beforebegin', `<div class="youcard onpay">${youFace(v, pay.hasAttribute('data-pay-good') ? 'happy' : 'sad')}</div>`);
+    if (pay.dataset.pay !== youNow.pay) youNow.pay = pay.dataset.pay; else pay.previousElementSibling.classList.add('still');
+    return !!pay.querySelector(':scope > span');
+  }
+  // Points scored mid-turn on a screen that stays (a long guessing step) bow out after a while.
+  if (go || !youNow.at || youNow.step !== step || Date.now() - youNow.at > 15000) return false;
+  const n = youNow.n, html = `<div class="youcard ${n > 0 ? 'up' : n < 0 ? 'down' : 'flat'}${youNow.fresh ? '' : ' still'}">${youFace(v, n > 0 ? 'happy' : n < 0 || youNow.most ? 'sad' : 'neutral')}<b>${n ? (n > 0 ? '+' : '−') + Math.abs(n).toLocaleString() : 'No points<br>this time'}</b></div>`;
+  youNow.fresh = false;
+  const idle = wrap.querySelector(':scope > .idle');
+  if (idle) idle.insertAdjacentHTML('beforebegin', html); else wrap.insertAdjacentHTML('beforeend', html);
+  return true;
 }
 
 // Party extras (js/tv.js partyFor): your phone celebrates your round, your streak, the comeback box, the prize
@@ -788,6 +820,13 @@ function fitReach() {
   // A map that grows also gives way (Map Dart at 375×667 with a twist row scrolled 114 px; review 8 Dec).
   const over0 = document.documentElement.scrollHeight - innerHeight;
   if (grow && over0 > 2) grow.style.height = Math.max(160, Math.floor(grow.getBoundingClientRect().height - over0 - 1)) + 'px';
+  // Your character after a round (youCard) takes the free room first, up to about half the width of the phone.
+  const you = panel.querySelector('.youcard .youface');
+  if (you) {
+    you.style.removeProperty('--yf');
+    const free = innerHeight - (app.getBoundingClientRect().bottom + scrollY), w = you.offsetWidth, words = you.parentElement.querySelector(':scope > b'), max = Math.min(220, innerWidth * 0.5, you.parentElement.clientWidth - (words ? words.offsetWidth + 26 : 0));
+    if (w && free > 24 && w < max) { you.style.setProperty('--yf', Math.floor(Math.min(max, w + free - 16)) + 'px'); if (document.documentElement.scrollHeight - innerHeight > 2) you.style.removeProperty('--yf'); }
+  }
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
   if (extra > 12) {
     const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };

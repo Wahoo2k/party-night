@@ -3,6 +3,7 @@
 // a sentence with two blanks, each filled by a different player who can't see the other's half; the room votes on the
 // finished sentences and both writers score. The Encore final: the night's top answer comes back and everyone writes
 // what came of it (8 Dec, C007).
+import { knock } from '../knock.js';
 import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { WINTER_PROMPTS, HOLIDAY, seasonFirst } from '../season.js';
 import { BOT_ANSWERS } from './funny-bots.js';
@@ -394,7 +395,7 @@ export const TIMES = { write: 110000, vote: 22000, result: 8500, finalWrite: 600
 
 // The result's spotlight (11 Dec, gap review check 5): one answer at a time in the middle of the screen, fewest votes
 // first and the funniest last, with its writer, its ink dots and the stamp. Each one holds the middle this long (ms).
-export const SPOT_CARD = 3000, SPOT_WIN = 3800, SPOT_FIRST = 900;
+export const SPOT_CARD = 3000, SPOT_WIN = 3800, SPOT_FIRST = 900, HOOK_MS = 1500;
 // The answers of a result in the order they are spotlit: [key, ...] (a writer's pid, or a pair-up card's index).
 export function spotOrder(m) {
   const keys = m.pair ? m.cards.map((_, ci) => ci) : [...m.w], n = k => (m.count?.[k] || 0), won = k => (m.win || []).includes(k);
@@ -404,6 +405,7 @@ export function spotOrder(m) {
 export function spotTimes(m) {
   const order = spotOrder(m), at = {}; let t = SPOT_FIRST;
   for (const k of order) { at[k] = t; t += (m.win || []).includes(k) ? SPOT_WIN : SPOT_CARD; }
+  if (m.win?.length && m.win.length < order.length) t += HOOK_MS;   // the stage hook takes the losers off
   return { order, at, end: t };
 }
 function toResult(s, now) {
@@ -848,12 +850,25 @@ const blankQ = q => `${esc(q)}: <span class="fblank"></span>`;
 const picImg = pic => (pic ? `<div class="ffpic"><img src="art/${esc(pic)}.jpg" alt=""></div>` : '');
 const halvesHtml = (t, h) => { let k = 0; return esc(t).replace(/___/g, () => `<b class="fhalf">${esc(halfCase(h[k++]))}</b>`); };
 let drawnVote = '';
+// The stage hook (22 Dec, Tom, after Bracket Battle's glove: "are there opportunities to have any other animations like
+// that"). Once the funniest answer has been stamped, a hook reaches in from the wings, catches the losing cards and yanks
+// them off, like a bad act at a talent show. Losers between two tied winners go up instead. An empty place with the
+// answer, its writer and its points stays, so a late look still tells who wrote what. Styles: css/knock.css.
+const hookSide = (list, i) => { const w = list.map((a, k) => (a.win ? k : -1)).filter(k => k >= 0); return !w.length || list[i].win ? '' : i < w[0] ? 'offl' : i > w[w.length - 1] ? 'offr' : 'offt'; };
+function hookWrap(list, res, trio) {
+  const side = list.map((_, i) => (res ? hookSide(list, i) : '')); if (!side.some(Boolean)) return trio;
+  const beat = Math.max(...list.map(a => a.beat)) + 1, n = list.length, one = (s, i) => (i < 0 ? '' : `<i class="fhook ${s}" style="--i:${i}"></i>`);
+  const hooks = one('offl', side.lastIndexOf('offl')) + one('offr', side.indexOf('offr')) + side.map((s, i) => (s === 'offt' ? one(s, i) : '')).join('');
+  const ghost = (a, i) => `<div>${side[i] ? `<b>${esc(a.text)}</b><span>${esc(a.name || '')} · ${a.votes} vote${a.votes === 1 ? '' : 's'}${a.gained ? ` · ${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}` : ''}</span>` : ''}</div>`;
+  return `<div class="fwrap" style="--n:${n}" data-scorewait="${SPOT_FIRST + list.reduce((t, a) => t + (a.win ? SPOT_WIN : SPOT_CARD), 0) + 1200}"><div class="fhooks" data-beat="${beat}" data-beat-class="go" data-beat-snd="swoosh-steal@620">${hooks}<div class="trio fghosts">${list.map(ghost).join('')}</div></div>${trio}</div>`;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'finalResult', 'over'].includes(v.phase));
   // The reveal keeps the music low so the stamps and the host carry it (11 Dec, check 2); js/tv.js brings it back up on
   // the next screen.
   if (v.phase === 'result' || v.phase === 'finalResult') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
+  if (v.phase === 'write' || v.phase === 'vote') knock('hook');
   let h = '';
   if (v.phase === 'write') h = `<p class="cat">Round ${v.round} of ${v.rounds}</p><h2>${v.pair ? 'Pair-up round' : 'Fill in your blanks'}</h2><p class="say">${v.pair ? "Check your phone. Each sentence has two blanks and two writers, and you can't see your partner's half." : 'Check your phone. Each prompt goes to three of you, and the room picks the funniest.'}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${roster(v)}${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
   if (v.phase === 'vote' || v.phase === 'result') {
@@ -867,8 +882,8 @@ export function renderTV(v, el) {
     // In the result each card has its own beat (fewest votes first, the funniest last): it takes the middle of the screen
     // with its writer, its ink dots and, for the winner, the stamp (js/tv.js spotRow), then settles back into its place.
     const spot = a => `data-beat="${a.beat}" data-beat-class="${a.win ? (tie ? 'won tie' : 'won') : 'lost'}" data-spot="${esc(a.text)}" data-spot-ink data-spot-game="funny" data-spot-sub="${esc(a.name || '')}" data-spot-hold="${a.win ? SPOT_WIN : SPOT_CARD}"${a.win ? ` data-spot-stamp="${tie ? 'TIED' : 'FUNNIEST'}" data-spot-tone="good"` : ''}`;
-    const card = (a, i) => `<div class="tcard3" style="--k:${i}" ${res ? spot(a) : ''}>${res ? a.voters.map(n => `<i hidden data-spot-voter="${esc(n)}"></i>`).join('') : ''}<em class="ttag">${TAGS[i]}</em><div class="tt">${a.halves ? halvesHtml(v.prompt, a.halves) : esc(a.text)}</div>${a.house ? '<div class="thouse">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="tby" data-beat="${a.beat}">${esc(a.name)}</div><div class="ttally" data-beat="${a.beat}">${tally(a.voters)}</div><div class="tpts" data-beat="${a.beat}">${a.gained ? `<b>${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}</b>` : ''}${a.crowd ? '<span>👏 Crowd favorite</span>' : ''}${a.dd !== null ? `<span class="tdd ${a.dd > 0 ? 'ok' : 'no'}">⚡ ${a.dd > 0 ? `Doubled: +${a.dd}` : a.dd < 0 ? `Double down lost ${-a.dd}` : 'Doubled down'}</span>` : ''}</div>${a.win ? `<i class="tstamp">${tie ? 'TIED' : 'FUNNIEST'}</i>` : ''}` : ''}</div>`;
-    h = `<p class="cat">${v.pair ? 'Pair-up' : 'Prompt'} ${v.n} of ${v.of} · Round ${v.round}</p>${v.pic ? `<div class="ffpicrow">${picImg(v.pic)}<div class="cq">${esc(v.prompt)}</div></div>` : `<div class="cq">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</div>`}<div class="trio ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map(card).join('')}</div>`;
+    const card = (a, i) => `<div class="tcard3 ${hookSide(v.answers, i)}" style="--k:${i}" ${res ? spot(a) : ''}>${res ? a.voters.map(n => `<i hidden data-spot-voter="${esc(n)}"></i>`).join('') : ''}<em class="ttag">${TAGS[i]}</em><div class="tt">${a.halves ? halvesHtml(v.prompt, a.halves) : esc(a.text)}</div>${a.house ? '<div class="thouse">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="tby" data-beat="${a.beat}">${esc(a.name)}</div><div class="ttally" data-beat="${a.beat}">${tally(a.voters)}</div><div class="tpts" data-beat="${a.beat}">${a.gained ? `<b>${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}</b>` : ''}${a.crowd ? '<span>👏 Crowd favorite</span>' : ''}${a.dd !== null ? `<span class="tdd ${a.dd > 0 ? 'ok' : 'no'}">⚡ ${a.dd > 0 ? `Doubled: +${a.dd}` : a.dd < 0 ? `Double down lost ${-a.dd}` : 'Doubled down'}</span>` : ''}</div>${a.win ? `<i class="tstamp">${tie ? 'TIED' : 'FUNNIEST'}</i>` : ''}` : ''}</div>`;
+    h = `<p class="cat">${v.pair ? 'Pair-up' : 'Prompt'} ${v.n} of ${v.of} · Round ${v.round}</p>${v.pic ? `<div class="ffpicrow">${picImg(v.pic)}<div class="cq">${esc(v.prompt)}</div></div>` : `<div class="cq">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</div>`}${hookWrap(v.answers, res, `<div class="trio ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map((a, i) => card(a, i)).join('')}</div>`)}`;
     h += v.phase === 'vote' ? `<div class="meter"><span style="width:${v.need ? (100 * v.votesIn) / v.need : 0}%"></span></div><p class="say center">Everyone votes on their phone · not for your own</p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   }
   if (v.phase === 'finalWrite') h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p>${encoreBox(v.encore)}<div class="cq">${esc(v.prompt)}</div><p class="say">Everyone answers on their phone.</p>${roster(v)}<button class="btn ghost" data-host="next">Stop writing</button>`;

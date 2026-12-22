@@ -30,7 +30,8 @@
 // 19 Dec evening (Tom: nothing sold outside his own test buys, so launch packs may change): Going Once (Quiet Night)
 // and Brain Teasers (Big Night In) swap. Big Night In gets a top-fun original for grown-ups; Brain Teasers plays solo
 // and calm, which suits Quiet Night. The server sells packs by id, so no server change.
-export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake', 'blackjack', 'caption'];   // 19 Dec: Picture Punchline folded into Fill in the Funny (review pick 13)
+// 22 Dec (Tom: "get rid of Pie panic"): Pie Panic, the thumb-steer test, shelved after his look.
+export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake', 'blackjack', 'caption', 'pie'];   // 19 Dec: Picture Punchline folded into Fill in the Funny (review pick 13)
 const onShelf = id => !SHELVED.includes(id);
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
@@ -54,7 +55,7 @@ export const PACKS = [
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'cookiejar'] },   // 20 Dec: Pull It Off left for ANY_PACK
   { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['describe', 'monster', 'debate', 'knockout', 'fairpoint', 'alibi'] },   // 19 Dec: Silly Story moved to the Kids' corner; Picture Punchline folded into Fill in the Funny
-  { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice', 'medals', 'pie', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway'] },
+  { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
   // box changes from the second look (knowledge doc 54).
   // 18 Dec (Tom): two of the games cut on 11 Dec come back for a look, admin-linked TVs only. Under his 17 Dec rule shared
