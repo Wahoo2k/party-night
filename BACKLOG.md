@@ -7381,3 +7381,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Groan Town, Lob Squad, Bump Off, Slow Getaway, Bridge Out: characters piled up in the side score list; they bounce small on the spot there (`avsmall`), and the "+N" is back at the right of its row.
 - A first-game tip under the board: the row bounces small so no face covers it. Somewhere Between: the third row of pin names no longer touches the line below.
 - Looked at on the TV at 960x540: the games above except Bridge Out, plus Draw What I Say, Mix-Up Monster, The Moon Diamond, Tucked Away, Medal Rush, Warmer Colder, Control Room; as a customer sees them Noise Complaint, GOAT Toss, Trivia Board, Map Dart, Werewolf. The Moon Diamond's private-question buttons at 390x844, 375x667 and 360x740. Not on a real TV or phone.
+
+## 22 Dec: Medal Rush track events in the commercial look
+- Hurdles, long jump and javelin share new surfaces: seamless track rubber, grass and sand tiles (tools/clips/medaltiles.py
+  -> art/medals/tile-*.webp), lanes finer toward the back, floodlight falling off toward the stands, crisper lines. All
+  baked into the cached track layer; javelin's grass is a cached layer clipped at the throwing line (a pattern fill every
+  frame cost about 3 fps on the bench).
+- Bench, 8 players, 6x slowdown, before/after: hurdles 11.9/12.6, jump 12.7/12.4, javelin 17.3,20.7,15.8/16.1,17.1
+  (noisy cloud numbers; no change). Not on the onn.

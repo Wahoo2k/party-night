@@ -255,7 +255,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); if (['hurdles', 'jump', 'javelin'].includes(v.ev)) ['tile-track', 'tile-grass', 'tile-sand'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }

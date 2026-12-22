@@ -143,6 +143,23 @@ function layer(key, w, h, fn) {
   else { c = document.createElement('canvas'); c.width = W; c.height = H; fn(c.getContext('2d'), W, H); }
   if (LAYER.size > 12) { for (const v of LAYER.values()) v.close?.(); LAYER.clear(); } LAYER.set(key, c); return c;
 }
+// Surface tiles (tools/clips/medaltiles.py): one repeating pattern per canvas and surface.
+const TILES = new WeakMap();
+function tile(c, name, h, k = 1) {
+  const im = art('tile-' + name); if (!im) return null;
+  let m = TILES.get(c); if (!m) TILES.set(c, (m = {}));
+  const key = name + k; if (!m[key]) { m[key] = c.createPattern(im, 'repeat'); const s = (h / 720) * 0.5 * k; m[key].setTransform?.(new DOMMatrix([s, 0, 0, s, 0, 0])); }
+  return m[key];
+}
+// The track, drawn once per size: rubber lanes that get finer toward the back, painted lines, the infield edge, and
+// floodlight falling off toward the stands.
+function lanes(c, W, h, y0, edge, N) {
+  c.fillStyle = tile(c, 'grass', h, 0.6) || '#2f7a46'; c.fillRect(0, y0 - h * 0.025, W, h * 0.03);
+  for (let i = 0; i < N; i++) { const k = 0.45 + (0.55 * (i + 1)) / N; c.fillStyle = tile(c, 'track', h, k) || (i % 2 ? '#b84a2c' : '#c4542f'); c.fillRect(0, edge[i], W, edge[i + 1] - edge[i] + 1); if (i % 2) { c.fillStyle = 'rgba(0,0,0,0.05)'; c.fillRect(0, edge[i], W, edge[i + 1] - edge[i] + 1); } }
+  const g = c.createLinearGradient(0, y0, 0, h); g.addColorStop(0, 'rgba(10,16,40,0.32)'); g.addColorStop(0.35, 'rgba(10,16,40,0.05)'); g.addColorStop(0.7, 'rgba(255,240,210,0.06)'); g.addColorStop(1, 'rgba(10,16,40,0.18)');
+  c.fillStyle = g; c.fillRect(0, y0, W, h - y0);
+  for (let i = 0; i <= N; i++) { const t = Math.max(1.5, 1.5 + (2 * i) / N); c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(0, edge[i] - t / 2, W, t); }
+}
 // A hurdle drawn once (standing and knocked flat) and then copied at any size.
 const HUR = {};
 function hurdleSprite(down) {
@@ -178,11 +195,9 @@ export function hurdlesCam(x, w, h, P, W, t, dt, C, H) {
   // Stands: a long Blender strip scrolled slower than the track (parallax).
   // Stands and track in one picture, one copy a frame (the lanes look the same wherever the stands have scrolled to).
   const im = art('standswide'), sh = Math.round(y0 + h * 0.01), sw = im ? Math.max(w, Math.round((im.width * sh) / im.height)) : w;
-  const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}`, sw, h, (c, W, Hh) => {
+  const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}${art('tile-track') && art('tile-grass') ? 't' : ''}`, sw, h, (c, W, Hh) => {
     if (im) c.drawImage(im, 0, 0, W, sh); else { const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, '#0a1534'); g.addColorStop(1, '#2b4c8a'); c.fillStyle = g; c.fillRect(0, 0, W, y0); }
-    c.fillStyle = '#2f7a46'; c.fillRect(0, y0 - h * 0.025, W, h * 0.03);
-    for (let i = 0; i < N; i++) { c.fillStyle = i % 2 ? '#b84a2c' : '#c4542f'; c.fillRect(0, edge[i], W, edge[i + 1] - edge[i] + 1); }
-    c.fillStyle = '#ffffffb0'; for (let i = 0; i <= N; i++) c.fillRect(0, edge[i] - 1, W, 2);
+    lanes(c, W, h, y0, edge, N);
   });
   x.drawImage(bg, -Math.round(Math.max(0, Math.min(sw - w, ((cam + 10) / 120) * (sw - w)))), 0);
   // Distance lines every 10 m, the start, and the finish with its gantry.
@@ -380,19 +395,20 @@ export function fieldCam(ev, x, w, h, P, W, t, dt, C, H) {
   x.save();
   if (C.z > 1.01 && win >= 0 && pod == null) { const gy = edge[win] + (edge[win + 1] - edge[win]) * 0.78, fx = X(at(S[win]), gy), fy = gy - h * 0.12; x.translate(fx, fy); x.scale(C.z, C.z); x.translate(-fx, -fy); }
   const im = art('standswide'), sh = Math.round(y0 + h * 0.01), sw = im ? Math.max(w, Math.round((im.width * sh) / im.height)) : w;
-  const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}`, sw, h, (c, Wd) => {
+  const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}${art('tile-track') && art('tile-grass') ? 't' : ''}`, sw, h, (c, Wd) => {
     if (im) c.drawImage(im, 0, 0, Wd, sh); else { const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, '#0a1534'); g.addColorStop(1, '#2b4c8a'); c.fillStyle = g; c.fillRect(0, 0, Wd, y0); }
-    c.fillStyle = '#2f7a46'; c.fillRect(0, y0 - h * 0.025, Wd, h * 0.03);
-    for (let i = 0; i < N; i++) { c.fillStyle = i % 2 ? '#b84a2c' : '#c4542f'; c.fillRect(0, edge[i], Wd, edge[i + 1] - edge[i] + 1); }
-    c.fillStyle = '#ffffffb0'; for (let i = 0; i <= N; i++) c.fillRect(0, edge[i] - 1, Wd, 2);
+    lanes(c, Wd, h, y0, edge, N);
   });
   x.drawImage(bg, -Math.round(Math.max(0, Math.min(sw - w, ((cam + 10) / (jav ? 130 : 60)) * (sw - w)))), 0);
   const quad = (m0, m1, ya, yb, fill) => { x.fillStyle = fill; x.beginPath(); x.moveTo(X(m0, ya), ya); x.lineTo(X(m1, ya), ya); x.lineTo(X(m1, yb), yb); x.lineTo(X(m0, yb), yb); x.fill(); };
   if (jav) {
-    quad(15, 130, y0, y1, '#2f9e55'); for (let m = 20; m <= 100; m += 10) { quad(15 + m - 0.15, 15 + m + 0.15, y0, y1, '#ffffff77'); if (Math.abs(15 + m - cam) < 20) H.put(x, H.tag(`${m} m`, Math.round(h * 0.034), '#ffffffee'), X(15 + m, y1 - h * 0.05), y1 - h * 0.05); }
+    { const gl = tile(x, 'grass', h) && layer(`jgrass${w}x${h}`, w, h - y0, (c, Wd, Hd) => { c.fillStyle = tile(c, 'grass', h); c.fillRect(0, 0, Wd, Hd); const g = c.createLinearGradient(0, 0, 0, Hd); g.addColorStop(0, 'rgba(10,16,40,0.3)'); g.addColorStop(0.5, 'rgba(255,240,210,0.05)'); g.addColorStop(1, 'rgba(10,16,40,0.15)'); c.fillStyle = g; c.fillRect(0, 0, Wd, Hd); });
+      if (!gl) quad(15, 130, y0, y1, '#2f9e55');
+      else if (X(15, y1) <= 0) x.drawImage(gl, 0, y0);   // the throwing line is off to the left: the field fills the view
+      else { x.save(); x.beginPath(); x.moveTo(X(15, y0), y0); x.lineTo(w, y0); x.lineTo(w, y1); x.lineTo(X(15, y1), y1); x.clip(); x.drawImage(gl, 0, y0); x.restore(); } } for (let m = 20; m <= 100; m += 10) { quad(15 + m - 0.15, 15 + m + 0.15, y0, y1, '#ffffff77'); if (Math.abs(15 + m - cam) < 20) H.put(x, H.tag(`${m} m`, Math.round(h * 0.034), '#ffffffee'), X(15 + m, y1 - h * 0.05), y1 - h * 0.05); }
     quad(14.8, 15.1, y0, y1, '#ffffff');
   } else {
-    for (let i = 0; i < N; i++) quad(BOARD + 1, BOARD + 11, edge[i] + 2, edge[i + 1] - 2, '#f0d08a');
+    for (let i = 0; i < N; i++) quad(BOARD + 1, BOARD + 11, edge[i] + 2, edge[i + 1] - 2, tile(x, 'sand', h) || '#f0d08a');
     quad(BOARD - 0.12, BOARD + 0.12, y0, y1, '#ffffff');
     for (let k = 4; k <= 9; k++) { quad(BOARD + k - 0.03, BOARD + k + 0.03, y0, y1, '#c8a66a'); H.put(x, H.tag(`${k} m`, Math.round(h * 0.032), '#ffffffee'), X(BOARD + k, y1 - h * 0.05), y1 - h * 0.05); }
   }
