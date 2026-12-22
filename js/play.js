@@ -157,6 +157,19 @@ function show(v) {
 let lastPhaseSeen = '';
 // Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
 let faceOpen = false;
+// The game's own materials on the phone (css/phone-plates.css, 22 Dec): only when the TV shows the game's rendered place.
+const PLATES_V = 1, PHONE_PLATES_V = 1;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
+// Games without a rendered place of their own yet borrow the nearest materials (all of them are on admin-linked TVs only).
+const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', groan: 'haunted', bridge: 'control', getaway: 'auction' };
+let platesFor = '';
+function plates(id, wv) {
+  if (id === platesFor) return;
+  platesFor = id; const b = document.body;
+  if (id && !document.getElementById('css-plates')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-plates', rel: 'stylesheet', href: `css/phone-plates.css?v=${PHONE_PLATES_V}` }));
+  b.classList.toggle('plated', !!id);
+  for (const k of ['plate', 'chip', 'frame']) id ? b.style.setProperty('--' + k, `url(${new URL(`art/plates/${PLATE_KIN[id] || id}-${k}.webp?v=${PLATES_V}`, location.href).href})`) : b.style.removeProperty('--' + k);
+  id && wv ? b.style.setProperty('--place', `url(${new URL(`art/world/${id}.jpg?v=${wv}`, location.href).href})`) : b.style.removeProperty('--place');
+}
 // Your character, small, on the screen between games: a picture, a drawing, or an emoji.
 const meFaceHtml = v => { const f = v._me?.[0]; if (!f) return '<span class="meface">🙂</span>'; const src = f[0] === '~' ? avatarUrl(+f.slice(1)) : v._me[2] && /^data:image|^https?:/.test(v._me[2]) ? v._me[2] : ''; return `<span class="meface" style="--pc:${esc(v._me[1] || '#232a5c')}">${src ? `<img alt="" src="${esc(src)}">` : esc(f)}</span>`; };
 let reportOpen = false, reportSent = false, joinTracked = false, gameNow = null;
@@ -179,6 +192,7 @@ function render0(v) {
   document.body.classList.toggle('noclock', !!v._noclock);   // No timers: this screen waits for everyone (5 Dec)
   document.body.classList.toggle('world', !!(inGame && v._world));
   if (inGame && v._world && !document.getElementById('css-world')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-world', rel: 'stylesheet', href: `css/world.css?v=${v._world}` }));
+  plates(inGame && (v._world || PLATE_KIN[v.game]) ? v.game : '', v._world);
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
   if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url(art/world/${v.game}-s.jpg?v=${v._world})` : `url(art/${v.game}.jpg?v=${boxV(v.game)})` : 'none'); }
@@ -812,11 +826,16 @@ function fitReach() {
     if (gap.parentElement !== panel || gap.nextElementSibling !== anchor) panel.insertBefore(gap, anchor);
   }
   if (gap) gap.style.height = '0px'; if (grow) grow.style.height = '';
-  panel.classList.remove('tight', 'tighter', 'tightest');
+  const sq = panel.querySelector('#skc, .shwheel'); if (sq) sq.style.width = sq.style.maxWidth = '';
+  panel.classList.remove('tight', 'tighter', 'tightest'); panel.style.zoom = '';
   if (document.body.classList.contains('typing')) return;   // keyboard up: the screen stays compact
   // A screen that would run past the bottom gives way in steps, the same way in every game: closer spacing and a
   // smaller picture; then no standing and no "Aim at" row; then no cheer row at all. Only then does it scroll.
   for (const c of ['tight', 'tighter', 'tightest']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
+  // Last step before scrolling (22 Dec): the whole card a little smaller, down to 84%. Not where a finger draws, aims or
+  // drags: older iPhones measure those boxes wrongly while a page is zoomed.
+  if (!sq && !grow && !panel.querySelector('canvas, svg.pad, [data-pad], .lulist, .swipe'))
+    for (const z of [0.95, 0.9, 0.84]) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.style.zoom = z; }
   // A map that grows also gives way (Map Dart at 375×667 with a twist row scrolled 114 px; review 8 Dec).
   const over0 = document.documentElement.scrollHeight - innerHeight;
   if (grow && over0 > 2) grow.style.height = Math.max(160, Math.floor(grow.getBoundingClientRect().height - over0 - 1)) + 'px';
@@ -827,6 +846,9 @@ function fitReach() {
     const free = innerHeight - (app.getBoundingClientRect().bottom + scrollY), w = you.offsetWidth, words = you.parentElement.querySelector(':scope > b'), max = Math.min(220, innerWidth * 0.5, you.parentElement.clientWidth - (words ? words.offsetWidth + 26 : 0));
     if (w && free > 24 && w < max) { you.style.setProperty('--yf', Math.floor(Math.min(max, w + free - 16)) + 'px'); if (document.documentElement.scrollHeight - innerHeight > 2) you.style.removeProperty('--yf'); }
   }
+  // A drawing pad or color wheel is as big as the room left for it (22 Dec: Sketch Telephone's pad sat at 136 px over an
+  // empty half screen on a tall phone, and Hue Knew?'s Lock button fell below the fold on a short one).
+  if (sq) { const w = sq.getBoundingClientRect().width, room = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY)), cs = getComputedStyle(sq.parentElement), to = Math.min(sq.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 440, Math.max(120, w + room - 2)); if (Math.abs(to - w) > 4) sq.style.width = sq.style.maxWidth = to + 'px'; }
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
   if (extra > 12) {
     const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };
@@ -847,8 +869,16 @@ function afterRender() {
   const lf = document.getElementById('leavefab'), hb = lf?.querySelector('#lfhelp');
   if (hb) { hb.hidden = !helpOpen; hb.onclick = () => { lf.classList.remove('open'); helpOpen?.(); }; }
   wirePeeks(app);
+  fitTitle();
   fitReach();
 }
+// A long game name gets smaller instead of ending in "…" ("Odd Hand …", 22 Dec).
+function fitTitle() {
+  const t = document.querySelector('.title'); if (!t) return;
+  t.style.fontSize = ''; if (!document.body.classList.contains('ingame')) return;
+  for (let px = parseFloat(getComputedStyle(t).fontSize); px > 12 && t.scrollWidth > t.clientWidth; px -= 1) t.style.fontSize = px - 1 + 'px';
+}
+document.fonts?.ready?.then(() => fitTitle());
 addEventListener('resize', () => setTimeout(fitReach, 60));
 window.visualViewport?.addEventListener('resize', () => setTimeout(fitReach, 60));
 function leaveFab() {

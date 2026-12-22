@@ -1,0 +1,88 @@
+/* The phone in the game's own materials (22 Dec, Tom: "can we do the same for all the phone screens?", after Bracket Battle's
+   board). The game's rendered place stands behind the card, the card has the game's rim, choices are its plates, the
+   question sits on a paper card, and the pick and the main button are brushed gold. Pictures: art/plates/ (tools/clips/
+   platekit.py), stretched with border-image. js/play.js plates() sets --plate, --chip, --frame and --place, only for a
+   game the TV sends `_world` for (admin-linked TVs), so other phones keep the plain look. */
+body.phone.plated{--gold:url(../art/phone/gold.webp?v=1);--good:url(../art/plates/x-good-plate.webp?v=1);--bad:url(../art/plates/x-bad-plate.webp?v=1);--paper:url(../art/plates/x-paper-plate.webp?v=1);--darkp:url(../art/plates/x-dark-plate.webp?v=1);--onpaper:#2a1a10;--ongold:#2e1a02}
+body.phone.plated::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#0000 0,#0003 30%,#0009),var(--place,radial-gradient(120% 70% at 50% 45%,color-mix(in srgb,var(--panel) 70%,#7aa0d0),color-mix(in srgb,var(--panel) 60%,#000))) center/cover}
+/* header: the place shows through; the game's name in its own headline type */
+body.phone.plated.ingame .scene{background:linear-gradient(#0009,#0000)}
+body.phone.plated.ingame .title{font:600 20px/1.2 var(--hfont,Outfit),Outfit,sans-serif;font-synthesis:none;letter-spacing:var(--hsp,0)}body.phone.plated.ingame .title.long{font-size:16.5px}
+body.phone.plated .scene .title{text-shadow:0 2px 0 #000,0 0 14px #000c}
+/* the card */
+body.phone.plated .panel{position:relative;border-color:#0000;border-radius:22px;background:linear-gradient(color-mix(in srgb,var(--panel) 86%,#0000),color-mix(in srgb,var(--panel) 94%,#0000));box-shadow:0 10px 26px #000a}
+body.phone.plated #app>.panel::before{content:'';position:absolute;inset:-7px;pointer-events:none;border:0 solid #0000;border-image:var(--frame) 60/25px}
+/* question on a paper card */
+body.phone.plated .panel :is(.tq,.qcard){margin:4px -4px 12px;padding:14px 16px 15px;border:0 solid #0000;border-image:var(--paper) 34 fill/17px;color:var(--onpaper);text-align:center;text-wrap:balance}
+/* choices */
+body.phone.plated .panel :is(.opt,.btn.ghost):not(.small){background:none;border:0 solid #0000;border-radius:12px;border-image:var(--plate) 34 fill/16px;color:#fff;text-shadow:0 2px 3px #000b;box-shadow:none;font-weight:700}
+body.phone.plated .panel .btn:not(.ghost):not(.small){background:none;border:0 solid #0000;border-radius:12px;border-image:var(--gold) 34 fill/16px;color:var(--ongold);text-shadow:0 1px 0 #ffe9b0aa;box-shadow:none;font-weight:800}
+body.phone.plated .panel .opt.on{border-image-source:var(--gold);color:var(--ongold);text-shadow:0 1px 0 #ffe9b0aa}
+body.phone.plated .panel .opt.on::after{color:inherit}
+body.phone.plated .panel .opt.rightopt{border-image-source:var(--good);color:#fff;text-shadow:0 2px 3px #000b}
+body.phone.plated .panel :is(.opt,.btn)[disabled]{opacity:.6}
+body.phone.plated .panel .btn.small{border-radius:99px;background:#0006;border:1.5px solid var(--line);color:#fff}
+body.phone.plated .panel .row>.btn{min-height:64px;font-size:20px}
+/* typing boxes: a dark well cut into the card */
+body.phone.plated .panel :is(input:not([type]),input[type=text],input[type=number],input[type=search],textarea){background:#0009;border:2px solid var(--line);border-radius:12px;box-shadow:inset 0 3px 8px #000c;color:#fff}
+/* status bar */
+body.phone.plated .actbar{border-radius:12px;box-shadow:0 4px 10px #0008}
+body.phone.plated .actbar.go{background:linear-gradient(#ffe08a,#e9a93a);color:var(--ongold)}
+body.phone.plated .actbar.wait{background:#0008;color:#fff;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--line) 55%,#0000)}
+/* standing and cheers */
+body.phone.plated .idlestand b{text-shadow:0 3px 0 #0008}
+body.phone.plated .reactbtn{background:#0007;border:0 solid #0000;border-radius:12px;border-image:var(--chip) 54 fill/12px}
+/* nothing to tap: the card clears so the game's place shows through the empty middle */
+body.phone.plated #app>.panel:has(>.actbar.wait,>.listenbar){background:linear-gradient(color-mix(in srgb,var(--panel) 90%,#0000),color-mix(in srgb,var(--panel) 72%,#0000) 34%,color-mix(in srgb,var(--panel) 22%,#0000) 62%,color-mix(in srgb,var(--panel) 88%,#0000) 84%)}
+body.phone.plated #app>.panel:has(>.actbar.wait)>:is(p,h2,h3,.say){text-shadow:0 1px 3px #000c}
+body.phone.plated .panel>.tq,body.phone.plated .panel>.fact{text-shadow:none!important}
+/* a choice between things is made of the game's plates even where the game calls it a main button */
+body.phone.plated .panel .btn:is([data-vote],[data-by],[data-lc],.brtool:not(.brdone),.fbyes,.fbno,.tibtn,.alnbtn,.algbtn):not(.on,.picked){border-image-source:var(--plate);color:#fff;text-shadow:0 2px 3px #000b}
+body.phone.plated .panel :is(.btn,.opt).picked{border-image-source:var(--gold);color:var(--ongold);text-shadow:0 1px 0 #ffe9b0aa}
+body.phone.plated #hostbar{background:linear-gradient(#0000,#000a);border-top:0}
+body.phone.plated #hostfab .hostbtn,body.phone.plated #flagbtn{background:#000a}
+/* Bracket Battle: the two corners, as on the TV */
+body.phone.plated .bkpicks:not(.two){display:grid;gap:8px}body.phone.plated .bkpicks .btn{width:100%;margin:0}
+body.phone.plated[data-g=bracket] .panel .btn[data-vote]{min-height:118px;font-size:25px;line-height:1.1;margin-block:6px;padding:8px 26px;border-image:url(../art/bracket/card-red.webp?v=2) 66 fill/34px}
+body.phone.plated[data-g=bracket] .panel .btn[data-vote]~.btn[data-vote]{border-image-source:url(../art/bracket/card-blue.webp?v=2)}
+body.phone.plated[data-g=bracket] .panel.tight .btn[data-vote]{min-height:92px}
+/* twists: small dark plaques, gold once played */
+body.phone.plated .twb:not(.on){background:#0009;border-color:color-mix(in srgb,var(--line) 70%,#0000)}
+/* the games' own boxes, in the same materials instead of navy */
+body.phone.plated .huntbig:not([style*=background]){background:none;border:0 solid #0000;border-image:var(--chip) 54 fill/26px;text-shadow:0 2px 4px #000a}
+body.phone.plated .turnbar div,body.phone.plated .gonow,body.phone.plated .stmission{background:none;border:0 solid #0000;border-image:var(--darkp) 34 fill/13px}
+body.phone.plated .twlist.ocall{background:#0007;border:1.5px solid color-mix(in srgb,var(--line) 60%,#0000)}
+body.phone.plated .twlist .twt{background:#0008;border-color:color-mix(in srgb,var(--line) 70%,#0000)}
+body.phone.plated .actbar,body.phone.plated .listenbar{text-shadow:none}
+/* giving way before scrolling (DESIGN.md rule 17) */
+body.phone.plated .panel.tight :is(.tq,.qcard){margin:2px -4px 6px;padding:9px 14px 10px;border-image-width:14px}
+body.phone.plated .panel.tighter :is(.tq,.qcard){padding:6px 12px 7px;font-size:18px;line-height:1.15}
+body.phone.plated .panel.tight .row>.btn{min-height:52px}
+body.phone.plated .panel.tight :is(.opt,.btn):not(.small){border-image-width:13px}
+body.phone.plated[data-g=bracket] .panel.tighter .btn[data-vote]{min-height:78px;font-size:21px}
+body.phone.plated .panel.tighter .bkpicks:not(.two){grid-template-columns:1fr 1fr;gap:6px}
+body.phone.plated .panel.tighter .bkpicks .btn{font-size:15px;line-height:1.1;padding:2px 10px}
+body.phone.plated .panel :is(.opt,.btn):not(.small){padding-block:9px;line-height:1.15}
+body.phone.plated .listenbar{background:linear-gradient(#ffe08a,#e9a93a);color:var(--ongold);border-radius:12px}
+body.phone.plated .key:not(.on,.sel){background:none;border:0 solid #0000;border-image:var(--chip) 54 fill/11px;color:#fff;text-shadow:0 2px 3px #000b}
+body.phone.plated .shbtn.ckstop,body.phone.plated .shbtn{color:var(--ongold)!important;text-shadow:0 2px 0 #ffe9b0aa}
+body.phone.plated .panel.tightest .key{min-height:40px}
+body.phone.plated .panel :is(.tq,.qcard) :is(b,em,i,span,small):not(.blank,[style*=color]){color:inherit}
+body.phone.plated .panel .tq b{color:#9c2a18}
+body.phone.plated .recent div{background:none;border:0 solid #0000;border-image:var(--darkp) 34 fill/12px}
+body.phone.plated .sfmine{border:0 solid #0000;background:none;border-image:var(--chip) 54 fill/24px;text-shadow:0 2px 4px #000a}
+body.phone.plated .secret{border-color:#0000!important;background:none!important;border-image:var(--chip) 54 fill/28px;text-shadow:0 2px 4px #000a}
+body.phone.plated .skw{background:#0008}
+body.phone.plated .pclock:not(.hurry){background:#0008}
+body.phone.plated #phclock{background:#000c}
+body.phone.plated .panel .card:is(#card,.hold){background:none;border:0 solid #0000;border-image:var(--chip) 54 fill/30px;text-shadow:0 2px 4px #000a}
+body.phone.plated .panel.tightest :is(.opt,.btn):not(.small,.solvebig,[data-vote]){min-height:44px;padding-block:3px;font-size:15.5px;line-height:1.08}
+body.phone.plated .panel .huntbig b{color:#fff}
+body.phone.plated .luitem{background:none;border:0 solid #0000;border-image:var(--darkp) 34 fill/12px;text-shadow:0 2px 3px #000b}
+body.phone.plated .hqbtn{background:none;border:0 solid #0000;border-image:var(--plate) 34 fill/16px;text-shadow:0 2px 3px #000b}
+body.phone.plated .hqbtn.on{border-image-source:var(--gold);color:var(--ongold);text-shadow:none}
+body.phone.plated .panel.tight{padding-block:12px}
+body.phone.plated .panel .btn.ghost.on:not(.small){border-image-source:var(--gold);color:var(--ongold);text-shadow:0 1px 0 #ffe9b0aa}
+body.phone.plated[data-g=lob] .panel.tighter .lqscore{display:none}
+body.phone.plated .hint,body.phone.plated .bdhint{background:#0006}
+body.phone.plated .twused{text-shadow:none!important}

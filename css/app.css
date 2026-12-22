@@ -6906,3 +6906,5 @@ body.phone .myplace{align-items:center}body.phone .myplace .youface{--yf:64px;ma
 body.phone .panel.tight .youcard{--yf:80px;margin-top:6px}body.phone .panel.tight .youcard b{font-size:44px}body.phone .panel.tight .youcard.flat b{font-size:22px}
 body.phone .panel.tighter .youcard{--yf:64px}body.phone .panel.tighter .myplace .youface{display:none}
 body.phone .panel.tightest .youcard .youface{display:none}body.phone .panel.tightest .youcard.onpay{display:none}
+/* Warmer Colder's secret guess (22 Dec): the button took the whole row and left the typing box 30 px wide. */
+body.phone .whpg form .btn{width:auto;flex:none}body.phone .whpg form input{flex:1;min-width:0}
