@@ -20,7 +20,7 @@ export const showScore = (ev, sc) => (more(ev) ? showScore2(ev, sc) : show1(ev, 
 const botNext = (ev, d, rnd) => (more(ev) ? botNext2(ev, d, rnd) : bot1(ev, d, rnd));
 const makeSim = (ev, seed) => (more(ev) ? makeSim2(ev, seed) : sim1(ev, seed));
 const lastAt = (ev, d) => (more(ev) ? lastAt2(ev, d) : last1(ev, d));
-export const REV = '2026-12-22-medals-broadcast-all';
+export const REV = '2026-12-22-medals-earned-speed';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
 export const meta = {
@@ -533,9 +533,11 @@ function loop(now) {
   S.draw(x, cw, ch);
   const left = Math.max(0, Math.ceil((PH.ms - S.el * 1000) / 1000));
   x.font = '900 22px system-ui'; x.textAlign = 'center'; x.fillStyle = left <= 5 ? '#ff6b6b' : '#fff'; if (!S.done) x.fillText(String(left), cw / 2, 26);
-  if (S.msg && S.el - S.flash < 1.1) { x.font = '900 30px system-ui'; x.lineWidth = 6; x.strokeStyle = '#10142a'; x.fillStyle = '#ffd84a'; x.strokeText(S.msg, cw / 2, ch * 0.45); x.fillText(S.msg, cw / 2, ch * 0.45); }
+  if (S.msg && S.el - S.flash < 1.1) { const pop = Math.min(1, (S.el - S.flash) / 0.12); x.font = `900 ${Math.round(24 + 10 * pop)}px system-ui`; x.lineWidth = 6; x.strokeStyle = '#10142a'; x.fillStyle = S.msgCol || '#ffd84a'; x.strokeText(S.msg, cw / 2, ch * 0.45); x.fillText(S.msg, cw / 2, ch * 0.45); }
+  // Buttons that light up when they have something to spend (hurdles TURBO).
+  if (S.btnState) { const st = S.btnState(), k = JSON.stringify(st); if (k !== PH.btnK) { PH.btnK = k; for (const [n, v] of Object.entries(st)) { const b = document.querySelector(`[data-md="${n}"]`); if (b) b.dataset.st = v; } } }
 }
-const HINT = { hoops: '⬆️ Swipe up on the court to shoot', kick: '⬆️ Swipe up at the goal to shoot', ski: '👆 Slide your thumb left and right on the slope', lift: '👆 Slide your thumb against the wobble' };
+const HINT = { jump: '🎵 Tap RUN as the rings meet, then JUMP', hurdles: '🟩 Jump in the green: PERFECT fills ⚡ TURBO', hoops: '⬆️ Swipe up on the court to shoot', kick: '⬆️ Swipe up at the goal to shoot', ski: '👆 Steer through the flags · 🟨 gold line = boost', lift: '👆 Slide your thumb against the wobble' };
 const BTN = { hoops: '', kick: '', ski: '', lift: '', javelin: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="throw" data-hold="1">THROW</button></div>', dive: '<button class="kidbtn mdbtn" data-md="tuck" data-hold="1">🤸 Hold to TUCK</button>', curl: '<button class="kidbtn mdbtn" data-md="slide">🥌 SLIDE</button>', darts: '<button class="kidbtn mdbtn" data-md="throw">🎯 THROW</button>', stack: '<button class="kidbtn mdbtn" data-md="drop">🧱 DROP</button>', hurdles: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdturbo" data-md="turbo" data-hold="1">⚡ TURBO</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>', jump: '<div class="mdtwo"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏅 Watch the events</h2><p class="say">You are watching this game.</p>'; return; }
@@ -547,9 +549,9 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'replay') h += `<div class="huntbig">📺<b>Watch the replay</b></div><p class="say center">You: <b>${esc(v.show)}</b>. Medals right after.</p>`;
   else if (v.phase === 'result') h += `<div class="huntbig">${v.medal ? MEDAL[v.medal] : '🏅'}<b>${esc(v.show)}</b></div><p class="say center">${v.medal ? ['', 'Gold!', 'Silver!', 'Bronze!'][v.medal] : `Place ${v.place} of ${v.of2}.`} ${v.got ? '+' + v.got : ''}</p>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good games!'}</h2><p class="say center">${'🥇'.repeat(v.med?.[0] || 0)}${'🥈'.repeat(v.med?.[1] || 0)}${'🥉'.repeat(v.med?.[2] || 0)}</p>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
-  el.innerHTML = h;
+  el.innerHTML = h; PH.btnK = '';
   if (v.phase !== 'play') { if (PH.sim && !PH.fin && PH.key) { PH.fin = true; sendRep(true); } if (PH.raf) cancelAnimationFrame(PH.raf); PH.raf = 0; return; }
-  if (PH.key !== key) { PH.key = key; PH.r = v.r; PH.ev = v.ev; PH.ms = e.ms; PH.sim = makeSim(v.ev, v.seed); PH.t0 = performance.now(); PH.fin = false; PH.sentJ = ''; PH.sentAt = 0; }
+  if (PH.key !== key) { PH.key = key; PH.r = v.r; PH.ev = v.ev; PH.ms = e.ms; PH.sim = makeSim(v.ev, v.seed); PH.btnK = ''; if (window.__mdtest) window.__mdSim = PH.sim; PH.t0 = performance.now(); PH.fin = false; PH.sentJ = ''; PH.sentAt = 0; }
   PH.sim.face = PH.face; PH.sim.color = v._me?.[1] || null;
   if (!PH.cv) { PH.cv = document.createElement('canvas'); PH.cv.className = 'mdphcanvas'; bindCanvas(PH.cv); }
   el.querySelector('#mdcv').prepend(PH.cv);

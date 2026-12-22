@@ -80,11 +80,27 @@ for (const ev of EVENTS) { let d; for (let i = 0; i < 25; i++) d = botNext(ev, d
 { let d; for (let i = 0; i < 25; i++) d = botNext('hoops', d); assert.equal(d.h.length, d.ht.length); }
 { let d; for (let i = 0; i < 25; i++) d = botNext('jump', d); assert.equal(d.ja.length, d.l.length); }
 console.log('ok medals');
-// Hurdles turbo (Tom, 21 Dec): a runner who jumps every hurdle finishes faster holding TURBO, and the bar runs out.
-{ const race = turbo => { const S = makeSim('hurdles', 1); if (turbo) S.press('turbo'); let low = 1; for (let e = 0; e < 25 && !S.d.f; e += 0.02) { S.el = e; if (HURDLES_T.some(hx => S.x > hx - 1.6 && S.x < hx - 1.2) && e - S.air > 0.55) S.press('jump'); S.step(0.02); low = Math.min(low, S.bar); } return [S.d.f, S.d.hit.length, low]; };
-  const [slow, h1] = race(false), [fast, h2, low] = race(true);
-  assert.ok(slow && fast && fast < slow - 600 && !h1 && !h2 && low < 0.05, `turbo is faster ${slow} ${fast} ${h1} ${h2} ${low}`); }
+// Hurdles turbo (Tom, 21 Dec) is earned (22 Dec): take-offs in the green zone are PERFECT and fill the bar; early
+// take-offs clear but cost speed; holding TURBO spends what was earned and the bar runs out.
+{ const race = (turbo, at) => { const S = makeSim('hurdles', 1); if (turbo) S.press('turbo'); let low = 1, top = 0; for (let e = 0; e < 25 && !S.d.f; e += 0.02) { S.el = e; if (HURDLES_T.some(hx => S.x > hx - at - 0.2 && S.x < hx - at + 0.2) && e - S.air > 0.55) S.press('jump'); S.step(0.02); top = Math.max(top, S.bar); if (top > 0) low = Math.min(low, S.bar); } return [S.d.f, S.d.hit.length, low, S.d.pf.length, top]; };
+  assert.equal(makeSim('hurdles', 1).bar, 0, 'turbo starts empty');
+  const [early, h0, , pf0] = race(false, 3.0), [slow, h1, , pf1, top1] = race(false, 1.2), [fast, h2, low, pf2] = race(true, 1.2);
+  assert.ok(!h0 && !h1 && !h2, `all clear ${h0} ${h1} ${h2}`);
+  assert.ok(pf0 === 0 && pf1 === HURDLES_T.length && top1 > 0.9, `perfect take-offs fill turbo ${pf0} ${pf1} ${top1}`);
+  assert.ok(slow < early - 300, `early take-offs cost time ${early} ${slow}`);
+  assert.ok(fast < slow - 600 && low < 0.05, `turbo is faster ${slow} ${fast} ${low}`); }
 console.log('ok hurdles turbo');
+// Long jump run-up in rhythm (22 Dec): taps on the beat beat mashing and off-beat taps.
+{ const run = how => { const S = makeSim('jump', 1); let k = 0; for (let e = 0; e < 4; e += 0.01) { S.el = e; const f = S.ph % 1; if (how === 'beat' ? f > 0.97 || f < 0.02 : how === 'mash' ? ++k % 10 === 0 : ++k % 33 === 0) { if (e - S.tap > 0.2 || how !== 'beat') S.press('run'); } S.step(0.01); } return S.v; };
+  const beat = run('beat'), mash = run('mash'), off = run('off');
+  assert.ok(beat > 8 && beat > mash + 3 && beat > off + 3, `rhythm wins ${beat} ${mash} ${off}`); }
+console.log('ok long jump rhythm');
+// Slalom gold line (22 Dec): through the middle of every gate is faster than through the edge.
+{ const { makeSim2, gates, GOLD } = await import('../js/games/medals-more.js');
+  const ride = off => { const S = makeSim2('ski', 3), G = gates(3); for (let e = 0; e < 40 && !S.d.f; e += 0.02) { S.el = e; const g = G[S.gi] || [0, 0]; S.tx = g[1] + off; S.step(0.02); } return [S.d.f, S.d.bz.length, S.d.mg]; };
+  const [mid, bz, mg] = ride(0), [edge, bz2, mg2] = ride(0.12);
+  assert.ok(bz > 3 && bz2 === 0 && !mg2 && mid < edge - 500, `gold line boosts ${mid} ${bz} ${mg} ${edge} ${bz2} ${mg2}`); }
+console.log('ok slalom gold');
 // Broadcast replays (21 Dec): the winner's crossing in slow motion, then the card, then the rest; the state plans the time.
 { const { finish, warp, length, SLOW, WIN, CARD } = await import('../js/games/medals-cam.js');
   const z = finish('hurdles', [{ pid: 'a' }, { pid: 'b' }], { a: { f: 12000 }, b: { f: 12500 } }, { a: scoreOf('hurdles', { f: 12000 }), b: scoreOf('hurdles', { f: 12500 }) });

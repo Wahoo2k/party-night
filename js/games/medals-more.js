@@ -15,7 +15,7 @@ export const EV2 = {
   javelin: { name: 'Javelin', icon: '📏', ms: 24000, how: 'Tap RUN in time with the beat to speed up. Then hold THROW to raise the angle and let go. Two throws, best counts.', phone: 'Tap RUN on the beat, then hold THROW and let go.' },
   dive: { name: 'High Dive', icon: '🤿', ms: 20000, how: 'Three dives. Hold TUCK to spin fast, let go to slow down. Hit the water head first.', phone: 'Hold TUCK to spin, let go to straighten.' },
   curl: { name: 'Curling Slide', icon: '🥌', ms: 25000, how: 'Four stones. Tap SLIDE when the power bar is right, then swipe left or right to steer the stone to the middle.', phone: 'Tap SLIDE, then swipe to steer.' },
-  ski: { name: 'Ski Slalom', icon: '⛷️', ms: 25000, how: 'Slide your thumb to ski through every pair of flags. A missed pair costs 3 seconds, and sharp turns slow you down.', phone: 'Slide your thumb to steer through the flags.' },
+  ski: { name: 'Ski Slalom', icon: '⛷️', ms: 25000, how: 'Slide your thumb to ski through every pair of flags. Hit the gold line in the middle of a gate for a speed boost. A missed pair costs 3 seconds, and sharp turns slow you down.', phone: 'Steer through the flags. Gold line = boost.' },
   lift: { name: 'Weightlifting', icon: '🏋️', ms: 22000, how: 'Keep the bar level. Slide your thumb against the wobble to hold the dot in the green. More weight every 5 seconds.', phone: 'Slide against the wobble to keep the bar level.' },
 };
 export const SPEED2 = { kick: 2, javelin: 2, dive: 2, curl: 2.5, ski: 1, lift: 1.4 };
@@ -73,6 +73,7 @@ export function botNext2(ev, d, rnd = Math.random) {
 export function divePts(rot) { const a = ((rot % 360) + 360) % 360, err = Math.abs(a - 180); return +(Math.max(0, 10 - err / 8) * (1 + 0.3 * Math.max(0, Math.floor((rot + 90) / 360)))).toFixed(1); }
 
 // ---------- the phone ----------
+export const GOLD = 0.06;   // slalom: how close to a gate's middle counts as the gold line
 export function makeSim2(ev, seed = 1) {
   const S = { ev, d: {}, done: false, msg: '', flash: 0, el: 0, face: null, color: null };
   const R = rng(seed * 13 + EVENTS2.indexOf(ev));
@@ -210,28 +211,35 @@ export function makeSim2(ev, seed = 1) {
   }
   if (ev === 'ski') {
     const G = gates(seed);
-    Object.assign(S, { x: 0, y: 0, tx: 0, v: 15, gi: 0 });
-    S.d.sk = [[0, 0]]; S.d.xi = 5; S.d.mg = 0; S.d.y = 0;
+    // 22 Dec (Tom said yes): through the gold line in the middle of a gate = a speed boost; wide turns already cost speed.
+    Object.assign(S, { x: 0, y: 0, tx: 0, v: 15, gi: 0, boost: -9, streak: 0 });
+    S.d.sk = [[0, 0]]; S.d.xi = 5; S.d.mg = 0; S.d.y = 0; S.d.bz = [];
     S.onDown = (x) => { S.tx = (x - 0.5) * 2.2; };
     S.onMove = S.onDown;
     S.step = dt => {
       if (S.finishAt && S.el >= S.finishAt) S.done = true;
       if (S.d.f) return;
       const want = Math.max(-0.9, Math.min(0.9, S.tx)), lat = Math.max(-1.6, Math.min(1.6, (want - S.x) * 6));
-      S.x += lat * dt; S.v = 16 - 8 * Math.min(1, Math.abs(lat) / 1.6); S.y += S.v * dt;
-      while (S.gi < G.length && S.y >= G[S.gi][0]) { if (Math.abs(S.x - G[S.gi][1]) > 0.16) { S.d.mg++; say('Missed a flag! +3 s', 160); } S.gi++; }
+      const bz = S.el - S.boost < 1.2 ? 5 * (1 - (S.el - S.boost) / 1.2) : 0;
+      S.x += lat * dt; S.v = 16 - 8 * Math.min(1, Math.abs(lat) / 1.6) + bz; S.y += S.v * dt;
+      while (S.gi < G.length && S.y >= G[S.gi][0]) { const off = Math.abs(S.x - G[S.gi][1]);
+        if (off > 0.16) { S.d.mg++; S.streak = 0; S.msgCol = '#ff6b6b'; say('Missed a flag! +3 s', 160); }
+        else if (off <= GOLD) { S.boost = S.el; S.streak++; S.d.bz.push(tn(S)); S.msgCol = '#5be37d'; say(S.streak > 1 ? `GOLD! BOOST ×${S.streak}` : 'GOLD! BOOST', [20, 30, 20]); }
+        else S.streak = 0;
+        S.gi++; }
       while (S.d.sk.length * 0.5 <= S.el) S.d.sk.push([+S.y.toFixed(1), +S.x.toFixed(2)]);
       S.d.y = +S.y.toFixed(1);
-      if (S.y >= SKI_LEN) { S.d.f = Math.round(S.el * 1000) + S.d.mg * 3000; say(`${(S.d.f / 1000).toFixed(2)} s`, 40); S.finishAt = S.el + 1.2; }
+      if (S.y >= SKI_LEN) { S.d.f = Math.round(S.el * 1000) + S.d.mg * 3000; S.msgCol = null; say(`${(S.d.f / 1000).toFixed(2)} s`, 40); S.finishAt = S.el + 1.2; }
     };
     S.draw = (x, w, h) => {
       const m = h / 34, cam = S.y - 6, Y = yy => (yy - cam) * m, X = v => w / 2 + v * w * 0.42;
       x.fillStyle = '#eef4fb'; x.fillRect(0, 0, w, h);
       x.fillStyle = '#d4e2f1'; for (let k = Math.floor(cam / 4) * 4; k < cam + 40; k += 4) x.fillRect(0, Y(k), w, 2);
-      G.forEach(([gy, gx], i) => { const yy = Y(gy); if (yy < -20 || yy > h + 20) return; flagPair(x, X(gx), yy, w * 0.16 * 0.42 * 2.2, i % 2 ? '#e8443a' : '#2f8cff'); });
+      G.forEach(([gy, gx], i) => { const yy = Y(gy); if (yy < -20 || yy > h + 20) return; if (i >= S.gi) { x.fillStyle = '#ffd84a'; x.fillRect(X(gx - GOLD), yy - 6, X(gx + GOLD) - X(gx - GOLD), 12); x.strokeStyle = '#b8860b'; x.lineWidth = 2; x.strokeRect(X(gx - GOLD), yy - 6, X(gx + GOLD) - X(gx - GOLD), 12); } flagPair(x, X(gx), yy, w * 0.16 * 0.42 * 2.2, i % 2 ? '#e8443a' : '#2f8cff'); });
+      if (S.el - S.boost < 1.2 && !S.d.f) { const q = (S.el - S.boost) / 1.2; x.strokeStyle = `rgba(255,216,74,${0.9 * (1 - q)})`; x.lineWidth = 3; for (let k = 0; k < 5; k++) { const lx = X(S.x) + (k - 2) * w * 0.035, ly = Y(S.y) - h * 0.04 - ((S.el * 9 + k * 0.3) % 1) * h * 0.12; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx, ly - h * 0.07); x.stroke(); } }
       if (SKI_LEN - cam < 40) { x.fillStyle = '#10142a'; x.fillRect(0, Y(SKI_LEN), w, 6); }
       skier(x, X(S.x), Y(S.y), h * 0.12, (S.tx - S.x) * 0.6, S.face, S.color);
-      hud(x, `${Math.min(SKI_LEN, Math.floor(S.y))} m`, S.d.mg ? `+${S.d.mg * 3} s` : '');
+      hud(x, `${Math.min(SKI_LEN, Math.floor(S.y))} m`, S.d.mg ? `+${S.d.mg * 3} s` : S.streak > 1 ? `🔥 ${S.streak} gold` : '');
     };
   }
   if (ev === 'lift') {

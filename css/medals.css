@@ -46,3 +46,8 @@ body[data-game=medals] #backdrop{display:none}
 .kidbtn.mdturbo{background:#7b5cff;min-height:calc(21*var(--vh,1vh))}
 /* Hurdles and slalom replays fill the TV (21 Dec): the canvas draws the captions, the running order and the result. */
 .mdfullhost{position:fixed;inset:0;z-index:30;background:#0a1534}.mdfullhost[hidden]{display:none}
+/* TURBO is earned (22 Dec): grey and flat until a PERFECT jump fills the bar, then it glows; bright while held. */
+.kidbtn.mdturbo[data-st=off]{background:#4a4f66;color:#c9cede;box-shadow:none}
+.kidbtn.mdturbo[data-st=ready]{background:#ffb000;color:#10142a;animation:mdglow .7s ease-in-out infinite alternate}
+.kidbtn.mdturbo[data-st=on]{background:#ffd84a;color:#10142a;box-shadow:0 0 0 4px #fff8,0 0 24px #ffd84a}
+@keyframes mdglow{from{box-shadow:0 0 0 0 #ffd84a00}to{box-shadow:0 0 0 5px #ffd84aaa,0 0 22px #ffd84a}}

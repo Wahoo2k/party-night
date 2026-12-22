@@ -4,7 +4,7 @@
 // by how much. Everything still comes from the phones' traces; the pictures are Blender stills and sprites
 // (tools/clips/medalski.py), so the TV only copies bitmaps and fills a few shapes each frame.
 import { art, athlete, runPose, HURDLES, hurdle } from './medals-events.js';
-import { SKI_LEN, gates, curlPts } from './medals-more.js';
+import { SKI_LEN, gates, curlPts, GOLD } from './medals-more.js';
 
 export const FULL = new Set(['hurdles', 'ski']);
 // The other nine events (22 Dec, Tom: "Give the other games same treatment"): the whole TV, the running order, a
@@ -204,8 +204,13 @@ export function hurdlesCam(x, w, h, P, W, t, dt, C, H) {
     const lift = air >= 0 ? Math.sin(air * Math.PI) * size * 0.3 : 0;
     shadow(x, Xr, gy + 2, size * (0.2 - lift / size * 0.1), 0.35 - lift / size * 0.3);
     const lean = clip ? Math.sin(Math.min(1, (T - hit[1]) / 9) * Math.PI) * 0.55 : 0;
+    // Earned speed shows: gold streaks behind a runner on turbo or a PERFECT burst, and PERFECT over their head.
+    const fast = !fin && m - along(Array.isArray(d.xs) ? d.xs : [0], (d.xi || 5) / 10, tt - 0.3) > 3.0;
+    if (fast) { x.strokeStyle = '#ffd84acc'; x.lineWidth = Math.max(2, size * 0.02); for (let k = 0; k < 3; k++) { const yy = gy - size * (0.3 + k * 0.17), ln = size * (0.35 + ((t * 6 + k * 0.37 + i * 0.2) % 1) * 0.3); x.beginPath(); x.moveTo(Xr - size * 0.18, yy); x.lineTo(Xr - size * 0.18 - ln, yy); x.stroke(); } }
     const hd = athlete(x, pose, Xr, gy - lift, size, a.color, a.face, lean) || [Xr, gy - size * 0.8, size * 0.3];
+    const pf = Array.isArray(d.pf) ? d.pf.find(j => T >= j && T < j + 8) : null;
     H.put(x, H.tag(H.short(f.name), Math.round(Math.max(h * 0.022, size * 0.085)), win === i && fin ? '#ffd84a' : '#fff'), hd[0], hd[1] - hd[2] * 0.62);
+    if (pf != null) H.put(x, H.tag('PERFECT!', Math.round(Math.max(h * 0.026, size * 0.1)), '#5be37d'), hd[0], hd[1] - hd[2] * 0.62 - size * 0.13);
   }
   x.restore();
   const rows = P.map((p, i) => ({ name: p.f.name, m: pos[i], f: p.d.f && tt * 1000 >= p.d.f ? p.d.f : 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.m - p.m));
@@ -282,6 +287,7 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
   }
   G.forEach(([gy, gx], gi) => {
     const c = gi % 2 ? '#e8443a' : '#2f8cff';
+    { const a = pr(gy, (gx - GOLD) * M), b = pr(gy, (gx + GOLD) * M); if (a && b && a[3] < 150) items.push([a[3] + 0.005, () => { x.fillStyle = '#ffd84a'; x.fillRect(a[0], a[1] - Math.max(1, a[2] * 0.06), b[0] - a[0], Math.max(2, a[2] * 0.12)); }]); }   // the gold line: through it = boost
     [-1, 1].forEach(sd => { const q = pr(gy, (gx + sd * 0.16) * M); if (!q || q[3] > 150) return; items.push([q[3], () => { const ph = 2.3 * q[2], im2 = pole(c), pw = (ph * im2.width) / im2.height; shadow(x, q[0] + pw * 0.2, q[1], pw * 0.35, 0.25); x.save(); if (sd < 0) { x.translate(q[0], 0); x.scale(-1, 1); x.translate(-q[0], 0); } x.drawImage(im2, q[0] - pw / 2, q[1] - ph, pw, ph); x.restore(); }]); });
   });
   { const a = pr(SKI_LEN, -11.5), b = pr(SKI_LEN, 11.5); if (a && b && a[3] < 160) items.push([a[3] + 0.01, () => {
@@ -289,8 +295,9 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
     x.fillStyle = '#d8dde8'; x.fillRect(a[0] - a[2] * 0.15, a[1] - ph, a[2] * 0.3, ph); x.fillRect(b[0] - a[2] * 0.15, b[1] - ph, a[2] * 0.3, ph);
     const bh = Math.min(ph * 0.24, h * 0.07); x.fillStyle = '#10142a'; x.fillRect(a[0], a[1] - ph, b[0] - a[0], bh); H.put(x, H.tag('FINISH', Math.max(10, Math.round(Math.min(ph * 0.17, h * 0.045))), '#ffd84a'), (a[0] + b[0]) / 2, a[1] - ph + bh / 2);
   }]); }
-  P.forEach(({ f, a }, i) => {
+  P.forEach(({ f, a, d }, i) => {
     const p = pos[i], q = pr(p.y, p.L); if (!q || q[3] < 2.6) return;   // right under the camera: out of shot
+    const bz = Array.isArray(d.bz) ? d.bz.find(j => tt * 10 >= j && tt * 10 < j + 12) : null;
     items.push([q[3] - 0.02, () => {
       const size = 1.9 * q[2], S = skiStrip(a.color), pose = p.done ? (i === win ? 'cheer' : 'mid') : p.vl > 2.2 ? 'left' : p.vl < -2.2 ? 'right' : 'mid';
       shadow(x, q[0] + size * 0.06, q[1], size * 0.28, 0.3);
@@ -299,6 +306,7 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
       if (S) { const n = SKIER.poses.indexOf(pose), FR = S.height, k = size / ((SKIER.ground - 40) / SKIER.frame * SKIER.frame), Fp = SKIER.frame * k; x.drawImage(S, n * FR, 0, FR, FR, q[0] - Fp / 2, q[1] - SKIER.ground * k, Fp, Fp); const hd = SKIER.head[pose]; hx = q[0] + (hd[0] - SKIER.frame / 2) * k; hy = q[1] - (SKIER.ground - hd[1]) * k; hs = SKIER.headSize * k * 1.55; }
       if (a.face) x.drawImage(a.face, hx - hs / 2, hy - hs / 2, hs, hs); else { x.fillStyle = a.color || '#ffd84a'; x.beginPath(); x.arc(hx, hy, hs * 0.36, 0, 7); x.fill(); }
       H.put(x, H.tag(H.short(f.name), Math.max(12, Math.round(Math.min(h * 0.05, size * 0.13))), i === win && p.done ? '#ffd84a' : '#fff'), hx, hy - hs * 0.62);
+      if (bz != null) { const k = 1 - (tt * 10 - bz) / 12; x.strokeStyle = `rgba(255,216,74,${0.9 * k})`; x.lineWidth = Math.max(2, size * 0.025); for (let j = 0; j < 4; j++) { const lx = q[0] + (j - 1.5) * size * 0.14, ly = q[1] + size * (0.05 + ((t * 5 + j * 0.3) % 1) * 0.25); x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx, ly + size * 0.3); x.stroke(); } H.put(x, H.tag('BOOST!', Math.max(12, Math.round(Math.min(h * 0.045, size * 0.12))), '#ffd84a'), hx, hy - hs * 0.62 - size * 0.14); }
     }]);
   });
   items.sort((p, q) => q[0] - p[0]).forEach(it => it[1]());

@@ -12,16 +12,20 @@ export const EVENTS = ['hoops', 'darts', 'jump', 'stack', 'hurdles'];
 export const EV = {
   hoops: { name: 'Free Throws', icon: '🏀', ms: 20000, how: 'Swipe up to shoot. Aim at the hoop. It starts to drift.', phone: 'Swipe up to shoot!' },
   darts: { name: 'Bullseye', icon: '🎯', ms: 20000, how: 'Six darts. The sight wobbles: tap THROW when it crosses the middle.', phone: 'Tap THROW when the sight is on the middle.' },
-  jump: { name: 'Long Jump', icon: '🏃', ms: 24000, how: 'Tap RUN fast, then JUMP just before the white board. Three tries, best counts.', phone: 'Tap RUN fast, then JUMP before the board.' },
+  jump: { name: 'Long Jump', icon: '🏃', ms: 24000, how: 'Tap RUN on the beat, as the rings meet, to build speed. Then JUMP just before the white board. Three tries, best counts.', phone: 'Tap RUN on the beat, then JUMP before the board.' },
   stack: { name: 'Tower Stack', icon: '🧱', ms: 25000, how: 'Tap to drop each block on your tower. Whatever hangs over gets chopped off.', phone: 'Tap DROP when the block is lined up.' },
-  hurdles: { name: 'Hurdles', icon: '🏁', ms: 25000, how: 'Everyone runs the same 100 metres. Hold TURBO to sprint while it lasts, and tap JUMP to clear each hurdle. Clip one and you stumble.', phone: 'Hold TURBO to sprint. Tap JUMP before each hurdle.' },
+  hurdles: { name: 'Hurdles', icon: '🏁', ms: 25000, how: 'Everyone runs the same 100 metres. Jump in the green zone right before each hurdle for a PERFECT: it fills your TURBO. Hold TURBO to sprint. Clip a hurdle and you stumble.', phone: 'Jump in the green for PERFECT. PERFECT fills TURBO.' },
 };
 export const HURDLES = [14, 26, 38, 50, 62, 74, 86];
 export const BOARD = 30;     // long jump: the take-off board, metres from the start
 const RUN_MAX = 11;          // long jump top speed, m/s
 const HURDLE_V = 8.5;        // hurdles running speed, m/s
 const TURBO_V = 11.5;        // with TURBO held, while the turbo bar lasts (Tom, 21 Dec: "a speed/turbo button")
-const TURBO_DRAIN = 0.4, TURBO_FILL = 0.22;   // bar per second: 2.5 s of turbo from full, about 4.5 s to refill
+const TURBO_DRAIN = 0.4;     // bar per second: 2.5 s of turbo from full
+// Turbo is earned (22 Dec, Tom said yes): take off late and close to a hurdle (PERFECT metres before it) and you land
+// with a burst and +PERFECT_FILL of turbo; take off early and you clear it but lose a little speed. The zone is fixed in
+// metres, so the faster you run the shorter it lasts.
+export const PERFECT = [0.5, 1.7], PERFECT_FILL = 0.4;
 
 // ---------- scoring ----------
 export const ring = (x, y) => { const r = Math.hypot(x, y); return r < 0.08 ? 10 : r < 0.25 ? 8 : r < 0.45 ? 6 : r < 0.65 ? 4 : r < 0.85 ? 2 : 0; };
@@ -166,12 +170,21 @@ export function makeSim(ev, seed = 1) {
     };
   }
   if (ev === 'jump') {
-    Object.assign(S, { x: 0, v: 0, st: 'run', air: 0, wait: 0, js: 0 });
+    // The run-up is built in rhythm (22 Dec, Tom said yes): a RUN tap on the beat adds a lot of speed, off the beat a
+    // little, and mashing nothing. The beat quickens as you speed up.
+    Object.assign(S, { x: 0, v: 0, st: 'run', air: 0, wait: 0, js: 0, ph: 0, tap: -9, hitAt: -9, good: 0 });
     S.d = { a: 0, b: 0, l: [], ja: [] };
-    const next = () => { S.x = 0; S.v = 0; S.js = tn(S); S.st = S.d.a >= 3 ? 'end' : 'run'; if (S.st === 'end') S.finishAt = S.el + 1; };
+    const period = () => 0.5 - 0.02 * S.v;
+    const next = () => { S.x = 0; S.v = 0; S.ph = 0; S.js = tn(S); S.st = S.d.a >= 3 ? 'end' : 'run'; if (S.st === 'end') S.finishAt = S.el + 1; };
     S.press = which => {
       if (S.done || S.st !== 'run') return;
-      if (which === 'run') { S.v = Math.min(RUN_MAX, S.v + 0.75); return; }
+      if (which === 'run') {
+        const gap = S.el - S.tap; S.tap = S.el;
+        const f = S.ph % 1, off = Math.min(f, 1 - f) * period();
+        if (gap < 0.16) { S.tapRes = 'fast'; S.tapAt = S.el; return; }
+        if (off <= 0.1) { S.v = Math.min(RUN_MAX, S.v + 1.7); S.tapRes = 'beat'; S.hitAt = S.el; S.good++; buzz(15); } else { S.v = Math.min(RUN_MAX, S.v + 0.3); S.tapRes = 'off'; }
+        S.tapAt = S.el; return;
+      }
       if (which === 'jump' && S.x > 2) {
         if (S.x > BOARD) return foul();
         S.st = 'air'; S.air = S.el; S.len = Math.max(0, +(S.v * 0.78 - (BOARD - S.x)).toFixed(2)); S.d.ja.push([S.js, tn(S), +S.x.toFixed(1), S.len]); S.sendNow = 1;
@@ -180,7 +193,7 @@ export function makeSim(ev, seed = 1) {
     const foul = () => { S.st = 'land'; S.d.a++; S.d.c = -1; S.d.l.push(-1); S.d.ja.push([S.js, tn(S), BOARD, -1]); S.msg = 'Foul! Over the board'; S.flash = S.el; S.wait = S.el + 1.6; S.sendNow = 1; buzz(200); };
     S.step = dt => {
       if (S.finishAt && S.el >= S.finishAt) S.done = true;
-      if (S.st === 'run') { S.v = Math.max(0, S.v - 1.5 * dt); S.x += S.v * dt; if (S.x > BOARD + 0.4) foul(); }
+      if (S.st === 'run') { S.ph += dt / period(); S.v = Math.max(0, S.v - 1.5 * dt); S.x += S.v * dt; if (S.x > BOARD + 0.4) foul(); }
       if (S.st === 'air' && S.el - S.air > 0.9) { S.st = 'land'; S.d.a++; S.d.c = S.len; S.d.l.push(S.len); S.d.b = Math.max(S.d.b, S.len); S.msg = `${S.len.toFixed(2)} m`; S.flash = S.el; S.wait = S.el + 1.6; S.sendNow = 1; buzz(40); }
       if (S.st === 'land' && S.el > S.wait) next();
       S.d.x = +S.x.toFixed(1); S.d.v = +S.v.toFixed(1); S.d.s = S.st;
@@ -197,7 +210,17 @@ export function makeSim(ev, seed = 1) {
       if (S.st === 'air') { const q = Math.min(1, (S.el - S.air) / 0.9); rx = (S.x - left + q * (BOARD + S.len - S.x)) * m; ry -= Math.sin(q * Math.PI) * h * 0.28; }
       if (S.st === 'land' && S.d.c >= 0) rx = (BOARD - left + S.d.c) * m;
       runner(x, rx, ry, h * 0.13, S.el * (4 + S.v), false, S.face, S.st === 'air' ? 'air' : S.st === 'run' && S.v > 0.3 ? null : 'stand', S.color);
-      x.fillStyle = '#0008'; x.fillRect(10, 34, w * 0.5, 14); x.fillStyle = S.v > 9 ? '#5be37d' : '#ffd84a'; x.fillRect(12, 36, ((w * 0.5 - 4) * S.v) / RUN_MAX, 10);
+      // Speed bar, and the beat: a ring closes onto the target ring on every beat. Tap RUN as they meet.
+      { const W = w * 0.5; x.fillStyle = '#0009'; x.fillRect(10, 34, W, 16); x.fillStyle = S.el - S.hitAt < 0.25 ? '#ffffff' : S.v > 9 ? '#5be37d' : '#ffd84a'; x.fillRect(12, 36, ((W - 4) * S.v) / RUN_MAX, 12); x.font = '900 11px system-ui'; x.textAlign = 'left'; x.lineWidth = 3; x.strokeStyle = '#10142a'; x.fillStyle = '#fff'; x.strokeText('SPEED', 16, 46); x.fillText('SPEED', 16, 46); }
+      if (S.st === 'run' && !S.done) {
+        const cx = w / 2, cy = h * 0.3, r = Math.min(w, h) * 0.09, f = S.ph % 1, hit = S.el - S.hitAt < 0.22;
+        x.lineWidth = 6; x.strokeStyle = hit ? '#5be37d' : '#ffffffdd'; x.fillStyle = hit ? '#5be37d88' : '#10142a66'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.stroke();
+        x.lineWidth = 4; x.strokeStyle = '#ffd84a'; x.beginPath(); x.arc(cx, cy, r * (1 + 1.6 * (1 - f)), 0, 7); x.stroke();
+        x.font = '900 15px system-ui'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#10142a'; x.fillStyle = '#fff';
+        const res = S.el - (S.tapAt || -9) < 0.5 ? S.tapRes : '', lb = res === 'beat' ? 'ON THE BEAT!' : res === 'fast' ? 'Too fast! Follow the ring' : res === 'off' ? 'Off the beat' : 'Tap RUN as the rings meet';
+        x.fillStyle = res === 'beat' ? '#5be37d' : res === 'fast' ? '#ff6b6b' : res === 'off' ? '#ffb347' : '#fff'; x.strokeText(lb, cx, cy + r * 2.9 + 8); x.fillText(lb, cx, cy + r * 2.9 + 8);
+        x.fillStyle = '#10142a'; x.font = '900 18px system-ui'; x.fillText('🏃', cx, cy + 7);
+      }
       hud(x, `Try ${Math.min(3, S.d.a + (S.st === 'run' || S.st === 'air' ? 1 : 0))} of 3`, `best ${S.d.b ? S.d.b.toFixed(2) + ' m' : '–'}`);
     };
   }
@@ -223,21 +246,28 @@ export function makeSim(ev, seed = 1) {
     };
   }
   if (ev === 'hurdles') {
-    Object.assign(S, { x: 0, air: -9, slow: 0, hit: new Set(), turbo: 0, bar: 1, v: 0 });
-    S.d.xs = [0]; S.d.xi = 2; S.d.jt = []; S.d.hit = [];   // position every 0.2 s, so the TV's race moves like the phone's
-    S.press = w => { if (w === 'turbo') { S.turbo = 1; return; } if (S.done || S.d.f || S.el - S.air < 0.55) return; S.air = S.el; S.d.jt.push(tn(S)); };
+    Object.assign(S, { x: 0, air: -9, slow: 0, hit: new Set(), done2: new Set(), turbo: 0, bar: 0, v: 0, streak: 0, burst: -9, gain: -9, jd: null, jh: null });
+    S.d.xs = [0]; S.d.xi = 2; S.d.jt = []; S.d.hit = []; S.d.pf = [];   // position every 0.2 s, so the TV's race moves like the phone's; pf: perfect jumps
+    const nextH = () => HURDLES.find(hx => hx > S.x - 0.4 && !S.done2.has(hx) && !S.hit.has(hx));
+    S.press = w => { if (w === 'turbo') { S.turbo = 1; return; } if (S.done || S.d.f || S.el - S.air < 0.55) return; S.air = S.el; S.d.jt.push(tn(S)); const hx = nextH(); S.jh = hx ?? null; S.jd = hx != null ? hx - S.x : null; };
+    S.btnState = () => ({ turbo: S.d.f || S.done ? 'off' : S.turbo && S.bar > 0 ? 'on' : S.bar > 0.08 ? 'ready' : 'off' });
     S.release = w => { if (w === 'turbo') S.turbo = 0; };
     S.step = dt => {
       if (S.finishAt && S.el >= S.finishAt) S.done = true;
       if (S.d.f) return;
       const up = S.el - S.air < 0.5, boost = S.turbo && S.bar > 0 && S.el >= S.slow;
-      S.bar = Math.max(0, Math.min(1, S.bar + (boost ? -TURBO_DRAIN : TURBO_FILL) * dt));
-      const want = S.el < S.slow ? 3 : boost ? TURBO_V : HURDLE_V;
+      if (boost) S.bar = Math.max(0, S.bar - TURBO_DRAIN * dt);   // no refill with time: only PERFECT jumps fill it
+      const want = (S.el < S.slow ? 3 : boost ? TURBO_V : HURDLE_V) + (S.el - S.burst < 0.6 ? 1.5 : 0);
       S.v += (want - S.v) * Math.min(1, dt * (want > S.v ? 3 : 8));   // speeds up and slows down over a moment, never at once
       const v = S.v;
       S.x = Math.min(100, S.x + v * dt);
       while (S.d.xs.length * 0.2 <= S.el) S.d.xs.push(+S.x.toFixed(1));
-      HURDLES.forEach(hx => { if (!S.hit.has(hx) && S.x > hx - 0.4 && S.x < hx + 0.4 && !up) { S.hit.add(hx); S.d.hit.push(tn(S)); S.slow = S.el + (v > 10 ? 1.1 : 0.8); S.msg = v > 10 ? 'Clipped it at full speed!' : 'Clipped it!'; S.flash = S.el; S.sendNow = 1; buzz(160); } });
+      HURDLES.forEach(hx => { if (!S.hit.has(hx) && !S.done2.has(hx) && S.x > hx - 0.4 && S.x < hx + 0.4 && !up) { S.hit.add(hx); S.d.hit.push(tn(S)); S.streak = 0; S.slow = S.el + (v > 10 ? 1.1 : 0.8); S.msg = v > 10 ? 'CLIPPED at full speed!' : 'CLIPPED!'; S.msgCol = '#ff6b6b'; S.flash = S.el; S.sendNow = 1; buzz(160); } });
+      // Cleared: how good was the take-off?
+      HURDLES.forEach(hx => { if (S.hit.has(hx) || S.done2.has(hx) || S.x < hx + 0.4) return; S.done2.add(hx);
+        if (S.jh === hx && S.jd >= PERFECT[0] && S.jd <= PERFECT[1]) { S.streak++; S.bar = Math.min(1, S.bar + PERFECT_FILL); S.burst = S.el; S.gain = S.el; S.d.pf.push(tn(S)); S.msg = S.streak > 1 ? `PERFECT! ×${S.streak}` : 'PERFECT!'; S.msgCol = '#5be37d'; buzz([20, 30, 20]); }
+        else { S.streak = 0; S.v *= 0.86; S.msg = 'EARLY'; S.msgCol = '#ffb347'; buzz(30); }
+        S.flash = S.el; S.sendNow = 1; });
       if (S.x >= 100) { S.d.f = Math.round(S.el * 1000); S.msg = `${S.el.toFixed(2)} s`; S.flash = S.el; S.sendNow = 1; S.finishAt = S.el + 1.2; }
       S.d.x = +S.x.toFixed(1); S.d.v = +v.toFixed(1); S.d.j = up ? 1 : 0;
     };
@@ -246,13 +276,21 @@ export function makeSim(ev, seed = 1) {
       x.drawImage(bgCache('ph-sky66', w, h, (c, W, H) => stadiumSky(c, W, H, H * 0.66)), 0, 0);
       x.fillStyle = '#b84a2c'; x.fillRect(0, gy, w, h * 0.16); x.fillStyle = '#2f9e55'; x.fillRect(0, gy + h * 0.16, w, h);
       x.strokeStyle = '#ffffff66'; x.lineWidth = 2; for (let k = Math.ceil(left); k < left + view; k++) if (k % 5 === 0) { x.beginPath(); x.moveTo((k - left) * m, gy); x.lineTo((k - left) * m, gy + h * 0.16); x.stroke(); }
+      // The take-off zone before every hurdle: green = PERFECT (late and close), amber = early but clears.
+      HURDLES.forEach(hx => { if (S.done2.has(hx) || S.hit.has(hx)) return; const a = (hx - PERFECT[1] - left) * m, b = (hx - PERFECT[0] - left) * m, e = (hx - Math.max(PERFECT[1] + 0.2, S.v * 0.5 - 0.4) - left) * m; if (b < -10 || e > w + 10) return;
+        x.fillStyle = '#ffb34755'; x.fillRect(e, gy, a - e, h * 0.16);
+        x.fillStyle = '#5be37dcc'; x.fillRect(a, gy, b - a, h * 0.16); x.fillStyle = '#ffffffcc'; x.fillRect(a, gy, 3, h * 0.16); x.fillRect(b - 3, gy, 3, h * 0.16);
+        x.font = `900 ${Math.round(Math.min(16, (b - a) * 0.3))}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#10142a'; x.fillText('JUMP', (a + b) / 2, gy + h * 0.1); });
       HURDLES.forEach(hx => { const X = (hx - left) * m; if (X < -20 || X > w + 20) return; hurdle(x, X, gy + 4, h * 0.13, S.hit.has(hx)); });
       if (100 - left < view) { const X = (100 - left) * m; x.fillStyle = '#fff'; for (let i = 0; i < 8; i++) x.fillRect(X, gy + i * h * 0.02, 6, h * 0.01); }
       const up = S.el - S.air < 0.5, hop = up ? Math.sin(((S.el - S.air) / 0.5) * Math.PI) * h * 0.2 : 0;
       if (S.v > 9.5 && !S.d.f) { x.strokeStyle = '#ffffff99'; x.lineWidth = 3; for (let i = 0; i < 4; i++) { const yy = gy - h * (0.06 + i * 0.07), ln = m * (1 + ((S.el * 7 + i * 0.37) % 1)); x.beginPath(); x.moveTo(3 * m - h * 0.12, yy); x.lineTo(3 * m - h * 0.12 - ln, yy); x.stroke(); } }
       runner(x, 3 * m, gy - h * 0.13 - hop, h * 0.13, S.x * 1.6, S.el < S.slow, S.face, up ? 'air' : S.d.f ? 'stand' : null, S.color);
-      hud(x, `${Math.floor(S.x)} m`, 'TURBO');
-      { const W = w * 0.26, bx = w - W - 10, by = 32; x.fillStyle = '#10142acc'; x.fillRect(bx - 2, by - 2, W + 4, 12); x.fillStyle = S.bar < 0.15 ? '#ff6b6b' : S.turbo && S.v > 9.5 ? '#ffd84a' : '#5be37d'; x.fillRect(bx, by, W * S.bar, 8); }
+      hud(x, `${Math.floor(S.x)} m`, S.streak > 1 ? `🔥 ${S.streak} in a row` : '');
+      // The turbo bar: empty until a PERFECT jump fills it; flashes white as it fills.
+      { const W = w * 0.42, bx = w - W - 10, by = 36, g = S.el - S.gain < 0.5; x.fillStyle = '#10142acc'; x.fillRect(bx - 3, by - 3, W + 6, 20); x.fillStyle = g ? '#ffffff' : S.turbo && S.bar > 0 ? '#ffd84a' : '#5be37d'; x.fillRect(bx, by, W * S.bar, 14);
+        x.font = '900 13px system-ui'; x.textAlign = 'right'; x.lineWidth = 4; x.strokeStyle = '#10142a'; x.fillStyle = S.bar > 0.08 ? '#ffd84a' : '#cfd6e6'; x.strokeText('⚡ TURBO', bx - 8, by + 12); x.fillText('⚡ TURBO', bx - 8, by + 12);
+        if (S.bar <= 0.08) { x.textAlign = 'center'; x.font = '800 11px system-ui'; x.fillStyle = '#9aa3bb'; x.fillText('EMPTY · jump in the green', bx + W / 2, by + 11); } }
     };
   }
   return S;
