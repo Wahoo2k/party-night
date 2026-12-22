@@ -90,7 +90,7 @@ function replay(s, now) {
   if (ev === 'kick') {
     const ks = kickList(s.players.map(p => ({ pid: p.pid, d: s.d[p.pid] || {} }))), fz = decide('kick', s.players, s.d, s.sc);
     s.rp = { k: 1, ms: Math.round((ks.length * KICK_T + 0.6) * 1000) };
-    if (fz) { let j = -1; ks.forEach((q, i) => { if (q.pid === fz.who && q.c === 'g') j = i; }); if (j >= 0) Object.assign(s.rp, { who: fz.who, by: fz.by, fx: +(j * KICK_T + 0.75).toFixed(2), pre: 0.75, post: 0.45, sl: 0.4 }); }
+    if (fz) { let j = -1; ks.forEach((q, i) => { if (q.pid === fz.who && q.c === 'g') j = i; }); if (j >= 0) Object.assign(s.rp, { who: fz.who, by: fz.by, fx: +(j * KICK_T + 0.5).toFixed(2), pre: 0.5, post: 0.3, sl: 0.3 }); }
     s.rp.ms = length(s.rp, ks.length * KICK_T + 0.6);
   }
   // Curling: the TV slides the stones one by one and they knock each other, so the points come from that run.
@@ -365,7 +365,7 @@ function frame(t) {
   x.fillStyle = '#0007'; x.fillRect(0, h - 8, w, 8); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 8, w * q, 8);
 }
 // Penalty kicks on the TV: a shoot-out, one kick at a time, filmed from behind the spot with the whole goal in view.
-const KICK_T = 1.0;
+const KICK_T = 0.8;   // a full room (8 players, 40 kicks) is about 33 s
 function kickList(ps) {
   const out = [];
   for (let r = 0; r < 5; r++) ps.forEach(({ pid, d }) => { const g = String(d.g || ''); if (g[r]) out.push({ pid, c: g[r], p: arr3(d.gx?.[r]), r }); });
@@ -380,8 +380,8 @@ function kickCam(x, w, h, P, W, t, dt, C) {
   x.drawImage(E.kbg, 0, 0);
   if (!kk) { x.restore(); return; }
   // Run-up 0.25 s, ball in flight 0.45 s, then the result.
-  const fly = Math.max(0, Math.min(1, (q0 - 0.25) / 0.45)), after = Math.max(0, q0 - 0.7), [tx, ty, kd] = kk.p, c = kk.c;
-  const kq = Math.max(0, Math.min(1, (q0 - 0.18) / 0.5));
+  const fly = Math.max(0, Math.min(1, (q0 - 0.12) / 0.38)), after = Math.max(0, q0 - 0.5), [tx, ty, kd] = kk.p, c = kk.c;
+  const kq = Math.max(0, Math.min(1, (q0 - 0.1) / 0.4));
   keeper(x, GX(kd * kq), gy + 2, gh * 1.0, kd, kq);
   let bx = w / 2 + (GX(tx) - w / 2) * fly, by = h * 0.86 + (GY(ty) - h * 0.86) * fly - Math.sin(fly * Math.PI) * h * 0.08, br = h * 0.04 * (1 - fly * 0.45);
   if (after > 0) { if (c === 's') { bx += Math.sign(GX(tx) - w / 2 || 1) * after * w * 0.25; by += after * h * 0.4; } else if (c === 'g') { by = Math.min(gy - br, by + after * h * 0.25); } else { bx += (GX(tx) - w / 2) * after * 0.6; by -= after * h * 0.05; } }
@@ -389,7 +389,7 @@ function kickCam(x, w, h, P, W, t, dt, C) {
   soccer(x, bx, by, br);
   // The kicker, from behind the spot.
   const p = P.find(q => q.f.pid === kk.pid);
-  if (p) { const kx = w / 2 - h * 0.24 + Math.min(1, q0 / 0.25) * h * 0.14; body(x, p.a, q0 < 0.3 ? runPose(q0 * 30) : after > 0.1 && c === 'g' ? 'cheer' : 'shoot', kx, h * 0.98, h * 0.36); put(x, tag(short(p.f.name), Math.round(h * 0.04), '#fff'), kx, h * 0.98 - h * 0.4); }
+  if (p) { const kx = w / 2 - h * 0.24 + Math.min(1, q0 / 0.12) * h * 0.14; body(x, p.a, q0 < 0.15 ? runPose(q0 * 30) : after > 0.1 && c === 'g' ? 'cheer' : 'shoot', kx, h * 0.98, h * 0.36); put(x, tag(short(p.f.name), Math.round(h * 0.04), '#fff'), kx, h * 0.98 - h * 0.4); }
   if (after > 0.02) put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.075), c === 'g' ? '#5be37d' : '#ff6b6b'), w / 2, gy - gh - h * 0.06);
   x.restore();
   // Goals so far, and the shoot-out round.

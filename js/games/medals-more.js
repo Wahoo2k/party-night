@@ -339,7 +339,7 @@ export function keeper(x, X, ground, size, kd, q) {
   const side = Math.sign(kd), e = Math.min(1, q * 1.6), rot = side * e * 1.15, lift = (side ? Math.sin(e * Math.PI * 0.5) * 0.22 : Math.sin(Math.min(1, q * 2) * Math.PI) * 0.18) * size;
   x.fillStyle = '#0a1534aa'; x.beginPath(); x.ellipse(X, ground + 2, size * 0.25, size * 0.05, 0, 0, 7); x.fill();
   const hd = athlete(x, side ? 'air' : q > 0.05 ? 'cheer' : 'idle', X, ground - lift, size, '#2fbf6a', null, rot);
-  if (hd) { const [hx, hy, hs] = hd, r = hs * 0.47; x.fillStyle = '#f0c49a'; x.strokeStyle = '#10142a'; x.lineWidth = Math.max(1.5, r * 0.12); x.beginPath(); x.arc(hx, hy, r, 0, 7); x.fill(); x.stroke();   // a plain face under a green cap
+  if (hd) { const [hx, hy, hs] = hd, r = hs * 0.4; x.fillStyle = '#f0c49a'; x.strokeStyle = '#10142a'; x.lineWidth = Math.max(1.5, r * 0.12); x.beginPath(); x.arc(hx, hy, r, 0, 7); x.fill(); x.stroke();   // a plain face under a green cap
     x.fillStyle = '#1f8f4e'; x.beginPath(); x.arc(hx, hy - r * 0.1, r, Math.PI, 0); x.fill(); x.stroke(); x.fillRect(hx - r * 0.1, hy - r * 0.18, r * 1.3, r * 0.2);
     x.fillStyle = '#10142a'; x.beginPath(); x.arc(hx - r * 0.35, hy + r * 0.2, r * 0.1, 0, 7); x.arc(hx + r * 0.35, hy + r * 0.2, r * 0.1, 0, 7); x.fill(); }
   // gloves
