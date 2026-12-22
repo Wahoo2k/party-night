@@ -40,7 +40,7 @@ export const ALL_KINDS = ['down', 'steal', 'freeze', 'bet', 'jam'];
 // "drop a pin worth 800 or more"). cfg.barAny: the same for the How-to, in a game whose bar changes from round to round.
 // TWIST_GAMES: the games that hand out twists, so the How-to can say so before a game is set up (test/twists.test.js
 // keeps it true).
-export const TWIST_GAMES = new Set(['fib', 'deepcut', 'lineup', 'pindrop', 'shade', 'rebus', 'alibi', 'quick', 'funny', 'fairpoint']);
+export const TWIST_GAMES = new Set(['fib', 'deepcut', 'lineup', 'pindrop', 'shade', 'rebus', 'alibi', 'quick', 'funny', 'fairpoint', 'whosaid', 'clock']);
 export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, cfg = {}) {
   if (opts.twists === false) return;
   const kinds = cfg.kinds || (cfg.jam ? DEFAULT_KINDS : ['down']), has = k => kinds.includes(k) && (k !== 'jam' || !!cfg.jam);

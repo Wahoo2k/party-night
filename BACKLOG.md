@@ -7615,3 +7615,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests (test/pinmap.test.js is new), test/pindrop-e2e.mjs with real touches on the world, US and Europe maps, with and
   without the helper; phone pictures at 390x780 and 375x667. Safari's engine (WebKitGTK, in the container): the same pinch went from
   28-43 ms a frame to 16-17. Not checked: a real iPhone, the iPhone app, the buzz.
+
+## 22 Dec: Tom's picks from the rules pass: four scoring changes, and Double down in two more games (everyone)
+Tom took all the recommendations ("Go with your recs").
+- Face Down: a wrong call costs 200 points (it was a card) and catching a liar pays 100 (was 200). The phone shows both before you call.
+  In simulated games, calling the biggest pile every round now wins about 45% at 4 players (it was 60 to 75%) and 25% at 7 (38 to 40%).
+  Still the best simple habit; a higher price (300, 400) made no difference.
+- Stone Face: the chips are gone. Every call is worth what three chips were: +900 for a liar, −300 for a wrong call, and +600 to the honest
+  player. The strongest dull line (claim 7 or more, always call the top claim) went from 57% to 51% at 4 players and 47% to 33% at 8.
+- Rope a Point: a 10-second secret pick after each pair of lines (it ends once everyone has picked), then one big button that pulls only for
+  that side. The TV shows who has picked, never which side. Picking once the rope is moving still pulls but doesn't score. The phone's
+  "your side won" line never showed for people before; it does now.
+- Nugget Hunt: on the last question every coin on the right answer pays 100. No more triple for all on one.
+- Who Said That?: Double down on a guess (two a game, not in Two Truths & a Lie, and not on your own answer). If the last guess comes in while
+  the TV is still announcing a Double down, the answer waits for it.
+- Inner Clock: Double down before GO: within half a second doubles the round, otherwise −100 (−200 in the last round, where points double too).
+  One a game, two in a Long game. The wait before GO is 8 s (was 5) and 11 s in round one (was 8).
+- How-to pages, practice rounds, bots and phone hints match. New sentences without a recording are silent.

@@ -10,6 +10,7 @@ import { isRude } from '../names.js';
 import { deal, winnerLine, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { knock } from '../knock.js';
+import { twInit, twRound, twAct, twClose, twSettle, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, DOWN_ONLY } from '../twists.js';
 
 export const meta = {
   noBots: true,   // this game is about knowing the people in the room, which a bot can't do (Tom, 22 Dec)
@@ -157,11 +158,12 @@ export const QUESTIONS = [
 ];
 
 export const TIMES = { answer: 120000, guess: 25000, reveal: 6000, liewrite: 100000, lie: 30000, liereveal: 10000 };
-export const REV = '2026-12-14-lies';
+export const REV = '2026-12-22-down';   // Double down on a guess; was '2026-12-14-lies'
 const LIE_MAX = 5;          // players in the Two Truths & a Lie round
 const PER_PLAYER = 2;       // questions each player answers
 const LIE_QS = 3;           // the last round's questions: two truths, then the lie
 const MAX_ITEMS = 12;       // answers shown per game
+const SHOWN_MS = 5300;      // the TV's announcement of a Double down: the answer waits for it (kept as a string, so the TV's pause doesn't move it)
 const GUESS_PTS = 100, FOOL_PTS = 50;
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -190,7 +192,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const qs = picked.slice(0, PER_PLAYER), lqs = picked.slice(PER_PLAYER, PER_PLAYER + LIE_QS);
   const scores = {};
   players.forEach(p => (scores[p.pid] = prev?.scores?.[p.pid] || 0));
-  return {
+  const s = {
     game: 'whosaid',
     phase: 'answer',
     round: (prev?.round || 0) + 1,
@@ -208,6 +210,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     usedQs: remember(recent, [...qs, ...lqs], QUESTIONS.length),
     deadline: Date.now() + TIMES.answer,
   };
+  // Double down on a guess (Tom, 22 Dec). Not in the last round, Two Truths & a Lie.
+  twInit(s, opts, rnd, Math.min(MAX_ITEMS, players.length * PER_PLAYER), GUESS_PTS, { ...DOWN_ONLY, bar: 'guess who wrote it' });
+  return s;
 }
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
@@ -225,13 +230,18 @@ function startGuessing(s, now, rnd) {
   s.items = order.slice(0, MAX_ITEMS);
   s.i = 0;
   if (!s.items.length) return startLieWrite(s, now);
+  openGuess(s, now);
+}
+function openGuess(s, now) {
   s.phase = 'guess';
   s.guesses = {}; s.guessLeft = {};
   s.gained = {};
   s.deadline = now + TIMES.guess;
+  twRound(s, s.i + 1, now);
 }
 
 function reveal(s, now) {
+  twClose(s);
   const it = item(s);
   const right = [], wrong = [];
   for (const [pid, g] of Object.entries(s.guesses)) (g === it.pid ? right : wrong).push(pid);
@@ -240,6 +250,9 @@ function reveal(s, now) {
   right.forEach(pid => (g[pid] = (g[pid] || 0) + GUESS_PTS + Math.round((GUESS_PTS * 0.5 * ((s.guessLeft || {})[pid] || 0)) / 10) * 10));
   if (wrong.length) g[it.pid] = (g[it.pid] || 0) + FOOL_PTS * wrong.length;
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
+  const extra = twSettle(s, Object.fromEntries(s.players.map(p => [p.pid, { right: right.includes(p.pid), pts: right.includes(p.pid) ? g[p.pid] : 0 }])));
+  Object.entries(extra).forEach(([pid, n]) => n && (g[pid] = (g[pid] || 0) + n));
+  s.settled = !s.tw; s.settleAt = now + 3200;   // how the doubles came out waits for the name
   s.gained = g;
   s.history.push({ pid: it.pid, right, wrong });
   audMark(s, 'w' + s.i, s.players.findIndex(p => p.pid === it.pid));
@@ -250,10 +263,7 @@ function reveal(s, now) {
 function next(s, now, rnd = Math.random) {
   if (s.i + 1 >= s.items.length) return startLieWrite(s, now);
   s.i++;
-  s.phase = 'guess';
-  s.guesses = {}; s.guessLeft = {};
-  s.gained = {};
-  s.deadline = now + TIMES.guess;
+  openGuess(s, now);
 }
 
 // Two Truths & a Lie, the last round. First everyone answers three new questions: two truly, the third with a lie.
@@ -284,6 +294,10 @@ function nextLie(s, now) { if (s.j + 1 >= s.liars.length) { s.phase = 'over'; re
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!P(s, pid) || !a) return s;
+  if (a.type === 'twist') {   // whoever wrote it has nothing to guess
+    if (s.phase === 'guess') { const n = s.tw?.plays.length || 0; twAct(s, pid, a, pid === item(s).pid, now); if (s.tw && s.tw.plays.length > n) s.shownAt = String(Math.max(now, +s.shownAt || 0) + SHOWN_MS); }
+    return s;
+  }
   if (s.phase === 'answer' && a.type === 'answers' && Array.isArray(a.list)) {
     const list = s.qs.map((_, k) => cleanAnswer(a.list[k]));
     if (list.some(r => !r.ok)) return s;
@@ -296,7 +310,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (s.players.every(p => s.lieAns[p.pid])) startLies(s, now, rnd);
   } else if (s.phase === 'guess' && a.type === 'guess' && pid !== item(s).pid && P(s, a.who)) {
     s.guesses[pid] = a.who; (s.guessLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.guess);   // for the speed bonus
-    if (s.players.every(p => p.pid === item(s).pid || s.guesses[p.pid])) reveal(s, now);
+    if (s.players.every(p => p.pid === item(s).pid || s.guesses[p.pid])) { if (now >= (+s.shownAt || 0)) reveal(s, now); else s.deadline = Math.min(s.deadline, +s.shownAt); }
   } else if (s.phase === 'lie' && a.type === 'lie' && pid !== liar(s) && [0, 1, 2].includes(Number(a.i))) {
     s.lpicks[pid] = Number(a.i);
     if (s.players.every(p => p.pid === liar(s) || s.lpicks[p.pid] !== undefined)) lieReveal(s, now);
@@ -316,6 +330,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 }
 
 export function tick(s, now = Date.now(), rnd = Math.random) {
+  if (s.phase === 'reveal' && s.settled === false && now >= s.settleAt) { s.settled = true; return s; }
   if (now < s.deadline) return s;
   if (s.phase === 'answer') startGuessing(s, now, rnd);
   else if (s.phase === 'guess') reveal(s, now);
@@ -354,6 +369,7 @@ export function cue(s) {
 export function botAct(v, rnd = Math.random) {
   const any = a => a[Math.floor(rnd() * a.length)];
   if ((v.phase === 'answer' || v.phase === 'liewrite') && !v.done) return { type: v.phase === 'answer' ? 'answers' : 'lies', list: v.questions.map(q => any(QUESTIONS.find(x => x.q === q)?.s || ['Not sure'])) };
+  const t = v.phase === 'guess' && !v.mine && !v.guessed ? twBot(v.tw, rnd) : null; if (t) return t;
   if (v.phase === 'guess' && !v.mine && !v.guessed && v.options?.length) return { type: 'guess', who: any(v.options).pid };
   if (v.phase === 'lie' && !v.mine && v.picked === null) return { type: 'lie', i: Math.floor(rnd() * 3) };
   return null;
@@ -386,12 +402,13 @@ export function tvView(s, now = Date.now()) {
     const voters = s.players.filter(p => p.pid !== it.pid);
     v.done = voters.filter(p => s.guesses[p.pid]).length;
     v.need = voters.length;
+    if (s.tw) { v.tw = twTv(s, now); v.settled = s.phase === 'guess' || !!s.settled; }
   }
   if (s.phase === 'reveal') {
     const it = item(s);
     v.author = nameOf(s, it.pid);
     v.guesses = Object.entries(s.guesses).map(([pid, g]) => ({ name: nameOf(s, pid), guess: nameOf(s, g), right: g === it.pid }));
-    v.fooled = s.gained[it.pid] || 0;
+    v.fooled = FOOL_PTS * Object.values(s.guesses).filter(g => g !== it.pid).length;
   }
   if (s.phase === 'lie' || s.phase === 'liereveal') {
     v.liar = nameOf(s, liar(s)); v.j = s.j; v.of = s.liars.length; v.stmts = stmts(s);
@@ -422,6 +439,8 @@ export function phoneView(s, pid) {
     v.mine = it.pid === pid;
     v.options = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name }));
     v.guessed = s.guesses[pid] || null;
+    if (s.tw && s.phase === 'guess' && !v.mine) v.tw = twPhone(s, pid, Date.now(), false);
+    if (s.tw && s.phase === 'reveal') v.twMine = twPhone(s, pid)?.mine || [];
   }
   if (s.phase === 'reveal') {
     const it = item(s);
@@ -451,14 +470,14 @@ const shredHtml = st => { const page = `<small>${esc(st.q)}</small><b>“${esc(s
 export function renderTV(v, el) {
   if (v.phase === 'lie') knock('shredder');
   document.body.classList.toggle('day', ['reveal', 'over'].includes(v.phase));
-  const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${pts(p.score)}${p.gained && v.phase === 'reveal' ? `<small> +${pts(p.gained)}</small>` : ''}</b></div>`).join('')}</div>`;
+  const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${pts(p.score)}${p.gained && v.phase === 'reveal' ? `<small> ${p.gained < 0 ? '−' : '+'}${pts(Math.abs(p.gained))}</small>` : ''}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'answer') h = `<h2>Answer on your phone</h2><p class="say">Everyone answers the same ${v.questions.length} questions about themselves. Then we guess who said what.</p><ol class="qlist">${v.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop answering</button>`;
   if (v.phase === 'liewrite') h = `<p class="cat">Last round</p><h2>Two Truths &amp; a Lie</h2><p class="say">Three new questions. Answer the first two truly and the last one with a lie. Then the room finds each player's lie.</p><ol class="qlist">${v.questions.map((q, k) => `<li>${esc(q)}${k === v.questions.length - 1 ? ' <b class="wslietag">LIE</b>' : ''}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop answering</button>`;
   if (v.phase === 'guess' || v.phase === 'reveal') {
     h = `<p class="cat">Answer ${v.i + 1} of ${v.total}</p><p class="muted qline">${esc(v.q)}</p><div class="quote">“${esc(v.text)}”</div><div class="roster suspects">${v.scores.map(p => `<div class="chip" ${v.phase === 'reveal' && p.name === v.author ? `data-beat="2" data-beat-class="it" ${spotRowAttrs(p.name, `It was ${p.name}!`, { stamp: v.fooled ? `Fooled ${v.fooled / FOOL_PTS}` : 'Spotted!', good: true }, 'guessed it')}` : ''}>${esc(p.name)}${v.phase === 'reveal' ? `<span class="fa-voters" data-beat="1">${(v.guesses || []).filter(g => g.guess === p.name).map((g, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(g.name)}" title="${esc(g.name)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
-    if (v.phase === 'guess') h += `<p class="say">Who said that? Guess on your phone.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
-    else h += `<div class="author" data-beat="2" ${v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="ws${v.i}"` : ''}>It was <b>${esc(v.author)}</b>!${v.fooled ? ` <small>fooled ${v.fooled / FOOL_PTS}</small>` : ''}</div><div class="tally" data-beat="1">${v.guesses.map(g => `<div class="${g.right ? 'win' : ''}">${esc(g.name)} → ${esc(g.guess)} ${g.right ? '✓' : ''}</div>`).join('') || '<div>No guesses</div>'}</div><button class="btn" data-host="next">Next answer</button>`;
+    if (v.phase === 'guess') h += `<p class="say">Who said that? Guess on your phone.</p>${twTvHtml(v.tw, false)}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
+    else h += `<div class="author" data-beat="2" ${v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="ws${v.i}"` : ''}>It was <b>${esc(v.author)}</b>!${v.fooled ? ` <small>fooled ${v.fooled / FOOL_PTS}</small>` : ''}</div><div class="tally" data-beat="1">${v.guesses.map(g => `<div class="${g.right ? 'win' : ''}">${esc(g.name)} → ${esc(g.guess)} ${g.right ? '✓' : ''}</div>`).join('') || '<div>No guesses</div>'}</div>${v.settled ? twTvHtml(v.tw, true) : ''}<button class="btn" data-host="next">Next answer</button>`;
   }
   if (v.phase === 'lie' || v.phase === 'liereveal') {
     const rev = v.phase === 'liereveal';
@@ -477,8 +496,8 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'liewrite' && !v.done) h = `<h2>Two truths and a lie</h2><p class="muted">Answer the first two truly. Lie on the last one.</p><form id="af" data-t="lies">${v.questions.map((q, k) => k < v.questions.length - 1 ? `<label for="a${k}">${esc(q)}</label><input id="a${k}" maxlength="40" autocomplete="off" placeholder="The truth" required>` : `<label for="a${k}" class="wslie">Now a <b>lie</b>: ${esc(q)}</label><input id="a${k}" maxlength="40" autocomplete="off" placeholder="Make it believable" required>`).join('')}<p class="lose" id="err"></p><button class="btn" type="submit">Send answers</button></form>`;
   else if (v.phase === 'answer' || v.phase === 'liewrite') h = '<h2>Answers in!</h2><p class="say">Waiting for everyone else…</p>';
   else if (v.phase === 'guess' && v.mine) h = `<p class="muted">${esc(v.q)}</p><div class="quote small">“${esc(v.text)}”</div><h2>That's yours!</h2><p class="say">Keep a straight face. You score when people guess wrong.</p>`;
-  else if (v.phase === 'guess') h = `<p class="muted">${esc(v.q)}</p><div class="quote small">“${esc(v.text)}”</div><h2>Who said that?</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.guessed === o.pid ? 'on' : ''}" data-who="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
-  else if (v.phase === 'reveal') h = `<div class="quote small">“${esc(v.text)}”</div><h2>${v.mine ? 'Your answer!' : v.right ? '<span class="win">You got it!</span>' : 'Nope!'}</h2><p class="say">It was ${esc(v.author)}. ${v.gained ? `+${pts(v.gained)}` : ''}</p><p class="muted">${pts(v.score)} total</p>`;
+  else if (v.phase === 'guess') h = `<p class="muted">${esc(v.q)}</p><div class="quote small">“${esc(v.text)}”</div><h2>Who said that?</h2>${twPhoneHtml(v.tw)}<div class="opts">${v.options.map(o => `<button class="opt ${v.guessed === o.pid ? 'on' : ''}" data-who="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
+  else if (v.phase === 'reveal') h = `<div class="quote small">“${esc(v.text)}”</div><h2>${v.mine ? 'Your answer!' : v.right ? '<span class="win">You got it!</span>' : 'Nope!'}</h2><p class="say">It was ${esc(v.author)}. ${v.gained ? `${v.gained < 0 ? '−' : '+'}${pts(Math.abs(v.gained))}` : ''}</p>${(v.twMine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${pts(v.score)} total</p>`;
   else if (v.phase === 'lie' && v.mine) h = `<h2>You're up!</h2><p class="say">Two truths and your lie are on the TV. Keep a straight face. You score for everyone you fool.</p>`;
   else if (v.phase === 'lie') h = `<p class="muted">${esc(v.liar)}</p><h2>Which one is the lie?</h2><div class="opts">${v.stmts.map((st, i) => `<button class="opt ${v.picked === i ? 'on' : ''}" data-lie="${i}"><small class="muted">${esc(st.q)}</small><br>${esc(st.text)}</button>`).join('')}</div>`;
   else if (v.phase === 'liereveal') h = `<h2>${v.mine ? 'Your lie!' : v.right ? '<span class="win">You spotted it!</span>' : 'Fooled!'}</h2><p class="say">The lie: “${esc(v.stmts[v.lieAt].text)}” ${v.gained ? `+${pts(v.gained)}` : ''}</p><p class="muted">${pts(v.score)} total</p>`;
@@ -486,6 +505,7 @@ export function renderPhone(v, el, send) {
   el.innerHTML = h;
   el.querySelectorAll('[data-who]').forEach(b => (b.onclick = () => send({ type: 'guess', who: b.dataset.who })));
   el.querySelectorAll('[data-lie]').forEach(b => (b.onclick = () => send({ type: 'lie', i: Number(b.dataset.lie) })));
+  if (v.tw) twBind(el, send, () => renderPhone(v, el, send));
   const af = el.querySelector('#af');
   if (af) {
     af.querySelector('input').focus();

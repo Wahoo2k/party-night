@@ -28,14 +28,15 @@ const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
   assert.ok(!JSON.stringify(G.tvView(s, t)).includes('"r":'));
   G.act(s, 'a', { type: 'call', who: 'a' }, t); assert.equal(s.calls.a, undefined);   // not yourself
 }
-// A caught liar takes the cards back plus one per caller (up to 2); a wrong caller takes a card.
+// A caught liar takes the cards back plus one per caller (up to 2); a wrong caller loses points, never below zero.
 {
   const s = G.setup(ps), t = Date.now(); s.rank = 6;
   s.hands.a = [{ id: 1, s: 0, r: 2 }, { id: 2, s: 0, r: 3 }]; s.hands.b = [{ id: 3, s: 1, r: 6 }, { id: 4, s: 1, r: 8 }]; s.hands.c = [{ id: 900, s: 9, r: 99, joker: true }, { id: 5, s: 2, r: 9 }];
   G.act(s, 'a', { type: 'play', ids: [1] }, t); G.act(s, 'b', { type: 'play', ids: [3] }, t); G.act(s, 'c', { type: 'play', ids: [900] }, t);
   G.act(s, 'a', { type: 'call', who: 'c' }, t); G.act(s, 'b', { type: 'call', who: 'a' }, t); G.act(s, 'c', { type: 'call', who: 'a' }, t);
   assert.equal(s.phase, 'reveal');
-  assert.equal(s.hands.a.length, 1 + 1 + 2 + 1);        // kept one, took back one, two for the callers, one for a's wrong call on c
+  assert.equal(s.hands.a.length, 1 + 1 + 2);        // kept one, took back one, two for the callers; the wrong call on c costs points, not a card
+  assert.equal(s.scores.a, 0);
   assert.equal(s.scores.b, G.CATCH_PTS + G.CARD_PTS);   // caught a, and b's own card got away
   assert.equal(s.hands.b.length + s.hands.c.length, 1 + 1);
   assert.equal(s.result.steps.find(x => x.pid === 'c').lied, false);   // a joker is never a lie

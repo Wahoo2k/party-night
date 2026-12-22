@@ -4,8 +4,9 @@
 import { esc } from '../ui.js';
 import { slowmoHtml } from '../reveal.js';
 import { line, deal, winnerLine, topNames } from './say.js';
+import { twInit, twRound, twAct, twClose, twSettle, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, DOWN_ONLY } from '../twists.js';
 
-export const REV = '2026-12-08';   // the phone reads new view fields (what to do now, results)
+export const REV = '2026-12-22-down';   // Double down before GO; was '2026-12-08': the phone reads new view fields (what to do now, results)
 
 export const meta = {
   id: 'clock',
@@ -17,7 +18,7 @@ export const meta = {
 };
 
 export const PAY = [300, 200, 100], TAKING_PART = 50, SPOT_ON = 200, SPOT_MS = 100, SHOWN_MS = 3000;
-export const TIMES = { ready: 5000, firstReady: 8000, settle: 2600, after: 6500 };
+export const CLOSE_MS = 500, TIMES = { ready: 8000, firstReady: 11000, settle: 2600, after: 6500 };
 export const TWISTS = {
   plain: { name: 'Count It Out', how: 'The clock vanishes after three seconds. Keep counting in your head.' },
   blind: { name: 'Blind', how: 'No clock at all this time. Start counting on GO.' },
@@ -35,15 +36,21 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     rounds: plan.map(([twist, lo, hi]) => ({ twist, target: lo + Math.floor(rnd() * (hi - lo + 1)), speed: twist === 'decoy' ? (rnd() < 0.5 ? 0.7 : 1.4) : 1 })),
     i: 0, stops: {}, goAt: 0, result: null, settled: false, settleAt: 0, phase: 'ready', deadline: Date.now() + TIMES.firstReady,   // 19 Dec review: the welcome ran 2.5 s into the first clock
   };
+  // Double down, called before GO (Tom, 22 Dec): get within half a second and the round's points double. The loss doubles
+  // too in the last round, like its points, so saving it for the end is a choice and not a rule.
+  twInit(s, opts, rnd, s.rounds.length, UNIT, { ...DOWN_ONLY, downs: opts.long ? 2 : 1, bar: 'get within half a second' });
+  openTwists(s, Date.now());
   return s;
 }
+const UNIT = 100;
+function openTwists(s, now) { twRound(s, s.i + 1, now); if (s.tw) s.tw.unit = UNIT * (last(s) ? 2 : 1); }
 const cur = s => s.rounds[s.i];
 const last = s => s.i === s.rounds.length - 1;
-function toReady(s, now) { s.stops = {}; s.result = null; s.settled = false; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
+function toReady(s, now) { s.stops = {}; s.result = null; s.settled = false; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; openTwists(s, now); }
 // The round ends 6 s after the target (review 7 Dec: it waited for twice the target plus 4 s, so one player who never
 // tapped held everyone for up to 24 s).
 const LATE_MS = 6000, LAST_ONE_MS = 4000;
-function toRun(s, now) { s.phase = 'run'; s.round++; s.goAt = now; s.deadline = now + cur(s).target * 1000 + LATE_MS; }
+function toRun(s, now) { twClose(s); s.phase = 'run'; s.round++; s.goAt = now; s.deadline = now + cur(s).target * 1000 + LATE_MS; }
 // Who came where. off = how far from the target, in ms (negative is early). The last round pays double.
 export function standings(s) {
   const target = cur(s).target * 1000, k = last(s) ? 2 : 1;
@@ -59,11 +66,13 @@ export function standings(s) {
 function result(s, now) {
   const before = { ...s.scores }, rows = standings(s);
   rows.forEach(r => (s.scores[r.pid] += r.pts));
+  twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.off !== null && Math.abs(r.off) <= CLOSE_MS, pts: r.pts }])));
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
 export function act(s, pid, a, now = Date.now()) {
+  if (a?.type === 'twist') { if (s.phase === 'ready') twAct(s, pid, a, false, now); return s; }
   if (!a || s.phase !== 'run' || a.type !== 'stop' || !s.players.some(p => p.pid === pid) || s.stops[pid] !== undefined) return s;
   // A bot's stop lands on the host's once-a-second check, which gave several bots the very same perfect time. A bot's
   // time is nudged by up to 0.7 seconds either way so it reads like a person's.
@@ -108,6 +117,7 @@ export function cue(s) {
 }
 // Bots stop somewhere near the target. They are sent how long the clock has been running, which real phones are not.
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'ready') return twBot(v.tw, rnd);
   if (v.phase !== 'run' || v.stopped || v.since === undefined) return null;
   return v.since >= v.target * 1000 - 900 && rnd() < 0.45 ? { type: 'stop', _now: true } : null;
 }
@@ -115,6 +125,7 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const r = cur(s);
   const v = { phase: s.phase, n: s.i + 1, of: s.rounds.length, twist: r.twist, target: r.target, double: last(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  if (s.tw && s.phase !== 'over') v.tw = twTv(s, now);
   if (s.phase === 'run') { v.goAt = s.goAt; v.speed = r.speed; v.players = s.players.map(p => ({ name: p.name, done: s.stops[p.pid] !== undefined })); }
   if (s.phase === 'result') {
     v.settled = !!s.settled;
@@ -126,8 +137,9 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const r = cur(s), v = { phase: s.phase, n: s.i + 1, of: s.rounds.length, twist: r.twist, target: r.target, score: s.scores[pid] };
+  if (s.phase === 'ready') v.tw = twPhone(s, pid, Date.now(), false);
   if (s.phase === 'run') { v.stopped = s.stops[pid] !== undefined; if (String(pid).startsWith('bot-')) v.since = Date.now() - s.goAt; }
-  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const x = s.result.rows.find(y => y.pid === pid); Object.assign(v, { ms: x.ms, off: x.off, rank: x.rank, pts: x.pts, spot: x.spot }); } else v.score = s.result.before[pid]; }
+  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const x = s.result.rows.find(y => y.pid === pid); Object.assign(v, { ms: x.ms, off: x.off, rank: x.rank, pts: x.pts, spot: x.spot, twMine: twPhone(s, pid)?.mine || [] }); } else v.score = s.result.before[pid]; }
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.winLine = winnerLine(k); v.tied = topNames(k).length > 1; }
   return v;
 }
@@ -170,9 +182,9 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   const tw = TWISTS[v.twist], head = `<p class="cat">Round ${v.n} of ${v.of} · ${tw.name}${v.double ? ' · double points' : ''}</p><h2 class="cktarget">Stop the clock at <b>${v.target} seconds</b></h2>`;
   let h = '';
-  if (v.phase === 'ready') h = `${head}<div class="ckface ${v.left <= 3 ? 'count' : 'hid'}">${v.left <= 3 ? v.left || 'GO' : 'Ready?'}</div><p class="tsrule"><b>${tw.how}</b><span>Thumb over STOP on your phone.</span></p>`;
+  if (v.phase === 'ready') h = `${head}<div class="ckface ${v.left <= 3 ? 'count' : 'hid'}">${v.left <= 3 ? v.left || 'GO' : 'Ready?'}</div><p class="tsrule"><b>${tw.how}</b><span>Feeling sure? Double down on your phone before GO.</span></p>${twTvHtml(v.tw, false)}`;
   const f = v.phase === 'run' ? face(v.goAt, v.twist, v.speed) : null;   // drawn right from the first frame, so a redraw never flashes zero
-  if (v.phase === 'run') h = `${head}<div class="ckface ${f.hide ? 'hid' : ''} ${f.lie ? 'lie' : ''}" data-go="${v.goAt}" data-twist="${v.twist}" data-speed="${v.speed}">${f.text}</div><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">End the round</button>`;
+  if (v.phase === 'run') h = `${head}<div class="ckface ${f.hide ? 'hid' : ''} ${f.lie ? 'lie' : ''}" data-go="${v.goAt}" data-twist="${v.twist}" data-speed="${v.speed}">${f.text}</div><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">End the round</button>`;
   if (v.phase === 'result') {
     const n = v.rows.length;
     // No sounds of its own here: the answer cards (js/callouts.js) play one per card (review 7 Dec: two sets at once).
@@ -180,7 +192,7 @@ export function renderTV(v, el) {
     // A full room reads in two or three columns, and the list fills within about 2.5 s (review 7 Dec: at 20 players it
     // was one thin strip that took 9 s, on top of the answer cards).
     const cols = n > 14 ? 3 : n > 3 ? 2 : 1, step = Math.min(450, Math.round(2500 / Math.max(1, n)));
-    h = `${head}${dotsHtml(v)}<div class="shrows c${cols}" style="--rows:${Math.ceil(n / cols)}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * step}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * step) / 1000}s`, 'closer')}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+    h = `${head}${dotsHtml(v)}<div class="shrows c${cols}" style="--rows:${Math.ceil(n / cols)}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * step}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * step) / 1000}s`, 'closer')}${v.settled ? twTvHtml(v.tw, true) : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
   // The shared end screen draws the podium (a second one sat hidden underneath).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -189,16 +201,16 @@ export function renderTV(v, el) {
 }
 // What to do now (review 7 Dec): wait for GO with your thumb ready, then one tap.
 export function phoneHelp(v) {
-  if (v.phase === 'ready') return { wait: true, calm: true, now: 'Get your thumb over STOP. Wait for GO.' };
+  if (v.phase === 'ready') return { wait: true, calm: true, now: v.tw?.down && !v.tw.used ? 'Double down if you\'re sure. Then wait for GO.' : 'Get your thumb over STOP. Wait for GO.' };
   if (v.phase === 'run') return v.stopped ? { wait: true, now: 'Stopped. Watch the TV.' } : { calm: true, now: `Count to ${v.target} in your head, then tap STOP.` };
   return null;
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winLine)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
-  if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.rank === 0 || v.spot ? 'win' : ''}">${v.ms === null ? 'You never stopped it' : `${secs(v.ms)}s · ${offText(v.off)}`}</h2><p class="say">${v.pts ? `${['Closest', '2nd closest', '3rd closest'][v.rank] || v.rank + 1 + 'th closest'} · +${v.pts}` : 'No points this round.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
+  if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.rank === 0 || v.spot ? 'win' : ''}">${v.ms === null ? 'You never stopped it' : `${secs(v.ms)}s · ${offText(v.off)}`}</h2><p class="say">${v.pts ? `${['Closest', '2nd closest', '3rd closest'][v.rank] || v.rank + 1 + 'th closest'} · +${v.pts}` : 'No points this round.'}</p>${(v.twMine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const head = `<p class="tq small">Stop the clock at <b>${v.target} seconds</b></p>`;
-  if (v.phase === 'ready') { el.innerHTML = `${head}<button class="btn shbtn wait" disabled>STOP</button><p class="muted">Don't tap yet. ${esc(TWISTS[v.twist].how)}</p>`; return; }
+  if (v.phase === 'ready') { el.innerHTML = `${head}<button class="btn shbtn wait" disabled>STOP</button><p class="muted">Don't tap yet. ${esc(TWISTS[v.twist].how)}</p>${twPhoneHtml(v.tw)}`; twBind(el, send, () => renderPhone(v, el, send)); return; }   // the twist sits under STOP, so STOP doesn't move at GO
   if (v.stopped) { el.innerHTML = `${head}<h2>Stopped ✋</h2><p class="say">Watch the TV to see how close you were.</p>`; return; }
   el.innerHTML = `${head}<button class="btn shbtn ckstop" id="ckstop">STOP</button><p class="muted">Count in your head. One tap only.</p>`;
   el.querySelector('#ckstop').onpointerdown = e => { e.preventDefault(); e.currentTarget.disabled = true; try { navigator.vibrate?.(40); } catch {} send({ type: 'stop' }); };

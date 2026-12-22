@@ -23,6 +23,8 @@ for (let i = 0; i < 150; i++) {
   if (s.phase === 'over') break;
   if (s.phase === 'guess') {
     if (!shots.g) { await tv.waitForTimeout(2500); await tv.screenshot({ path: 'test/w-tv-guess.png' }); await me.screenshot({ path: 'test/w-guess.png' }); shots.g = 1; }
+    // Double down on the first guess with a real tap (22 Dec): the TV calls it, and the phone says it is played.
+    if (!shots.d && !(await me.$('.opt.on')) && await me.$('[data-twopen=down]')) { shots.d = 1; await me.click('[data-twopen=down]'); await me.click('[data-tw=down]'); await me.waitForSelector('.twused'); await tv.waitForSelector('.twban.call'); await tv.waitForTimeout(2200); await tv.screenshot({ path: 'test/w-tv-double.png' }); if (Object.keys((await st()).tw.use).length < 1) errors.push('double down not taken'); }
     const o = await me.$('[data-who]'); if (o && !(await me.$('.opt.on'))) await o.click();
   }
   if (s.phase === 'reveal') { if (!shots.r) { await tv.waitForTimeout(1200); await tv.screenshot({ path: 'test/w-tv-reveal.png' }); shots.r = 1; } await tv.click('[data-host=next]'); }

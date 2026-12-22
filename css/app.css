@@ -4839,6 +4839,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .ptbtn.l{background:#FF5A4E22;border-color:#FF5A4E}.ptbtn.r{background:#2ED3B722;border-color:#2ED3B7}
 .ptbtn span{font-weight:700;font-size:17px}.ptbtn b{align-self:flex-end;font:900 30px Rubik,sans-serif}
 .ptbtn.hit{animation:pthit .12s}
+.ptbtns.one .ptbtn{min-height:calc(38*var(--vh,1vh));justify-content:center}.ptbtns.one .ptbtn b{align-self:center;font-size:64px}   /* Rope a Point's pull: one big button, the side you picked */
 @keyframes pthit{50%{transform:scale(.96)}}
 /* Draw What I Say (5 Dec): the real picture beside every copy. */
 .dwhead{display:flex;align-items:center;gap:18px;margin:10px 0}.dwhead h2{margin:0}
