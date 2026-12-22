@@ -2743,7 +2743,6 @@ body.onstage[data-game=bingo] .recentballs span{min-width:66px;height:60px;font-
 .pdstate{fill:none;stroke:var(--pds,#b3a27c);stroke-width:var(--pdsw,.5);stroke-dasharray:var(--pdsd,3 2);vector-effect:non-scaling-stroke}
 /* The shapes live once in the page and each map points at them, so each map sets its line weights through variables. */
 .pdmap.region,.pdmap.near,.pdmap.zoomed{--pds:#8a7950;--pdsw:1;--pdsd:none;--pdrw:1.3}.pdmap.region,.pdmap.near{--pdbw:1.8;--pdb:#5c4a2a}
-.pdmap.phone{touch-action:none;-webkit-user-select:none;user-select:none}
 .pdwait{display:grid;place-items:center;aspect-ratio:2;border-radius:16px;background:#8fd0f2;color:#12203c;font-weight:700}
 .pdq{display:flex;align-items:center;gap:16px;margin:4px 0 12px;padding:12px 20px;border-radius:18px;background:#12203cf2;color:#fff;text-align:left}
 .pdq>span{font-size:clamp(40px,calc(4.6*var(--vw,1vw)),72px);line-height:1}
@@ -2772,13 +2771,13 @@ body.onstage[data-game=pindrop] .panel.pd{background:none;box-shadow:none;border
 body.onstage[data-game=pindrop] .stage .pdmap{max-height:calc(52*var(--vh,1vh))}
 /* on the phone */
 .pdpad{position:relative;margin:8px 0}
-.pdpad .pdmap.phone{border-radius:12px;cursor:crosshair}
+.pdcv{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair}
+.pdpad,.pdpad *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.pdchips .chip{touch-action:manipulation}
 .pdzoom{position:absolute;right:8px;top:8px;display:grid;gap:6px}
 .pdzoom button{width:42px;height:42px;border-radius:12px;border:0;background:#12203ce6;color:#fff;font-size:22px;font-weight:800}
 .pdask b{color:#ffd75e}
 .pdmiss{margin:0;padding:8px 14px;border-radius:14px;background:#12203cb8;color:#fff;font-size:15px;animation:fadein .4s both}
 .pdpad{aspect-ratio:1/1;background:#8fd0f2;border-radius:12px;overflow:hidden}
-.pdpad .pdmap.phone{width:100%;height:100%;box-shadow:none}
 /* Brain Teasers on the TV: the puzzle itself is the biggest thing on screen (it was drawn at a fifth of this size). */
 body.onstage[data-game=rebus] .rbbox{font-size:74px;min-height:350px;padding:18px 26px}
 body.onstage[data-game=rebus] .rbbox .rb-say{font-size:.9em}
@@ -4103,12 +4102,10 @@ body.bigheads .seat i{transform:scale(1.12)}
 .herobtns .btn{flex:0 0 auto}
 .hub{overflow-x:hidden}
 /* Map Dart phone map (1 Dec): place names that appear as you zoom, continent shortcuts, a close-up under the finger */
-.pdlbl text{fill:#3d3424;stroke:#f3ead0;paint-order:stroke;font-family:Outfit,system-ui,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
-.pdlbl text.st{fill:#6b5a3a;font-weight:700;letter-spacing:.02em}
 .pdchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.pdchips::-webkit-scrollbar{display:none}
 .pdchips .chip{flex:0 0 auto;padding:6px 10px;border-radius:99px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:700 13px/1 Outfit,sans-serif}
-.pdloupe{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 24px #0008;pointer-events:none;z-index:5;background:#8fd0f2}
-.pdloupe svg.pdmap{width:100%;height:100%;border-radius:0;box-shadow:none}
+.pdloupe{position:absolute;left:0;top:0;width:128px;height:128px;box-sizing:border-box;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 24px #0008;pointer-events:none;z-index:5;background:#8fd0f2}
+.pdloupe[hidden]{display:none}.pdloupe canvas{display:block;width:120px;height:120px}
 .pdloupe i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3b5c;border:2px solid #fff}
 /* Map Dart phone: one screen, no scrolling (1 Dec). The map takes the height that's left; the button sits on it. */
 .pdask small{opacity:.6;font-size:.8em;margin-right:4px}

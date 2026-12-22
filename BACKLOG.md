@@ -7602,3 +7602,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: compiles; in the simulator (iOS 27.2) the TV page and the phone page load side by side and the phone is offered the TV's room.
   Not checked: a real iPhone with a real Apple TV, sound, the remote pad's buttons inside the app (their web side has a browser test).
 - Start page: five choices fit one phone screen in that app.
+
+## 22 Dec: Map Dart's phone map, smoother pinch and zoom (everyone)
+- Tom: "make it as smooth as possible when pinching and zooming". Cause: every finger move made the phone redraw the whole world's
+  coastline (a 700 KB drawing). Now the phone slides and stretches a ready-made picture and a helper on another thread draws a sharp one
+  when the map rests or has moved far (`js/games/pinmap.js`, `js/games/pinmap-worker.js`; phones without that draw it on the page).
+- Feel: the spot between the fingers stays there (it used to slide); lifting one finger lets the other go on dragging; a flick runs on and
+  slows down; past the edge the map gives and springs back; a slow second finger no longer leaves a pin; a pinch may start on + − or
+  Lock it in without pressing it; quick taps on + add up; Safari's own page zoom is blocked on the map. Any spot can come to the middle,
+  so southern places are no longer stuck under the Lock button. The close-up is 2.5 times bigger (it was about 1.3) and moves beside the
+  finger near the top edge.
+- Checked: all unit tests (test/pinmap.test.js is new), test/pindrop-e2e.mjs with real touches on the world, US and Europe maps, with and
+  without the helper; phone pictures at 390x780 and 375x667. Safari's engine (WebKitGTK, in the container): the same pinch went from
+  28-43 ms a frame to 16-17. Not checked: a real iPhone, the iPhone app, the buzz.
