@@ -14,7 +14,7 @@ const host = p => p.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
   await pickGame(tv, 'funny'); let n = 0; for (let i = 0; i < 6; i++) { if (await add()) n++; await tv.waitForTimeout(150); }
   const h = await host(tv);
   ok(n === 3 && h.players.length === 3 && h.players.every(p => /^Bot /.test(p.name)), `three bots, all called Bot (${n}, ${h.players.map(p => p.name)})`);
-  if (process.env.SHOT) await tv.screenshot({ path: process.env.SHOT + '-three.png' });
+  if (process.env.SHOT) await tv.waitForTimeout(6000), await tv.screenshot({ path: process.env.SHOT + '-three.png' });
   await tv.click('.gfoot [data-host=menu]'); await tv.waitForTimeout(400); await pickGame(tv, 'charades'); await tv.waitForTimeout(400);
   ok((await host(tv)).players.length === 0 && !(await add()), 'no bots, and no button, where a bot has no place');
   ok(/Bots sit this one out/.test(await tv.textContent('.gfoot')), 'the lobby says why');

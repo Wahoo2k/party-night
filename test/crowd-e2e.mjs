@@ -15,7 +15,7 @@ for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
 await tv.evaluate(() => document.querySelector('.gcard[data-game=crowd]').click()); await tv.click('[data-host=start]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 const shots = {}; const guesses = ['pepperoni', 'towel', 'keys', 'cake', 'car', 'cow', 'eggs', 'spiders', 'library', 'basketball', 'popcorn', 'traffic', 'sled', 'batteries', 'brush teeth', 'stranger'];
-for (let i = 0; i < 300; i++) {
+for (let i = 0; i < 520; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   const f = await me.$('#cf2');
