@@ -19,7 +19,7 @@ import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
 import { SPOT_MOVES } from './knock.js';
-import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn, hasSound, preload } from './sfx.js';
+import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, gameMusic, endMusic, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn, hasSound, preload } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -2848,7 +2848,7 @@ function hostAction(a) {
     save(); render(); return sendViews();
   }
   if (a.startsWith('opt:')) { const o = (game().meta.options || []).find(x => x.id === a.slice(4)); if (o) { const mine = (host.opts = host.opts || {})[host.gameId] = host.opts[host.gameId] || {}; const i = o.choices.findIndex(c => c[0] === (mine[o.id] ?? o.choices[0][0])); mine[o.id] = o.choices[(i + 1) % o.choices.length][0]; save(); } return render(); }
-  if (a === 'endgame') { if (Date.now() - endArmed < 4000) { endArmed = 0; stopBed(); return hostAction('lobby'); } endArmed = Date.now(); setTimeout(render, 4100); return render(); }
+  if (a === 'endgame') { if (Date.now() - endArmed < 4000) { endArmed = 0; stopBed(); endMusic(); return hostAction('lobby'); } endArmed = Date.now(); setTimeout(render, 4100); return render(); }
   if (a === 'blurdraw') { host.blurDraw = !host.blurDraw; save(); return changed(); }
   if (a === 'remote') { host.settings.remote = host.settings.remote === false; save(); return changed(); }
   if (a === 'streamer') { host.settings.streamer = !host.settings.streamer; save(); return render(); }
@@ -3457,7 +3457,7 @@ function warmGame(id) {
     warmedGames.add(id);
     const th = THEME_OF[id] || 'night';
     try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${boxV(id)}`; } catch {}
-    warmSounds(['sting-' + th, 'bed-think-' + th, 'bed-think', 'bed-hurry']);
+    warmSounds(['sting-' + th, ...(hasTheme(id) ? [] : ['bed-think-' + th, 'bed-think', 'bed-hurry'])]);
     if (SHOUTS[id] && clipsOn()) preload(SHOUTS[id]);
     warmTheme(id);
     try { GAMES[id].warm?.(); } catch {}
@@ -3542,7 +3542,7 @@ function render() {
   // and the music carries on into the game (Tom, 20 Dec: "the same one in all the games"; it was one shared piece,
   // bed-intro, now only for games without a theme of their own).
   const im = introMusic();
-  if (im && hasTheme(im)) { stopLoop('bed-intro'); startTheme(im, 'calm', true); }
+  if (im && hasTheme(im)) { stopLoop('bed-intro'); gameMusic(im, null, { menu: true }); }
   else if (im) startLoop('bed-intro'); else { stopLoop('bed-intro'); if (!host.state) stopTheme(); }   // back to the join screen: the lobby music only
   document.body.classList.toggle('streamer', !!host.settings.streamer);
   document.body.classList.toggle('nodraw', !!host.blurDraw);
@@ -3645,7 +3645,10 @@ function timerBar() {
   // One piece of music at a time: a game with its own theme keeps it on screens without a clock too (the sound trace,
   // 5 Dec, found the family bed starting on top of the theme on every reveal and vote screen).
   if (!s && introMusic()) return;   // the ready screen's music (see render)
-  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed && game().music?.(s)) { stopTheme(); startBed('think', game().music(s), true); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
+  if (s?.phase === 'over') endMusic();
+  // js/tunes.js: which tune, a new one as rounds go by, a livelier one for the last. A game may pick its own (`music`).
+  const tune = (mode, push) => { stopBedOnly(); const own = game().music?.(s); gameMusic(host.gameId, s, own ? { pick: 'bed-think-' + own } : { mode, push, final: finalRound }); };
+  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) tune(game().tense?.(s) ? 'intense' : 'calm', false); else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
   // The bar glides: one straight run from where it is now to empty at the deadline, instead of a hop every second.
   // A new screen starts it full; a clock that was only moved (a pause, a twist being announced) carries on from
   // where it stood rather than jumping back to full.
@@ -3662,9 +3665,9 @@ function timerBar() {
   // A game can ask for the tense music for a moment of its own (Spin & Solve while someone is solving).
   const tense = !!game().tense?.(s);
   // A flagship game with its own theme plays that (calm → intense of the same tune); the others use the family beds.
-  const hurryNow = tense || (barTotal >= 12000 && left <= 10000);
-  if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, hurryNow ? 'intense' : 'calm'); }
-  else if (wantsBed && game().music?.(s)) { stopTheme(); startBed('think', game().music(s), true); }   // a game's own pick of music, no hurry switch: never cut off mid-event
+  const lastTen = barTotal >= 12000 && left <= 10000, hurryNow = tense || lastTen;
+  // The end of a clock speeds the tune up where it is (22 Dec); only a game's own tense moment changes to the tense part.
+  if (wantsBed && hasTheme(host.gameId)) tune(tense ? 'intense' : 'calm', lastTen && left <= barTotal * 0.35);
   else if (wantsBed) { stopTheme(); startBed(hurryNow ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); } else stopBed();
 }
 setInterval(timerBar, 1000);

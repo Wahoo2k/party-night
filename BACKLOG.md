@@ -7479,3 +7479,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The boom and the crowd wait for the lid (`SLAM_AT`). The last player's take now gets its own moment before any verdict.
 - Art: `tools/clips/knockkit.py --only jar,jar-lid,jar-arm`. Film: `ADMIN=1 node tools/knockfilm.mjs cookiejar <dir>`.
 - Checked: unit tests, the game's browser test, a film frame by frame. Not checked: a real TV, the sounds by ear.
+
+## 22 Dec: game music varies, and stops starting over
+- Tom: "some games may need a bit more exciting music - or at least vary at times". Measured all 107 recordings first. Causes found:
+  most games looped one tune; after each clock's last ten seconds the tune went back to its first second, so a game of short
+  questions played the same opening all night; the "tense" half of most themes measures about the same as the calm half, so finals
+  did not lift; loops jumped back off the beat; some tunes were 10 dB quieter than others.
+- Now (js/tunes.js): each game has two or three tunes; a new round brings the next one once the last has had a minute, and the
+  last round or final brings a livelier one. The end of a clock plays the tune 7% faster where it is. A tense moment and back
+  carries on where the music was. Loop points and volumes are measured (tools/tuneloops.py -> js/tune-data.js). Nothing new was
+  recorded: themes of cut games and the old family tracks. Pack mates never share a tune (test/tunes.test.js).
+- `THEME_FROM` and `startTheme` in js/sfx.js are gone: a new game gets its music by a row in `TUNES` (and `LAST` for its final).
+  Medal Rush still picks its own per event (`music`). Freeze Dance, Pattern Parrot and Noise Complaint unchanged. Only two unpacked
+  tunes are kept in memory (about 35 MB each; before, every game's stayed for the night).
+- Checked: unit tests; tunes, fib, intro and medals browser tests; sound traces of Real or Rubbish and Fill in the Funny; bots through
+  every game to see which tunes play when (Word Turf, Name Jar, Category Crasher and Flicker Phrase did not reach their finals that
+  way). Not checked: by ear, the onn, an iPad.
