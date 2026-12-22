@@ -3,6 +3,8 @@ import { tap } from './tap.js';
 import { rec } from './recorded.js';
 // Sound effects synthesized with Web Audio, so there are no audio files to load or license.
 import { store, DEMO, volOf } from './ui.js';
+import { TUNES, programme, playing, upNext, advance } from './tunes.js';
+import { TUNE_DATA } from './tune-data.js';
 
 let ctx = null;
 let master = null;
@@ -415,76 +417,117 @@ export function startBed(kind = 'think', theme = '', exact = false) {   // exact
 export function stopBedOnly() { clearInterval(bed); bed = null; bedKind = ''; if (bedLoop) stopLoop(bedLoop); bedLoop = ''; stopLoop('bed-think'); stopLoop('bed-hurry'); }
 export function stopBed() { stopTheme(); stopBedOnly(); }
 
-// A flagship game's own theme (audio/THEMES.json, made by tools/eleven.mjs themes): one recording in four parts.
-// The calm part loops while people think; near the end of a timer (or in a tense moment) it crossfades into the
-// intense part of the same tune, which loops too. Exact loop points, so no jumps.
-export const THEME_PARTS = { intro: [0, 6], calm: [6, 62], build: [62, 68], intense: [68, 96] };
-let theme = null;   // { id, take, buf, src, gain, mode }
+// A game's music (js/tunes.js says which tunes, and when they change). A theme (audio/THEMES.json) has a calm part that
+// loops while people think and a tense part for a game's own tense moments; the older background tracks have
+// one part. Loop points and volumes are measured from the recordings (js/tune-data.js, tools/tuneloops.py), so a loop
+// comes round on the beat and no tune is much louder or quieter than another.
+let theme = null;   // what is on: { id, take, buf, src, gain, mode, push, vol, next }
 const themeBufs = {};
-// Load-ahead (1 Dec): while the room is still in the lobby, the take this game will play is chosen, downloaded and,
+// Load-ahead (1 Dec): while the room is still in the lobby, the tune this game will open on is chosen, downloaded and,
 // once sound is on, unpacked, so the music starts the moment the game does instead of after a pause on a slow TV.
-const nextTake = {}, rawTheme = {};
-// Borrowed themes (Tom, 18 Dec: reuse parts of the cut games): the newer games have no theme of their own, so each
-// plays a finished theme recorded for a game that was cut. Cold Feet's tuba cabaret was written for penguins on ice.
-// 22 Dec: Sketchy Alibi gets Doodle's sketchbook ukulele, Tucked Away Caption's quirky ukulele (it shared Slow Getaway's
-// heist track), Groan Town Bomb's ticking thriller (was a Latin card-table tune), Lob Squad Ladder's brass anthem (was the
-// chase music of Draw Fast, a game still in play).
-export const THEME_FROM = { getaway: 'cases', groan: 'bomb', thinice: 'trapdoor', cookiejar: 'missions', hide: 'caption', knockout: 'topspot', fairpoint: 'dontsay', bumpoff: 'shake', lob: 'ladder', bridge: 'gofish', alibi: 'doodle' };
-const themeId = id => (rec.sfx.has('theme-' + id) ? id : THEME_FROM[id] || id);
-const pickTake = id => { const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`); return takes[Math.floor(Math.random() * takes.length)]; };
+const rawTheme = {};
+let prog = null, nextProg = null;   // this game's programme (js/tunes.js), and the one made ready for the next game
+const hasTune = n => rec.sfx.has(n);
+const progFor = id => { if (prog?.id !== id) { prog = nextProg?.id === id ? nextProg : programme(id, hasTune); nextProg = null; } return prog; };
 const fetchTheme = take => fetch(`${AUDIO}sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+// An unpacked tune is about 35 MB, so only the one playing and the newest other are kept.
+function keepFew(take) { for (const n of Object.keys(themeBufs)) if (n !== take && n !== theme?.take) delete themeBufs[n]; }
+async function unpack(take) {
+  if (themeBufs[take]) return themeBufs[take];
+  const raw = rawTheme[take] || fetchTheme(take); delete rawTheme[take];
+  const buf = await ctx.decodeAudioData((await raw).slice(0));
+  keepFew(take);
+  return (themeBufs[take] = buf);
+}
 export async function warmTheme(id) {
-  id = themeId(id);
-  if (!hasTheme(id)) return;
-  const take = (nextTake[id] = nextTake[id] || pickTake(id));
+  const p = prog?.id === id ? prog : nextProg?.id === id ? nextProg : (nextProg = programme(id, hasTune)); if (!p) return;
+  const take = playing(p);
   if (themeBufs[take]) return;
   try {
-    const raw = rawTheme[take] || (rawTheme[take] = fetchTheme(take));
-    if (ctx) { const buf = await ctx.decodeAudioData((await raw).slice(0)); themeBufs[take] = themeBufs[take] || buf; }
+    for (const n of Object.keys(rawTheme)) if (n !== take) delete rawTheme[n];
+    if (ctx && !theme) await unpack(take); else await (rawTheme[take] = rawTheme[take] || fetchTheme(take));   // unpacked only between games
   } catch { delete rawTheme[take]; }
 }
-// Other recordings a game is about to use (its sting, its thinking music): fetched once so they are on the device.
+// Other recordings a game is about to use (its sting, its next tune): fetched once so they are on the device.
 const warmed = new Set();
 export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`${AUDIO}sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
-export function hasTheme(id) { return rec.sfx.has('theme-' + themeId(id)); }
+export const hasTheme = id => !!TUNES[id]?.list.some(hasTune);
 export const hasSound = n => rec.sfx.has(n);
-// `menu`: asked for off a game screen on purpose (the ready screen), where made sounds are otherwise kept quiet.
-export async function startTheme(id, mode = 'calm', menu = false) {
-  id = themeId(id);
-  if (!ready() || (quiet.on && !menu) || !hasTheme(id)) return false;
-  if (theme && theme.id === id && theme.mode === mode) return true;
-  if (theme && theme.id === id && theme.buf) return themeSwitch(mode), true;
+// The game's music for this moment. `s`: the game's state (none on the ready screen, which plays the opening tune).
+// `final`: the shell's "Final round!". `pick`: a game's own choice of recording (Medal Rush, one per event).
+export function gameMusic(id, s, { mode = 'calm', push = false, final = false, pick = '', menu = false } = {}) {
+  const p = progFor(id); if (!p) return false;
+  const take = pick && hasTune(pick) ? pick : s ? advance(p, s, Date.now(), final) : playing(p);
+  if (s && !pick) warmSounds(upNext(p));
+  return startTune(id, take, { mode, push, menu, vol: p.loud * (p.last ? 1.25 : 1) });
+}
+// The game is over or ended: the next one starts its music afresh.
+export function endMusic() { if (prog?.since) prog = null; }
+const PUSH = 1.07;   // the end of a clock: about 7% faster and a semitone higher, on any tune
+async function startTune(id, take, { mode = 'calm', push = false, menu = false, vol = 1 } = {}) {
+  if (!ready() || (quiet.on && !menu) || !hasTune(take)) return false;
+  let t = theme;
+  if (t && t.id === id) {
+    t.want = { mode, push };
+    if (t.take === take) t.next = '';
+    if (!t.buf) return true;   // still loading; it starts as wanted
+    if (t.take === take) { if (t.mode !== mode) themeSwitch(mode); if (t.push !== push) themePush(push); return true; }
+    if (t.next === take) { if (t.mode !== mode) themeSwitch(mode); if (t.push !== push) themePush(push); return true; }
+    // A new tune for the same game: the old one plays on until the new one is ready, then they cross over.
+    t.next = take;
+    try {
+      await unpack(take);
+      if (theme !== t || t.next !== take) return false;
+      t.next = '';
+      themeFade(t, 1.4); theme = { id, take, buf: themeBufs[take], vol, want: t.want }; themePlay(theme, t.want.mode, 1.4, t.want.push);
+      return true;
+    } catch { if (t.next === take) t.next = ''; return false; }
+  }
   stopTheme();
-  const take = nextTake[id] || pickTake(id); delete nextTake[id];
-  const t = (theme = { id, take, mode, buf: null, src: null, gain: null });
+  t = theme = { id, take, mode, buf: null, src: null, gain: null, vol, want: { mode, push } };
   try {
-    const buf = themeBufs[take] || (themeBufs[take] = await ctx.decodeAudioData((await (rawTheme[take] || fetchTheme(take))).slice(0)));
+    const buf = await unpack(take);
     if (theme !== t) return false;   // stopped while loading
-    t.buf = buf; themePlay(t, mode, 0.8);
+    t.buf = buf; themePlay(t, t.want.mode, 0.8, t.want.push);
     return true;
   } catch { if (theme === t) theme = null; return false; }
 }
-function themePlay(t, mode, fade) {
-  const [a, b] = THEME_PARTS[mode] || THEME_PARTS.calm, end = Math.min(b, t.buf.duration);
+const themeLevel = t => 0.32 * (TUNE_DATA[t.take]?.[4] || 1) * t.vol * (ducked ? 0.35 : 1) * held * volOf('music');
+function themePlay(t, mode, fade, push = false) {
+  const [a, b, c, d] = TUNE_DATA[t.take] || [0, t.buf.duration, 0, 0], tense = mode === 'intense' && d > 0;
   const src = ctx.createBufferSource(), g = ctx.createGain();
-  src.buffer = t.buf; src.loop = true; src.loopStart = a; src.loopEnd = end;
+  src.buffer = t.buf; src.loop = true; src.loopStart = tense ? c : a; src.loopEnd = Math.min(tense ? d : b, t.buf.duration);
+  src.playbackRate.value = push ? PUSH : 1;
   g.gain.value = 0; g.connect(master); src.connect(g);
-  const lvl = 0.32 * (ducked ? 0.35 : 1) * held * volOf('music');
-  g.gain.linearRampToValueAtTime(lvl, ctx.currentTime + fade);
-  // Calm starts from the top (the intro plays once first); intense starts at its own part.
-  src.start(0, mode === 'calm' ? 0 : a);
-  t.src = src; t.gain = g; t.mode = mode;
+  g.gain.linearRampToValueAtTime(themeLevel(t), ctx.currentTime + fade);
+  // Calm starts from the top once (with the intro) and after a tense moment carries on where it was: starting over each
+  // time meant a game of short questions played the same first seconds all night. The tense part
+  // carries on from its own last place too.
+  const from = tense ? t.tenseAt || c : t.calmAt || 0; src.start(0, from);
+  t.src = src; t.gain = g; t.mode = mode; t.push = push; t.pos = from; t.posAt = ctx.currentTime;
+}
+function themeFade(t, secs) {
+  if (!t?.src) return;
+  try { const g = t.gain.gain, at = ctx.currentTime; g.cancelScheduledValues(at); g.setValueAtTime(g.value, at); g.linearRampToValueAtTime(0, at + secs); t.src.stop(at + secs + 0.1); } catch {}
+}
+// Where in the recording the tune is now, looping and speed counted in.
+function whereNow(t) {
+  const at = t.pos + (ctx.currentTime - t.posAt) * (t.push ? PUSH : 1), { loopStart: a, loopEnd: b } = t.src;
+  return at < b ? at : a + ((at - a) % (b - a));
 }
 function themeSwitch(mode) {
   const t = theme; if (!t?.buf || t.mode === mode) return;
-  const old = t.gain, oldSrc = t.src;
-  try { old.gain.cancelScheduledValues(ctx.currentTime); old.gain.setValueAtTime(old.gain.value, ctx.currentTime); old.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2); oldSrc.stop(ctx.currentTime + 1.3); } catch {}
-  themePlay(t, mode, 1.2);
+  if (!TUNE_DATA[t.take]?.[3]) { t.mode = mode; return; }   // one part only
+  t[t.mode === 'intense' ? 'tenseAt' : 'calmAt'] = whereNow(t);
+  themeFade({ src: t.src, gain: t.gain }, 1.2);
+  themePlay(t, mode, 1.2, t.push);
 }
-export function stopTheme() {
-  const t = theme; theme = null;
-  if (t?.src) { try { t.gain.gain.cancelScheduledValues(ctx.currentTime); t.gain.gain.setValueAtTime(t.gain.gain.value, ctx.currentTime); t.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6); t.src.stop(ctx.currentTime + 0.7); } catch {} }
+function themePush(on) {
+  const t = theme; if (!t?.src) return;
+  t.pos = whereNow(t); t.posAt = ctx.currentTime; t.push = on;
+  try { const r = t.src.playbackRate, at = ctx.currentTime; r.cancelScheduledValues(at); r.setValueAtTime(r.value, at); r.linearRampToValueAtTime(on ? PUSH : 1, at + (on ? 0.6 : 1)); } catch {}
 }
+export function stopTheme() { const t = theme; theme = null; themeFade(t, 0.6); }
 export const themeOn = () => !!theme;
 
 // Recorded music. Each loop is a file in audio/sfx/ (listed in the manifest); with no file, nothing plays, except the
@@ -509,7 +552,7 @@ export function stopLoop(name) { const a = loops[name]; if (a) { try { a.pause()
 // Music drops under the narrator while a line is spoken.
 // After a volume change in Settings: loops and the theme take the new level now.
 export const relevel = () => duck(ducked);
-export function duck(on, k = 0.15) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(0.32 * (ducked ? 0.35 : 1) * held * volOf('music'), ctx.currentTime, k); } catch {} } }
+export function duck(on, k = 0.15) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(themeLevel(theme), ctx.currentTime, k); } catch {} } }
 tap.duck = duck;
 // A game's own music level for a moment (Spin a Yarn, 10 Dec: the music sits low under the reveal and drops out for
 // the drumroll before the truth, then comes back with the stamp). 1 is normal; anything a game sets is put back to 1

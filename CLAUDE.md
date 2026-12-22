@@ -79,6 +79,7 @@ Add an entry there for anything you ship.
 - `js/games/say.js` shared game moments (go, answers in, right, wrong, next, your turn, vote, bet, time…): one pool per
   moment for every game, dealt without repeats across the night, only wordings that have a clip. A line a game says
   every round comes from here (`line('go')`; `nth(pool, s.eventId)` inside `cueEvent`), not from one fixed string.
+- `js/tunes.js` which music each game plays, by round, and its livelier last tune. After adding a recording: `python3 tools/tuneloops.py`.
 - `js/twists.js` shared twist kit: one twist per player per round, final and public.
 - `js/extras.js` awards and hats. `js/moments.js` + `js/sharecard.js` + `js/clip.js` share a moment.
 - `js/packs.js` packs, free games, prices, `SELLING` and `SHOW_LATER` switches.

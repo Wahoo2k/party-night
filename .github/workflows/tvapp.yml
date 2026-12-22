@@ -24,6 +24,10 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
+      - name: Check the Amazon version still builds
+        working-directory: tvapp
+        env: { CC_AMAZON: '1' }
+        run: gradle --no-daemon assembleDebug
       - name: Build the test app
         working-directory: tvapp
         run: gradle --no-daemon assembleDebug
@@ -67,13 +71,19 @@ jobs:
         env:
           CC_UPLOAD_KEYSTORE: '${{ runner.temp }}/upload.jks'
           CC_UPLOAD_STORE_PASSWORD: '${{ secrets.PLAY_UPLOAD_PASSWORD }}'
-        run: gradle --no-daemon bundleRelease assembleRelease
+        run: |
+          # Google Play gets the .aab; Amazon gets its own .apk, built without Google's scanner.
+          mkdir -p "$RUNNER_TEMP/store"
+          gradle --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/store/app-release.aab"
+          CC_AMAZON=1 gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/store/couch-commotion-amazon.apk"
+          # Stop if Google's scanner slipped into the Amazon file.
+          if unzip -p "$RUNNER_TEMP/store/couch-commotion-amazon.apk" 'classes*.dex' | grep -aq 'com/google/mlkit'; then echo "::error::Google's scanner is in the Amazon build"; exit 1; fi
       - name: Remove the key file
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: couch-commotion-store-${{ github.run_number }}
-          path: |
-            tvapp/app/build/outputs/bundle/release/app-release.aab
-            tvapp/app/build/outputs/apk/release/app-release.apk
+          path: ${{ runner.temp }}/store/

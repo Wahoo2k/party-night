@@ -47,10 +47,12 @@ const hook = () => {
   const S = AudioBufferSourceNode.prototype, ss = S.start, sp = S.stop;
   S.start = function (when = 0, offset = 0, ...r) {
     const lag = Math.max(0, (when - this.context.currentTime) * 1000);
-    log.push({ t: t() + Math.round(lag), ev: 'play', kind: 'buf', id: id(this), src: tag.get(this.buffer) || '(unknown buffer)', at: offset, loop: this.loop, ls: this.loopStart, le: this.loopEnd, vol: 0.32 * 0.55 });
+    log.push({ t: t() + Math.round(lag), ev: 'play', kind: 'buf', id: id(this), src: tag.get(this.buffer) || '(unknown buffer)', at: offset, rate: this.playbackRate.value, loop: this.loop, ls: this.loopStart, le: this.loopEnd, vol: 0.32 * 0.55 });
     return ss.call(this, when, offset, ...r);
   };
   S.stop = function (when = 0, ...r) { const lag = Math.max(0, (when - this.context.currentTime) * 1000); log.push({ t: t() + Math.round(lag), ev: 'stop', id: id(this) }); return sp.call(this, when, ...r); };
+  const AP = AudioParam.prototype, lr = AP.linearRampToValueAtTime;
+  AP.linearRampToValueAtTime = function (v, at) { if (v > 1 && v < 1.2 || this.__rate) { this.__rate = 1; log.push({ t: t(), ev: 'speed', to: v }); } return lr.call(this, v, at); };   // the last ten seconds play faster
   const O = OscillatorNode.prototype, os = O.start;
   O.start = function (...a) { log.push({ t: t(), ev: 'synth' }); return os.apply(this, a); };
 };
