@@ -7282,3 +7282,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Shared: `js/knock.js`, `css/knock.css`, `art/knock/` (rendered by `tools/clips/knockkit.py`). Film any of them frame by frame:
   `node tools/knockfilm.mjs <funny|fib|bluff> <dir>` (local server).
 - Checked: unit tests, funny, fib and bluff e2e, films at 1280x720 with 6 players. Not checked: a real TV, the sounds by ear, frame rate.
+
+## 22 Dec: phone screens in each game's own material, and none that scroll (Tom: "do the same for all the phone screens"; "a couple of them have material that scrolls to multiple pages")
+- The look: `plates()` in js/play.js + `css/phone-plates.css`: the game's metal rim round the card, its 3D place behind, answers on the TV's
+  plates (`art/plates/`), the question on a paper card, gold for the main button and your pick. Seven newer games with no set of their own borrow
+  one (`PLATE_KIN`). Werewolf keeps its own look. Only on phones joined to an admin-linked TV (`v._world`), like the TV look. The seven
+  borrowed ones are lab games. Bump `PHONE_PLATES_V` for the css; `PLATES_V` must match css/plates.css (test/phoneplates.test.js).
+- For everyone: a card still too tall after the three tightening steps shrinks to 95, 90 or 84% before it scrolls (`fitReach`). Bracket Battle's
+  pick list, Stone Face, Sketchy Alibi, Sort It Out, Moon Diamond, Hands Up and Flicker Phrase scrolled on a small phone. Sketch Telephone's pad
+  was stuck at 136 px on a tall phone and Hue Knew?'s Lock button fell off a short one: both now take the room left. Warmer Colder's typing box
+  was 30 px wide. Long game names shrink instead of ending in "…". Hands Up said "+-100" after a missed double. "colours" -> "colors" in Word Turf.
+- `tools/phonelook.mjs` redraws saved phone screens with the current styles in seconds; `phoneshots.mjs` got SMALL, CLIPS and HTML.
+- Checked: pictures of the steps reached in 90 to 110 seconds of every game at 390x844 and 375x667 with 5 players, 31 games with 10 players at 375x667, nine games again
+  with the character card, Sort It Out's Long Line; all unit tests; e2e for quick, agents, sketch, shade, wordhunt. Not checked: a real phone,
+  later rounds that look different from the first ones. The lobby still scrolls (26 px at 390x844, about 140 at 375x667).

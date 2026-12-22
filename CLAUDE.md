@@ -52,6 +52,8 @@ Add an entry there for anything you ship.
   (`fitReach`, `afterRender`, `polish` in js/play.js; the last blocks of css/app.css): fix a phone layout problem
   there, not in one game. After changing a phone screen: `node tools/phoneshots.mjs /tmp/shots <id...>` (local server;
   a picture of every step at 390×844 with the notch's numbers in, measurements in `<id>.json`) and look at the pictures.
+  With `HTML=1 CLIPS=1` it also saves each step; `node tools/phonelook.mjs /tmp/shots /tmp/sheet.jpg [ids]` then redraws all of
+  them with the current styles in seconds (`PHONE=375x667` a small phone) and prints any that scroll.
 - A push takes three to five minutes to reach couchcommotion.com. "Live" means seen there (fetch a small changed file
   with a new `?v=`), not just pushed.
 - Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server. After any
