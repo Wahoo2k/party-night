@@ -70,5 +70,16 @@ async function screen(q) {
   ok(/applink=1/.test(qr) && !/want=|[?&]g=/.test(qr), 'store app: the code opens the account page in its link-only form');
   await ctx.close();
 }
+// ---- the website: the free try is said beside every price and way to buy (22 Dec) ----
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(); p.on('pageerror', e => errors.push('site ' + e.message));
+  await p.goto(base + 'site/pricing.html'); await p.waitForSelector('#packs .pack');
+  const miss = () => p.evaluate(() => [...document.querySelectorAll('.plan, .pack')].filter(c => { const x = c.querySelector('.price'); return x && x.textContent.trim() !== '$0' && !c.querySelector('.trynote'); }).map(c => c.querySelector('h3').textContent));
+  ok(!(await miss()).length, 'pricing page: every price has the free try beside it ' + (await miss()).join(', '));
+  ok(await p.isVisible('.trybar .btn') && !(await p.$('#later .trynote')), 'pricing page: "Try one now" shows, and packs not out yet promise no free try');
+  await p.goto(base + 'site/index.html'); await p.waitForSelector('#homepacks .pack');
+  ok(!(await miss()).length, 'home page: every pack price has the free try beside it');
+  await ctx.close();
+}
 console.log(notes.join('\n')); console.log(errors.length ? 'FAILED shop-e2e: ' + errors.join(' | ') : 'ok shop-e2e');
 await b.close(); process.exit(errors.length ? 1 : 0);

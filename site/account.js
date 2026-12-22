@@ -76,6 +76,7 @@ async function signedInNow() {
   const has = id => me.packs.includes(id), all = PACKS.every(p => has(p.id)), allLaunch = LAUNCH_PACKS.every(p => has(p.id));
   const buy = (item, label, disabled, why) => `<button class="btn ${disabled ? 'ghost' : ''}" data-buy="${item}" ${disabled ? 'disabled' : ''}>${esc(disabled ? why : label)}</button>`;
   const closed = !me.selling;
+  const tryNote = off => off || closed ? '' : '<p class="trynote">Try each game free first</p>';   // every paid game has one free try; said beside each Buy button until it is owned
   box.innerHTML = `${note}
     <div class="card row"><div><b>${esc(me.email)}</b><p class="fine">${me.pass ? (me.passItem === 'pass_gift' ? 'Gift pass active' : me.passItem === 'pass_night' ? 'Weekend pass active' : 'Party Pass active') + (me.passEnds ? (me.passItem === 'pass_gift' || me.passItem === 'pass_night' ? ', until ' : ', renews or ends ') + new Date(me.passEnds).toLocaleDateString() : '') : all ? 'You own every pack.' : PACKS.some(p => has(p.id)) ? `You own ${PACKS.filter(p => has(p.id)).length} of ${PACKS.length} packs.` : 'Nothing bought yet. The free games are yours to play.'}</p></div>
       <div class="cta">${me.pass || me.packs.length ? `<button class="btn ghost small" id="manage">${me.passItem === 'pass_year' || me.passItem === 'pass_month' ? 'Receipts & subscription' : 'Receipts'}</button>` : ''}<button class="btn ghost small" id="out">Sign out</button></div></div>
@@ -83,13 +84,13 @@ async function signedInNow() {
     ${closed ? '<p class="note shopnote">Buying opens soon. Your account is ready for when it does.</p>' : ''}
     <div id="shop"><h2 class="h">Get more games</h2>
     <div class="plans two">
-      <div class="plan toppick"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)} <small><s>${money(LAUNCH_PACKS.length * PRICES.pack)}</s></small></div><p class="fine">One payment, no subscription. All ${LAUNCH_PACKS.length} launch packs, ${money(LAUNCH_PACKS.length * PRICES.pack - PRICES.bundle)} less than buying them one by one.</p>${buy('bundle', 'Buy the bundle', allLaunch || closed, allLaunch ? 'You own this' : 'Coming soon')}</div>
+      <div class="plan toppick"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)} <small><s>${money(LAUNCH_PACKS.length * PRICES.pack)}</s></small></div><p class="fine">One payment, no subscription. All ${LAUNCH_PACKS.length} launch packs, ${money(LAUNCH_PACKS.length * PRICES.pack - PRICES.bundle)} less than buying them one by one.</p><div class="buy">${tryNote(allLaunch)}${buy('bundle', 'Buy the bundle', allLaunch || closed, allLaunch ? 'You own this' : 'Coming soon')}</div></div>
       <div class="plan"><h3>Weekend pass</h3><div class="price">${money(PRICES.passNight)}</div><p class="fine">Every game for ${NIGHT_DAYS} days. One payment, nothing renews.</p>
-        <div class="cta">${buy('pass_night', 'Get the weekend pass', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${PASS_ON_SALE && !me.pass && !closed ? buy('pass_year', `Party Pass ${money(PRICES.passYearFirst)} first year`) : ''}</div></div>
+        <div class="buy">${tryNote(me.pass)}<div class="cta">${buy('pass_night', 'Get the weekend pass', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${PASS_ON_SALE && !me.pass && !closed ? buy('pass_year', `Party Pass ${money(PRICES.passYearFirst)} first year`) : ''}</div></div></div>
     </div>
     <h2 class="h">Or one pack at a time</h2>
     <div class="packs">${PACKS.map(p => `<div class="pack ${want === p.id ? 'want' : ''}"><div><h3>${esc(p.name)}</h3><p class="fine">${esc(p.blurb)} ${p.games.length} games.</p></div>
-      <div class="cta"><b class="price" style="font-size:28px">${money(PRICES.pack)}</b>${buy(p.id, 'Buy', has(p.id) || closed, has(p.id) ? 'Owned' : 'Coming soon')}<a class="btn ghost small" href="games.html?pack=${p.id}">See games</a></div></div>`).join('')}</div>
+      <div class="cta"><b class="price" style="font-size:28px">${money(PRICES.pack)}</b>${buy(p.id, 'Buy', has(p.id) || closed, has(p.id) ? 'Owned' : 'Coming soon')}<a class="btn ghost small" href="games.html?pack=${p.id}">See games</a></div>${tryNote(has(p.id) || me.pass)}</div>`).join('')}</div>
     <p class="fine" style="margin-top:14px">A pack or the bundle is a license to play on your account. The games need our online service; we promise it for at least three years from the day you buy. <a href="terms.html">Terms</a>.</p>
     </div><h2 class="h">Have a gift code?</h2>
     <form class="card" id="gift"><label for="gc">Type the code you were given. No card needed.</label>

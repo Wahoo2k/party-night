@@ -7110,3 +7110,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, `test/getaway-e2e.mjs`, TV pictures with 3 and 8 players (1920, 1280 and 960 wide), phone pictures at
   390x844 and 375x667. With the computer slowed 6x the moves ran at 47 frames a second (Groan Town 28), one run each. Not checked:
   a real TV or phone, sounds by ear, how long a game takes real people. Host lines are not recorded. Name not checked by an attorney.
+
+
+## 22 Dec: The website says the free try beside every price and Buy button
+- Tom said yes to showing the free try beside the price. The pricing page never mentioned it; it was only in the home page's
+  small print, the FAQ, the terms and the holiday page.
+- Pricing page: a strip above the plans ("Try any game free before you pay", "Try one now") and "Try each game free first" by
+  every paid plan's button. The same line is by the price on each pack card (home and pricing pages) and by each Buy button on
+  the account page, until that pack is owned or a pass is active.
+- Games page: paid games that are out get a "Try free" tag, and their pop-up says the first full game is free ("Try it free").
+  The pop-up of a game not out yet used to say "Play free", which it can't; it now says "Play the free games".
+- Compare page mentions the one free try too. Prices, refund wording and terms unchanged. All of it is hidden when the site is
+  reached from a store app (`.applink`).
+- Checked: all unit tests, `test/shop-e2e.mjs` (now also fails if a price on the home or pricing page lacks the line), pictures
+  at 1280, 390 and 360 wide; the account page with a made-up signed-in account. Not checked: a real phone.

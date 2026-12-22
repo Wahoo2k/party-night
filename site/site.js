@@ -35,10 +35,12 @@ async function games() {
   return { FOR_TWO, list: Object.entries(GAMES).filter(([id]) => !MODES[id] && !packOfAny(id)?.lab && !LAB_GAMES.includes(id)).map(([id, G]) => ({ id, ...G.meta, pack: packOf(id) })), SHELVES };   // a mode (Quick Night) is part of its game's card
 }
 const facts = g => `<span class="tag">${g.min === g.max ? g.min : `${g.min} to ${g.max}`} players</span>${g.mins ? `<span class="tag">About ${g.mins} min</span>` : ''}${g.mood ? `<span class="tag">${esc(g.mood)}</span>` : ''}${g.kids ? '<span class="tag">All ages</span>' : ''}${g.room ? '<span class="tag">Same room only</span>' : ''}`;
+// A paid game that is out: every one has one free try (js/own.js), said wherever the site shows a price or a way to buy.
+const tryable = g => SELLING && !!g.pack && g.pack.id !== 'free' && g.pack.id !== 'later';
 const card = g => `<article class="game" data-id="${g.id}" data-pack="${g.pack?.id || ''}" tabindex="0" role="button" aria-label="${esc(g.name)}: watch it play">
   <span class="gshot"><img src="../art/thumb/${g.id}.jpg?v=${boxV(g.id)}" alt="" loading="lazy" decoding="async" width="400" height="300"><em>▶ Watch it play</em></span>
   <div class="gbody"><h3>${esc(g.name)}</h3><p>${esc(g.blurb)}</p>
-  <div class="tags">${facts(g)}<span class="tag ${g.pack?.id === 'free' ? 'free' : 'inpack'}">${esc(g.pack?.name || '')}</span></div></div></article>`;
+  <div class="tags">${facts(g)}<span class="tag ${g.pack?.id === 'free' ? 'free' : 'inpack'}">${esc(g.pack?.name || '')}</span>${tryable(g) ? '<span class="tag try">Try free</span>' : ''}</div></div></article>`;
 
 if (page === 'home') {
   const HEAD = ['funny', 'ducks', 'werewolf', 'bluff', 'sketch', 'trivia', 'whosaid', 'spin'];
@@ -77,7 +79,7 @@ if (page === 'games') {
 const packCard = (p, name, later) => { p = { ...p, games: p.games.filter(id => !LAB_GAMES.includes(id)) }; const pass = !later && packState(p) === 'pass'; return `<div class="pack ${later ? 'later' : ''}"><div><h3>${esc(p.name)}${later ? ' <span class="tag">Coming later</span>' : pass ? ' <span class="tag inpack">New with the Party Pass</span>' : ''}</h3><p class="lead" style="font-size:16px">${esc(p.blurb)}</p></div>
   <div class="thumbs six">${p.games.map(id => `<img src="../art/thumb/${id}.jpg?v=${boxV(id)}" alt="" loading="lazy" decoding="async">`).join('')}</div>
   <ul>${p.games.map(id => `<li>${esc(name(id))}</li>`).join('')}</ul>
-  ${later ? '' : pass ? `<div class="cta"><span class="fine">Yours now with a Party Pass. On sale as a pack from ${onDay(saleDay(p))}.</span><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>` : `<div class="cta"><b class="price" style="font-size:30px">${money(PRICES.pack)}</b><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>`}</div>`; };
+  ${later ? '' : pass ? `<div class="cta"><span class="fine">Yours now with a Party Pass. On sale as a pack from ${onDay(saleDay(p))}.</span><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>` : `<div class="cta"><b class="price" style="font-size:30px">${money(PRICES.pack)}</b><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div><p class="trynote">Try each game free first</p>`}</div>`; };
 
 if (page === 'pricing') {
   const total = LAUNCH_PACKS.length * PRICES.pack, bundleCount = FREE.filter(COUNTED).length + LAUNCH_PACKS.reduce((n, p) => n + p.games.length, 0);   // the bundle is the launch packs
@@ -110,7 +112,8 @@ async function watch(id) {
     <div class="wtext"><p class="kick">${esc(g.pack?.name || '')}</p><h2>${esc(g.name)}</h2><p class="lead">${esc(g.blurb)}</p>
       <div class="tags">${facts(g)}${g.best ? `<span class="tag">Best with ${esc(g.best)}</span>` : ''}</div>
       ${g.how ? `<ol class="how">${g.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
-      <div class="cta"><a class="btn" href="${PLAY}">Play free</a><button class="btn ghost" data-close>Close</button></div></div></div>`;
+      ${tryable(g) ? '<p class="trynote">Your first full game is free. No account and no card.</p>' : ''}
+      <div class="cta"><a class="btn" href="${PLAY}">${tryable(g) ? 'Try it free' : g.pack?.id === 'free' ? 'Play free' : 'Play the free games'}</a><button class="btn ghost" data-close>Close</button></div></div></div>`;
   if (!dlg.open) dlg.showModal();
 }
 document.addEventListener('click', e => { const c = e.target.closest('.game[data-id]'); if (c) watch(c.dataset.id); });
