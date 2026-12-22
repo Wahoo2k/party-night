@@ -77,4 +77,7 @@ console.log('ok bluff bonus');
 // The moment to share reads the game's own TV view (22 Dec: a renamed field broke it and only a browser run noticed).
 { const { momentOf } = await import('../js/moments.js'), m = G.setup(ps); m.special = null; m.cards = { a: 2, b: 5, c: 5, d: 5 };
   ps.forEach(p => G.act(m, p.pid, { type: 'claim', n: p.pid === 'a' ? 9 : 5 }, now)); ps.forEach(p => G.act(m, p.pid, { type: 'call', who: p.pid === 'b' ? 'a' : 'none' }, now)); m.settled = true;
-  assert.equal(momentOf('straight', 'Stone Face', G.tvView(m, now)).text, 'Busted!'); }
+  assert.equal(momentOf('straight', 'Stone Face', G.tvView(m, now)).text, 'Busted!');
+  // The TV draws the claims, the calls and the reveal from that same view.
+  const cl = { toggle() {}, add() {}, remove() {} }; globalThis.document ??= { body: { classList: cl, append() {} }, getElementById: () => null, dispatchEvent() {}, createElement: () => ({ classList: cl, remove() {} }) };
+  const el = {}; G.renderTV(G.tvView(m, now + 600000), el); assert.match(el.innerHTML, /b called it/); assert.match(el.innerHTML, /Caught!/); assert.ok(!/undefined|NaN/.test(el.innerHTML)); }

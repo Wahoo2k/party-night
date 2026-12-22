@@ -69,7 +69,7 @@ function result(s, now) {
   twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.off !== null && Math.abs(r.off) <= CLOSE_MS, pts: r.pts }])));
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + TIMES.settle;
-  s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
+  s.phase = 'result'; s.round++; s.deadline = s.settleAt + (s.tw?.events.length ? 3000 : TIMES.after);   // a Double down's outcome is announced meanwhile, with the clock stopped
 }
 export function act(s, pid, a, now = Date.now()) {
   if (a?.type === 'twist') { if (s.phase === 'ready') twAct(s, pid, a, false, now); return s; }

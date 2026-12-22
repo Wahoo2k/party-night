@@ -183,7 +183,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'claim') v.players = s.players.map(p => ({ name: p.name, done: s.claims[p.pid] !== undefined }));
   if (s.phase === 'call') { v.players = s.players.map(p => ({ name: p.name, claim: s.claims[p.pid], done: s.calls[p.pid] !== undefined })); if (s.showdown) v.showdown = { name: nameOf(s, s.showdown), claim: s.claims[s.showdown] }; }
   if (s.phase === 'reveal') {
-    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), card: r.card, claim: r.claim, lied: r.lied, callerNames: r.callers.map(c => nameOf(s, c)), gain: s.result.gain[r.pid], quick: r.quick, special: s.special?.pid === r.pid ? s.special.kind : null }));
+    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), card: r.card, claim: r.claim, lied: r.lied, callers: r.callers.map(c => nameOf(s, c)), callerNames: r.callers.map(c => nameOf(s, c)), gain: s.result.gain[r.pid], quick: r.quick, special: s.special?.pid === r.pid ? s.special.kind : null }));
     v.trusted = s.players.filter(p => s.calls[p.pid] === 'none').map(p => p.name);
     v.revealAt = s.revealAt || 0; v.settled = s.settled !== false;   // the TV works out how far the reveal has got; the view itself stays the same over time
   }
