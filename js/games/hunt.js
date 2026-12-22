@@ -153,11 +153,17 @@ const card = (h, words = true) => SWATCH.includes(h.e)
   ? `<div class="huntbig hcolour" style="--c:#1b2148"><span class="hswatch" style="background:${h.c}"></span>${words ? `<b>${esc(h.say)}</b>` : ''}</div>`
   : `<div class="huntbig ${light(h.c) ? 'light' : ''}" style="--c:${h.c}"><span>${h.e}</span>${words ? `<b>${esc(h.say)}</b>` : ''}</div>`;
 
+// The TV look with rendered boards (css/plates.css): a paint bucket for a color, anything else under a magnifying glass.
+const real = () => document.body.classList.contains('world') && !document.body.classList.contains('phone');
+const sign = h => { const c = h.say.match(/^Find something (RED|BLUE|GREEN|YELLOW|ORANGE|PURPLE|WHITE|BLACK|PINK|BROWN|GRAY)!$/)?.[1].toLowerCase();
+  return `<div class="huntbig hsign">${c ? `<i class="hpail" style="background-image:url(art/kids/bucket-${c}.webp?v=1)"></i>` : `<i class="hlens"><span>${h.e}</span></i>`}<b>${esc(h.say)}</b></div>`; };
+
 export function renderTV(v, el) {
+  const big = real() && v.phase !== 'over';
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Stars</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Hunt ${v.r} of ${v.of}</p>`;
-  if (v.phase === 'get') h += '<div class="huntbig ready">👀<b>Ready…</b></div>';
+  if (v.phase === 'get') h += big ? sign({ e: '👀', say: 'Ready…' }) : '<div class="huntbig ready">👀<b>Ready…</b></div>';
   if (v.phase === 'go' || v.phase === 'done') {
     // Three medal places wait on screen; each find drops that player in big with their points and a sound of its own
     // (review 7 Dec: a 22 px line of names). At 'done' the medals come up again one beat at a time, third to first.
@@ -165,13 +171,13 @@ export function renderTV(v, el) {
     const slot = i => top[i] ? `<div class="hslot p${i + 1} in" ${done ? `data-beat="${top.length - i}"` : ''} data-gain="+${PTS[i]}" data-gain-key="h${v.r}-${i}" data-gain-snd="${['fanfare', 'ding', 'pop'][i]}"><i class="rbface" data-face="${esc(top[i])}"></i><b>${esc(top[i])}</b><em>${['🥇', '🥈', '🥉'][i]} +${PTS[i]}</em></div>` : `<div class="hslot p${i + 1}"><i class="hmedal">${['🥇', '🥈', '🥉'][i]}</i><b>&nbsp;</b><em>+${PTS[i]}</em></div>`;
     // Everyone after the top three: a tick on their score chip (js/tv.js decorate).
     const rest = v.found.slice(3);
-    h += `${card(v.hunt)}<div class="hslots">${slot(1)}${slot(0)}${slot(2)}</div>${rest.length ? `<div class="roster">${rest.map(n => `<span class="chip">✓ ${esc(n)}</span>`).join('')}</div>` : ''}`
+    h += `${big ? sign(v.hunt) : card(v.hunt)}<div class="hslots">${slot(1)}${slot(0)}${slot(2)}</div>${rest.length ? `<div class="roster">${rest.map(n => `<span class="chip">✓ ${esc(n)}</span>`).join('')}</div>` : ''}`
       + (done && !v.found.length ? '<h2 class="rbline" data-beat="1">Nobody found one in time!</h2>' : '')
       + `<div class="row hbtns">${!done ? `<span class="clock">${v.left}</span><button class="btn ghost" data-host="next">Stop</button>` : '<button class="btn" data-host="next">Next hunt</button>'}${v.found.length ? `<button class="btn ghost small" data-host="undo">Didn't count: undo ${esc(v.found[v.found.length - 1])}</button>` : ''}</div>`;
   }
   // The shared end screen draws the podium; this is what sits under it.
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${big ? `bare kd${v.phase}` : ''}">${h}</div>${scores}</div>`;
 }
 let goSeen = { round: -1, at: 0, t: 0 };
 export function renderPhone(v, el, send) {

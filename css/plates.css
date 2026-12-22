@@ -275,3 +275,53 @@ body.world.onstage[data-game=pindrop]:not(.phone) .stage .pdpush.top b{left:46px
 body.world.onstage[data-game=pindrop]:not(.phone) .stage .many .pdpush:not(.pdart) img{width:35px;height:60px;left:-4px}body.world.onstage[data-game=pindrop]:not(.phone) .stage .many .pdpush b{font-size:19px;left:17px;bottom:59px}body.world.onstage[data-game=pindrop]:not(.phone) .stage .many .pdpush.top b{left:37px;bottom:30px}
 body.world.onstage[data-game=pindrop]:not(.phone) .stage .pdart::before{width:52px;height:52px;left:-29px;top:-29px;border:3px solid #ffd75e;background:#ffd75e55}
 body.world.onstage[data-game=pindrop]:not(.phone) .stage .pdart img{left:-2px;width:76px;height:139px}
+
+/* ---- kids' games ---- */
+/* Color Fetch: a sign with a paint bucket (or a magnifying glass), and the first three back on a podium */
+body.world.onstage[data-game=hunt]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .panel.bare{position:relative;width:1400px!important;max-width:none!important;height:716px;margin:0 auto;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .panel.bare .cat{position:absolute;right:44px;top:22px;margin:0;z-index:1;font-size:22px;color:#6b5a3c}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hsign{position:absolute;left:0;top:0;width:1400px;height:300px;box-sizing:border-box;margin:0;padding:20px 50px 20px 330px;display:grid;align-content:center;justify-items:start;border-radius:0;background:none;border:0 solid transparent;border-image:url(../art/plates/x-paper-plate.webp?v=2) 34 fill/24px;text-shadow:none}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hsign b{text-align:left;font:900 78px/1.08 Rubik,Outfit,sans-serif;color:#2b2430;text-wrap:balance}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hpail{position:absolute;left:66px;top:8px;width:203px;height:284px;background:center/100% 100% no-repeat}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hlens{position:absolute;left:36px;top:6px;width:290px;height:290px;background:url(../art/kids/lens.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hlens span{position:absolute;left:0;top:0;width:234px;height:234px;display:grid;place-items:center;font-size:120px;line-height:1;font-style:normal}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .panel.kdget .hsign{top:180px}body.world.onstage[data-game=hunt]:not(.phone) .stage .panel.kdget .cat{top:202px}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslots{position:absolute;left:262px;bottom:0;width:876px;height:229px;margin:0;display:block;background:url(../art/kids/podium.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot{position:absolute;width:260px;min-width:0;margin-left:-130px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 10px;left:438px;bottom:222px}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot.p2{left:144px;bottom:158px}body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot.p3{left:732px;bottom:117px}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot :is(.rbface,.hmedal){order:3;width:140px;height:140px;font-size:64px}body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot .hmedal{width:96px;height:96px;margin:22px}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot:not(.in) b{display:none}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot::after{content:'';order:2;width:100%}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot b{font-size:30px;padding:2px 12px;border-radius:10px;background:#0b1230d9}body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot.in em{padding:0 10px;border-radius:10px;background:#0b1230d9}body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot em,body.world.onstage[data-game=hunt]:not(.phone) .stage .hslot.p1 em{font-size:40px}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .panel.bare .roster{display:none}   /* a tick on their score plate says it already */
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hbtns{position:absolute;left:1160px;right:0;bottom:16px;margin:0;flex-direction:column;gap:14px}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .hbtns .clock{position:absolute;right:1140px;bottom:16px;width:240px;font-size:104px;line-height:1;text-align:center}
+body.world.onstage[data-game=hunt]:not(.phone) .stage .rbline{position:absolute;left:0;right:0;top:320px;margin:0;text-align:center}
+
+/* Freeze Dance: a light-up dance floor that ices over */
+body.world.onstage[data-game=freeze]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare{position:relative;display:block!important;width:1400px!important;max-width:none!important;height:640px!important;min-height:0!important;margin:0 auto;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare::before{content:'';position:absolute;left:10px;bottom:37px;width:1380px;height:316px;border:0;background:url(../art/kids/floor.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare:is(.kdfreeze,.kdresult)::before{bottom:0;height:353px;background-image:url(../art/kids/floor-ice.webp?v=2)}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare>.cat{position:absolute;left:0;right:0;top:0;margin:0;font-size:26px;text-align:center;text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare>h2{position:absolute;left:0;right:0;top:34px;margin:0;font:900 130px/1 Rubik,Outfit,sans-serif;text-align:center;color:#fff;text-shadow:0 6px 0 #0006,0 0 18px #000}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare>.fzcall{color:#d8f2ff}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare>.lose{position:absolute;left:0;right:0;top:176px;margin:0;font-size:28px;text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .huntbig.ready{position:absolute;left:0;right:0;top:46px;margin:0;padding:0;background:none;font-size:110px;gap:0}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .huntbig.ready b{font:900 96px/1.1 Rubik,Outfit,sans-serif}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzfloor{position:absolute;left:60px;right:60px;bottom:110px;margin:0;min-height:0;gap:22px;flex-wrap:nowrap}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzfloor .fzdancer{flex:0 1 180px;width:auto;height:auto;aspect-ratio:1;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;position:relative}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzfloor .fzdancer :is(img,svg){width:100%;height:100%;object-fit:contain}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzfloor .fzdancer:nth-child(even){margin-bottom:-56px}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzfloor.frozen .fzdancer{filter:none;transform:none}
+body.world.onstage[data-game=freeze]:not(.phone) .stage :is(.frozen .fzdancer:not(.out),.fzslot .rbface)::after{content:'';position:absolute;inset:-8% -8% -4%;width:auto;height:auto;margin:0;opacity:1;transform:none;filter:none;border-radius:0;animation:none;box-shadow:none;background:url(../art/kids/ice.webp?v=2) center/100% 100% no-repeat,linear-gradient(135deg,#d8f3ff99,#8fd4ff55 45%,#bfe9ff88) center 60%/90% 90% no-repeat}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .slowmo{position:absolute;left:0;top:30px;margin:0}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzpod{position:absolute;left:262px;bottom:76px;width:876px;height:229px;margin:0;display:block;background:url(../art/kids/podium.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot{position:absolute;width:260px;min-width:0;margin-left:-130px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:8px 10px;left:438px;bottom:228px}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot.p2{left:144px;bottom:164px}body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot.p3{left:732px;bottom:123px}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot .rbface{order:3;position:relative;width:140px;height:140px}body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot::after{content:'';order:2;width:100%}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot b{font-size:30px;padding:2px 12px;border-radius:10px;background:#0b1230d9}body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot em{padding:0 10px;border-radius:10px;background:#0b1230d9}body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot em,body.world.onstage[data-game=freeze]:not(.phone) .stage .fzslot.p1 em{font-size:40px}
+body.world.onstage[data-game=freeze]:not(.phone) .stage :is(.fzrest,.fzearly){position:absolute;bottom:96px;width:230px;max-width:none;margin:0;padding:14px;box-sizing:border-box;border-radius:18px;background:#0b1428e0}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .fzrest{left:0}body.world.onstage[data-game=freeze]:not(.phone) .stage .fzearly{right:0}body.world.onstage[data-game=freeze]:not(.phone) .stage :is(.fzrest>span,.fzearly small){width:100%;margin:0;text-align:center;font-size:24px}
+body.world.onstage[data-game=freeze]:not(.phone) .stage .panel.bare>.rbline{top:190px;font-size:64px;color:#fff}

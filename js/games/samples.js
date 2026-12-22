@@ -356,9 +356,9 @@ export const SAMPLES = {
     { phase: 'result', stay: 1, text: 'The case scores for every Fair point, the comeback for every Not buying it.' },
   ],
   cookiejar: [
-    { phase: 'talk', text: 'One jar for the whole room. First, everyone promises how many cookies they will take. It shows on the TV.' },
-    { phase: 'pass', text: 'Then the jar goes round, smallest promise first. On your turn, only you see how many are left. Take what you like.' },
-    { phase: 'vote', text: 'When the jar is opened, vote for the Cookie Thief.' },
-    { phase: 'result', text: 'If they took more than they promised, their cookies go to the players who caught them.' },
+    { phase: 'pass', text: 'Three cookies each. On your turn, only you see how many are left. Take your three, or sneak one or two extra.' },
+    { phase: 'claim', ph: 1, text: 'Some cookies went missing. Everyone says how many they found. You can lie.' },
+    { phase: 'vote', stay: 2, text: 'The TV shows where the numbers stop adding up. Argue it out, then vote for the Cookie Thief.' },
+    { phase: 'result', stay: 2, text: 'Every vote for a thief takes back what they sneaked. Sneak two, and each vote costs you two.' },
   ],
 };
