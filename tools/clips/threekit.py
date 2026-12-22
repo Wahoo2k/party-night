@@ -1,0 +1,111 @@
+# Pieces for three games' own boards (22 Dec, "make the visuals top notch"), one still picture each, drawn on admin-linked
+# TVs by css/plates.css:
+#   art/werewolf/house-lit.webp, house-out.webp   a player's house; their character stands in the lit window (Werewolf)
+#   art/quick/hand.webp, hand-top.webp            a bronze hand and a gold one that rise with the votes (Hands Up)
+#   art/sketch/pad.webp, clip.webp                the sketch pad and a steel clip (Sketch Telephone)
+# Run:  python3 tools/clips/threekit.py [--only house-lit,hand] [--samples 32] [--root art]      (needs bpy, ~10 s each)
+import argparse, math, os, random, sys
+import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import platekit as pk                                   # noqa: E402
+from kit import ball, cyl, link, light, mat, rbox, srgb  # noqa: E402
+from platekit import metal, slab, surface               # noqa: E402
+
+D = math.radians
+
+
+def prism(name, pts, y0, y1, m):
+    """A flat outline (x, z) given depth."""
+    n = len(pts); me = bpy.data.meshes.new(name)
+    me.from_pydata([(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts], [], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)])
+    me.validate(); o = link(name, me); me.materials.append(m); b = o.modifiers.new('b', 'BEVEL'); b.width, b.segments, b.limit_method = .02, 3, 'ANGLE'; return o
+
+
+def box(size, loc, m, bevel=.02, turn=0):
+    """A box turned about its own middle (rbox keeps its origin at the world's)."""
+    o = rbox('box', size, (0, 0, 0), m, bevel, sub=False); o.location, o.rotation_euler = loc, (0, turn, 0); return o
+
+
+def beam(x0, z0, x1, z1, w, m, y=-.12, d=.16):
+    L = math.hypot(x1 - x0, z1 - z0); return box((L + w * .6, d, w), ((x0 + x1) / 2, y, (z0 + z1) / 2), m, .018, -math.atan2(z1 - z0, x1 - x0))
+
+
+def house(lit):
+    """A timber cottage seen from the front: a wide window for the character, a sign board below for the name."""
+    W, z0, z1, top = 1.18, -1.9, .72, 1.9   # half width, floor, eaves, ridge
+    wall = surface('stone', '#8C7A62', '#C2AE8C') if lit else surface('stone', '#2B2F40', '#474D63')
+    wood = surface('wood', '#24130A', '#4E2E19') if lit else surface('wood', '#14141D', '#2B2B38')
+    tile = [mat('t%d' % i, c, .75) for i, c in enumerate(('#7A2F26', '#8E3B2E', '#66261F', '#994636') if lit else ('#272B3C', '#30354A', '#1F2333', '#383D54'))]
+    prism('wall', [(-W, z0), (W, z0), (W, z1), (0, top - .12), (-W, z1)], 0, .5, wall)
+    for s in (-1, 1): beam(s * (W - .05), z0, s * (W - .05), z1, .13, wood)
+    beam(-W, z1 - .02, W, z1 - .02, .13, wood); beam(0, z1, 0, top - .25, .1, wood); beam(-.62, z1 + .02, 0, top - .55, .08, wood); beam(.62, z1 + .02, 0, top - .55, .08, wood)
+    # the roof: rows of clay tiles down each slope, seen from the end, with a barge board on the front edge
+    a_ = math.atan2(top - z1, W); L = math.hypot(W, top - z1) + .3; rnd = random.Random(3)
+    for s in (-1, 1):
+        for k in range(9):
+            q = (k + .5) / 9 * L; box((L / 9 + .1, 1.1, .1), (s * q * math.cos(a_), .1, top + .1 - q * math.sin(a_)), tile[rnd.randrange(4)], .03, s * (a_ - D(9)))
+        box((L, .1, .15), (s * L / 2 * math.cos(a_), -.46, top - L / 2 * math.sin(a_)), wood, .02, s * a_)
+    ball('fin', .1, (0, -.42, top + .04), wood)
+    rbox('chim', (.3, .3, .8), (.68, .55, 1.62), surface('stone', '#5A4038', '#8A6252') if lit else surface('stone', '#20232F', '#363B4C'), .03, sub=False)
+    # the window
+    w, h, zc = .74, .74, -.18
+    if lit:
+        g = bpy.data.materials.new('win'); g.use_nodes = True; nt = g.node_tree; N = nt.nodes.new; e = N('ShaderNodeEmission'); tc, gr, rp, mp = N('ShaderNodeTexCoord'), N('ShaderNodeTexGradient'), N('ShaderNodeValToRGB'), N('ShaderNodeMapping')
+        gr.gradient_type = 'SPHERICAL'; mp.inputs['Scale'].default_value = (.95, .95, .95); nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], gr.inputs[0]); nt.links.new(gr.outputs[0], rp.inputs[0]); nt.links.new(rp.outputs[0], e.inputs['Color'])
+        rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = srgb('#E8892B'), srgb('#FFE9A8'); rp.color_ramp.elements[1].position = .8; nt.links.new(e.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+    else: g = mat('win', '#0A0C16', .25)
+    rbox('glass', (w * 2, .06, h * 2), (0, -.02, zc), g, .01, sub=False)
+    for s in (-1, 1): beam(s * w, zc - h, s * w, zc + h, .1, wood, -.12, .2); beam(-w, zc + s * h, w, zc + s * h, .1, wood, -.12, .2)
+    rbox('sill', (w * 2 + .3, .4, .09), (0, -.25, zc - h - .05), wood, .02, sub=False)
+    if not lit:   # nobody home: boards across it
+        for z, t in ((.34, 9), (-.3, -7)):
+            box((w * 2 + .34, .08, .24), (0, -.3, zc + z), surface('wood', '#2A2A36', '#50505F'), .02, D(t))
+    # the name board
+    rbox('sign', (2.2, .14, .5), (0, -.3, -1.52), surface('wood', '#3B2212', '#6B4224') if lit else surface('wood', '#1B1B26', '#33333F'), .04, sub=False)
+    if lit: ir = metal('ir', 'iron'); [ball('nl', .035, (s * 1.0, -.38, -1.52), ir) for s in (-1, 1)]
+
+
+def hand(dark, light_, rough):
+    """A raised hand, palm to the room, on a long forearm (stone.py's bronze_hand is the one in the title)."""
+    m = mat('hd', light_, rough); nt = m.node_tree; p = nt.nodes['Principled BSDF']; p.inputs['Metallic'].default_value = .82; N = nt.nodes.new; tc, n, rp = N('ShaderNodeTexCoord'), N('ShaderNodeTexNoise'), N('ShaderNodeValToRGB')
+    n.inputs['Scale'].default_value, n.inputs['Detail'].default_value = 2.2, 7; rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .36, .62; rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = srgb(dark), srgb(light_)
+    g = N('ShaderNodeNewGeometry'); nt.links.new(g.outputs['Position'], n.inputs['Vector']); nt.links.new(n.outputs[0], rp.inputs[0]); nt.links.new(rp.outputs[0], p.inputs['Base Color'])
+    r = link('hand', None); r.location = (.12, 0, 1.95); r.scale = (1.62,) * 3; L = []
+    def b(loc, s, par=None): o = ball('b', 1, loc, m, par or r); o.scale = s; L.append(o)
+    b((0, .04, .02), (.5, .22, .54)); b((.01, .03, .28), (.52, .2, .28)); b((0, .04, -.34), (.36, .22, .4)); b((-.2, -.08, -.18), (.22, .2, .32)); b((.22, -.06, -.16), (.18, .18, .34))
+    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=.42, radius2=.29, depth=4.4, location=(0, .03, -2.5)); o = bpy.context.object; o.data.materials.append(m); o.parent = r; o.scale = (1, .8, 1); L.append(o)
+    for k, (x, ln, t) in enumerate(((-.37, .66, -11), (-.13, .82, -3.5), (.12, .78, 4), (.36, .58, 12))):
+        f = link('k%d' % k, None); f.parent = r; f.location = (x, 0, .36); f.rotation_euler = (D((6, 3, 5, 9)[k]), D(t), 0)
+        for z, rr, l_ in ((.1, .15, .36), (.14 + ln * .45, .138, .32), (.14 + ln * .85, .125, .25)): b((0, 0, z), (rr, rr, l_), f)
+    f = link('th', None); f.parent = r; f.location = (-.36, -.04, -.18); f.rotation_euler = (0, D(-42), 0); b((0, 0, .14), (.2, .17, .4), f); b((0, 0, .56), (.145, .14, .3), f)
+    # one skin over all the parts, so the joints run into each other
+    bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active = L[0]
+    bpy.ops.object.convert(target='MESH'); bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); bpy.ops.object.join(); o = bpy.context.object
+    q = o.modifiers.new('r', 'REMESH'); q.mode, q.voxel_size, q.use_smooth_shade = 'VOXEL', .03, True; q = o.modifiers.new('s', 'SMOOTH'); q.factor, q.iterations = .6, 14
+
+
+def pad():
+    """A spiral sketch pad from above: board back, a stack of sheets, wire along the top."""
+    w, h = 10.4, 5.5; slab(w, h, .3, .2, surface('wood', '#3A2A1C', '#5E452D'), .22)
+    for i in range(4): slab(w - .28 - i * .03, h - .3, .16 - i * .05, .04, mat('sh%d' % i, ('#D8CDB4', '#E6DCC6', '#EFE7D4', '#F7F1E2')[i], .9), .12, .01).location.z = -.04 - i * .012
+    n = 34; st, hole = metal('wire', 'steel'), mat('hole', '#2A2018', .9)
+    for i in range(n):
+        x = (i - (n - 1) / 2) * (w - .7) / (n - 1); cyl('ho', .062, .03, (x, -.035, h / 2 - .42), hole, bevel=0)
+        for q in (-.035, .035):
+            bpy.ops.mesh.primitive_torus_add(major_radius=.3, minor_radius=.024, location=(x + q, .02, h / 2 - .14), rotation=(0, D(90), 0), major_segments=36, minor_segments=10); o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(st)
+
+
+def clip():
+    """A black and steel spring clip, seen from the front."""
+    m, st = mat('bk', '#23252D', .3, .6), metal('st', 'steel'); prism('jaw', [(-.8, -.42), (.8, -.42), (.62, .3), (-.62, .3)], -.2, .2, m)
+    for s in (-1, 1):
+        for p, q in (((s * .5, .25), (s * .26, .95)), ((s * .26, .95), (0, 1.02))):
+            o = cyl('wr', .05, math.hypot(q[0] - p[0], q[1] - p[1]) + .06, ((p[0] + q[0]) / 2, -.1, (p[1] + q[1]) / 2), st, (0, math.atan2(q[0] - p[0], q[1] - p[1]), 0), 0)
+    rbox('lip', (1.64, .5, .1), (0, 0, -.42), m, .04, sub=False)
+
+
+ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('werewolf', 300, 440, lambda: house(False)), 'hand': ('quick', 300, 900, lambda: hand('#3E5E50', '#B57A3E', .34)),
+       'hand-top': ('quick', 300, 900, lambda: hand('#D08A1E', '#FFCF5A', .24)), 'pad': ('sketch', 1100, 640, pad), 'clip': ('sketch', 190, 230, clip)}
+ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
+for k in a.only.split(',') if a.only else ART:
+    d, w, h, f = ART[k]; os.makedirs(os.path.join(a.root, d), exist_ok=True); pk.shoot(os.path.join(a.root, d, k + '.webp'), w, h, f); print('done', k, flush=True)

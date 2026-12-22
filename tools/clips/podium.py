@@ -204,6 +204,36 @@ def p_werewolf():
     up_light(spot('ml', (-3, -5, 7.5), (1.2, -0.8, -0.8), 1, '#C6D6FF', 62, 0.9), 420, 1500, 4); spot('ls', (-5, -6, 4.5), (-2.7, -1, -1.3), 420, '#AFC4FF', 45, 0.9); spot('bk', (-4, 6, 6), (0.8, -0.5, -0.5), 1300, '#9DB6FF', 80, 0.8)
 
 
+def cottage(n, px, y, h, turn, lit=True):
+    """A small timber house standing on the clearing: px across the screen, y away, h high, turned a little."""
+    fl = at(0, 960, -1.6).z; e = link('ct%s' % n, None); e.location = (at(px, 0, y).x, y, fl); e.rotation_euler = (0, 0, D(turn)); e.scale = (h / 3.1,) * 3
+    M = lambda k, f: bpy.data.materials.get(k) or f(); wl, wd = M('cwl', lambda: stone_mat('cwl', '#6E604E', '#A08F74', 2.2, 0.4)), M('cwd', lambda: wood_mat('cwd', '#1C0F08', '#3A2213', 2, 0.7, True)); rf = M('crf', lambda: stone_mat('crf', '#4A2420', '#74382C', 3.5, 0.7))
+    gl = M('cgl', lambda: flat_mat('cgl', '#FFA63E', 1.0)) if lit else M('cgd', lambda: mat('cgd', '#0A0D18', 0.2)); b = lambda sz, loc, m, r=(0, 0, 0): setattr(rbox_at(sz, loc, m, r), 'parent', e)
+    def rbox_at(sz, loc, m, r):
+        o = rbox('cx%s' % n, sz, (0, 0, 0), m, 0.02, sub=False); o.location, o.rotation_euler = loc, r; return o
+    b((2.2, 2.6, 1.7), (0, 0, 0.85), wl)
+    me = bpy.data.meshes.new('gb'); me.from_pydata([(-1.1, -1.29, 1.7), (1.1, -1.29, 1.7), (0, -1.29, 2.75), (-1.1, 1.29, 1.7), (1.1, 1.29, 1.7), (0, 1.29, 2.75)], [], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]); g = link('gb%s' % n, me); me.materials.append(wl); g.parent = e
+    for s in (-1, 1):
+        for k in range(5):   # the roof in courses
+            q = (k + 0.5) * 0.36; b((0.44, 3.1, 0.09), (s * q * math.cos(0.76), 0, 2.86 - q * math.sin(0.76)), rf, (0, s * (0.76 - 0.12), 0))
+        b((0.12, 0.12, 1.75), (s * 1.06, -1.31, 0.87), wd); b((1.55, 0.1, 0.12), (s * 0.55, -1.52, 2.24), wd, (0, s * 0.76, 0)); b((0.5, 0.07, 0.6), (s * 0.58, -1.32, 1.05), wd); b((0.4, 0.08, 0.5), (s * 0.58, -1.34, 1.05), gl); b((0.04, 0.1, 0.5), (s * 0.58, -1.36, 1.05), wd); b((0.4, 0.1, 0.04), (s * 0.58, -1.36, 1.05), wd)
+        for q in (-0.6, 0.6): b((0.08, 0.5, 0.55), (s * 1.1, q, 1.0), gl)
+    b((2.3, 0.12, 0.12), (0, -1.31, 1.7), wd); b((0.42, 0.08, 1.0), (0, -1.32, 0.5), wd); b((0.4, 0.4, 1.0), (0.55, 0.5, 2.8), wl); b((0.34, 0.08, 0.34), (0, -1.3, 2.12), gl)
+    if lit:
+        for s in (-1, 1):
+            l = bpy.data.lights.new('cl', 'POINT'); l.energy, l.color, l.shadow_soft_size = 7 * h, srgb('#FFA548')[:3], 0.3; o = link('cl%s%d' % (n, s), l); o.parent = e; o.location = (s * 0.6, -2.3, 0.7)
+
+
+def p_village():
+    """Werewolf's place while it is played (22 Dec): the clearing without the winners' rocks and torches, a village at the edge of the wood."""
+    p_werewolf(); sc.frame_start, sc.frame_end = 0, 149
+    for o in sc.objects:
+        if _re.search(BARE['werewolf'] + r'|^bl[1356]$|^sp\d', o.name):
+            o.hide_render = True
+    for n, q in enumerate(((150, 1.6, 1.95, 26), (540, 3.6, 1.8, 15), (1345, 3.6, 1.75, -13), (1745, 1.4, 2.15, -27))):
+        cottage(n, *q)
+
+
 # ---- The other games (19 Dec, Tom: "go ahead with all"): the same place as the game's title, with the name taken away and
 # three steps of the game's own stuff in front. A row of SET says what is special about a game; the rest is shared. ----
 import kit as _kit, re as _re
