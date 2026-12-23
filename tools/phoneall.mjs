@@ -65,7 +65,7 @@ await Promise.all(Array.from({ length: +process.env.AT_ONCE || 4 }, async (_, w)
     const res = [], shots = {};
     for (const x of [...pick].sort((a, c) => a.i - c.i)) {
       const over = x.v.phase === 'over', others = Object.keys(INFO).filter(o => o !== id);
-      const v = { ...x.v, game: id, _name: GAMES[id].meta.name, _how: [], _as: 'Tom', _me: ['~3', '#4ad'], _reacts: REACTS, _theme: '', ...(GAMES[id].REV ? { _rev: GAMES[id].REV } : {}), ...(WORLD && fs.existsSync(new URL(`../art/plates/${id}-frame.webp`, import.meta.url)) ? { _world: 2 } : {}), _flag: 1, ...(x.who === 0 ? { _remote: true } : {}),
+      const v = { ...x.v, game: id, _name: GAMES[id].meta.name, _how: [], _as: 'Tom', _me: ['~3', '#4ad'], _reacts: REACTS, _theme: '', ...(GAMES[id].REV ? { _rev: GAMES[id].REV } : {}), ...(WORLD && fs.existsSync(new URL(`../art/plates/${id}-frame.webp`, import.meta.url)) ? { _world: 4 } : {}), _flag: 1, ...(x.who === 0 ? { _remote: true } : {}),
         ...(!over && x.dl > x.at + 3000 ? { _tl: { k: String(x.i), ms: x.dl - x.at } } : {}),
         _place: { n: x.who === 0 ? 1 : 3, of: g.n, pts: 1200 }, ...(over ? { _next: { opts: [id, ...others.slice(3, 6)], same: id, ok: others, tally: { [others[3]]: 2 }, until: x.at + 20000 }, ...(x.who === 0 ? { _pose: { poses: POSES, mine: null } } : {}) } : x.when === 'end' && /result|reveal|score|show/i.test(x.phase) ? { _gain: { id: x.i + 1, n: 200 } } : {}) };
       await p.evaluate(at => { window.__off = 0; window.__off = at - Date.now(); }, x.at);

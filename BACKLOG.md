@@ -7642,3 +7642,14 @@ Tom took all the recommendations ("Go with your recs").
 - Website half (nothing changes outside that app): js/play.js hands joining and leaving to the app; watch.html inside a store app leaves out the
   locked-game screen, which showed prices when the TV was a browser; `.well-known/apple-app-site-association`.
 - App Store text, reviewer notes, privacy answers: `iosapp/STORE.md`. Nothing submitted.
+
+## 23 Dec: the last six games without a place of their own (admin TVs only)
+Tom: "Let's do numbers 2 and 3 across every game that lacks a tv look. Don't limit to the released games."
+- Medal Rush, Bridge Out, Lob Squad, Groan Town, Bump Off and Slow Getaway now play in their title's place like every other game (`WORLD` in
+  js/tv.js, art/world/, tools/worldlooks.py), with their own frame, score plates (tools/clips/platekit.py) and matching phones.
+- Medal Rush: the event's name on the stadium's hanging board, medals swinging while you read the rules, and the result is the medal winners
+  on their steps wearing the medals, everyone else beside them (a tie for a medal keeps the plain list). Bridge Out: the plans taped to a drafting
+  table, players in hard hats, a wrench and a loose bolt, result rows green or red. Pieces: `tools/clips/restkit.py`, css/plates.css.
+- threekit.py can now be used by other scripts. PLATES_V 7 and WORLD_V 4 in js/tv.js. TVs without the 3D sets are unchanged.
+- Checked: unit tests; every step at 3, 6 and 12 players; every phone screen at 375x667 (nothing scrolls); frame rate the same as before in five
+  of the six. Not checked: a real TV, sound.

@@ -14,6 +14,8 @@ DARK = {'fairpoint': (28, 30, 42), 'agents': (112, 30, 48), 'auction': (12, 48, 
 # The kids' games, redone in the dark look (20 Dec, Tom: "Far too childish").
 DARK.update({'hunt': (232, 38, 44), 'copycat': (152, 40, 40), 'ducks': (272, 28, 36), 'freeze': (218, 50, 318), 'memory': (26, 42, 44), 'rps': (222, 34, 44),
              'sound': (8, 42, 34), 'story': (268, 40, 42), 'hide': (148, 42, 52), 'thinice': (206, 52, 160), 'alibi': (48, 16, 42), 'werewolf': (228, 42, 42)})
+# The six that draw their own scene (23 Dec).
+DARK.update({'bridge': (212, 14, 44), 'medals': (226, 48, 44), 'lob': (218, 46, 200), 'groan': (128, 26, 84), 'bumpoff': (200, 60, 32), 'getaway': (354, 48, 42)})
 LIGHT = {}
 BARE = ('sketch', 'faker')   # games whose words sit straight on the picture, with no panel: a heavier wash
 OWN = ('bluff', 'trivia')   # these keep the paper and cork they already have; only the wash and the phones follow
