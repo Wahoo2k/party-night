@@ -1,6 +1,7 @@
 // Picture Charades: the actor's phone shows a picture card. Act it out, no talking! When someone guesses,
 // the actor taps their name and both get a point. Pictures mean kids who can't read yet can play too.
 import { esc, resultBeat } from '../ui.js';
+import { quote } from '../reel.js';
 import { typedMatch, logTyped, typeHtml, wireType, tickerHtml } from './watch.js';
 
 import { freshFirst, remember } from './cards.js';
@@ -193,6 +194,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 function endTurn(s, now) {
   if (s.card !== null) s.deck.unshift(s.card);
   s.card = null;
+  { const got = s.log.filter(l => l.by); if (got.length > 1) (s.reel ||= []).push({ who: actorNames(s), words: got.map(l => l.word).slice(0, 3), n: got.length, by: [...new Set(got.map(l => l.by))] }); }   // for the highlight reel
   s.lastTurn = { actor: both(actorNames(s)), actors: actorNames(s), log: s.log };
   s.phase = 'turnEnd'; s.round++;
   s.deadline = now + TIMES.turnEnd;
@@ -338,3 +340,13 @@ export function renderPhone(v, el, send) {
 }
 
 meta.options = [{ id: 'deck', name: 'Deck', choices: [['pictures', 'Pictures (all ages)'], ['hard', 'Tricky'], ['mix', 'Everything']] }];
+
+// The highlight reel (js/reel.js): the best turns of the game, best last.
+export function reelPicks(s) {
+  const out = []; for (const x of [...(s.reel || [])].sort((a, b) => b.n - a.n || b.by.length - a.by.length)) if (out.length < 2 && !out.some(o => o.who[0] === x.who[0])) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => quote({ kick: i === k.length - 1 ? 'The performance of the game' : 'A born actor', text: x.words.join(', ') + (x.n > x.words.length ? '…' : ''), by: x.who, byLine: 'Acted out by', crowd: x.by, foot: `${x.n} guessed in one turn`, end: 'cheer' }));
+}

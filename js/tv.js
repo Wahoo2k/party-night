@@ -2342,7 +2342,8 @@ function teamCeremony(v) {
   const clip = winClip(el, tie || pods.length !== 2);   // 19 Dec: team games never played their winner scene
   if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('fanfare'); play('cheer'); } }, 1400); if (host.settings.music) setTimeout(() => play('music-win'), 2600); }
   setTimeout(() => { if (el.isConnected && !clip?.play(() => fireworks(fxPlay, 5))) fireworks(fxPlay, 5); }, 1300);
-  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const highlights = reelOf();   // team games have a highlight reel too (23 Dec)
+  const close = () => { if (el.classList.contains('out') || !el.isConnected) return; const more = highlights && host.state?.phase === 'over'; if (!more) uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true); if (more) playReel(highlights); else focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 8000);
   return true;
@@ -2356,7 +2357,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
-const WIN_SCENE = new Set(['bumpoff', 'bridge', 'getaway', 'medals', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
+const WIN_SCENE = new Set(['bumpoff', 'bridge', 'getaway', 'medals', 'groan', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the

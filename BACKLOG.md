@@ -7953,3 +7953,14 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Medal Rush: rendered winner scene with gold, silver and bronze numbers (a tie for a place keeps the plain podium, as in every game).
 - Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
   (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
+
+## 23 Dec: highlight reels, six more (admin TVs only)
+Deep Cut: the answer most players shared, the deepest finds. Fair Point: the best case and the best comeback. Trivia Board: a confident wrong answer, the
+most valuable right one. Brain Teasers: the one nobody cracked, the one the fewest did. A to Boom: the word the room threw out, the best word, the last one
+standing. Flicker Phrase: a solve that was not, the most one letter earned.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+
+## 23 Dec: highlight reels, six more, team games included, and Groan Town's new winner scene (admin TVs only)
+Bump Off, Lob Squad, Name Jar, Picture Charades, Bridge Out and Werewolf. A team win (`teamCeremony` in js/tv.js) now hands over to the reel like a player's
+win does. Groan Town: a roadside DINER sign stands at the left and nothing sits behind the winner's face any more.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.

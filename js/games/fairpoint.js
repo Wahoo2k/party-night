@@ -8,6 +8,7 @@
 // Our own format (DESIGN rule 29): a written argument judged by the room. No courtroom, no debate stage, no rope
 // (Rope a Point argues out loud; Doodle Court is the courtroom game).
 import { esc, payCard, nameList } from '../ui.js';
+import { quote } from '../reel.js';
 import { thumbs } from '../pick2.js';
 import { isRude } from '../names.js';
 import { askSpelling } from '../tidy.js';
@@ -256,6 +257,7 @@ function score(s, now) {
   c.gain = g;
   // The quote of the game: the case or comeback that took the most votes, for the end screen.
   for (const [text, by, votes, house] of [[c.case, c.def, y, c.houseCase], [c.back, c.atk, n, c.houseBack]]) if (!house && votes > 0 && (!s.quote || votes > s.quote.votes)) s.quote = { text, by: nameOf(s, by), votes, op: OPINIONS[c.op] };
+  for (const [side, text, by, house, v] of [['y', c.case, c.def, c.houseCase, y], ['n', c.back, c.atk, c.houseBack, n]]) if (!house && v > 0) (s.reel ||= []).push({ side, op: c.op, text, by, got: vs.filter(p => c.votes[p] === side), of: vs.length });   // for the highlight reel
   s.phase = 'result'; s.resAt = now;
   s.deadline = now + resultMs(vs.length);
   if (s.tw) s.tw.each = beatsOf(vs.length) * 1100 + 400;
@@ -593,3 +595,12 @@ export function audienceView(s, pid) {
 }
 export function audienceAct(s, pid, a) { if (s.phase === 'hear' && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) s.cards[s.k].aud[pid] = a.pick; }
 export function audienceTv(s) { return s.phase === 'hear' ? 'Audience: fair point or not? Vote on your phones' : ''; }
+
+// The highlight reel (js/reel.js): the comeback and the case that won the most of the room, best last, by two different players if possible.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].sort((a, b) => b.got.length / b.of - a.got.length / a.of || b.got.length - a.got.length), top = all[0];
+  return [top && all.find(x => x !== top && x.by !== top.by && x.got.length * 2 > x.of), top].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => quote({ kick: x.side === 'y' ? 'You have to admit, fair point' : 'What a comeback', ask: OPINIONS[x.op], text: x.text, by: [nameOf(s, x.by)], byLine: x.side === 'y' ? 'Argued by' : 'Answered by', crowd: x.got.map(p => nameOf(s, p)), foot: `${x.got.length} of ${x.of} votes`, end: x.side === 'y' ? 'cheer' : 'laugh' }));
+}
