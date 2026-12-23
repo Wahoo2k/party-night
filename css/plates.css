@@ -79,7 +79,7 @@ body.world.onstage:not(.phone) .stage.railed>.scores .srow b{font-size:26px;colo
 body.world.onstage:not(.phone) .stage.railed>.scores.many{gap:7px;flex-wrap:nowrap}
 body.world.onstage:not(.phone) .stage.railed>.scores.many .srow{flex:0 1 112px;min-width:0;padding:7px 4px 7px;border-image-width:19px;font-size:21px;font-weight:700;line-height:1.1}
 body.world.onstage:not(.phone) .stage.railed>.scores.many .srow b{font-size:25px}
-body.world.onstage:not(.phone) .stage.railed>.scores.many:has(.srow:nth-of-type(15)) .srow{font-size:16px;letter-spacing:-.03em;padding-inline:0}   /* 15 to 20 chips in one row: the whole name before a bigger name */
+body.world.onstage:not(.phone) .stage.railed>.scores.many.many15.many15 .srow{font-size:16px;letter-spacing:-.03em;padding-inline:0}   /* 15 to 20 chips in one row: the whole name before a bigger name */
 body.world.onstage:not(.phone) .stage.railed>.scores.many .srow .pface{width:46px;height:46px;font-size:29px}
 /* two teams: each on a plate */
 body.world.onstage:not(.phone) .scores.team{border-radius:30px;border:0 solid transparent;border-image:var(--chip) 54 fill/38px;box-shadow:none;transform:none!important;padding:24px 28px;text-shadow:0 2px 3px #000c}
