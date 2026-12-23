@@ -102,11 +102,10 @@ const spread = h => { let o = [0]; while (o.length < h) o = o.flatMap(x => [x, x
 export const sizeFor = n => (n <= 4 ? 4 : n <= 8 ? 8 : 16);
 export const UNDERDOG = 250;   // C034: an answer fewer people backed to win it all beats the favorite
 function build(s, now, rnd) {
-  // Everyone who didn't answer gets a stock one, so the bracket is always full.
-  let f = s.r * 3;
-  s.players.forEach(p => mineOf(s, p.pid).forEach(e => { if (!s.answers[e]) s.answers[e] = FILL[f++ % FILL.length]; }));
+  // Only what people wrote is theirs. A blank used to get a stock answer that scored for them, so somebody who had left did
+  // better than the people playing (play-test, 23 Dec).
   // House answers fill every empty slot, so there are no byes.
-  const own = s.players.flatMap(p => mineOf(s, p.pid)), size0 = sizeFor(Math.min(16, own.length)), taken = new Set(own.map(e => String(s.answers[e]).trim().toLowerCase()));
+  const own = s.players.flatMap(p => mineOf(s, p.pid)).filter(e => s.answers[e]), size0 = sizeFor(Math.min(16, own.length)), taken = new Set(own.map(e => String(s.answers[e]).trim().toLowerCase()));
   const free = l => shuffle(l.filter(t => !taken.has(t.toLowerCase())), rnd);
   const spare = [...free(bank().BRACKET?.[PROMPTS[s.prompts[s.r]]] || []), ...free(FILL)];   // answers to this very prompt first (22 Dec)
   for (let k = 0; size0 <= HOUSE_UPTO && own.length + k < size0; k++) s.answers['house#' + k] = spare[k % spare.length];

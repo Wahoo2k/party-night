@@ -2,6 +2,7 @@
 // scores big, unless someone calls your bluff. Then everyone, at the same time, may call one player's claim. Liars who
 // are caught score nothing and pay the callers; honest players who are called wrongly get paid by the callers.
 // Every phase is played by everyone at once (nobody waits for a turn).
+import { acted, away, awayRound } from './away.js';
 import { esc, payCard } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -45,7 +46,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 function deal(s, rnd, now) {
   const hand = dealCards(s.players.length, rnd);
   s.cards = Object.fromEntries(s.players.map((p, i) => [p.pid, hand[i]]));
-  s.claims = {}; s.calls = {}; s.quick = {}; s.result = null; s.showdown = null;
+  s.claims = {}; s.calls = {}; s.quick = {}; s.result = null; s.showdown = null; awayRound(s);
   s.special = null;
   if (s.players.length >= 3 && rnd() < 0.65) {
     const who = s.players[Math.floor(rnd() * s.players.length)].pid, kind = ['wild', 'double', 'peek'][Math.floor(rnd() * 3)];
@@ -67,6 +68,7 @@ export function dealCards(n, rnd = Math.random) {
 const last = s => s.i === s.rounds - 1;
 const mult = s => (last(s) ? 2 : 1);
 function toCall(s, now) {
+  s.gone = s.players.filter(p => s.claims[p.pid] === undefined && away(s, p.pid)).map(p => p.pid);   // walked away: their claim pays nothing
   s.players.forEach(p => { if (s.claims[p.pid] === undefined) s.claims[p.pid] = s.cards[p.pid]; });   // no claim in time: the truth
   // Showdown: the final round's biggest claim is the only one that can be called.
   if (last(s) && s.players.length >= 3) { const top = Math.max(...s.players.map(p => s.claims[p.pid])); s.showdown = s.players.find(p => s.claims[p.pid] === top).pid; s.calls[s.showdown] = 'none'; }
@@ -87,7 +89,8 @@ export function settle(s) {
     if (!callers.length) pts = claim * PTS + bluff;                                             // nobody called: the claim pays, and a lie its bluff bonus
     else if (lied) callers.forEach(c => (gain[c] += CATCH));                             // caught: nothing for the liar
     else { pts = claim * PTS; callers.forEach(c => { pts += HONEST_BONUS; gain[c] -= WRONG; }); }   // called wrongly
-    if (s.quick?.[p.pid] && !(lied && callers.length)) pts += QUICK;                             // poker face
+    if (s.quick?.[p.pid] && !(lied && callers.length)) pts += QUICK;
+    if (s.gone?.includes(p.pid)) pts = 0;                             // poker face
     gain[p.pid] += pts;
     rows.push({ pid: p.pid, card, claim, lied, callers, wild, quick: !!s.quick?.[p.pid], bluff: !callers.length ? bluff : 0 });
   }
@@ -118,6 +121,7 @@ const stepsEnd = rows => { const st = steps(rows), l = st[st.length - 1]; return
 export const revealMs = rows => Math.max(TIMES.reveal, 1500 + stepsEnd(rows) * 1000 + 3500);
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
+  acted(s, pid);
   if (s.phase === 'claim' && a.type === 'claim' && s.claims[pid] === undefined) {
     const n = Math.round(Number(a.n)); if (!(n >= 1 && n <= 9)) return s;
     s.claims[pid] = n; s.ev++; if (a.quick) s.quick[pid] = true;

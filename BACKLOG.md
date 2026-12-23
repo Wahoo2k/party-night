@@ -8037,3 +8037,13 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 - Hints cut off inside the answer box on a 390 px phone (Nice Try "Match the style: a number for a nu", A to Boom "Something starting
   with M"): shorter. `tools/phoneall.mjs` now reports any; checked for every game. Nice Try's full stop stays with its blank.
 - A to Boom, admin look: the name you picked in "Call it" was dark on dark; it is yellow again (css/phone-plates.css).
+- 23 Dec, Closest Wins on admin-linked TVs: the answer is now the biggest thing on its reveal (it was smaller than the question).
+- 23 Dec, Word Turf ends by itself after six turns in a row without a guess (with four players and one gone from each team it never ended); the team with more words found wins. Tested in the unit tests. Its new end line has no recording, so the host is silent there.
+- 23 Dec, Face Down with five or six players on admin-linked TVs: three seats a row, so names went from about 8 to 14 px at 960×540.
+- 23 Dec, Out You Go on admin-linked TVs: the "1 watching" note no longer covers the host's Next button; the stage line and "in the jar" are a little bigger. Nobody gets the best-of-the-stage points in a stage nobody played.
+
+## 23 Dec: play-test of the customer games, batch 9 (somebody who left for good)
+- One of six players never touching their phone, 24 games of each customer game: they scored 120% of an average player in Bracket Battle
+  (stock answers scored for them; blanks are now the house's), 72% in Stone Face (won one), 57% in Odd Hand Out, 53% in Noise Complaint.
+  Now 0 to 15%. js/games/away.js: nothing tapped for a whole round and nothing yet in this one = away; one tap and they are back.
+  Stone Face: their automatic claim pays nothing. Noise Complaint: their noise is skipped. Odd Hand Out: never gets the odd card.

@@ -4,6 +4,7 @@
 // situations it was. A right guess scores; the noise-maker scores for everyone who got it. The last round is the
 // Mash-up: three sounds, double points.
 import { seat } from './seat.js';
+import { acted, away, awayRound } from './away.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -49,13 +50,14 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 function draw(s, rnd) { if (!s.deck.length) { const held = new Set(Object.values(s.hands).flat()); s.deck = shuffle(available().filter(i => !held.has(i)), rnd); } return s.deck.pop(); }
 function prompt(s, rnd) { if (!s.pool.length) s.pool = freshFirst(PROMPTS.map((_, i) => i), s.usedPrompts, rnd).reverse(); const k = s.pool.pop(); if (s.usedPrompts) s.usedPrompts = remember(s.usedPrompts, [k], PROMPTS.length); return k; }
 function ask(s, now, rnd) {
-  s.n++; s.picks = {}; s.secret = {}; s.order = []; s.at = 0; s.result = null;
+  awayRound(s); s.n++; s.picks = {}; s.secret = {}; s.order = []; s.at = 0; s.result = null;
   s.players.forEach(({ pid }) => { s.secret[pid] = prompt(s, rnd); const h = s.hands[pid]; while (h.length < HAND) { const c = draw(s, rnd); if (c === undefined) break; h.push(c); } });
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
 function toGuess(s, now, rnd) {
+  const made = s.players.map(p => p.pid).filter(pid => s.picks[pid] || !away(s, pid));   // nobody guesses a noise from somebody who walked away
   s.players.forEach(({ pid }) => { if (!s.picks[pid]) s.picks[pid] = s.hands[pid].slice(0, need(s)); });
-  s.order = shuffle(s.players.map(p => p.pid), rnd); s.at = 0;
+  s.order = shuffle(made, rnd); s.at = 0;
   startGuess(s, now, rnd);
 }
 function startGuess(s, now, rnd) {
@@ -91,6 +93,7 @@ function after(s, now, rnd) {
 }
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
+  acted(s, pid);
   if (s.phase === 'pick' && a.type === 'pick' && !s.picks[pid]) {
     const c = (a.cards || []).map(Number);
     if (c.length !== need(s) || new Set(c).size !== c.length || !c.every(x => s.hands[pid].includes(x))) return s;
