@@ -3,7 +3,7 @@
 // everyone on nearly the same points).
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth, LINES } from './say.js';
-import { LONG } from './lineup-bank.js';
+import { LONG, MORE } from './lineup-bank.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
@@ -75,6 +75,7 @@ export const SETS = [
   ['Least valuable chess piece to most', [['Pawn', '1 point'], ['Knight', '3'], ['Rook', '5'], ['Queen', '9'], ['King', 'lose it and you lose']]],
   ['South to north', [['Wellington', 'New Zealand'], ['Cape Town', 'South Africa'], ['Nairobi', 'Kenya'], ['Cairo', 'Egypt'], ['Oslo', 'Norway']]],
   ['Earliest Summer Olympics to latest', [['Athens', '1896'], ['Paris', '1924'], ['Tokyo', '1964'], ['Sydney', '2000'], ['Rio de Janeiro', '2016']]],
+  ...MORE,
 ];
 
 export const REV = '2026-12-22-longline';   // phones holding an older copy fetch this one (22 Dec: the final round)
@@ -107,7 +108,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   let pool = SETS.map((_, i) => i).filter(i => !used.has(i) && usOk(i));
   const n = opts.short ? 3 : ROUNDS;
   if (pool.length < n) { used.clear(); pool = SETS.map((_, i) => i).filter(usOk); }
-  const order = (o => (opts.kidsOn ? [...o.filter(i => KID_SETS.has(SETS[i][0])), ...o.filter(i => !KID_SETS.has(SETS[i][0]))] : o))(shuffle(pool, rnd)).slice(0, n);
+  const seen = new Set(), fresh = [], again = [];   // two sets can share a rule ("Invented first to invented last"): not in one game, if there is another
+  for (const i of shuffle(pool, rnd)) { if (seen.has(SETS[i][0])) again.push(i); else { seen.add(SETS[i][0]); fresh.push(i); } }
+  const order = (o => (opts.kidsOn ? [...o.filter(i => KID_SETS.has(SETS[i][0])), ...o.filter(i => !KID_SETS.has(SETS[i][0]))] : o))([...fresh, ...again]).slice(0, n);
   const s = {
     game: 'lineup', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),

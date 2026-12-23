@@ -381,7 +381,7 @@ export const PAIRS = [
   "My new hobby is collecting ___ shaped like ___.", "Today's weather: cloudy with a chance of ___ and ___.", "The instructions said to add ___, but I added ___.",
   // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
   "The new neighbor traded ___ for ___.", "My doctor says I need less ___ and more ___.",
-  "The museum guard fell asleep, so now ___ is missing and ___ is in its place.", "Nobody at the potluck touched ___, but they fought over ___.",
+  "The museum guard dozed off. Now ___ is gone and ___ is in its place.", "Nobody at the potluck touched ___, but they fought over ___.",
   "The kids' lemonade stand now also sells ___ and ___.", "Our family crest shows ___ crossed with ___.",
   "I opened the attic door and found ___ guarding ___.", "The hotel has five stars: one for ___ and four for ___.",
   "The mayor promised ___ on every corner and ___ in every park.", "My suitcase came back from the airline with ___ instead of ___.",

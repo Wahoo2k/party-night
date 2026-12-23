@@ -2825,14 +2825,14 @@ setInterval(() => skipBtn(true), 300);
 // (measured 30 Nov; games not listed keep 30).
 // 5 Dec: raised with the bigger lists, and games that kept only the default 30 now have their own number: each is the
 // list's size less what one long game with a full room draws, so nothing returns until nearly the whole list has been seen.
-const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 44, crew: 600, imposter: 300, bluff: 110, whosaid: 62, trivia: 110, spin: 120, crowd: 68, funny: 480,
-  deepcut: 70, estimate: 80, tower: 42, split: 270, dares: 240, charades: 170, quick: 100, rebus: 330, faker: 90, potato: 240, trapdoor: 200, debate: 240, bracket: 66,
+const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 95, crew: 600, imposter: 300, bluff: 110, whosaid: 62, trivia: 110, spin: 120, crowd: 68, funny: 480,
+  deepcut: 70, estimate: 80, tower: 42, split: 270, dares: 240, charades: 170, quick: 200, rebus: 330, faker: 90, potato: 240, trapdoor: 200, debate: 240, bracket: 66,
   haunted: 76, hunt: 80, meld: 110, agents: 360, sound: 270, doodle: 290 };
 // Which parts of a game's state say what this TV has already shown (Tom, 30 Nov: no repeat questions in any game).
 const SEEN_UNION = /^(used([A-Z]\w*)?|seen|seenIdx)$/, SEEN_LAST = /^(deck|kdeck|decks)$/;
 // 14 Dec (Tom: repeat questions): these games pick the least recently shown first and never start the list over,
 // so the TV remembers their whole list.
-const FRESH_FIRST = new Set(['bluff', 'whosaid', 'spin', 'crowd', 'bracket', 'rebus', 'faker', 'sound', 'charades', 'dash', 'shade', 'bowl', 'doodle', 'dares', 'hunt', 'tower', 'haunted', 'letters', 'alibi', 'fairpoint', 'story', 'wordhunt', 'auction']);
+const FRESH_FIRST = new Set(['bluff', 'whosaid', 'spin', 'crowd', 'bracket', 'rebus', 'faker', 'sound', 'charades', 'dash', 'shade', 'bowl', 'doodle', 'dares', 'hunt', 'tower', 'haunted', 'letters', 'alibi', 'fairpoint', 'story', 'wordhunt', 'auction', 'agents', 'estimate', 'split', 'meld']);
 const seenKeep = (id = host.gameId) => FRESH_FIRST.has(id) ? 1000 : SEEN_CAP[id] || 30;
 // What the game is handed as "last time": the last game's state, with this TV's lists of what it has shown merged in.
 function seenPrev(id, prev0) {
