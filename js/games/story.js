@@ -4,6 +4,7 @@
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
+import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 import { freshFirst, remember } from './cards.js';
 
@@ -198,6 +199,7 @@ function result(s, now) {
   const ak = audFav(s, 'st' + s.i), crowd = ak !== null && s.words[Number(ak)] ? Number(ak) : null; if (crowd !== null) tally[crowd]++;   // the audience's favorite is one more vote
   tally.forEach((n, k) => { if (n && !s.words[k].auto) s.scores[s.owner[k]] += n * 100; });
   s.result = { tally, before, crowd };
+  { const n = Math.max(...tally), k = tally.indexOf(n); if (n > 0 && !s.words[k].auto) (s.reel ||= []).push({ st: s.order[s.i], k, text: s.words[k].text, by: s.owner[k], got: Object.keys(s.votes).filter(p => s.votes[p] === k), votes: n, of: tally.reduce((a, b) => a + b, 0) }); }   // for the highlight reel
   if (s.sneak) {
     const guessers = Object.keys(s.guess || {}), caught = guessers.filter(pid => s.guess[pid] === s.sneak), put = planted(s);
     caught.forEach(pid => (s.scores[pid] += CATCH));
@@ -389,4 +391,12 @@ export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === '
 export function audienceTv(s) {
   if (s.phase === 'vote') { const n = audCount(s, 'st' + s.i); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
   return s.phase === 'result' && s.result?.crowd != null ? `The audience picked "${s.words[s.result.crowd]?.text}": one more vote` : '';
+}
+
+// The highlight reel (js/reel.js): each story's favorite word, in the sentence it was written for without seeing it; best last.
+const lineWith = (text, k) => { let n = 0; for (const t of text.match(/[^.!?]+[.!?]+/g) || [text]) { const c = blanksOf(t).length; if (k < n + c) return t.trim().replace(/\{[^}]*\}/g, () => (n++ === k ? '____' : '…')); n += c; } return ''; };
+export function reelPicks(s) { return (s.reel || []).filter(x => x.votes >= Math.min(2, s.players.length - 1)).sort((a, b) => b.votes / b.of - a.votes / a.of || b.votes - a.votes).slice(0, 3).reverse(); }
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => quote({ kick: i === k.length - 1 ? 'The word of the game' : 'The room loved this word', ask: lineWith(STORIES[x.st][1], x.k), text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: `${x.votes} of ${x.of} votes`, end: i === k.length - 1 ? 'laugh' : 'cheer' }));
 }

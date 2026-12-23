@@ -7865,3 +7865,9 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
   with 10 bots of each changed game. Not checked: a real TV or phone.
 - Bump Off has its own rendered winner scene (`tools/clips/podium2.py`; Groan Town, Lob Squad, Bridge Out, Slow Getaway and Medal Rush are rendering).
+
+## 23 Dec: highlight reels for six more games (admin TVs only)
+Eighteen games now have one. Rope a Point: the lines that moved the rope furthest. Silly Story: the favorite words, in their sentence. Odd Hand Out:
+the only one who saw it, and the odd one out who fooled the most. House Divided: offers that split the room exactly on target. Hands Up: what the room
+agreed on most. Category Crasher: the clues of the imposter nobody suspected.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 and 12 players. Not checked: a real TV, the sounds, frame rate.

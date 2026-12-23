@@ -5,6 +5,7 @@
 import { esc, peekChip } from '../ui.js';
 import { isRude } from '../names.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
+import { quote } from '../reel.js';
 import { MORE } from './imposter-more.js';
 
 export const meta = {
@@ -323,7 +324,9 @@ function resolveGuess(s, text) {
   endRound(s);
 }
 // The round's result: the reveal card, then the next round, or the podium after the last one.
-function endRound(s) { score(s); s.phase = 'result'; s.deadline = 0; }
+function endRound(s) {
+  if (Object.keys(s.votes).length > 1) (s.reel ||= []).push({ who: s.imposter, word: s.word, cat: s.category, how: s.result, guess: s.guess || '', clues: s.clues.filter(c => c.pid === s.imposter && c.text !== '(no clue)').map(c => c.text), right: Object.keys(s.votes).filter(p => p !== s.imposter && s.votes[p] === s.imposter), wrong: Object.keys(s.votes).filter(p => p !== s.imposter && s.votes[p] !== s.imposter) });   // for the highlight reel
+  score(s); s.phase = 'result'; s.deadline = 0; }
 function afterResult(s, now, rnd) {
   s.rnd++; s.round++;
   if (s.rnd >= s.rounds) { s.phase = 'over'; s.deadline = 0; return; }
@@ -606,3 +609,13 @@ export const WALK_ART = IMPOSTER_ART;
 
 // The TV dims to a spotlight on whoever is on the spot (5 Dec): the caught imposter's one guess.
 export const spotlight = s => (s.phase === 'guess' && s.imposter ? nameOf(s, s.imposter) : null);
+
+// The highlight reel (js/reel.js): a word guessed after being caught, and the bluff that fooled the most people, last.
+export function reelPicks(s) {
+  const all = (s.reel || []).filter(x => x.clues.length), got = all.find(x => x.how === 'guessed'), out = all.filter(x => x.how === 'escaped' && x.wrong.length).sort((a, b) => a.right.length - b.right.length || b.wrong.length - a.wrong.length)[0];
+  return [got && { kind: 'got', ...got }, out && { kind: 'out', ...out }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => quote({ kick: x.kind === 'got' ? 'Caught, and still got the word' : x.right.length ? `${N(x.who)} got away with it` : `Nobody suspected ${N(x.who)}`, ask: `Everyone else knew the word: ${x.word}`, text: x.clues.map(c => `“${c}”`).join(', '), by: [N(x.who)], byLine: 'Bluffed by', crowd: (x.kind === 'got' ? x.right : x.wrong).map(N), mood: 'wow', foot: x.kind === 'got' ? `${x.right.length} saw it coming` : `${x.wrong.length} voted for the wrong player`, end: x.kind === 'got' ? 'cheer' : 'laugh', ms: 5400 }));
+}
