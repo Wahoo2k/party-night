@@ -7830,3 +7830,18 @@ Only four games had a reel before the podium. Four more now play one, in front o
   about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".
 ## 23 Dec: privacy page names Cloudflare (everyone)
 - Tom approved the line: Cloudflare serves the game's sounds and runs the web address. "Last updated" is 23 December. An attorney has not read the wording.
+
+## 23 Dec: play-test of every game a customer can get, batch 1 (everyone)
+The 30 games on sale or free, played by bots on the real pages as a customer sees them (not admin-linked).
+- Watching from a phone with no seat: the vote now comes first and fits the screen; "Who are you rooting for?" is folded underneath (it had
+  pushed the voting buttons up to 557 px down on a small phone).
+- The game's picture behind the phone header was missing on every phone (its address was read from the css folder). Fixed.
+- TV wording: the "Tonight" points line says the award point too; the end card "Something else" is now "Browse" (the dice sat on the words).
+- Readability on the TV: Trivia Board's clock and hints, Fill in the Funny's pair-up blanks (yellow on yellow), Crowd Pleaser's misses.
+- The host's captions may be wider, so long ones stay on one line and stop covering "Round 2 of 4".
+- After a team game with big teams (Werewolf with 16, Name Jar with 20) the faces stood two across and pushed the next-game cards off the bottom
+  of the TV. They stand up to five across now.
+- Sketch Telephone: the winner's last phone screen scrolled 10 px on a small phone.
+- `tools/playthrough.mjs`: `CUSTOMER=1` plays as someone who owns the packs; `LEAVE=1` has one phone drop and return, one leave, one join late.
+- Checked: unit tests, all 30 in the simulator at three room sizes (no stalls or errors), every phone screen at 375x667, whole games in the browser.
+  Not checked: a real phone, the sound.
