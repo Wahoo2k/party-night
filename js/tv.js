@@ -1519,7 +1519,7 @@ const SET_PAGES = {
   test: () => setOpen('testvoice', 'Test voice', 'Plays one of the host\'s lines', 'Play')
     + setOpen('addtestbot', 'Add a test bot', `Fills a seat in any game. In the room now: ${host.players.filter(p => p.bot).length}`, 'Add')
     + (host.players.some(p => p.bot) ? setOpen('clearbots', 'Remove bots', 'Sends every bot home', 'Remove') : '')
-    + (owned().admin || tq.has('cliplab') ? setOpen('cliplab', 'Clip test', 'Measures how smoothly this screen plays clips', 'Run') : '')
+    + (owned().admin || tq.has('cliplab') ? setOpen('cliplab', 'Clip test', 'Measures how smoothly this screen plays clips', 'Run') + setOpen('kicklab', 'Shoot-out test', 'Medal Rush penalties: pictures against live 3D', 'Run') : '')
     + (FLAG_ROW() ? setOnOff('flags', 'Flag button on phones', 'Phones can flag a moment, with a note', host.settings.flags) : ''),
 };
 const settingsTabs = () => SET_TABS.filter(t => t[0] !== 'test' || TEST_TAB());
@@ -3020,6 +3020,7 @@ function hostAction(a) {
   if (a.startsWith('set:')) { showSetTab(a.slice(4)); return app.querySelector('.setpage .setrow:not([disabled])')?.focus({ preventScroll: true }); }   // OK on a page's name goes into the page
   if (a === 'menu' || a === 'settings') { if (a === 'settings') setTab = 'sound'; host.screen = a; save(); if (a === 'settings') checkVersion(); return render(); }
   if (a === 'cliplab') return clipLab();
+  if (a === 'kicklab') return kickLab();
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
   if (a === 'code') return codeSheet();
@@ -3851,9 +3852,12 @@ watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
 let clipOn = null;
 function clipLab() { stopBed(); import('./cliplab.js').then(m => m.runLab({ setWhere: id => { clipOn = id; }, onClose: () => { clipOn = null; render(); } })).catch(() => {}); }
 if (tq.has('cliplab')) setTimeout(clipLab, 1500);
+// The shoot-out test (js/kicklab.js, 23 Dec): Medal Rush's penalties as pictures and in live 3D, one after the other.
+function kickLab() { stopBed(); import('./kicklab.js').then(m => m.runKickLab({ setWhere: id => { clipOn = id; }, onClose: () => { clipOn = null; render(); } })).catch(() => {}); }
+if (tq.has('kicklab')) setTimeout(kickLab, 1500);
 // The winner celebration sits over the game's last step; it gets a row of its own (Tom, 15 Dec: "how was the frame rate
 // in the celebration part"), and so does the rendered winner clip when it plays.
-{ const where = () => { if (clipOn) return ['cliplab', clipOn]; if (!host.state) return ['menu', String(host.screen || 'menu')]; const c = document.querySelector('.ceremony'); return [host.gameId, c ? (c.classList.contains('vidon') ? 'celebration clip' : 'celebration') : String(host.state.phase || '?')]; };
+{ const where = () => { if (clipOn) return ['cliplab', clipOn]; if (!host.state) return ['menu', String(host.screen || 'menu')]; const c = document.querySelector('.ceremony'); return [host.gameId, c ? (c.classList.contains('vidon') ? 'celebration clip' : 'celebration') : String(game()?.fpsStep?.(host.state) || host.state.phase || '?')]; };
   const tryMeter = () => { if (owned().admin) startMeter(where, true); else if (tq.has('fps')) startMeter(where, false); return startMeter.on; };
   if (!tryMeter()) { const iv = setInterval(() => { if (tryMeter()) clearInterval(iv); }, 10000); } }
 function applyTwist() {

@@ -7752,3 +7752,18 @@ Tom: "Can we re use any of those old clips anywhere else?", then picked "Build r
 - Not recorded: "Today you are building a wizard's tower." and "Today you are building a museum of odd things." The host skips that sentence; the job is on the TV and phones.
 - Removed 1,969 clips (54 MB) that no line in the game can play. Git history and the R2 bucket still have them.
 - Checked: unit tests; pictures of the TV for both sales and of the phone for the museum at 390x844, with 375x667 measured (nothing scrolls). Not checked: the clips by ear, a real phone or TV.
+
+## 23 Dec: Medal Rush's penalty shoot-out in live 3D, a speed test (admin-linked TVs only; Tom: "Sure")
+- **The question:** can the onn 4K Pro draw real 3D smoothly? If not, the idea is dropped; it is not to be extended to other events before then.
+- `js/games/medals-3d.js` draws a small stadium with WebGL 2, all made in code (no models or pictures to download): five cameras that change
+  every few kicks, a slow-motion chase of the winning goal, then the winner and everyone's characters. Same kicks, clock, points and
+  scoreboard as before; phones unchanged. The kicks after the winner card start 0.7 s later than in the pictures (out of the 2.5 s hold).
+- **The pictures stay.** They take over by themselves, in the same replay, when there is no WebGL 2, when the 3D is lost, or when it is too slow:
+  under 45 frames a second it draws smaller (1280, 960, 640 wide), under 30 twice at the smallest it gives up (`js/games/medals-3d-rules.js`).
+- **Switch and compare:** Settings → Testing → Shoot-out test (`js/kicklab.js`, or `?kicklab`) plays the same 32 kicks as pictures, then in 3D,
+  and shows both frame rates; "Games use" picks one for real games. Saved as 'cliplab' events 'shoot-out pictures' / 'shoot-out 3d'; in games the
+  frame-rate log counts 'replay kick 3d' and 'replay kick pictures' apart (a game can export `fpsStep`).
+- Measured here: script work per frame, 8 players, computer slowed 6x: pictures 1.4 to 1.8 ms, 3D 2.8 to 3.1 ms; about 120,000 to 150,000
+  triangles a frame. The cloud computer has no graphics chip, so it says nothing about the onn's.
+- Checked: unit tests, `test/shootout-e2e.mjs` (a real game in 3D, then the 3D killed half way: the pictures finish it), pictures of every camera.
+  Not checked: any real TV.
