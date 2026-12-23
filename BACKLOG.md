@@ -7776,3 +7776,18 @@ Tom, after seeing how Big Potato's Scrawl gets its laughs: "Yes do that."
 - "Watch it change…" is gone from the TV; the chain count sits beside the reader's name. Turn order and scoring are unchanged.
 - Checked: unit tests (new ones for the reader), `test/sketch-e2e.mjs`, pictures of the TV (both looks, 1280x720) and phones at 390x844 and
   375x667 (nothing scrolls). Not checked: a real TV or phone, the clip by ear, nine or more players in pictures.
+
+## 23 Dec: private lines between the TV and each phone (built, OFF; waiting on Tom)
+Every message used to go to everyone in the room, and Supabase bills each delivery. `js/lanes.js` gives each phone a channel of its own.
+- **Off:** `LANES` in js/config.js is false. Only the TV has a switch: Settings → Testing → Private lines (admin-linked screens), or `?lanes`. Phones follow it.
+- A phone says it can use a line, the TV offers one, and the phone leaves the room channel. No answer on the line for 5 s: back to the room channel. An old phone or an
+  old TV page stays on the room channel. A TV that reloads opens the lines again at once. At most 60 lines a TV; anyone past that stays on the room channel.
+- On a line, a check-in says the number of the screen the phone has; an unchanged screen isn't sent again. Same encryption as before.
+- With lines on, a TV waking from sleep gives everyone time to check in before it removes anyone.
+- Messages a minute, 8 phones playing (shared → lines): Trivia Board 2,905 → 629, Crowd Pleaser 2,890 → 647, Nice Try 2,195 → 444, Letter Lists 1,840 → 388,
+  Map Dart 1,209 → 248. Medal Rush 2,527 → 601 (another run with a busier event: 1,595 on lines). Crowd Pleaser with 16: 10,853 → 1,262. Busiest second with 8,
+  outside Medal Rush: 126 to 243 → 28 to 54. The free plan allows 100 a second for the whole project.
+- Delay on the live service, from a page on Tom's Mac with 9 test connections: press to answer 38 ms either way (slowest 5%: 55 → 48 ms).
+- Tools: `tools/fakert.mjs` (a stand-in for Supabase Realtime for browser tests), `tools/msgmeter.mjs` (counts messages), `test/lanes-e2e.mjs`.
+- Checked: unit tests; `lanes-e2e` (13 cases: lost connections, reloads, late join, old pages, refused line, lost messages, new code, 20 phones); 12 joining and
+  reconnecting browser tests, off and on; two whole games on lines. Not checked: a real phone or TV, a phone locked in a pocket, a night on the live service.
