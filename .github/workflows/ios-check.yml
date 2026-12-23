@@ -58,6 +58,11 @@ jobs:
           for D in phone small ipad; do
             case $D in phone) P='iPhone (17|18 Pro) \(';; small) P='iPhone (SE|16e|17e)';; ipad) P='iPad \(|iPad mini|iPad Air 11';; esac
             ID=$(pick "$P") || true; [ -n "$ID" ] || { echo "no $D"; continue; }
+            # Without this the simulator asks "Open in Couch Commotion?" and nobody is there to answer.
+            PREF=~/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences; mkdir -p $PREF
+            plutil -create binary1 $PREF/com.apple.launchservices.schemeapproval.plist
+            /usr/libexec/PlistBuddy -c "Add :'com.apple.CoreSimulator.CoreSimulatorBridge-->couchcommotion' string $B" $PREF/com.apple.launchservices.schemeapproval.plist
+            plutil -p $PREF/com.apple.launchservices.schemeapproval.plist
             xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null; xcrun simctl install "$ID" "$APP"
             shot() { xcrun simctl io "$ID" screenshot /tmp/shots/$D-$1.png > /dev/null 2>&1; }
             xcrun simctl launch "$ID" $B; sleep 25; shot 1-start; xcrun simctl terminate "$ID" $B

@@ -75,7 +75,7 @@ export default function App() {
               <View style={styles.col}>
                 <Image source={require('./assets/couch.png')} style={styles.couch} accessible={false} />
                 <Text style={styles.title} accessibilityRole="header">COUCH <Text style={styles.gold}>COMMOTION</Text></Text>
-                <Text style={styles.lead}>Your phone is the controller. The game is on the TV.</Text>
+                <Text style={styles.lead}>This is your controller. The TV has the game.</Text>
                 {!!last && <Pressable testID="rejoin" accessibilityRole="button" style={({ pressed }) => [styles.btn, styles.rejoin, pressed && styles.down]} onPress={() => join(last, name)}><Text style={styles.btnText}>Back to room {last}</Text></Pressable>}
                 <Text style={styles.label}>Your name</Text>
                 <TextInput testID="name" ref={nameBox} style={styles.input} value={name} onChangeText={setName} maxLength={12} placeholder="What should the TV call you?" placeholderTextColor="#9A94CF" autoCorrect={false} autoCapitalize="words" textContentType="nickname" returnKeyType="done" onSubmitEditing={() => code.length === 4 && join(code, name)} accessibilityLabel="Your name" />
