@@ -4921,7 +4921,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .crsw{align-self:center;width:80px;height:42px;border-radius:21px;border:0;background:#3a3f5c;position:relative;font:800 13px Outfit,sans-serif;color:#fff;touch-action:manipulation;transition:background .15s}
 .crsw span{position:absolute;inset:4px auto 4px 4px;width:46px;border-radius:17px;background:#fff4e0;color:#14123A;display:grid;place-items:center;transition:transform .15s}
 .crsw.on{background:#2ED3B7}.crsw.on span{transform:translateX(26px)}
-.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:38px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
+.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:44px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
 .crsteps button.on{background:#FFC83D;color:#14123A;border-color:#FFC83D}
 .crsteps.lever button{border-radius:20px}
 /* The chooser's "Waiting for the first player…" pulse made the onn TV restyle the whole menu every frame (8 s idle:
