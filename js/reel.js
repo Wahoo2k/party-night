@@ -7,11 +7,20 @@
 // whole reel is one still page the box only has to composite. beats: [[ms into the moment, sound], …].
 import { esc } from './ui.js';
 export const REEL_MAX = 15000, LEAD = 1000;
-const CSS_V = '2026-12-22-reel1';
+const CSS_V = '2026-12-23-reel2';
 
 export const at = ms => `--d:calc(var(--s) + ${Math.round(ms)}ms)`;
 export const face = (name, mood = 'happy', cls = '', style = '') => `<i class="rface ${cls}" data-face="${esc(name)}" data-mood="${mood}" style="${style}"></i>`;
 export const kicker = t => `<h3 class="rkick rin" style="${at(100)}">${esc(t)}</h3>`;
+
+// The moment most games need (23 Dec): what was asked, one player's words large on a card, who wrote them, and the faces of
+// everyone it got, popping in one by one. crowd: names, mood: how those faces look; end: the last sound.
+export function quote({ kick, ask = '', pic = '', text, by = [], byLine = 'Written by', mid = '', crowd = [], mood = 'happy', foot = '', tone = '', end = 'laugh', ms = 4600 }) {
+  const n = text.length, who = by.length ? `<div class="rwho rin" style="${at(1300)}">${by.length <= 2 ? by.map(w => face(w)).join('') : ''}<span>${byLine ? esc(byLine) + ' ' : ''}${by.map(esc).join(' &amp; ')}</span></div>` : mid ? `<div class="rwho rmid rslam" style="${at(1300)}">${esc(mid)}</div>` : '';
+  return { kind: pic ? 'lie rm-pic' : 'lie', ms, beats: [[700, 'stamp'], ...crowd.slice(0, 6).map((_, i) => [1900 + i * 140, 'pop']), [3000, end]],
+    html: `${kicker(kick)}${pic ? `<img class="rpic rin" style="${at(250)}" src="${pic}" alt="">` : ask ? `<div class="rfact rin" style="${at(250)}"><span>${esc(ask)}</span></div>` : ''}<div class="rcard rslam ${tone} ${n > 60 ? 'xlong' : n > 20 ? 'long' : ''}" style="${at(700)}">${esc(text)}</div>${who}
+      <div class="rgot ${crowd.length > 7 ? 'many' : ''}">${crowd.slice(0, 12).map((c, i) => `<span class="rslam" style="${at(1900 + i * 140)}">${face(c, mood)}<b>${esc(c)}</b></span>`).join('')}</div>${foot ? `<div class="rfoot rslam" style="${at(3000)}">${esc(foot)}</div>` : ''}` };
+}
 
 // Lays the moments end to end. Too long for REEL_MAX: the earliest go first, because the best one is last.
 export function buildReel(moments) {

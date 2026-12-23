@@ -1,0 +1,28 @@
+// Pictures of the highlight reels on the real TV page: a bot game, stopped one step before its end, played through the podium into the
+// reel, one picture near the end of each moment.  node tools/reelshots.mjs <outdir> <players> <ids...>   (local server)
+import { chromium, CHROME } from './pw.mjs';
+import { ownEverything } from '../test/_setup.mjs';
+import fs from 'fs';
+const [out, n, ...ids] = process.argv.slice(2), base = process.env.BASE || 'http://localhost:8765/'; fs.mkdirSync(out, { recursive: true });
+const NAMES = ['Grandma Jo', 'Ben', 'Cleo', 'Maximilian', 'Ava', 'Dax', 'Uncle Pete', 'Ivy', 'Noah', 'Priya', 'Sam', 'Zoe'];
+const b = await chromium.launch({ executablePath: CHROME, args: ['--mute-audio'] });
+async function one(id) {
+  const G = await import(`../js/games/${id}.js`), ps = NAMES.slice(0, +n).map((name, i) => ({ pid: 'bot-' + i, name })), OPT = JSON.parse(process.env.OPT || '{}');
+  let t = Date.now(), last, s; const real = Date.now; Date.now = () => t;
+  s = G.setup(ps, Math.random, null, OPT);
+  for (let g = 0; s.phase !== 'over' && g < 9000; g++) { last = JSON.stringify(s); for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, t), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, t, Math.random); } t += 900; G.tick(s, t, Math.random); }
+  const shift = t - real(); Date.now = real;
+  const { buildReel } = await import('../js/reel.js'), r = G.reel ? buildReel(G.reel(s)) : null; if (!r) return console.log(id, 'no reel this time');
+  const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(cx);
+  // every clock in the state moves to now, so the last step ends a few seconds after the page opens
+  const st = JSON.parse(last, (k, v) => (typeof v === 'number' && v > 1.6e12 ? v - shift + 5000 : v));
+  await cx.addInitScript(([state, players, gameId]) => { if (window !== top || sessionStorage.x) return; sessionStorage.x = 1; localStorage.setItem('pg-intro', '1'); localStorage.setItem('pg-host', JSON.stringify({ code: 'ABCD', players, gameId, screen: 'game', state, at: Date.now() })); }, [st, ps, id]);
+  const tv = await cx.newPage(), errs = []; tv.on('pageerror', e => errs.push(e.message)); await tv.goto(base + 'tv.html?local=1&nointro=1');
+  await tv.waitForSelector('.ceremony:not(.reel)', { timeout: 60000 }); if (process.env.POD) { await tv.waitForTimeout(+process.env.POD); await tv.screenshot({ path: `${out}/${id}-podium.png` }); } await tv.waitForTimeout(process.env.POD ? 500 : 5500);
+  await tv.keyboard.press('Enter'); await tv.waitForSelector('.ceremony.reel', { timeout: 15000 });
+  const marks = await tv.$$eval('.ceremony.reel .rm', l => l.map(e => parseFloat(e.style.getPropertyValue('--s')) + parseFloat(e.style.getPropertyValue('--len')) - 450)), t0 = Date.now(); let k = 0;
+  for (const m of marks) { await tv.waitForTimeout(Math.max(0, m - (Date.now() - t0))); await tv.screenshot({ path: `${out}/${id}-${++k}.png` }); }
+  const over = await tv.$$eval('.ceremony.reel .rcard, .ceremony.reel .rfact, .ceremony.reel .rends b, .ceremony.reel .rfoot', l => l.filter(e => e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 3).map(e => e.className + ': ' + e.textContent.slice(0, 60)));
+  console.log(id, k, 'moments', r.ms, 'ms', over.length ? 'TOO LONG ' + over.join(' | ') : '', errs.join(' | ')); await cx.close();
+}
+await Promise.all(ids.map(id => one(id).catch(e => console.log(id, 'FAILED', e.message.split('\n')[0])))); await b.close();

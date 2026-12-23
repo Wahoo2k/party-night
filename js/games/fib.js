@@ -3,6 +3,7 @@
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { knock } from '../knock.js';
+import { quote } from '../reel.js';
 import { winnerLine } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
@@ -49,6 +50,7 @@ function reveal(s, now) {
   });
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: got[pid] > 0, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
+  { const said = s.players.map(p => p.pid).filter(p => s.picks[p] !== undefined); (s.reel ||= []).push({ q: s.q, wrong: said.filter(p => s.picks[p] !== truth), right: said.filter(p => s.picks[p] === truth) }); }   // for the highlight reel
   s.result = { before, was, got, picks: { ...s.picks } };
   s.settled = false; s.drum = false; s.settleAt = now + TIMES.settle;
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -223,3 +225,17 @@ export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'f'
 // No answer cards (Tom's flag 187, 17 Dec: "don't have the cards pop up, just use the final true false that gets
 // stamped"). The reveal is the two tiles: everyone's name goes onto the side they picked during the drumroll, then the
 // verdict is stamped across the tiles and the points land. (The cards, 8 Dec C082, told the answer before the stamp.)
+
+// The highlight reel (js/reel.js): someone who stood alone and was right, then the statement that fooled the most people.
+export function reelPicks(s) {
+  const log = s.reel || [], worst = [...log].filter(x => x.wrong.length >= 2).sort((a, b) => b.wrong.length - a.wrong.length || a.right.length - b.right.length), top = worst.find(x => !x.right.length) || worst[0];
+  const solo = log.filter(x => x !== top && x.right.length === 1 && x.wrong.length >= 2).sort((a, b) => b.wrong.length - a.wrong.length)[0];
+  return [...(solo ? [{ kind: 'solo', ...solo }] : []), ...(top ? [{ kind: 'fooled', ...top }] : [])];
+}
+export function reel(s) {
+  const N = p => (s.players.find(q => q.pid === p) || {}).name || 'Someone';
+  return reelPicks(s).map(m => { const [text, truth, note] = STATEMENTS[m.q], is = truth ? 'FACT!' : 'FIB!';
+    return m.kind === 'solo'
+      ? quote({ kick: `${N(m.right[0])} against everybody`, text, by: [N(m.right[0])], byLine: `${is} Only one knew:`, crowd: m.wrong.map(N), mood: 'sad', foot: note, tone: truth ? 'true' : 'false', end: 'cheer', ms: 5400 })
+      : quote({ kick: m.right.length ? 'This one fooled the most people' : 'This one fooled everybody', text, mid: is, crowd: m.wrong.map(N), mood: 'sad', foot: note, tone: truth ? 'true' : 'false', end: 'crowd-ooh', ms: 5400 }); });
+}
