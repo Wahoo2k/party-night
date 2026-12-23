@@ -8059,3 +8059,7 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 
 ## 23 Dec: play-test of the customer games, batch 10
 - Tonight's points: everybody on 0 "tied for third" (or second) and each got points, even someone who had left. No points for 0.
+
+## 23 Dec: play-test of the unreleased games, batch 20
+- Control Room: a player who left kept getting orders nobody could do, and the room lost ratings. After two untouched orders in a row they are skipped until they tap a control (unit test added; the rest checked by simulation only).
+- Medal Rush: bigger "Playing" on the waiting cards.

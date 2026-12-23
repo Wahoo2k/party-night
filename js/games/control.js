@@ -61,8 +61,11 @@ export function orderText(c, want) {
   if (c.kind === 'lever') return `Pull the ${c.name} to ${N_WORD[want]}!`;
   return `Set the ${c.name} to ${N_WORD[want]}!`;
 }
+// Somebody who let two orders in a row go by without touching a control has probably left (23 Dec play-test: the room lost
+// ratings on orders nobody could do). No new orders point at them and theirs cost nothing; one tap and they are back.
+const quiet = (s, pid) => (s.missed?.[pid] || 0) >= 2;
 function newOrder(s, pid, now, rnd = Math.random) {
-  const others = allControls(s).filter(c => c.owner !== pid && !Object.values(s.orders).some(o => o.id === c.id));
+  const free = allControls(s).filter(c => c.owner !== pid && !Object.values(s.orders).some(o => o.id === c.id)), here = free.filter(c => !quiet(s, c.owner)), others = here.length ? here : free;
   if (!others.length) { delete s.orders[pid]; return; }
   const c = others[Math.floor(rnd() * others.length)];
   let want = 1;
@@ -71,7 +74,8 @@ function newOrder(s, pid, now, rnd = Math.random) {
   s.seq = (s.seq || 0) + 1;
   s.orders[pid] = { id: c.id, owner: c.owner, want, text: orderText(c, want), at: now, ms: cfgOf(s).order, n: s.seq };
 }
-function startShift(s, now, rnd) { s.phase = 'shift'; s.round++; s.deadline = now + TIMES.shift; for (const p of s.players) newOrder(s, p.pid, now, rnd); }
+function startShift(s, now, rnd) { for (const p in s.missed) s.missed[p] = Math.min(s.missed[p], 1);   // one fresh chance each shift
+  s.phase = 'shift'; s.round++; s.deadline = now + TIMES.shift; for (const p of s.players) newOrder(s, p.pid, now, rnd); }
 function endShift(s, now) { s.orders = {}; s.phase = 'debrief'; s.round++; s.deadline = now + TIMES.debrief; }
 const met = (c, o) => (c.kind === 'button' ? c.pressed === o.n : c.v === o.want);
 function check(s, now, rnd) {
@@ -86,6 +90,7 @@ function check(s, now, rnd) {
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.panels?.[pid] || s.phase !== 'shift' || a.type !== 'set') return s;
   const c = s.panels[pid].find(x => x.id === a.id); if (!c) return s;
+  if (s.missed) s.missed[pid] = 0;
   if (c.kind === 'button') {
     // A press only counts for an order that is already open for this button.
     const o = Object.values(s.orders).find(x => x.id === c.id); c.pressed = o ? o.n : -1; c.v = (c.v + 1) % 1000;
@@ -103,6 +108,8 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'shift') {
     for (const [pid, o] of Object.entries(s.orders)) if (now >= o.at + o.ms) {
+      const gone = quiet(s, pid); (s.missed ||= {})[o.owner] = (s.missed[o.owner] || 0) + 1;
+      if (gone) { newOrder(s, pid, now, rnd); continue; }
       s.hull--; s.shiftFail++; s.total.fail++; s.log = { done: s.log.done, fail: s.log.fail + 1, last: 'fail' };
       (s.bloopers ||= []).push({ text: o.text, caller: nameOf(s, pid), owner: nameOf(s, o.owner), sh: s.sh });
       newOrder(s, pid, now, rnd);
