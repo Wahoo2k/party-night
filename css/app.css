@@ -934,6 +934,7 @@ body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60
 .fzfloor small{font:800 clamp(18px,calc(2*var(--vw,1vw)),34px)/1 Outfit,sans-serif;opacity:.8;align-self:center}
 .fzcall{font-size:clamp(40px,calc(6*var(--vw,1vw)),110px);line-height:1;margin:.1em 0;color:#bfe6ff;text-shadow:0 4px 0 #1b5f99}
 .kidbtn.fzone{background:#3f9fe0;min-height:calc(40*var(--vh,1vh))}
+.fzfloor.many .fzdancer{width:clamp(44px,calc(5*var(--vw,1vw)),86px)}.fzfloor.many{gap:clamp(6px,calc(1.2*var(--vw,1vw)),20px)}
 body.lite .fzfloor.bop .fzdancer{animation-duration:.9s}
 .game .kidbadge{position:absolute;top:10px;right:10px;font-size:13px;padding:2px 8px;border-radius:99px;background:#7fc8a9;color:#0e1230;font-weight:800}
 .game{position:relative}
@@ -1722,6 +1723,8 @@ body.onstage .stage.railed>.scores .srow>span:first-child{display:flex;flex-dire
 body.onstage .stage.railed>.scores .srow .pface{width:40px;height:40px;font-size:25px;margin:0}
 body.onstage .stage.railed>.scores .srow b{font:800 24px/1 Outfit,sans-serif;color:#ffd166}
 body.onstage .stage.railed>.scores .srow:first-of-type b{color:#fff3a8}
+body.onstage .stage.railed>.scores .srbreak{flex:0 0 100%;height:0}
+body.onstage .stage.railed>.scores .srbreak~.srow{margin-top:-12px}
 body.onstage .stage.railed>.scores.many .srow{min-width:88px;padding:8px 8px 6px;font-size:16px}
 body.onstage .stage.railed>.scores.many .srow .pface{width:36px;height:36px;font-size:22px}
 
@@ -3659,7 +3662,7 @@ body.phone .survey.closed{padding:0;margin:8px 0 4px}
 .after.full .minipod{flex-basis:auto;width:auto;margin:0}
 .after.full .minipod .mp{width:clamp(130px,calc(12*var(--vw,1vw)),230px)}
 .after.full .minipod .mp i{width:clamp(64px,calc(6*var(--vw,1vw)),110px);height:clamp(64px,calc(6*var(--vw,1vw)),110px)}
-.after.full .minipod .mp b{font-size:clamp(17px,calc(1.6*var(--vw,1vw)),30px)}
+.after.full .minipod .mp b{font-size:clamp(17px,calc(1.6*var(--vw,1vw)),30px);white-space:normal;text-wrap:balance;text-align:center;line-height:1.1}
 .after.full .minipod .mp span{font-size:clamp(16px,calc(1.4*var(--vw,1vw)),26px)}
 .after.full .minipod .m1 em{height:clamp(70px,calc(7*var(--vw,1vw)),120px)}
 .after.full .minipod .m2 em{height:clamp(50px,calc(5*var(--vw,1vw)),86px)}
@@ -4442,7 +4445,9 @@ body.onstage.holiday:not(.phone)::before{display:none}
 .pnopehow{margin:.3em 0 0;font-size:13px;color:#cfd4ff;line-height:1.3}
 /* Numbers that change keep their width, so nothing beside them shifts by a few pixels (2 Dec, Tom's flag in GOAT Toss) */
 body:not(.phone) :is(.clock,.srow b,.gppts,.gpwhat,.ghead,.score,.pts,em){font-variant-numeric:tabular-nums}
-body:not(.phone) .gpen .gpwhat{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
+/* Two lines, always: three different landings ("Hooves up + Nose dive + On all fours") were cut off at both ends (play-test, 23 Dec). */
+body:not(.phone) .gpen .gpwhat{display:grid;place-content:center;max-width:100%;line-height:1.15;min-height:2.3em;text-wrap:balance}
+body.onstage[data-game=ducks] .glegend{justify-items:center}
 body.phone [data-w].picked{opacity:1!important;background:#ffd166!important;color:#14123a!important;border-color:#ffd166!important;transform:scale(1.03)}
 body.phone [data-w]:disabled:not(.picked){opacity:.4}
 .sfmark{font-style:normal;font-weight:800;font-size:.85em}
@@ -6212,7 +6217,7 @@ body.phone .panel.tight .huntbig{padding:14px;margin:6px 0;font-size:64px}
 body.phone .panel.tight .huntbig b{font-size:24px}
 /* One panel width through a round (DESIGN rule 4: Pattern Parrot's panel was 610 px with the pads, 890 px on the result;
    Freeze Dance's dance and freeze panels differed). */
-body.onstage[data-game=copycat] .stage .ccpanel,body.onstage:is([data-game=freeze],[data-game=hunt]) .stage>.panel{width:calc(70*var(--vw,1vw));max-width:100%;box-sizing:border-box}
+body.onstage[data-game=copycat] .stage .ccpanel,body.onstage:is([data-game=freeze],[data-game=hunt]) .stage>.panel{width:calc(70*var(--vw,1vw));max-width:100%;box-sizing:border-box;justify-self:center;margin-inline:auto}
 /* The stage is scaled to fit its height, so a screen with less on it came out bigger: every screen of the round keeps
    the same height (unless a big room needs more), and so the same size. */
 body.onstage[data-game=freeze] .stage>.panel{min-height:calc(76*var(--vh,1vh));display:flex;flex-direction:column;justify-content:center}

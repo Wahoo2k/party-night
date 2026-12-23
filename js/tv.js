@@ -1698,10 +1698,13 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // ---------- twists, made impossible to miss ----------
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
-const shots = []; let shooting = false; const twSeen = new Set();
+const shots = []; let shooting = false; const twSeen = new Set(), twCalls = new Map();
 function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
-  const x = shots.shift(); if (!x) { shooting = false; return; }
+  // A twist being played is news only until its round is scored: one still waiting by then is dropped, not shown over the results.
+  let x = shots.shift(); while (x?.play !== undefined && (host.state?.tw?.n !== x.play || twSeen.has('e' + x.play))) x = shots.shift();
+  if (!x) { shooting = false; document.body.classList.remove('twhold'); return; }
+  if (x.names) { const n = x.names.length > 3 ? [...x.names.slice(0, 2), `${x.names.length - 2} more`] : x.names; x.text = `${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]} played a twist too!`; }
   shooting = true;
   const who = n => n && document.querySelector(`.stage [data-who="${CSS.escape(n)}"], .roster [data-who="${CSS.escape(n)}"], [data-who="${CSS.escape(n)}"]`);
   const A = who(x.from), B = who(x.to), mid = { x: innerWidth / 2, y: innerHeight * 0.42 };
@@ -1785,7 +1788,11 @@ function twWatch() {
   for (const pl of t.plays || []) {
     const k = 'p' + t.n + '.' + pl.pid; if (twSeen.has(k)) continue; twSeen.add(k);
     const A = nm(pl.pid), B = pl.target ? nm(pl.target) : '';
-    shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
+    // Two get the full announcement; everyone after that shares one short one (play-test, 23 Dec: with 20 players eleven double
+    // downs in a row stopped the clock for a minute). Each still wears the mark on their character.
+    const ck = 'c' + t.n, calls = twCalls.get(ck) || 0; twCalls.set(ck, calls + 1);
+    if (calls >= 2) { const sum = shots.find(y => y.names && y.play === t.n); if (sum) sum.names.push(A); else if (!twSeen.has(ck)) { twSeen.add(ck); shot({ play: t.n, names: [A], hold: 1600, self: true, icon: TW_ICON[pl.kind] || '🎲', land: 'stamp', tone: 'win' }); } continue; }
+    shot({ play: t.n, call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
@@ -2880,7 +2887,7 @@ function benchBots() {
 }
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
-  stand.game = ''; twSeen.clear(); shots.length = 0;
+  stand.game = ''; twSeen.clear(); twCalls.clear(); shots.length = 0;
   ceremonyOff?.(); uncover();   // Play again pressed on a phone while the podium was up: it left the podium over the new game (17 Dec sweep)
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
   if (locked(host.gameId)) { putAway(); host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it (20 Dec: Play again after the free try did nothing, the end screen stayed)
@@ -3749,6 +3756,7 @@ function render0() {
   const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
   if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
   stageFit(app, !!onStage, `${host.gameId}|${host.state?.phase ?? host.screen}|${host.state?.round ?? ''}`);
+  if (sc && onStage) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.
   clearTimeout(refitA); clearTimeout(refitB);
   if (onStage) { refitA = setTimeout(() => stageFit(app, true), 700); refitB = setTimeout(() => stageFit(app, true), 3600); }
@@ -3756,6 +3764,15 @@ function render0() {
   // moment later and stayed too big, its right half off the screen (play-through, 6 Dec). Looked at again; refitted only if it sticks out.
   else refitA = setTimeout(() => { const r = app.getBoundingClientRect(); if (r.bottom > innerHeight - 4 || r.right > innerWidth + 1) fitScreen(app); }, 400);
   shareScreen();
+}
+
+// Score cards that don't fit one row split evenly: 16 players stood as 15 and one alone underneath (play-test, 23 Dec).
+function evenRows(sc) {
+  const all = [...sc.querySelectorAll(':scope>.srow')]; if (all.length < 9) return;
+  const tops = all.map(r => r.offsetTop), first = tops.filter(t => t === tops[0]).length, last = tops.filter(t => t === tops[tops.length - 1]).length;
+  if (first === all.length || last >= first - 1) return;
+  const per = Math.ceil(all.length / new Set(tops).size);   // as many rows as before, so the height stays the same
+  for (let i = per; i < all.length; i += per) all[i].insertAdjacentHTML('beforebegin', '<i class="srbreak"></i>');
 }
 
 // AirPlay (22 Dec): the iPhone app puts this page on the TV and keeps the phone for playing. The page tells the app which
