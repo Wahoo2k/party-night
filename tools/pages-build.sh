@@ -6,9 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf dist
-skip=(.git .github node_modules dist polish tvapp iosapp)
+skip=()
 if grep -q "^const R2 = 'https" js/media.js; then skip+=(audio/sfx audio/voice audio/audition); fi
-args=(); for s in "${skip[@]}"; do args+=(--exclude="./$s"); done
+args=(--anchored --exclude-from=tools/site-exclude.txt); for s in "${skip[@]}"; do args+=(--exclude="./$s"); done
 mkdir dist
 tar -cf - "${args[@]}" . | tar -xf - -C dist
 echo "Published $(find dist -type f | wc -l) files (Cloudflare Pages allows 20,000)."

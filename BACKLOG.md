@@ -7913,3 +7913,10 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
 - Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
   ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
+## 23 Dec: a lighter site package, and the release that failed at 12:02 PM Eastern
+- The package was near GitHub's 1 GB limit (1,073,741,824 bytes; GitHub's publish step only warns above it). It now leaves out about 22 MB the site never
+  serves: `tools/site-exclude.txt` (tests, tools, app sources, server code, recording lists, old voice tryouts). All of it stays in the repo.
+- `test/site-package.test.js` fails if anything the site runs asks for a file on that list. Add new non-site folders to the list.
+- The failed release was not about size: GitHub didn't list the package in the second after the upload, and the re-run then found two. The Release
+  workflow now waits until it is listed and replaces the old one on a re-run. It also prints the size and room left on every run.
+- The recordings (736 MB) still go out with the site until 26 Dec.
