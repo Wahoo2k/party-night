@@ -7995,3 +7995,16 @@ Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz a
 - Read the Room, Head to Head: the two faces on the seesaw sat on top of the question.
 - The TV's "Underdog boost" promised an extra Steal in every game whose twist is Double down only; no game has a Steal since 19 Dec. It
   says what they get (test/twists.test.js).
+
+## 23 Dec 2026: the TV clock no longer restyles the panel; one layout less at each new step
+- `:has()` rules on `.panel`, `.stage` and `.scores` made any text change inside them (the clock, once a second) restyle the
+  whole box. They are classes now: `hasfinal` (spin), `hasstory`/`hastwo`/`hascard` (werewolf), `haspens` (ducks), `tipped`
+  (first-game tip) and `many15` (15+ score chips), the last two set in `js/tv.js`. `test/hasrule.test.js` fails a new one.
+- The score row's `railed` class goes on right after the game draws (`railScores`), before anything is measured; it used to
+  go on later and the whole screen was laid out twice.
+- Computer slowed 10×, Flicker Phrase: styling and layout per new step about 170-200 → 45-60 ms; once-a-second panel passes gone.
+- Checked: text size and place on 247 screens of all 63 games, old against new, in Smooth mode (242 the same; 5 with small
+  moves in the middle of an animation), 42 screens with the admin look or 16 players (the same); all unit tests; spin and
+  letters browser tests. Werewolf's end screen was not compared. Not yet measured on the onn.
+- onn, Crowd Says demo, 50 s twice each, for the earlier change (keepdom) on against off: blocked time 478/805 against
+  1286/1057 ms, frames over 50 ms 24/35 against 56/38; average frame rate the same (54).
