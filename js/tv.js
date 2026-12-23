@@ -117,7 +117,7 @@ const RB_AT = { straight: [50, 82, .85], charades: [29.2, 25.9, .85], tower: [29
 RB_OWN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Signs between rounds (19 Dec, Tom: "Just do them all"): a sign in the game's own material drops into the game's place, or
 // comes up from below where the top of the scene is the good part (RB_LOW, the same list as LOW in tools/clips/podium.py).
-const RB_SIGN = ['agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt'], RB_LOW = new Set('werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
+const RB_SIGN = ['medals', 'bumpoff', 'lob', 'groan', 'bridge', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt'], RB_LOW = new Set('lob bridge werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
 RB_SIGN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
@@ -2300,6 +2300,7 @@ function coopBar() {
   b.classList.toggle('beat', tgt > 0 && total > tgt);
 }
 setInterval(coopBar, 1000);
+const COOP_SCENE = false;   // on once art/celeb/scene/coop-*.mp4 are rendered
 function coopCeremony() {
   const total = coopTotal(), tgt = host.coop?.target || 0, win = !tgt || total > tgt;
   host.counted = true;
@@ -2310,9 +2311,18 @@ function coopCeremony() {
   coopRecord(total); save();
   const el = document.createElement('div'); el.className = 'ceremony coopend';
   el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
+  // The set itself gives up, or gloats (23 Dec, admin TVs, on trial; tools/clips/coop.py): it stands at the left, the score beside it.
+  const base = `art/celeb/scene/coop-${win ? 'win' : 'lose'}`, scene = COOP_SCENE && (owned().admin || tq.has('celeb')) && !tq.has('noceleb') && !document.body.classList.contains('lite');
+  let vid = null;
+  if (scene) {
+    el.classList.add('cscene'); el.style.backgroundImage = `url(${base}.jpg?v=1)`; const box = document.createElement('div'); box.className = 'cwords'; box.append(...el.childNodes); el.append(box);
+    vid = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: `${base}.mp4?v=1` }); vid.setAttribute('muted', ''); el.prepend(vid);
+    vid.onerror = () => { vid.remove(); el.style.backgroundImage = `url(${base}-end.jpg?v=1)`; }; vid.onplaying = () => vid.classList.add('on'); setTimeout(() => vid.play().catch(() => vid.onerror()), 500);
+  }
   document.body.append(el); coverUp(el);
-  if (win) { setTimeout(() => { fireworks(fxPlay, 6); if (sfx.on) { play('fanfare'); play('cheer'); } }, 400); } else if (sfx.on) play('lose');
-  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const highlights = reelOf();   // a team's evening has its moments too
+  if (win) { setTimeout(() => { if (!scene) fireworks(fxPlay, 6); if (sfx.on) { play('fanfare'); play('cheer'); } }, 400); } else if (sfx.on) play('lose');
+  const close = () => { if (el.classList.contains('out') || !el.isConnected) return; const more = highlights && host.state?.phase === 'over'; if (!more) uncover(); el.classList.add('out'); setTimeout(() => { if (vid) freeVideo(vid); el.remove(); }, 500); removeEventListener('keydown', key, true); if (more) playReel(highlights); else focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 9000);
   return true;

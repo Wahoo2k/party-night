@@ -8013,3 +8013,10 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   letters browser tests. Werewolf's end screen was not compared. Not yet measured on the onn.
 - onn, Crowd Says demo, 50 s twice each, for the earlier change (keepdom) on against off: blocked time 478/805 against
   1286/1057 ms, frames over 50 ms 24/35 against 56/38; average frame rate the same (54).
+
+## 23 Dec: highlight reels for Word Turf, Match Mates and the word hunt; the room against the TV; five new round signs (admin TVs only)
+- Reels: `agents`, `memory`, `wordhunt`.
+- A game played as one team against the TV (`coopCeremony`) ends on a rendered scene (tools/clips/coop.py): an old wooden TV cracks, droops and waves a
+  white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. The scene is off (`COOP_SCENE`) until its
+  videos are rendered; the reel after it is on.
+- Round signs: Medal Rush, Bump Off, Lob Squad, Groan Town and Bridge Out. Pictures of a sign in the real game: `tools/signshots.mjs`.

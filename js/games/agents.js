@@ -4,6 +4,7 @@
 // your team its next turn (5 Dec, Tom; it used to lose the game).
 // Word association with a captain, in our own look.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { own, skill, linked, captainClue } from './bot-brain.js';
@@ -147,7 +148,7 @@ function reveal(s, i, now) {
   s.votes = {};
   const k = s.key[i];
   s.last = { i, word: s.words[i], key: k };
-  s.history.push({ team: s.turn, word: s.words[i], key: k });
+  s.history.push({ team: s.turn, word: s.words[i], key: k }); { const r = s.reel?.at(-1); if (r) { if (k === s.turn) r.hits.push(s.words[i]); if (k === 'x') r.trap = s.words[i]; } }
   if (k === s.turn) s.turnHits = (s.turnHits || 0) + 1;
   event(s, k === s.turn ? 'hit' : k === 'x' ? 'trap' : 'miss');
   if (k === 'x') { s.skip = s.turn; return endTurn(s, now); }   // 5 Dec (Tom): the trap costs a turn, not the game
@@ -188,7 +189,7 @@ export function act(s, pid, a, now = Date.now()) {
     const c = cleanClue(a.word, s.words.filter((_, i) => !s.revealed[i]));
     const n = Math.max(1, Math.min(9, Math.round(Number(a.n) || 1)));
     if (!c.ok) return s;
-    s.clue = { word: c.word, n };
+    s.clue = { word: c.word, n }; (s.reel ||= []).push({ pid, clue: c.word, n, hits: [], trap: '' });   // for the highlight reel
     const extra = s.bonus?.[s.turn] || 0;
     s.guessesLeft = n + 1 + extra; s.bonusNow = extra;
     if (s.bonus) s.bonus[s.turn] = 0;
@@ -383,4 +384,14 @@ export function moments(v) {
   if (v.phase === 'clue' && v.callNote) return team(v.callNote.team).map((n, i) => [n, 'happy', i ? 0 : 1]);
   if (v.phase === 'guess' && v.last && v.last.key === v.turn) return team(v.turn).map(n => [n, 'happy', 0]);
   return [];
+}
+
+// The highlight reel (js/reel.js): the clue that led straight into the trap, then the clue that found the most words.
+export function reelPicks(s) {
+  const all = s.reel || [], trap = all.filter(x => x.trap).at(-1), best = all.filter(x => x.hits.length > 1 && x !== trap).sort((a, b) => b.hits.length - a.hits.length)[0];
+  return [trap && { kind: 'trap', ...trap }, best && { kind: 'best', ...best }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'trap' ? quote({ kick: 'Straight into the trap', text: x.trap, tone: 'false', by: [nameOf(s, x.pid)], byLine: `The clue was ${x.clue}, from`, mood: 'sad', foot: 'Not that one!' })
+    : quote({ kick: 'The clue of the game', text: x.clue, by: [nameOf(s, x.pid)], byLine: 'Clue by', mid: `${x.hits.length} words found`, foot: x.hits.slice(0, 4).join(', ') + (x.hits.length > 4 ? '…' : ''), end: 'cheer' }));
 }
