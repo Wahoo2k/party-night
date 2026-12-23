@@ -541,7 +541,10 @@ function fillBlanks(s) {
 }
 const shown = (m, pid) => m.answers[pid] || m.house?.[pid] || '(no answer)';
 
-function startVote(s, now) { fillBlanks(s); s.m = 0; s.phase = 'vote'; s.deadline = now + TIMES.vote; }
+// A prompt nobody wrote anything for is dropped: the room would vote between three house answers worth nothing (seen on the
+// onn, 23 Dec).
+const anyReal = m => (m.pair ? m.cards.some(cardReal) : m.w.some(pid => m.answers[pid]));
+function startVote(s, now) { fillBlanks(s); if (s.matchups.some(anyReal)) s.matchups = s.matchups.filter(anyReal); s.m = 0; s.phase = 'vote'; s.deadline = now + TIMES.vote; }
 
 function score(s) {
   const m = s.matchups[s.m];

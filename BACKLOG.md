@@ -8166,3 +8166,9 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   "Two Truths and a Lie" is written with "and".
 - Checked: all unit tests (new: test/bracket-same.test.js), whole games in the browser at the smallest rooms, pictures of the
   bracket at 16, phones at 375x667. Not checked: a real phone, sound, the onn.
+
+## 23 Dec: play-test of the customer games, batch 14
+- Fill in the Funny: a prompt nobody wrote anything for is dropped before the vote (on the onn the room voted between three house
+  answers that pay nothing). If nobody wrote anything at all, the round stays as it was.
+- Freeze Dance alone says "Not frozen in time!" instead of "Nobody froze in time!".
+- Batch 13 replayed in the browser at each game's smallest room (29 games, 1 to 4 players): all reached the end, no page errors.

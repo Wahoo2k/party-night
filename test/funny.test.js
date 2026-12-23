@@ -77,5 +77,13 @@ for (const n of [4, 5, 6, 7, 8, 9, 10]) {
 { const src = (await import('node:fs')).readFileSync(new URL('../js/games/funny.js', import.meta.url), 'utf8'); assert.ok(!/sweep/i.test(src), 'no clean-sweep bonus'); }
 for (const t of G.PAIRS) assert.equal(t.split('___').length, 3, t);
 assert.ok(G.PAIRS.length >= 60);
+{
+  // A prompt nobody wrote for is dropped, unless nobody wrote anything at all (23 Dec).
+  const ps = Array.from({ length: 6 }, (_, i) => ({ pid: 'q' + i, name: 'Q' + i })), s = G.setup(ps, () => 0.3), n = s.matchups.length;
+  const last = s.matchups[n - 1]; s.matchups.forEach((m, i) => { if (m !== last && !m.pair) m.w.forEach(p => G.act(s, p, { type: 'answer', m: i, text: 'words ' + p })); });
+  G.hostAct(s, 'next'); if (s.phase !== 'vote' || s.matchups.length !== n - 1) { console.log('FAIL empty prompt kept', s.phase, n, s.matchups.length); process.exit(1); }
+  const z = G.setup(ps, () => 0.3); G.hostAct(z, 'next'); if (!z.matchups.length) { console.log('FAIL all prompts dropped'); process.exit(1); }
+  console.log('empty prompts dropped ok');
+}
 console.log('fails', fails, 'sample', JSON.stringify(prev.scores));
 process.exit(fails ? 1 : 0);

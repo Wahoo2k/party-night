@@ -135,7 +135,7 @@ function resultHtml(v) {
   const at = v.close ? 4 : 0, top = v.taps.slice(0, 3), rest = v.taps.slice(3, 19);
   const slot = i => top[i] ? `<div class="fzslot p${i + 1}" data-beat="${at + top.length - i}" data-gain="+${PTS[i]}" data-gain-key="fz${v.r}-${i}"><i class="rbface" data-face="${esc(top[i])}"></i><b>${esc(top[i])}</b><em>${['🥇', '🥈', '🥉'][i]} +${PTS[i]}</em></div>` : '';
   return `${v.close ? slowmoHtml(v.taps.slice(0, 2).map((n, i) => ({ name: n, v: v.times?.[i] })), 150, '0.3s') : ''}`
-    + (top.length ? `<div class="fzpod">${slot(1)}${slot(0)}${slot(2)}</div>` : `<h2 class="rbline" data-beat="1">Nobody froze in time!</h2>`)
+    + (top.length ? `<div class="fzpod">${slot(1)}${slot(0)}${slot(2)}</div>` : `<h2 class="rbline" data-beat="1">${v.scores.length === 1 ? 'Not frozen in time!' : 'Nobody froze in time!'}</h2>`)
     + (rest.length ? `<div class="fzrest" data-beat="${at + top.length}"><span>+1</span>${rest.map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}${v.taps.length > 19 ? `<small>+${v.taps.length - 19}</small>` : ''}</div>` : '')
     + (v.early.length ? `<div class="fzearly"><small>Too early</small>${v.early.slice(0, 12).map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}</div>` : '');
 }
