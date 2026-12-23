@@ -7643,6 +7643,42 @@ Tom took all the recommendations ("Go with your recs").
   locked-game screen, which showed prices when the TV was a browser; `.well-known/apple-app-site-association`.
 - App Store text, reviewer notes, privacy answers: `iosapp/STORE.md`. Nothing submitted.
 
+## 23 Dec: the last six games without a place of their own (admin TVs only)
+Tom: "Let's do numbers 2 and 3 across every game that lacks a tv look. Don't limit to the released games."
+- Medal Rush, Bridge Out, Lob Squad, Groan Town, Bump Off and Slow Getaway now play in their title's place like every other game (`WORLD` in
+  js/tv.js, art/world/, tools/worldlooks.py), with their own frame, score plates (tools/clips/platekit.py) and matching phones.
+- Medal Rush: the event's name on the stadium's hanging board, medals swinging while you read the rules, and the result is the medal winners
+  on their steps wearing the medals, everyone else beside them (a tie for a medal keeps the plain list). Bridge Out: the plans taped to a drafting
+  table, players in hard hats, a wrench and a loose bolt, result rows green or red. Pieces: `tools/clips/restkit.py`, css/plates.css.
+- threekit.py can now be used by other scripts. PLATES_V 7 and WORLD_V 4 in js/tv.js. TVs without the 3D sets are unchanged.
+- Checked: unit tests; every step at 3, 6 and 12 players; every phone screen at 375x667 (nothing scrolls); frame rate the same as before in five
+  of the six. Not checked: a real TV, sound.
+
+## 23 Dec: 37 more games play on an object of their own (admin TVs only)
+Same ask from Tom. Every game that had only a metal frame round dark glass now has its own thing on the TV.
+- Boards: jigsaw table (Brain Teasers), guest list on a clipboard (Category Crasher), case file (The Moon Diamond), laboratory (Mix-Up Monster),
+  fairground wall with a real rope (Rope a Point), card table (Face Down), sale room with a gilded frame (Going Once), studio and easel (Sketch Sprint,
+  Hue Knew?), gallery (Draw What I Say), split wall (House Divided), kitchen tiles and glass jar (The Cookie Jar), felt tray (Match Mates), temple wall
+  (Pattern Parrot), marble and a stone bust (Stone Face), pegboard and notes (Hint Squad), bowling green (Closest Wins), field (Word Turf), evidence
+  wall (Sketchy Alibi), stage truss (Crowd Pleaser), mission case (Pull It Off), layers of earth (Deep Cut), barn (GOAT Toss), newspaper (Fair Point),
+  truth machine with two push buttons (Real or Rubbish), mine and pan (Nugget Hunt), carved floor and sandstone tiles (Tile Trail), crypt (Haunted
+  Quiz), sorting rack (Sort It Out), amplifier (Noise Complaint), lamp board (Flicker Phrase), open book (Silly Story).
+- One main thing: a stopwatch with the time on its dial (Inner Clock), a card held by two gloved hands (Odd Hand Out), signs up a mountain (Top of the
+  List), a 3D rock, paper and scissors (Rock Paper Showdown), cue cards (Who Said That?).
+- Pieces: `tools/clips/restkit.py` (one picture each, `--only name`), styles at the end of css/plates.css. The TV views of nine games gained a class
+  with the step's name; nothing else in the games changed. PLATES_V 8.
+- Bigger boards had made the words smaller. Boards with room now show their contents larger and rooms of up to eight get larger score plates; in the
+  main step of each game the words are mostly 80 to 105% of their size before (Inner Clock 70%, its time is on the dial).
+- Checked: unit tests; every step with 6 players, main steps with 3 and full rooms; frame rate the same as before; the phone screens that scroll at
+  375x667 with 8 players (Stone Face, Mix-Up Monster, Who Said That?) scroll the same on main; customers' screens compared in ten games, no change.
+  Not checked: a real TV, sound.
+
+- Checked: all unit tests, `test/iosapp.test.js` (new), `test/iphoneapp-e2e.mjs` (new), airplay, joining, notv and watch browser tests; both
+  editions bundle; the App Store edition compiles (Xcode 27.2) and holds none of the family parts. In the simulator an iPhone, a small iPhone
+  and an iPad opened a link to a real room on the live site, joined as "Tom" and followed the TV to "Ready to play". A link that arrives in the
+  first seconds while the app is still opening can be lost (seen once on a slow machine). Not checked: a real iPhone or iPad, the camera, taps
+  inside the app, vibration, sound, lock and unlock, "Back to room", the family edition's new folder in the simulator.
+
 ## 23 Dec: more on-screen content for 12 games, and lists that no longer come back early (everyone)
 Tom: more questions and prompts for every game, "prioritize ones that won't require more credit". Everything here is only shown, never read
 aloud, so nothing needs recording and nothing goes silent.
@@ -7658,11 +7694,94 @@ aloud, so nothing needs recording and nothing goes silent.
   `test/depth.test.js`).
 - Checked: all unit tests; browser tests for the eleven changed games that have one; phone pictures at 390x844 and 375x667 for Letter Lists,
   Sketchy Alibi, Fair Point and Sort It Out. No new line is longer than the longest old one in its game. Not checked: a real phone or TV.
+## 23 Dec: five safety fixes (Tom: "Do all five", from the architecture review, project doc 85)
+- **A game that hits an error no longer leaves the TV stuck.** `gameFault` in js/tv.js: an error in a game's clock, drawing, Next or a phone's
+  screen is caught, reported once to the admin page as before, and the TV shows a bar with Next (All games if Next fails too). A clock step that
+  fails is put back as it stood. The error is thrown again on its own, so browser tests still fail on it. `test/fault-e2e.mjs` plants each kind.
+- **Older iPads** (Safari before 16) lost a typed answer when time ran out: they have no `requestSubmit`. `submitForm` in js/play.js and js/tv.js.
+- **Pack lists:** `test/packs-server.test.js` compares js/packs.js with the three server functions and the database's own list
+  (`supabase/party-items.sql`, a copy) for every pack on sale or with a release date. Give a pack a date and it lists what is missing.
+- **Tests before release:** `.github/workflows/release.yml` runs `tools/unit.sh` and publishes only if it passes. Works once GitHub's
+  Settings > Pages > Source says "GitHub Actions".
+- **Error log:** a scheduled task reads new errors every day.
 
-## 23 Dec: host-read content for 9 games, NOT live (branch more-content-spoken, waits for a recording)
-- Written and checked: Closest Wins 110 → 206, Real or Rubbish 152 → 224, Top of the List 72 → 90, Somewhere Between 130 → 170 (bots have
-  clues for the new ones), Color Fetch 90 → 144, Bracket Battle 75 → 105, Crowd Pleaser 79 → 114, Deep Cut 82 → 92, Going Once 14 → 18.
-  Bots have believable answers where a game needs them.
-- The host would be silent on 555 lines (19,730 characters). Record them, then merge: rebuild the list (`node test/narration-script.mjs`) and
-  run the audio workflow, or give it the ids. The branch must not go live first.
-- Facts: the doubtful ones were looked up; the plain ones (hours in a week, players on a team) were not.
+## 23 Dec: recordings play from Cloudflare (Tom: "Yes, switch it")
+- **Domain.** Cloudflare (free plan) now runs couchcommotion.com's DNS; Namecheap only holds the name. Records are
+  edited at Cloudflare. All site records are "DNS only", so visitors still go straight to GitHub Pages. Undo: choose
+  "Namecheap BasicDNS" at Namecheap.
+- **Sounds.** The `couchcommotion-media` bucket holds all 18,469 recordings (the media workflow now checks each one by
+  checksum) and answers at media.couchcommotion.com; any site may read it (GET, HEAD). `js/media.js` starts on this
+  site and moves to the bucket once it answers, so a network that can't reach it keeps its sound. `AUDIO` is a live
+  value now. test/media.test.js.
+- **Left.** The recordings are still published with the site as the backup. Before they are left out, `js/media.js` has
+  to start on the bucket. Moving the pages themselves to Cloudflare Pages is the next step.
+
+## 23 Dec: poop and throw-up join the cheer buttons (everyone)
+Tom: "I think we at least need a poop and throw up one."
+- `REACTIONS` in js/tv.js is now nine: five cheers on the first row, four boos (👎 🍅 💩 🤮) centered on the second. Poop plops, throw-up heaves
+  and drips (css `.react.poop`, `.react.sick`; also on the remote screen). Aimed at someone, they land with a squash and a rude noise
+  (`landSound`: noise-fart, noise-squelch, at most one every 5 s, otherwise the plain splat). Both make the sender's and target's character sad.
+- They are the device's own emoji like the other seven; a TV or phone on Android 7 has no 🤮 and may show an empty box.
+- Checked: unit tests; every phone screen of all games at 375x667 (none with cheer buttons scrolls); pictures of phone and TV in Hands Up.
+  Not checked: a real phone or TV, the sound by ear, the "You're in the audience" screen.
+
+## 23 Dec: Settings rebuilt as pages (everyone; Tom: "a lot of stuff could be more polished")
+- **Was:** about 25 cards in three columns, cut off above the bottom of the screen, small words, three kinds of button that looked alike.
+  Changing anything below the first screenful jumped the page to the top and left the remote's highlight off the screen.
+- **Now:** a list on the left (Sound, Games, Twists, Room, Picture, This screen) and one short page beside it; no page scrolls on a TV. Moving down
+  the list shows each page, Right or OK goes in, Left comes back (`data-navcol` in `enableDpad`, js/ui.js). On/off rows are switches; rows with
+  several choices show them all, and a mouse or finger can press the one it wants. The row in focus is cream. December snow stays off it.
+- Volumes and Game length step in the order shown (Off, Low, Medium, Full; Short, Normal, Long). Changing Host voice plays a line at the new level.
+- Wording: Narrator → Host voice; "Rounds move on by themselves" → Move on automatically; Room code Shown/Hidden → Hide the room code; "New room:
+  Everyone has to join again" was wrong (phones follow by themselves) → New room code. Game length "Full" → Normal.
+- **Testing page** (test bots, voice, clips, flags): admin-linked screens, `?flag`, `?cliplab` and `?local` only. Customers add bots on the join screen.
+- The access code moved from the bottom row to This screen (reviewer note in tvapp/STORE.md updated).
+- Code: `SET_PAGES`, `settingsHtml` in js/tv.js; the last block of css/app.css. `test/around-e2e.mjs` walks every page with the arrows.
+## 23 Dec: the cheer buttons are our own clay pictures (everyone)
+Tom: "let's redraw them - and can rationalize them or further optimize the rest", with the skull and the clown added.
+- Ten in two even rows: 👏 😂 😱 🔥 ❤️ / 🍅 💩 🤮 💀 🤡. 👎 is gone (the tomato says it better). The lobby's Wave uses its own drawing too.
+- `tools/reactions.mjs` draws them with the player characters' clay filter into `art/react/` (11 files, 97 KB); `js/reactions.js` is the one list
+  (phone, TV, remote screen). Bump `REACT_V` after redrawing. A reaction still travels as its emoji. No more empty box for 🤮 on Android 7.
+- The skull rattles, the clown wobbles; aimed at someone they land with noise-slidedown and noise-nosehonk (same one-in-5-s limit).
+- Checked: unit tests; every phone screen of all games at 375x667 (none with cheer buttons scrolls); pictures of the phone, audience screen and TV.
+  Not checked: a real phone or TV, the sounds by ear.
+## 23 Dec: two Going Once rounds from old recordings, and the unused clips removed (everyone)
+Tom: "Can we re use any of those old clips anywhere else?", then picked "Build rounds, remove the rest".
+- New sales: a wizard's tower and a museum of odd things (16 sales now). All 40 lot names were already recorded for the first version of the game,
+  so the text must stay word for word. The rows are back in `audio/record-list.csv` as recorded.
+- Not recorded: "Today you are building a wizard's tower." and "Today you are building a museum of odd things." The host skips that sentence; the job is on the TV and phones.
+- Removed 1,969 clips (54 MB) that no line in the game can play. Git history and the R2 bucket still have them.
+- Checked: unit tests; pictures of the TV for both sales and of the phone for the museum at 390x844, with 375x667 measured (nothing scrolls). Not checked: the clips by ear, a real phone or TV.
+
+## 23 Dec: Medal Rush's penalty shoot-out in live 3D, a speed test (admin-linked TVs only; Tom: "Sure")
+- **The question:** can the onn 4K Pro draw real 3D smoothly? If not, the idea is dropped; it is not to be extended to other events before then.
+- `js/games/medals-3d.js` draws a small stadium with WebGL 2, all made in code (no models or pictures to download): five cameras that change
+  every few kicks, a slow-motion chase of the winning goal, then the winner and everyone's characters. Same kicks, clock, points and
+  scoreboard as before; phones unchanged. The kicks after the winner card start 0.7 s later than in the pictures (out of the 2.5 s hold).
+- **The pictures stay.** They take over by themselves, in the same replay, when there is no WebGL 2, when the 3D is lost, or when it is too slow:
+  under 45 frames a second it draws smaller (1280, 960, 640 wide), under 30 twice at the smallest it gives up (`js/games/medals-3d-rules.js`).
+- **Switch and compare:** Settings → Testing → Shoot-out test (`js/kicklab.js`, or `?kicklab`) plays the same 32 kicks as pictures, then in 3D,
+  and shows both frame rates; "Games use" picks one for real games. Saved as 'cliplab' events 'shoot-out pictures' / 'shoot-out 3d'; in games the
+  frame-rate log counts 'replay kick 3d' and 'replay kick pictures' apart (a game can export `fpsStep`).
+- Measured here: script work per frame, 8 players, computer slowed 6x: pictures 1.4 to 1.8 ms, 3D 2.8 to 3.1 ms; about 120,000 to 150,000
+  triangles a frame. The cloud computer has no graphics chip, so it says nothing about the onn's.
+- Checked: unit tests, `test/shootout-e2e.mjs` (a real game in 3D, then the 3D killed half way: the pictures finish it), pictures of every camera.
+  On a Mac with a real graphics chip it draws correctly (one frame about 1 ms). Not checked: any real TV.
+
+## 23 Dec: Sketch Telephone's reveal is read out loud (everyone)
+Tom, after seeing how Big Potato's Scrawl gets its laughs: "Yes do that."
+- Each chain has a reader: the player who started it. The TV names them with their character ("Grandma Jo, read it out loud!", or "tell us what
+  you see!" on a drawing), and their phone shows the words big. Anyone can still tap Next (flag 161), and it still moves on by itself.
+- The host no longer speaks between steps, so he doesn't talk over the reader. He opens with "Read them out loud." (an old recording).
+- "Watch it change…" is gone from the TV; the chain count sits beside the reader's name. Turn order and scoring are unchanged.
+- Checked: unit tests (new ones for the reader), `test/sketch-e2e.mjs`, pictures of the TV (both looks, 1280x720) and phones at 390x844 and
+  375x667 (nothing scrolls). Not checked: a real TV or phone, the clip by ear, nine or more players in pictures.
+
+## 23 Dec: host-read content for 9 games, fact-checked (branch more-content-spoken)
+- Checked before recording. Real or Rubbish: 34 of 72 new statements repeated a Nice Try or Trivia Board fact, so they are out; eight more were
+  turned from rubbish into facts to keep the two about even (190 statements). Closest Wins lost two repeats (204). Fixed: Hell is a village,
+  the Edison note, the Netherlands' population, "total area" for the smallest states, Roman numerals no longer accept 100, 200…
+  Deep Cut accepts more fairy tales, songs, drinks and ice creams. Color Fetch and Crowd Pleaser: three lines made kinder or safer.
+- Recorded first, within the credits left: everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
+  Top of the List, 38 Closest Wins questions, and the two missing Going Once openings.
+- Still unrecorded, so only on this branch: 56 Closest Wins questions and 40 Somewhere Between scales. Never merge them without clips.

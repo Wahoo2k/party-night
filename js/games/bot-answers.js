@@ -795,7 +795,7 @@ export const CROWD = {
   "On a rainy afternoon, families…": ["Argue over the remote","Stare out the window","Clean a closet"],
   "Everybody has one friend who is always…": ["Moving house","On a diet","Cold"],
   "Up in Grandma's attic, you will find…": ["A wooden sled","A ghost, probably","A wedding hat"],
-  "To cure the hiccups, you…": ["Stand on your head","Suck on a lemon","Count to a hundred"],
+  "To cure the hiccups, you…": ["Stand on your head","Suck on a lemon","Rub your belly"],
   "You can always hear a good story from a…": ["Bartender","Traveling salesman","Neighbor"],
 };
 export const TOWER = {
@@ -881,7 +881,7 @@ export const TOWER = {
   "Poker hands, best to worst": ["Three pairs","Blackjack","Five aces"],
   "British kings and queens, in order from 1714": ["Henry VIII","Elizabeth I","Charles II"],
   "The ten biggest islands in the world": ["Cuba","Iceland","Hawaii"],
-  "The ten smallest U.S. states by area": ["Maine","South Carolina","Indiana"],
+  "The ten smallest U.S. states by total area": ["Maine","South Carolina","Indiana"],
   "Traditional wedding anniversary gifts, years one to ten": ["Silver","Gold","Diamond"],
   "Birthstones, from January to October": ["Topaz","Turquoise","Jade"],
   "Words for a group of musicians, from one to ten": ["Band","Orchestra","Choir"],
@@ -976,8 +976,8 @@ export const DEEP = {
   "Name a holiday or festival": ["Tuesday","Weekend"],
   // 23 Dec
   "Name a school subject": ["sleeping","lunch"],
-  "Name a fairy tale or folk tale": ["Robin Hood","Peter Pan"],
-  "Name a nursery rhyme or children's song": ["Happy Birthday","Jingle Bells"],
+  "Name a fairy tale or folk tale": ["Harry Potter","Peter Pan"],
+  "Name a nursery rhyme or children's song": ["Let It Go","Over the Rainbow"],
   "Name a country in North, Central or South America": ["Greenland","Puerto Rico"],
   "Name a baby animal by its special name": ["Goat","Baby shark"],
   "Name a planet or a moon": ["the Sun","Halley's Comet"],

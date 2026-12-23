@@ -15,7 +15,7 @@ const ids = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(INFO);
 const real = Date.now.bind(Date); let sim = null; Date.now = () => sim ?? real();
 const prng = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const NAMES = ['Ava', 'Benjamin', 'Cleo', 'Dax', 'Grandma Jo', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kit', 'Lu'];
-const REACTS = ['👏', '😂', '😱', '🔥', '❤️', '👎', '🍅'], POSES = [['jump', '🦘', 'Jump'], ['flex', '💪', 'Flex'], ['spin', '🌀', 'Spin'], ['bow', '🎩', 'Bow']];
+const { REACTIONS: REACTS } = await import('../js/reactions.js'), POSES = [['jump', '🦘', 'Jump'], ['flex', '💪', 'Flex'], ['spin', '🌀', 'Spin'], ['bow', '🎩', 'Bow']];
 function play(id) {
   const G = GAMES[id], n = Math.max(INFO[id].min ?? INFO[id][1], Math.min(NP, INFO[id].max ?? INFO[id][2])), rnd = prng(7), players = NAMES.slice(0, n).map((name, i) => ({ pid: 'bot-' + i, name }));
   let t = real(); sim = t; const t0 = t, s = G.setup(players.map(p => ({ ...p })), rnd, null, {}), wait = {}, seq = []; let key = '', keyAt = t, act = t, prev = null, shot = false;
@@ -65,7 +65,7 @@ await Promise.all(Array.from({ length: +process.env.AT_ONCE || 4 }, async (_, w)
     const res = [], shots = {};
     for (const x of [...pick].sort((a, c) => a.i - c.i)) {
       const over = x.v.phase === 'over', others = Object.keys(INFO).filter(o => o !== id);
-      const v = { ...x.v, game: id, _name: GAMES[id].meta.name, _how: [], _as: 'Tom', _me: ['~3', '#4ad'], _reacts: REACTS, _theme: '', ...(GAMES[id].REV ? { _rev: GAMES[id].REV } : {}), ...(WORLD && fs.existsSync(new URL(`../art/plates/${id}-frame.webp`, import.meta.url)) ? { _world: 2 } : {}), _flag: 1, ...(x.who === 0 ? { _remote: true } : {}),
+      const v = { ...x.v, game: id, _name: GAMES[id].meta.name, _how: [], _as: 'Tom', _me: ['~3', '#4ad'], _reacts: REACTS, _theme: '', ...(GAMES[id].REV ? { _rev: GAMES[id].REV } : {}), ...(WORLD && fs.existsSync(new URL(`../art/plates/${id}-frame.webp`, import.meta.url)) ? { _world: 4 } : {}), _flag: 1, ...(x.who === 0 ? { _remote: true } : {}),
         ...(!over && x.dl > x.at + 3000 ? { _tl: { k: String(x.i), ms: x.dl - x.at } } : {}),
         _place: { n: x.who === 0 ? 1 : 3, of: g.n, pts: 1200 }, ...(over ? { _next: { opts: [id, ...others.slice(3, 6)], same: id, ok: others, tally: { [others[3]]: 2 }, until: x.at + 20000 }, ...(x.who === 0 ? { _pose: { poses: POSES, mine: null } } : {}) } : x.when === 'end' && /result|reveal|score|show/i.test(x.phase) ? { _gain: { id: x.i + 1, n: 200 } } : {}) };
       await p.evaluate(at => { window.__off = 0; window.__off = at - Date.now(); }, x.at);

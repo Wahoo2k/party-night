@@ -12,7 +12,7 @@ await me.setViewportSize({ width: 390, height: 800 });
 await me.goto(base + 'play.html?local=1'); await me.fill('#code', code); await me.fill('#name', 'Tom'); await me.click('#join');
 await me.waitForSelector("text=You're in");
 for (let i = 0; i < 4; i++) await tv.click('[data-host=addbot]');
-await tv.click('[data-host=settings]'); await tv.click('[data-host=short]'); await tv.click('[data-host=menu]');
+await tv.click('[data-host=settings]'); await tv.click('[data-host="set:games"]'); await tv.click('[data-host=short] [data-i="0"]'); await tv.click('[data-host=menu]');
 await tv.evaluate(() => document.querySelector('.gcard[data-game=quick]').click()); await tv.click('[data-host=start]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 const saw = {};
@@ -29,8 +29,8 @@ console.log('phase', (await st())?.phase, JSON.stringify(saw)); await tv.waitFor
 saw.place = await me.evaluate(() => document.querySelector('.myplace')?.textContent);
 await me.screenshot({ path: (process.env.SHOTS || 'test') + '/phone-over.png' });
 await tv.evaluate(() => document.querySelector('.ceremony')?.click()); await tv.waitForTimeout(800);
-// Tonight's awards moved from the launcher's top bar into Settings → Room (calmer launcher, 5 Dec).
-await tv.click('.endcard[data-host=lobby]'); await tv.click('[data-host=settings]'); await tv.waitForSelector('[data-host=awards]'); await tv.click('[data-host=awards]'); await tv.waitForTimeout(3500);
+// Tonight's awards moved from the launcher's top bar into Settings (calmer launcher, 5 Dec).
+await tv.click('.endcard[data-host=lobby]'); await tv.click('[data-host=settings]'); await tv.click('[data-host="set:about"]'); await tv.waitForSelector('[data-host=awards]'); await tv.click('[data-host=awards]'); await tv.waitForTimeout(3500);
 saw.awards = await tv.evaluate(() => document.querySelectorAll('.naward').length);
 await tv.screenshot({ path: (process.env.SHOTS || 'test') + '/night-awards.png' });
 if (!(saw.awards > 0)) errors.push('no awards shown for the night');

@@ -194,7 +194,7 @@ export function renderTV(v, el) {
   // The shared end screen draws the podium; this is what sits under it.
   const rec = houseRecord(v);
   if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(winnerLine(v.scores))}</h2>${rec ? `<p class="say ccrec">${rec.beat ? `🏅 New house record: ${rec.top} in a row! (was ${rec.rec})` : rec.first ? `🏅 House record set: ${rec.top} in a row` : `🏅 House record: ${Math.max(rec.rec, rec.top)} in a row`}</p>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ccpanel">${h}${v.phase !== 'over' ? who : ''}</div></div>`;
+  el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ccpanel cc-${v.phase}">${h}${v.phase !== 'over' ? who : ''}</div></div>`;
   playPattern(v, el);
   stampSounds(v, el);
 }

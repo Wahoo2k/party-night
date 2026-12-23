@@ -172,7 +172,7 @@ export function renderTV(v, el) {
     const rb = first ? resultBeat({ kick: `Round ${v.r} of ${v.rounds}`, who: first.name, line: 'Found them all first!', pts: FIRST }) : tops.length ? resultBeat({ kick: `Round ${v.r} of ${v.rounds} · time's up`, who: tops, line: tops.length > 1 ? 'Most pairs, together!' : 'Most pairs!' }) : `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
     h = `${rb}${race()}<button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`;
   }
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel mm-${v.phase}">${h}</div>${scores}</div>`;
 }
 let lastMiss = 0;
 export function renderPhone(v, el, send) {

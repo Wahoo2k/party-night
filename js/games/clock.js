@@ -196,7 +196,7 @@ export function renderTV(v, el) {
   }
   // The shared end screen draws the podium (a second one sat hidden underneath).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ck">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ck ck-${v.phase}">${h}</div>${scores}</div>`;
   if (v.phase === 'run') runClock();
 }
 // What to do now (review 7 Dec): wait for GO with your thumb ready, then one tap.

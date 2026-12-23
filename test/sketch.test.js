@@ -82,6 +82,20 @@ console.log('fails', fails);
   G.hostAct(s, 'next', s.minAt + 1); assert.ok(s.phase === 'over' || s.show.c === c + 1, 'then the next chain');
   console.log('hearts and made it ok');
 }
+// Tom, 23 Dec: whoever started a chain reads it out loud. One reader per chain, everyone gets a turn, and the host keeps quiet between steps.
+{
+  const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() })), s = G.setup(ps); let t = Date.now();
+  for (let k = 0; k < s.steps; k++) ps.forEach(p => G.act(s, p.pid, s.phase === 'draw' ? { type: 'draw', strokes: [{ c: 1, w: 1, p: [1, 2, 3, 4] }] } : { type: 'text', text: 'thing ' + p.pid }, t));
+  assert.ok(G.narration(s).includes('Read them out loud.'));
+  const readers = new Set();
+  while (s.phase === 'reveal') {
+    const on = ps.filter(p => G.phoneView(s, p.pid).myChain); assert.equal(on.length, 1); readers.add(on[0].pid);
+    assert.equal(G.tvView(s, t).owner, on[0].name);
+    if (s.show.k > 0) assert.ok(!G.cueEvent(s)?.say, 'the host does not talk over the reader');
+    t = s.minAt + 1; G.hostAct(s, 'next', t);
+  }
+  assert.equal(readers.size, 4);
+}
 assert.equal(G.meta.noBots, true);
 
 process.exit(fails ? 1 : 0);

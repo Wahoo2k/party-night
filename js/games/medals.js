@@ -10,6 +10,7 @@ import { winnerLine, topNames, nth } from './say.js';
 import { FULL, BIG, finish, decide, warp, length, hurdlesCam, skiCam, camOn, overlays, fieldCam } from './medals-cam.js';
 import { EVENTS as EVENTS1, EV as EV1, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
+import { govern, clock3, fresh as fresh3, SIZES } from './medals-3d-rules.js';
 import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell, keeper, curlRun, curlAt, CURL_GAP, CURL_R } from './medals-more.js';
 // Eleven events in all (21 Dec): each game plays five of them (three in a short game), different from last game's where it can.
 export const EVENTS = [...EVENTS1, ...EVENTS2];
@@ -206,13 +207,15 @@ const LIVE = { s: null };
 const E = { cv: null, ctx: null, raf: 0, v: null, A: new Map(), last: 0, t0: 0, key: '' };
 export function renderTV(v, el) {
   if (v.phase === 'over') {
-    stopFloor();
+    stopFloor(); if (G3.eng) drop3d();
     el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel"><h2 class="win">${esc(winnerLine(v.scores))}</h2>${medalTable(v)}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div></div>${scoresHtml(v)}</div>`;
     return;
   }
   const head = `<div class="mdhead"><p class="cat">Event ${Math.min(v.r, v.of)} of ${v.of}${v.final ? ' · double points' : ''}</p><h2 class="mdname">${v.icon} ${esc(v.name)}</h2></div>`;
+  // The 3D shoot-out gets ready while people play on their phones, and lets go of the graphics memory once it is over.
+  if (v.ev === 'kick' && kickLook() === '3d' && (v.phase === 'event' || v.phase === 'play')) ready3d(); else if (G3.eng && v.phase !== 'replay') drop3d();
   let body = '';
-  if (v.phase === 'event') body = `<p class="mdhow">${esc(v.how)}</p><div class="mdready">Get ready on your phones…</div>`;
+  if (v.phase === 'event') body = `<p class="mdhow">${esc(v.how)}</p>${onSet() ? '<div class="mdtrio"><i></i><i></i><i></i></div>' : ''}<div class="mdready">Get ready on your phones…</div>`;
   else if (v.phase === 'play') body = `<div class="mdplay"><div class="mdeyes">📱 Eyes on your phone!</div><div class="mdlive">${v.floor.map(f => `<div class="mdcard ${f.fin ? 'fin' : ''}"><i class="sfmini" data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><span>${f.fin ? '✓ Done' : 'Playing…'}</span></div>`).join('')}</div><p class="mdnext">📺 Everyone's replay on the TV after</p></div>`;
   else if (v.phase === 'replay') body = `<div class="mdfloor" id="mdfloor"></div>`;
   else body = podium(v);
@@ -221,7 +224,7 @@ export function renderTV(v, el) {
     E.ph = el.querySelector('.mdfullph'); startFloor(fullHost(true), v); return;
   }
   fullHost(false); E.ph = null;
-  el.innerHTML = `<div class="stage mdstage ${v.fresh ? 'enter' : ''}"><div class="panel mdpanel" data-md="${v.phase}.${v.r}">${head}${body}<div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>${scoresHtml(v)}</div>`;
+  el.innerHTML = `<div class="stage mdstage ${v.fresh ? 'enter' : ''}"><div class="panel mdpanel ${onSet() ? `bare md-${v.phase}` : ''}" data-md="${v.phase}.${v.r}">${head}${body}<div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>${scoresHtml(v)}</div>`;
   if (v.phase === 'replay') startFloor(el.querySelector('#mdfloor'), v); else stopFloor();
 }
 export function keepTV(v, el) {
@@ -230,10 +233,15 @@ export function keepTV(v, el) {
   return true;
 }
 const scoresHtml = v => `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+const onSet = () => document.body.classList.contains('world') && !document.body.classList.contains('phone');
 const MEDAL = ['', '🥇', '🥈', '🥉'];
 // The event's result: everyone in order with their score, medals on the top three, then the points landing.
 function podium(v) {
-  const rows = v.res || [], n = rows.length;
+  const rows = v.res || [], n = rows.length, tops = [1, 2, 3].map(k => rows.filter(x => x.medal === k));
+  if (onSet() && tops[0].length === 1 && tops.every(t => t.length < 2)) {   // on the 3D set: the medal winners on their steps, everyone else beside them
+    const at = x => `style="animation-delay:${(n - 1 - rows.indexOf(x)) * 0.35}s"`, rest = rows.filter(x => !x.medal);
+    return `<div class="mdset n${Math.min(rest.length, 9)}" data-owntime><div class="mdsteps">${tops.flat().map(x => `<div class="mdwin m${x.medal}" ${at(x)}><i class="sfmini" data-face="${esc(x.name)}"></i><u></u><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span>+${x.got}</span></div>`).join('')}</div>${rest.length ? `<div class="mdrest">${rest.map(x => `<div class="mdrow" ${at(x)}><span class="mdpl">${x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>` : ''}</div>`;
+  }
   return `<div class="mdres" data-owntime>${rows.slice(0, 12).map((x, i) => `<div class="mdrow ${x.medal ? 'm' + x.medal : ''}" style="animation-delay:${(n - 1 - i) * 0.35}s"><span class="mdpl">${x.medal ? MEDAL[x.medal] : x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>`;
 }
 function medalTable(v) {
@@ -249,13 +257,81 @@ function fullHost(on) {
   if (h) h.hidden = !on;
   return h;
 }
+// ---------- the shoot-out in live 3D (23 Dec, a test on admin-linked TVs) ----------
+// Which replay the penalty shoot-out uses on this TV: '3d' or '2d' (the pictures). Settings → Testing → Shoot-out test.
+const KICK3 = 'cc-kick3d';
+export const kickLook = () => { try { return localStorage.getItem(KICK3) === '2d' ? '2d' : '3d'; } catch { return '2d'; } };
+export const setKickLook = k => { try { localStorage.setItem(KICK3, k); } catch { /* private window */ } };
+const G3 = { eng: null, wait: null, why: '' };
+// ?force3d draws it on a computer without a graphics chip too (tests and pictures).
+const force3 = () => /[?&]force3d\b/.test(location.search) || !!window.__force3d;
+// Load the 3D code and build its stadium ahead of time, while people are looking at their phones.
+export function ready3d(lab = false) {
+  if (G3.eng && !G3.eng.lost) return Promise.resolve(G3.eng);
+  return (G3.wait ||= (async () => {
+    try {
+      const { owned } = await import('../own.js'); if (!lab && !owned().admin) { G3.why = 'off'; return null; }
+      const m = await import('./medals-3d.js'); G3.eng = m.create({ force: force3() }); if (G3.eng) { G3.eng.rehearse(); G3.why = ''; } else G3.why = 'no 3D on this TV';
+    } catch (e) { console.warn('3D', e); G3.why = '3D did not load'; }
+    return G3.eng;
+  })().finally(() => { G3.wait = null; }));
+}
+export function drop3d() { stop3(''); G3.eng?.dispose(); G3.eng = null; }
+// What the frame-rate log calls the step on screen now (js/tv.js): the two shoot-out replays are counted apart.
+export function fpsStep(s) { return s.phase === 'replay' && evOf(s) === 'kick' ? 'replay kick ' + (E.three ? '3d' : 'pictures') : s.phase; }
+// Start the 3D replay on this canvas host, if it is wanted and ready; the pictures carry on otherwise.
+function start3(host, v, look) {
+  E.three = null; if (v.ev !== 'kick' || look !== '3d' || !v.rp) return;
+  const eng = G3.eng; if (!eng || eng.lost) { ready3d(); return; }
+  if (!E.hud) { E.hud = document.createElement('canvas'); E.hud.className = 'mdcanvas mdhud'; }
+  host.append(eng.canvas, E.hud); E.cv.style.visibility = 'hidden';
+  E.three = { eng, g: fresh3(document.body.classList.contains('lite')), key: '', n: 0, t0: 0, from: performance.now() };
+}
+function stop3(why) {
+  if (!E.three) return; E.three.eng.canvas.remove(); E.hud?.remove(); E.three = null; G3.why = why; if (E.cv) E.cv.style.visibility = '';
+}
+function frame3(v, P, real, t, box) {
+  const X = E.three, rp = v.rp, ks = E.kicks || (E.kicks = kickList(P.map(p => ({ pid: p.f.pid, d: p.d })))), end = ks.length * KICK_T;
+  // Keep count of the frame rate once a second (the first second is loading): too slow and the picture gets smaller, then gives way.
+  X.n++; if (!X.t0) { X.t0 = t; X.n = 0; } else if (t - X.t0 >= 1000) { const fps = (X.n * 1000) / (t - X.t0); X.t0 = t; X.n = 0; if (performance.now() - X.from > 1800 && !document.hidden && !force3()) { X.g = govern(X.g, fps); if (X.g.stop) return stop3('3D was too slow'); } }
+  const cw = box.clientWidth, ch = box.clientHeight, w = Math.min(SIZES[X.g.i], Math.round(cw * (window.devicePixelRatio || 1))), h = Math.round((w * ch) / cw);
+  X.w = w; X.eng.size(w, h); if (X.eng.canvas.style.width !== cw + 'px') Object.assign(X.eng.canvas.style, { width: cw + 'px', height: ch + 'px' });
+  const W = clock3(rp, Math.max(0, real), end), k = Math.min(ks.length - 1, Math.floor(W.tt / KICK_T)), kk = ks[k], q0 = W.tt - k * KICK_T;
+  X.eng.draw({ t: t / 1000, k, n: P.length, who: rp.who ?? null, mode: W.mode, q: W.q, kick: kk && { pid: kk.pid, c: kk.c, p: kk.p, q0 }, people: P.map(p => ({ pid: p.f.pid, color: p.a.color, face: p.a.face })) });
+  if (X.eng.lost) return stop3('3D stopped');
+  // Scoreboard, names and the result sit on their own canvas, redrawn only when something on it changes.
+  const hw = Math.min(cw * (window.devicePixelRatio || 1), document.body.classList.contains('lite') ? 960 : 1280) | 0, hh = Math.round((hw * ch) / cw), after = q0 - 0.5, q = Math.floor(W.q * 24) / 24;
+  const key = [hw, k, after > 0.02, W.mode, W.mode === 'slow' || (W.mode === 'card' && W.q < 0.3) ? q : '', real < 0, P.filter(p => p.a.face).length].join('|');
+  if (key === X.key) return; X.key = key;
+  const cv = E.hud; if (cv.width !== hw || cv.height !== hh) { cv.width = hw; cv.height = hh; } Object.assign(cv.style, { width: cw + 'px', height: ch + 'px' });
+  const x = cv.getContext('2d'); x.clearRect(0, 0, hw, hh); if (!kk) return;
+  tally(P, ks, k, after > 0);
+  const p = P.find(o => o.f.pid === kk.pid), live3 = W.mode === 'run' || W.mode === 'slow';
+  if (live3 && after > 0.02) put(x, kickWord(kk, hh), hw / 2, hh * 0.84);
+  if (live3 && p) lowerThird(x, hw, hh, p.a.color, `${short(p.f.name)} to shoot`, `Kick ${kk.r + 1} of 5`);
+  const wi = P.find(o => o.f.pid === rp.who), rows = P.map(o => ({ name: o.f.name, color: o.a.color, face: o.a.face, marks: o.a.marks, ...live('kick', o, W.tt) })).sort((a, b) => b.v - a.v);
+  overlays(x, hw, hh, { tag, put, short }, rows.map((r, i) => ({ ...r, done: r.v > 0 && i === 0 })), `${v.icon} ${v.name}`, W.mode === 'end' ? 'run' : W.mode, q, wi ? { name: wi.f.name, color: wi.a.color, face: wi.a.face, by: rp.by || '', top: 0.72 } : null);
+  if (!live3 || W.mode === 'slow') return;
+  put(x, tag('▶ REPLAY · LIVE 3D', Math.round(hh * 0.034), '#ff6b9a'), hw * 0.88, hh * 0.055);
+}
+// Goals so far, and each player's kicks as dots.
+function tally(P, ks, k, over) { P.forEach(({ f, a }) => { const mine = ks.filter(q => q.pid === f.pid), done = ks.slice(0, k + (over ? 1 : 0)).filter(q => q.pid === f.pid); a.goals = done.filter(q => q.c === 'g').length; a.marks = mine.map((q, j) => (j < done.length ? (q.c === 'g' ? 'g' : 'x') : '-')).join(''); }); }
+const kickWord = (kk, h) => tag(kk.c === 'g' ? 'GOAL!' : kk.c === 's' ? 'SAVED!' : kk.p[1] > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.11), kk.c === 'g' ? '#ffd400' : '#ff6b6b');
+// The Shoot-out test (js/kicklab.js): the same made-up shoot-out for eight, on a host of its own, as pictures or in 3D.
+export function labShoot(host, look, floor) {
+  const players = floor.map(f => ({ pid: f.pid })), d = Object.fromEntries(floor.map(f => [f.pid, f.d])), s = { plan: ['kick'], r: 0, players: floor, d, sc: Object.fromEntries(floor.map(f => [f.pid, scoreOf('kick', f.d)])), round: 0 };
+  replay(s, 0); E.ph = host; E.key = '';
+  startFloor(host, { phase: 'replay', ev: 'kick', r: 0, seed: look + performance.now(), name: EV.kick.name, icon: EV.kick.icon, floor, rp: s.rp }, look);
+  return { ms: TIMES.lead + s.rp.ms + 1500, stop: () => { stopFloor(); stop3(''); E.v = null; }, now: () => ({ look: E.three ? '3d' : '2d', w: E.three ? E.three.w : E.cv.width, why: G3.why, players: players.length }) };
+}
 function stopFloor() { if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; }
-function startFloor(host, v) {
+function startFloor(host, v, look = kickLook()) {
   if (!host) return;
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
   if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); if (['hurdles', 'jump', 'javelin'].includes(v.ev)) ['tile-track', 'tile-grass', 'tile-sand'].forEach(art); if (v.ev === 'stack' || v.ev === 'lift') art('arena'); if (v.ev === 'hoops') ['backboard', 'tile-wood'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.v !== v && E.start3 !== E.key) { E.start3 = E.key; if (E.three) stop3(''); start3(host, v, look); } else if (E.three) host.append(E.three.eng.canvas, E.hud);
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -343,7 +419,7 @@ const cols = (n, w) => { const sx = w / Math.max(n, 4); return { sx }; };
 
 function frame(t) {
   E.raf = 0;
-  if (E.ph && !E.ph.isConnected) { E.ph = null; fullHost(false); return; }   // the game left the screen (ended, or the next step)
+  if (E.ph && !E.ph.isConnected) { E.ph = null; fullHost(false); if (E.three) drop3d(); return; }   // the game left the screen (ended, or the next step)
   if (!E.cv?.isConnected || !E.v || E.v.phase !== 'replay') return;
   E.raf = requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (t - (E.last || t)) / 1000)); E.last = t;
@@ -353,6 +429,7 @@ function frame(t) {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.width = box.clientWidth + 'px'; cv.style.height = box.clientHeight + 'px'; }
   const v = E.v, x = E.ctx, rp = v.rp || { k: 2, ms: 10000 }, real = (t - E.t0) / 1000, tt = Math.max(0, Math.min(real, rp.ms / 1000)) * rp.k;
   const P = v.floor.map(f => { let a = E.A.get(f.pid); if (!a) { a = { pid: f.pid }; E.A.set(f.pid, a); } faceFor(a); return { f, a, d: f.d || {} }; });
+  if (E.three) { frame3(v, P, Math.min(real, rp.ms / 1000 + 2), t, box); if (E.three) return; }
   if (FULL.has(v.ev)) {
     x.clearRect(0, 0, w, h);   // a whole-canvas op first: otherwise the browser keeps a copy of the last frame every frame
     const W = warp(rp, Math.max(0, Math.min(real, rp.ms / 1000)));
@@ -379,7 +456,7 @@ function frame(t) {
     const card = C.win >= 0 ? { name: P[C.win].f.name, color: P[C.win].a.color, face: P[C.win].a.face, by: C.by, top: v.ev === 'javelin' ? 0.05 : v.ev === 'kick' || v.ev === 'curl' ? 0.72 : undefined } : null;
     overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, color: r.color, face: r.face, marks: r.marks, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);
     const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
-    if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.88, h * 0.055);
+    if (W.mode === 'run') put(x, tag(v.ev === 'kick' ? `▶ REPLAY${G3.why && G3.why !== 'off' && kickLook() === '3d' ? ' · ' + G3.why : ''}` : real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * (v.ev === 'kick' && G3.why ? 0.026 : 0.034)), '#ff6b9a'), w * (v.ev === 'kick' && G3.why ? 0.83 : 0.88), h * 0.055);
     x.fillStyle = '#0007'; x.fillRect(0, h - 6, w, 6); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 6, w * q, 6);
     return;
   }
@@ -434,12 +511,12 @@ function kickCam(x, w, h, P, W, t, dt, C) {
     for (let i = 0; i < 28; i++) { const fx = rnd() * w, fy = rnd() * gt * 0.95, t0 = rnd() * 0.35, e = after - t0; if (e < 0 || e > 0.1) continue; const rr = h * 0.008 * (1 - e * 6); x.globalAlpha = 1 - e * 8; x.beginPath(); x.arc(fx, fy, rr, 0, 7); x.fill(); }
     x.globalAlpha = 1; }
   x.restore();
-  if (after > 0.02 && W.mode !== 'card') put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.11), c === 'g' ? '#ffd400' : '#ff6b6b'), w / 2, h * 0.84);
+  if (after > 0.02 && W.mode !== 'card') put(x, kickWord(kk, h), w / 2, h * 0.84);
   // Confetti under the winner card.
   if (W.mode === 'card') { let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); const cols = ['#ffd400', '#ff5078', '#50c8ff', '#78ff8c', '#ffffff'];
     for (let i = 0; i < 70; i++) { const fx = rnd() * w, sp = 0.15 + rnd() * 0.2, ph = rnd(), fy = ((ph + t * sp) % 1) * h * 1.1 - h * 0.05, sw = h * 0.012; x.fillStyle = cols[i % 5]; x.fillRect(fx + Math.sin(t * 3 + i) * sw * 2, fy, sw, sw * 0.55 * (1 + Math.sin(t * 6 + i))); } }
   // Goals so far (and each player's kicks as dots), and the shoot-out round.
-  P.forEach(({ f, a }) => { const mine = ks.filter(q => q.pid === f.pid), done = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid); a.goals = done.filter(q => q.c === 'g').length; a.marks = mine.map((q, j) => (j < done.length ? (q.c === 'g' ? 'g' : 'x') : '-')).join(''); });
+  tally(P, ks, k, after > 0);
   // Lower third: who is shooting, in their colour.
   if (p && W.mode !== 'card') lowerThird(x, w, h, p.a.color, `${short(p.f.name)} to shoot`, `Kick ${kk.r + 1} of 5`);
 }

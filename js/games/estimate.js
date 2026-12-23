@@ -60,7 +60,6 @@ export const QUESTIONS = [
   ['How many wings does a bee have?', 4],
   ['How many eyes does a honeybee have?', 5],
   ['How many teeth does a typical adult cat have?', 30],
-  ['How many parts does a cow\'s stomach have?', 4],
   ['About how many days does a chicken egg take to hatch?', 21],
   ['How many bones are in one human foot?', 26],
   ['How many bones are in the human skull?', 22],
@@ -150,7 +149,6 @@ export const QUESTIONS = [
   ['How many feet tall was the Great Pyramid when it was new?', 481],
   ['About how many miles long is the Panama Canal?', 50],
   ['How many miles long is the Great Wall of China, counting every branch?', 13171],
-  ['How many time zones does China officially use?', 1],
 ];
 // Questions mainly people who grew up in the U.S. would know: left out when Settings → U.S. questions is "Left out".
 export const US_ONLY = new Set(['How many fluid ounces are in a U.S. gallon?', 'In what year was the first Super Bowl played?', 'How many U.S. states share a border with Tennessee?', 'How many pounds are in a U.S. ton?', 'How many stars were on the U.S. flag in 1960, before Hawaii\'s star was added?', 'In what year was the Declaration of Independence signed?',
@@ -316,7 +314,7 @@ export function renderTV(v, el) {
   if (v.phase === 'bet') h += `<div class="cq small">${esc(v.question)}</div>${boardHTML()}<p class="say center">Bet on the closest guess, over or under. Fewer bets on it, bigger points. <span class="clock">${v.left}</span></p><div class="ebpays"><span><b>+${OWN}</b> if your own guess is closest</span></div><button class="btn ghost" data-host="next">Reveal the answer</button>`;
   if (v.phase === 'reveal') h += `<div class="cq small">${esc(v.question)}</div><h2 class="win center">${fmt(v.result.answer, v.question)}</h2>${v.slots.length ? boardHTML() : ''}<div class="shres">${v.result.list.filter(x => x.pts).map(x => `<span class="win">${esc(x.name)} +${x.pts}<small>${[x.closest ? `closest guess ${OWN}` : '', x.betPts ? `right bet ${x.betPts}` : ''].filter(Boolean).join(' + ')}</small></span>`).join('') || '<span class="muted">Nobody scored!</span>'}</div><button class="btn" data-host="next">Next question</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel eb-${v.phase}">${h}</div>${scores}</div>`;
 }
 
 export function renderPhone(v, el, send) {

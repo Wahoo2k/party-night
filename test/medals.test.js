@@ -121,3 +121,14 @@ console.log('ok curling knocks');
   assert.ok(sk.fx === 20 && sk.by === 'by 1.00 s', 'ski crossing leaves out the missed-flag seconds ' + JSON.stringify(sk));
   assert.equal(finish('hurdles', [{ pid: 'a' }], { a: { x: 50 } }, { a: 500 }), null, 'nobody finished: no slow motion'); }
 console.log('ok broadcast replays');
+// The live 3D shoot-out (23 Dec): the clock shows every kick, the frame-rate rule steps down and then gives up, and the
+// ball and keeper agree with the result.
+{ const { govern, clock3, fresh, SIZES } = await import('../js/games/medals-3d-rules.js'), { ballAt } = await import('../js/games/medals-3d.js'), { CARD } = await import('../js/games/medals-cam.js');
+  let g = fresh(false); assert.equal(SIZES[g.i], 1280); g = govern(g, 60); assert.equal(g.i, 0); g = govern(g, 40); g = govern(g, 40); assert.equal(SIZES[g.i], 640);
+  g = govern(g, 20); assert.equal(g.stop, false); assert.equal(govern(g, 50).bad, 0); assert.equal(govern(g, 20).stop, true); assert.equal(SIZES[fresh(true).i], 960);
+  // 6 kicks, the winner's goal is kick 3: slow motion, card, then kicks 4 to 6 in full.
+  const rp = { k: 1, fx: 2 * 0.8 + 0.5, pre: 0.5, post: 0.3, sl: 0.3, who: 'a' }, end = 4.8, seen = new Set(), late = []; let prev = -1, last = null;
+  for (let r = 0; r < 14; r += 0.02) { const W = clock3(rp, r, end); assert.ok(W.tt >= prev - 1e-3, 'the clock never runs back'); prev = W.tt; seen.add(Math.floor(W.tt / 0.8)); if (W.mode === 'card') assert.equal(Math.floor(W.tt / 0.8), 2); if (W.mode === 'run' && W.tt > 2.5) late.push(W.tt); last = W; }
+  assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5]); assert.ok(late[0] < 2.45 + 0.1); assert.equal(last.mode, 'end');
+  const [x, y, z] = ballAt('g', 0.7, 0.6, 0.5); assert.ok(Math.abs(x) < 3.66 && Math.abs(y) < 0.01 && z < 2.44); assert.ok(ballAt('g', 0.7, 0.6, 0.79)[1] < 2, 'held by the net'); assert.ok(ballAt('s', 0.5, 0.4, 0.7)[1] < -0.5, 'a save comes back out'); assert.ok(ballAt('w', 0.2, 1.2, 0.5)[2] > 2.44, 'over the bar'); assert.ok(CARD > 0);
+}

@@ -247,7 +247,7 @@ export function renderTV(v, el) {
     }).catch(() => {});
   }
   if (v.phase === 'over') h = `<h2 class="win">${v.pts} point${v.pts === 1 ? '' : 's'}</h2>${goal.beat ? `<p class="crewbest">🎯 New team best!${goal.before ? ` Beat ${goal.before}` : ''}</p>` : goal.before ? `<p class="say">🎯 Team best on this TV: ${goal.before}. ${goal.before === v.pts ? 'Tied it!' : `${goal.before - v.pts} short.`}</p>` : ''}<p class="say">${v.hits} of ${v.of} words guessed</p><p class="say">${esc(v.verdict)}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts ow-${v.phase}">${h}</div>${scores}</div>`;
 }
 
 let typed = { key: '', text: '' };

@@ -26,6 +26,7 @@ import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
 import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
+import { REACTIONS, isReaction, reactPic, reactClass, warmReactions } from './reactions.js';
 import { quip } from './quips.js';
 import { TW_ICON, TWIST_GAMES, twHow } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
@@ -288,7 +289,7 @@ function charSound(name, delay = 0, force = false) {
   if (!kind || !sfx.on || (!force && Date.now() - (charSaid[name] || 0) < 40000)) return;
   charSaid[name] = Date.now(); setTimeout(() => play('char-' + kind), delay);
 }
-const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '👎': 'sad', '🍅': 'sad' };
+const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '🍅': 'sad', '💩': 'sad', '🤮': 'sad', '💀': 'wow', '🤡': 'sad' };
 const moodOf = name => (moods[name] && moods[name].until > Date.now() ? moods[name].m : 'neutral');
 // Selfie characters (Tom, 1 Dec): a player can use a photo (or a cartoon of it) as their character. The picture lives
 // only in this page's memory for tonight: never saved, never sent on to other phones, never in share pictures.
@@ -1062,7 +1063,7 @@ setInterval(() => {
   host.audience = host.audience.filter(a => idleFor(a) <= GONE_MS);
   if (ch || n !== host.audience.length) changed();
 }, 5000);
-const REACTIONS = ['👏', '😂', '😱', '🔥', '❤️', '👎', '🍅'];
+setTimeout(warmReactions, 4000);   // their pictures are ready before the first one is sent
 const isAudience = pid => host.audience.some(a => a.pid === pid);
 // The rules each game shows on the TV, kept so every phone can open them at any time.
 const howCache = {}, twHowCache = {};
@@ -1440,11 +1441,11 @@ const remotePid = () => (host.settings.remote === false ? null : host.players.fi
 function sendViews(force) {
   if (!room) return;
   if (!force && phoneHold && Date.now() < phoneHold && !host.paused) return;   // a reveal is still playing on the TV: phones hear the outcome when it has finished
-  trackScores();
+  try { trackScores(); } catch (e) { reportFault(e); }
   if (kidBoosted) { kidBoosted = false; setTimeout(changed, 30); }   // the TV shows the kid bonus too
   for (const p of [...host.players, ...host.audience]) {
     if (p.bot) continue;
-    const v = JSON.stringify(viewFor(p.pid));
+    let v; try { v = JSON.stringify(viewFor(p.pid)); } catch (e) { reportFault(e); continue; }   // one phone's trouble must not cost the others their screens
     if (force || lastSent[p.pid] !== v) {
       lastSent[p.pid] = v;
       sendView(p, JSON.parse(v));
@@ -1462,10 +1463,87 @@ function sendView(p, view) {
   }).catch(() => {});
 }
 
-// Volume rows in Settings: on and a level (Full, Medium, Low), stepping down to Off and round again.
-const LEVEL_NAME = { full: 'Full', medium: 'Medium', low: 'Low' };
-const stepLevel = (on, k) => (!on ? 'full' : { full: 'medium', medium: 'low', low: '' }[vol[k]] ?? '');
-const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
+// Volume rows in Settings: Off, Low, Medium, Full, one step up at a time and round again.
+const stepLevel = (on, k) => (!on ? 'low' : { low: 'medium', medium: 'full', full: '' }[vol[k]] ?? '');
+const levelAt = (on, k) => (on ? Math.max(1, ['', 'low', 'medium', 'full'].indexOf(vol[k])) : 0);
+
+// ---- Settings (23 Dec: pages down the left, one short page at a time, instead of 25 cards in three columns) ----
+// Each page fits a TV without scrolling. Moving down the list on the left shows each page; Right or OK goes into it.
+// A row's choices are all in view and OK steps to the next one, in the order shown (hostAction has to step the same way).
+const SETI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SET_TABS = [
+  ['sound', 'Sound', SETI('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>')],
+  ['games', 'Games', SETI('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>')],
+  ['twists', 'Twists', SETI('<path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/>')],
+  ['room', 'Room', SETI('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>')],
+  ['screen', 'Picture', SETI('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7"/>')],
+  ['about', 'This screen', SETI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')],
+  ['test', 'Testing', SETI('<path d="M9.5 3.5h5M10.5 3.5v6L5.5 18a1.8 1.8 0 0 0 1.6 2.5h9.8a1.8 1.8 0 0 0 1.6-2.5l-5-8.5v-6M8 15h8"/>')],
+];
+let setTab = 'sound';
+// Testing tools are ours: admin-linked screens, ?flag, ?cliplab and local test pages. A customer adds bots on the join screen.
+const TEST_TAB = () => FLAG_ROW() || tq.has('cliplab') || tq.has('local');
+const setOnOff = (id, name, note, on, off = '') => `<button class="setrow ${on && !off ? 'on' : ''}" data-host="${id}" ${off ? 'disabled' : ''}><span><b>${name}</b><i>${off || note}</i></span><em class="setsw">${on && !off ? 'On' : 'Off'}</em></button>`;
+const setPick = (id, name, note, list, i) => `<button class="setrow" data-host="${id}"><span><b>${name}</b><i>${note}</i></span><em class="setseg">${list.map((x, k) => `<u data-i="${k}" class="${k === i ? 'on' : ''}">${x}</u>`).join('')}</em></button>`;
+const setOpen = (id, name, note, label) => `<button class="setrow" data-host="${id}"><span><b>${name}</b><i>${note}</i></span><em class="setgo">${label}</em></button>`;
+const VOLS = ['Off', 'Low', 'Medium', 'Full'];
+const SET_PAGES = {
+  sound: () => setPick('voice', 'Host voice', 'The voice that runs the show', VOLS, levelAt(voice.on, 'voice'))
+    + setPick('music', 'Music', 'In the menu and during games', VOLS, levelAt(host.settings.music, 'music'))
+    + setPick('sfx', 'Sound effects', 'Buzzers, drumrolls and cheers', VOLS, levelAt(sfx.on, 'fx'))
+    + setOnOff('banter', 'Host jokes', 'Extra one-liners between rounds', host.settings.banter !== false)
+    + setOnOff('captions', 'Captions', "The host's words on screen", captions.on),
+  games: () => setOnOff('kids', 'Kids mode', 'Family-safe prompts only', host.settings.kids)
+    + setPick('short', 'Game length', 'How many rounds each game runs', ['Short', 'Normal', 'Long'], host.settings.short ? 0 : host.settings.long ? 2 : 1)
+    + setPick('relaxed', 'Timers', host.settings.notimers ? 'Waits for everyone. Fast games keep their clock' : host.settings.relaxed ? 'Half again as long for every answer' : 'A clock on every answer', ['Normal', 'Relaxed', 'Off'], host.settings.notimers ? 2 : host.settings.relaxed ? 1 : 0)
+    + setOnOff('autonext', 'Move on automatically', host.settings.auto === false ? 'Someone presses Next after each round' : 'The next round starts without pressing Next', host.settings.auto !== false)
+    + setOnOff('noUS', 'U.S. trivia', 'Questions mostly Americans would know', !host.settings.noUS)
+    + setOnOff('howto', 'First-game tips', 'Short reminders while a game is new to you', host.settings.howto),
+  twists: () => setOnOff('twists', 'Twists', 'Double rounds and other surprises during games', host.settings.twists !== false)
+    + setOnOff('sharp', 'Slow down a rival', "Twists that jam another player's phone for a moment", host.settings.sharp !== false, host.settings.twists === false ? 'Needs Twists turned on' : '')
+    + setOnOff('nighttwist', 'Twist of the night', twistNow() ? `Tonight: ${NIGHT_TWISTS[twistNow()][1]}` : 'One silly change that lasts all night', host.settings.nightTwist !== false)
+    + setOnOff('sock', 'Odd Sock', 'Answer alone and wear the sock: 1 night point off', host.settings.sock !== false)
+    + setOnOff('coop', 'Everyone vs. the TV', "One team, playing to beat this TV's past scores", host.settings.coop),
+  room: () => { const r = remotePid(), n = r && host.players.find(p => p.pid === r)?.name; return setOnOff('remote', 'Phone remote', n ? `${esc(n)} can press Next and Pause` : 'The first player to join can press Next and Pause', host.settings.remote !== false)
+    + setOnOff('photos', 'Selfie characters', 'Play as a photo of yourself. Never saved or shared', PHOTOS_ON())
+    + setOpen('newcode', 'New room code', "Everyone's phone follows by itself", 'Change'); },
+  screen: () => setPick('smooth', 'Smooth mode', smooth.mode === 'auto' ? `Turns on if this TV can't keep up${smooth.on ? ' (it is on now)' : ''}` : smooth.mode === 'on' ? 'Fewer effects, smoother play' : 'Every effect, even on a slow TV', ['Auto', 'Always', 'Off'], { auto: 0, on: 1, off: 2 }[smooth.mode] ?? 0)
+    + setOnOff('calm', 'Less motion', 'No flying, shaking or spinning', host.settings.calm)
+    + setOnOff('streamer', 'Hide the room code', 'For when you share this screen online', host.settings.streamer),
+  about: () => (host.tally?.games.length ? setOpen('awards', "Tonight's awards", 'Who has earned what so far', 'Open') : '')
+    + setOpen('trophies', 'Trophies', 'Records and past winners on this screen', 'Open')
+    + (SHOP ? setOpen('code', owned().screen ? 'Access code' : 'Enter an access code', owned().screen ? 'A code is in use on this screen' : 'If you were given one', owned().screen ? 'In use' : 'Enter') : '')
+    + setOpen('update', 'Version', esc(verNote()), verState.same === false ? 'Update' : 'Reload')
+    + setOnOff('share', 'Help improve survey games', 'Sends typed answers, never names', host.settings.share !== false)
+    + setOpen('privacy', 'Privacy', 'What we collect and how it is used', 'Read'),
+  test: () => setOpen('testvoice', 'Test voice', 'Plays one of the host\'s lines', 'Play')
+    + setOpen('addtestbot', 'Add a test bot', `Fills a seat in any game. In the room now: ${host.players.filter(p => p.bot).length}`, 'Add')
+    + (host.players.some(p => p.bot) ? setOpen('clearbots', 'Remove bots', 'Sends every bot home', 'Remove') : '')
+    + (owned().admin || tq.has('cliplab') ? setOpen('cliplab', 'Clip test', 'Measures how smoothly this screen plays clips', 'Run') + setOpen('kicklab', 'Shoot-out test', 'Medal Rush penalties: pictures against live 3D', 'Run') : '')
+    + (FLAG_ROW() ? setOnOff('flags', 'Flag button on phones', 'Phones can flag a moment, with a note', host.settings.flags) : ''),
+};
+const settingsTabs = () => SET_TABS.filter(t => t[0] !== 'test' || TEST_TAB());
+function settingsHtml() {
+  const tabs = settingsTabs(); if (!tabs.some(t => t[0] === setTab)) setTab = 'sound';
+  return `<div class="lobby one setlobby"><section class="panel settings">
+    <nav class="setnav" data-navcol><h2>Settings</h2>${tabs.map(([id, name, icon]) => `<button class="settab ${id === setTab ? 'on' : ''}" data-host="set:${id}" ${id === setTab ? 'aria-current="page"' : ''}>${icon}<span>${name}</span></button>`).join('')}
+      <button class="settab setback" data-host="menu">${SETI('<path d="M19 12H5M11 6l-6 6 6 6"/>')}<span>Back to games</span></button></nav>
+    <div class="setpage" data-navcol>${SET_PAGES[setTab]()}</div>
+  </section></div>`;
+}
+// Changes the page without redrawing the list on the left, so the remote's highlight glides down it.
+function showSetTab(id) {
+  const page = app.querySelector('.setpage'); if (!page || !SET_PAGES[id]) return;
+  setTab = id; page.innerHTML = SET_PAGES[id](); page.scrollTop = 0;
+  app.querySelectorAll('.setnav .settab').forEach(b => { const on = b.dataset.host === 'set:' + id; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  bindSettings();
+}
+function bindSettings() {
+  app.querySelectorAll('.setpage [data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
+  app.querySelectorAll('.settab[data-host^="set:"]').forEach(b => (b.onfocus = () => { const id = b.dataset.host.slice(4); if (id !== setTab) showSetTab(id); }));
+  // A mouse or a finger can press the very choice it wants.
+  app.querySelectorAll('.setseg').forEach(seg => { const all = [...seg.children], row = seg.closest('.setrow').dataset.host; all.forEach((u, i) => (u.onclick = e => { e.stopPropagation(); const at = all.findIndex(x => x.classList.contains('on')); for (let k = (i - at + all.length) % all.length; k > 0; k--) hostAction(row); })); });
+}
 
 // Relaxed timers: every new countdown gets 50% longer.
 // No timers (5 Dec, Tom's step 3): while people are answering, the clock is held (pushed an hour out and hidden), so
@@ -1528,6 +1606,12 @@ function noteAsked() {
   const list = (store.get('pg-asked') || []).filter(x => x !== q); list.push(q); store.set('pg-asked', list.slice(-300));
 }
 function changed() {
+  try { beforeDraw(); } catch (e) { gameFault(e, 'draw'); save(); }
+  render();
+  fresh = false;
+  sendViews();
+}
+function beforeDraw() {
   noteAsked();
   try { if (host.state) game()?.onTv?.(host.state, { wordsFn, local: LOCAL_TV }); } catch {}
   // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
@@ -1563,10 +1647,35 @@ function changed() {
   twWatch();
   checkFinal(); nightClip(); beamClip();
   countNight();
-  render();
-  fresh = false;
-  sendViews();
 }
+
+// A mistake in one game must not take the game night with it (Tom, 23 Dec). Before this, an error while drawing left the
+// TV on an old screen while the phones went on, and an error in the clock came back every second with no way forward.
+// Now the error is still reported (thrown again on its own, so the admin page and the browser tests see it, once each),
+// the phones keep getting their screens, and a bar on the TV offers Next, or the way back to the games if Next fails too.
+// test/fault-e2e.mjs plants each kind of error.
+const faultsSaid = new Set(); let trouble = null, tickFails = 0;   // trouble: { kind: 'draw' | 'tick' | 'next', at: the step it happened on }
+const stepKey = () => [host.gameId, host.state?.phase, host.state?.round ?? '', host.state?.n ?? ''].join('|');
+function reportFault(e) {
+  const k = host.gameId + '|' + (e?.message || e);
+  if (faultsSaid.has(k)) return; faultsSaid.add(k);
+  setTimeout(() => { throw e; });
+}
+function gameFault(e, kind) { reportFault(e); if (host.state) { const at = stepKey(); if (!(trouble?.kind === 'next' && trouble.at === at)) trouble = { kind, at }; troubleBar(); } }
+function troubleBar() {
+  if (trouble && (!host.state || trouble.at !== stepKey())) trouble = null;
+  let el = document.getElementById('gamefault');
+  if (!trouble) return el?.remove();
+  const out = trouble.kind === 'next' || host.state.phase === 'over', act = out ? 'lobby' : 'next';
+  if (el?.dataset.act === act) return;
+  el?.remove();
+  el = Object.assign(document.createElement('div'), { id: 'gamefault' }); el.dataset.act = act; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${out ? 'This game hit a problem.' : 'This screen hit a problem. Scores are safe.'}</span><button class="btn" data-host="${act}">${out ? 'All games' : 'Next'}</button>`;
+  el.querySelector('button').onclick = () => hostAction(act);
+  document.body.append(el);
+}
+// What the TV shows now, as a key: 'fault' when the game can't say, so the screen isn't redrawn every second for it.
+const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFault(e, 'draw'); return 'fault'; } };
 
 // ---------- twists, made impossible to miss ----------
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
@@ -1880,7 +1989,7 @@ function onMessage(m) {
     host.fans = { ...(host.fans || {}) }; if (to) host.fans[m.pid] = to.name; else delete host.fans[m.pid];
     if (to) { feel(to.name, 'happy', 1800); if (sfx.on) play('pop'); }
     lastSent[m.pid] = null; save(); sendViews(true);
-  } else if (m.t === 'react' && (REACTIONS.includes(m.e) || m.e === '👋')) {
+  } else if (m.t === 'react' && isReaction(m.e)) {
     const who = [...host.players, ...host.audience].find(x => x.pid === m.pid);
     const now = Date.now();
     if (!who || now - (lastReact[m.pid] || 0) < 700) return;
@@ -1929,7 +2038,7 @@ function handleAct(pidFrom, rawAct) {
     const who = host.players.find(p => p.pid === m.pid);
     if (a?.type !== 'draft' && a?.type !== 'solveType') for (const t of textsIn(a)) { typedNow = true; recentTexts = [{ t, name: who?.name || '' }, ...recentTexts.filter(x => x.t.toLowerCase() !== t.toLowerCase())].slice(0, 30); }
     if (game().liveAct?.(host.state, m.pid, a, Date.now())) return;   // a live count the game draws itself (Medal Rush, Pie Panic): no full update
-    game().act(host.state, m.pid, a, Date.now());
+    try { game().act(host.state, m.pid, a, Date.now()); } catch (e) { reportFault(e); return changed(); }
     if (sfx.on && !['draft', 'dial', 'tap', 'flip', 'toss', 'solveType'].includes(a?.type) && Date.now() - lastLock > 150) { lastLock = Date.now(); play('lockin'); }
     changed();
   }
@@ -1941,16 +2050,25 @@ const lastReact = {}, reactTimes = []; let reactSaid = 0;
 // booing), and from somewhere along the bottom when it is not.
 // A reaction aimed at someone (Tom, 30 Nov; like emotes in online games): it flies from the sender's character to
 // theirs and lands with a bump.
+// Some have a silly noise of their own, at most one every few seconds; a pile-on gets a plain splat or pop.
+let rudeAt = 0;
+const landSound = e => {
+  if (e === '🍅') return 'stamp';
+  const own = { '💩': 'noise-fart', '🤮': 'noise-squelch', '💀': 'noise-slidedown', '🤡': 'noise-nosehonk' }[e];
+  if (!own) return 'pop';
+  if (Date.now() - rudeAt < 5000) return e === '💩' || e === '🤮' ? 'splat' : 'pop';
+  rudeAt = Date.now(); return own;
+};
 function aimReaction(e, from, to) {
   const find = n => [...document.querySelectorAll(`.stage [data-who="${CSS.escape(n)}"]`)].find(x => x.offsetParent)?.getBoundingClientRect();
   const a = find(from), b = find(to);
   if (!a || !b || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return floatReaction(e, from + ' → ' + to, to);
-  const el = document.createElement('div'); el.className = 'aimreact'; el.innerHTML = `<span>${e}</span><small>${esc(from)} → ${esc(to)}</small>`;
+  const el = document.createElement('div'); el.className = 'aimreact'; el.innerHTML = `<span>${reactPic(e)}</span><small>${esc(from)} → ${esc(to)}</small>`;
   el.style.left = a.left + a.width / 2 + 'px'; el.style.top = a.top + 'px';
   document.body.append(el);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top - a.top;
   el.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 120}px)) scale(1.4)`, offset: 0.5 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' })
-    .onfinish = () => { feel(to, REACT_MOOD[e] || 'wow', 1800, 'avpop'); if (sfx.on) play(e === '🍅' ? 'stamp' : 'pop'); setTimeout(() => el.remove(), 900); };
+    .onfinish = () => { feel(to, REACT_MOOD[e] || 'wow', 1800, 'avpop'); if (sfx.on) play(landSound(e)); if (reactClass(e)) el.classList.add('landed'); setTimeout(() => el.remove(), 900); };
 }
 function floatReaction(e, name, at = '') {
   tap.fn?.('react', [e, name]);
@@ -1959,8 +2077,8 @@ function floatReaction(e, name, at = '') {
   const me = [...document.querySelectorAll(`.stage [data-who="${CSS.escape(at || name)}"]`)].find(x => x.offsetParent), r = me?.getBoundingClientRect();
   if (r && r.width) { el.classList.add('from'); el.style.left = r.left + r.width / 2 + (Math.random() * 30 - 15) + 'px'; el.style.bottom = Math.max(0, innerHeight - r.top - 6) + 'px'; }
   else el.style.left = 8 + Math.random() * 84 + 'vw';
-  if (e === '🍅') el.classList.add('tomato');
-  el.innerHTML = `<span>${e}</span><small>${esc(name)}</small>`;
+  if (reactClass(e)) el.classList.add(reactClass(e));
+  el.innerHTML = `<span>${reactPic(e)}</span><small>${esc(name)}</small>`;
   document.body.append(el);
   setTimeout(() => el.remove(), 3200);
 }
@@ -2353,7 +2471,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
 // and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
-const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf']), WORLD_V = 3, PLATES_V = 6;
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 8;
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
@@ -2873,8 +2991,8 @@ function hostAction(a) {
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
   }
-  // Sound rows step down Full → Medium → Low → Off → Full (5 Dec: volume levels).
-  if (a === 'voice') { const l = stepLevel(voice.on, 'voice'); voice.on = !!l; if (l) setVol('voice', l); return render(); }
+  // Sound rows step up Off → Low → Medium → Full → Off, with a sample at the new level.
+  if (a === 'voice') { const l = stepLevel(voice.on, 'voice'); voice.on = !!l; if (l) { setVol('voice', l); say('Good luck!', true); } else hushVoice(); return render(); }
   if (a === 'calm') { host.settings.calm = !host.settings.calm; document.body.classList.toggle('calm', host.settings.calm); save(); lastSent = {}; sendViews(true); return render(); }
   if (a === 'noUS') { host.settings.noUS = !host.settings.noUS; save(); return render(); }
   if (a === 'photos') { host.settings.photos = !PHOTOS_ON(); if (!PHOTOS_ON()) for (const k in photos) delete photos[k]; save(); lastSent = {}; sendViews(true); return render(); }
@@ -2899,8 +3017,10 @@ function hostAction(a) {
   if (a === 'remote') { host.settings.remote = host.settings.remote === false; save(); return changed(); }
   if (a === 'streamer') { host.settings.streamer = !host.settings.streamer; save(); return render(); }
   if (a === 'clearprompts') { host.custom = []; save(); return changed(); }
-  if (a === 'menu' || a === 'settings') { host.screen = a; save(); if (a === 'settings') checkVersion(); return render(); }
+  if (a.startsWith('set:')) { showSetTab(a.slice(4)); return app.querySelector('.setpage .setrow:not([disabled])')?.focus({ preventScroll: true }); }   // OK on a page's name goes into the page
+  if (a === 'menu' || a === 'settings') { if (a === 'settings') setTab = 'sound'; host.screen = a; save(); if (a === 'settings') checkVersion(); return render(); }
   if (a === 'cliplab') return clipLab();
+  if (a === 'kicklab') return kickLab();
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
   if (a === 'code') return codeSheet();
@@ -2926,7 +3046,7 @@ function hostAction(a) {
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
   if (a === 'banter') { host.settings.banter = host.settings.banter === false; save(); return render(); }
   if (a === 'music') { const l = stepLevel(host.settings.music, 'music'); host.settings.music = !!l; if (l) { setVol('music', l); relevel(); } else stopBed(); save(); return render(); }
-  if (a === 'short') { const was = host.settings.short ? 'short' : host.settings.long ? 'long' : 'full', next = { full: 'short', short: 'long', long: 'full' }[was]; host.settings.short = next === 'short'; host.settings.long = next === 'long'; save(); return render(); }   // Full → Short → Long (5 Dec, Tom: games end too fast)
+  if (a === 'short') { const was = host.settings.short ? 'short' : host.settings.long ? 'long' : 'full', next = { short: 'full', full: 'long', long: 'short' }[was]; host.settings.short = next === 'short'; host.settings.long = next === 'long'; save(); return render(); }   // Short → Normal → Long (5 Dec, Tom: games end too fast)
   if (a === 'kids') { host.settings.kids = !host.settings.kids; save(); return render(); }
   if (a === 'veto') { vetoOpen = !vetoOpen; return render(); }
   if (a.startsWith('hide:')) {
@@ -2971,7 +3091,8 @@ function hostAction(a) {
   // after a tenth of a second (17 Dec flash sweep). The standings take a press only once they've been up a moment.
   if (a === 'next' && stand.el) { if (Date.now() - stand.at < 1500) return; return stand.skip(); }
   if (a === 'next' && !standPass) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
-  game().hostAct(host.state, a, Date.now());
+  const was = JSON.stringify(host.state);
+  try { game().hostAct(host.state, a, Date.now()); } catch (e) { host.state = JSON.parse(was); gameFault(e, 'next'); }
   changed();
 }
 
@@ -3310,52 +3431,11 @@ function renderLobby() {
   }
   if (screen === 'settings') {
     if (!verState.done && !verState.pending && !verState.checking && !verState.err) checkVersion();
-    app.innerHTML = `<div class="lobby one"><section class="panel settings"><h2>Settings</h2>
-      <div class="setgrid">
-        <div class="setcol"><div class="setgroup"><h3>Sound</h3>
-          <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${levelText(voice.on, 'voice')}</em></button>
-          <button class="setrow ${captions.on ? 'on' : ''}" data-host="captions"><span><b>Captions</b><small>The host's words on screen, for noisy rooms</small></span><em>${captions.on ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${levelText(host.settings.music, 'music')}</em></button>
-          <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${levelText(sfx.on, 'fx')}</em></button>
-          <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
-        </div>
-        <div class="setgroup"><h3>Screen</h3>
-          <button class="setrow ${smooth.on ? 'on' : ''}" data-host="smooth"><span><b>Smooth mode</b><small>${smooth.mode === 'auto' ? `Auto: turns on by itself if this TV can't keep up${smooth.on ? ' (it has)' : ''}` : smooth.mode === 'on' ? 'Always: less decoration, smoother play' : 'Off: every effect, even on a slow TV'}</small></span><em>${{ auto: 'Auto', on: 'Always', off: 'Off' }[smooth.mode]}</em></button>
-          <button class="setrow ${host.settings.calm ? 'on' : ''}" data-host="calm"><span><b>Less motion</b><small>No flying, shaking or spinning. Everything still shows up</small></span><em>${host.settings.calm ? 'On' : 'Off'}</em></button>
-          <button class="setrow" data-host="streamer"><span><b>Room code</b><small>Hide it when sharing your screen</small></span><em>${host.settings.streamer ? 'Hidden' : 'Shown'}</em></button>
-          <button class="setrow ${PHOTOS_ON() ? 'on' : ''}" data-host="photos"><span><b>Selfie characters</b><small>Players can use a photo of themselves tonight. Never saved or shared.</small></span><em>${PHOTOS_ON() ? 'On' : 'Off'}</em></button>
-        </div></div>
-        <div class="setgroup"><h3>Games</h3>
-          <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow ${host.settings.relaxed || host.settings.notimers ? 'on' : ''}" data-host="relaxed"><span><b>Timers</b><small>${host.settings.notimers ? 'Off: answer screens wait for everyone, or press Next. Fast games keep theirs' : host.settings.relaxed ? 'Relaxed: everyone gets 50% more time' : 'Normal: a clock on every answer'}</small></span><em>${host.settings.notimers ? 'Off' : host.settings.relaxed ? 'Relaxed' : 'Normal'}</em></button>
-          <button class="setrow" data-host="noUS"><span><b>U.S. questions</b><small>${host.settings.noUS ? 'Left out: no questions only Americans would know' : 'Included: some trivia only Americans would know'}</small></span><em>${host.settings.noUS ? 'Left out' : 'Included'}</em></button>
-          <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
-          <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>First-game tips</b><small>Short tips on screen while a game is new to you</small></span><em>${host.settings.howto ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Slow down a rival</b><small>Twists that jam another player's phone for a few seconds (Fog, Cave-in…). Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button>
-        </div>
-        <div class="setgroup"><h3>Room</h3>
-          <button class="setrow ${host.settings.coop ? 'on' : ''}" data-host="coop"><span><b>Vs. the TV</b><small>The whole room plays as one team against this TV's past scores</small></span><em>${host.settings.coop ? 'On' : 'Off'}</em></button>
-          ${host.tally?.games.length ? '<button class="setrow" data-host="awards"><span><b>Tonight\'s awards</b><small>Who has earned what so far tonight</small></span><em>Open</em></button>' : ''}
-          <button class="setrow" data-host="trophies"><span><b>Trophies</b><small>This TV's records and past winners</small></span><em>Open</em></button>
-          <button class="setrow ${host.settings.kids ? 'on' : ''}" data-host="kids"><span><b>Kids mode</b><small>Family-safe prompts only</small></span><em>${host.settings.kids ? 'On' : 'Off'}</em></button>
-          <button class="setrow" data-host="remote"><span><b>Phone remote</b><small>Who can press Next and Pause from a phone</small></span><em>${remotePid() ? esc(host.players.find(p => p.pid === remotePid()).name) : host.settings.remote === false ? 'off' : 'first to join'}</em></button>
-          <button class="setrow ${host.settings.share !== false ? 'on' : ''}" data-host="share"><span><b>Improve the surveys</b><small>Send the answers typed in survey games, with no names, to make the boards real</small></span><em>${host.settings.share === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow" data-host="update"><span><b>Version</b><small>${esc(verNote())}</small></span><em>${verState.same === false ? 'Update' : 'Reload'}</em></button>
-          <button class="setrow" data-host="newcode"><span><b>New room</b><small>Everyone has to join again</small></span><em>Change</em></button>
-          ${owned().admin || tq.has('cliplab') ? '<button class="setrow" data-host="cliplab"><span><b>🎬 Clip test</b><small>For testing: plays the rendered clips and measures how smoothly this screen runs them</small></span><em>Run</em></button>' : ''}
-          ${FLAG_ROW() ? `<button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>` : ''}
-        </div>
-      </div>
-      <details class="settest" ${host.players.some(p => p.bot) ? 'open' : ''}><summary>Testing tools</summary><div class="row">
-        <button class="btn ghost" data-host="testvoice">Test voice</button>
-        <button class="btn ghost" data-host="addtestbot">Add a test bot</button><p class="muted small">Bots fill seats so you can try a game alone. They answer like a person would, right some of the time. Drawing, miming and talking games are the ones they can't really play.</p>
-        ${host.players.some(p => p.bot) ? '<button class="btn ghost" data-host="clearbots">Remove bots</button>' : ''}
-      </div></details>
-      <div class="row"><button class="btn" data-host="menu">← Back to games</button>${SHOP ? `<button class="btn ghost small" data-host="code">${owned().screen ? '✓ Access code in use' : 'Enter an access code'}</button>` : ''}<button class="btn ghost small" data-host="privacy">Privacy</button></div>
-    </section></div>`;
+    // Redrawn after every change: keep the place on a small screen that scrolls (it used to jump to the top and leave
+    // the row just changed off the screen).
+    const was = [app.querySelector('.setlobby')?.scrollTop || 0, app.querySelector('.setpage')?.scrollTop || 0];
+    app.innerHTML = settingsHtml();
+    app.querySelector('.setlobby').scrollTop = was[0]; app.querySelector('.setpage').scrollTop = was[1];
     host.players.forEach(p => seen.add(p.pid));
     return;
   }
@@ -3553,6 +3633,21 @@ function settleRedraw(seen) {
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
+  try { render0(); } catch (e) { if (!host.state) throw e; gameFault(e, 'draw'); }
+  troubleBar();
+}
+// The game's own screen. If the game can't draw it, a plain one stands in, so an old question isn't left up.
+function drawGame() {
+  let v;
+  try { v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); return; } /* the game patched its own screen (bluff's reveal) */ }
+  catch (e) { if (!v) lastViewKey = 'fault'; return plainStage(e); }
+  app.classList.toggle('redraw', !fresh);
+  const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy();
+  try { game().renderTV(v, app); } catch (e) { return plainStage(e); }
+  if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
+}
+function plainStage(e) { gameFault(e, 'draw'); app.innerHTML = `<div class="stage"><div class="panel"><h1>${esc(game().meta.name)}</h1><p>Keep playing on your phones.</p></div></div>`; }
+function render0() {
   if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (roundWipe)
   sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
   if (sfx.game) warmSounds([sfx.game + '-reveal', sfx.game + '-points']);
@@ -3566,7 +3661,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); } /* the game patched its own screen (bluff's reveal) */ else { app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);} }
+  else drawGame();
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.
@@ -3583,6 +3678,7 @@ function render() {
   if (lounge && !momEl) BG_REST[host.gameId]?.includes(host.state?.phase) ? lounge.pause() : lounge.paused && lounge.play().catch(() => {});
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
+  document.body.classList.toggle('setmode', !onStage && host.screen === 'settings');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
   // Held while the 3D logo sting plays, so its own sound is heard (20 Dec).
   if (!onStage && host.settings.music && sfx.on && !document.body.classList.contains('logohold')) startLoop('music-lobby'); else stopLoop('music-lobby');
@@ -3617,6 +3713,7 @@ function render() {
   vetoExtras();
   vb.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   app.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
+  if (app.querySelector('.settings')) bindSettings();
   runBeats();
   if (host.state && !host.intro) try { teamsReact(tvView()); } catch {}
   if (host.state) seatGains();
@@ -3642,12 +3739,14 @@ function render() {
 // AirPlay (22 Dec): the iPhone app puts this page on the TV and keeps the phone for playing. The page tells the app which
 // room it is, and the app's on-screen remote presses keys here (there is no touch or remote on that screen).
 const tellApp = m => { try { window.webkit?.messageHandlers?.ccTv?.postMessage(m); } catch { /* not in the app */ } };
+// Older browsers (iPads before Safari 16) have no requestSubmit; our forms all listen for 'submit'.
+const submitForm = f => (f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 window.ccKey = key => {
   if (key === 'Back') { window.partyBack(); return; }
   const at = document.activeElement || document.body;
   const free = at.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   // A made-up Enter doesn't press a button by itself, so press it here, unless the page already dealt with it.
-  if (key === 'Enter' && free && at.isConnected && at !== document.body) { if (at.tagName === 'INPUT' && at.form && at.type !== 'checkbox') at.form.requestSubmit(); else at.click(); }
+  if (key === 'Enter' && free && at.isConnected && at !== document.body) { if (at.tagName === 'INPUT' && at.form && at.type !== 'checkbox') submitForm(at.form); else at.click(); }
   at.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
 };
 async function connect() {
@@ -3753,9 +3852,12 @@ watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
 let clipOn = null;
 function clipLab() { stopBed(); import('./cliplab.js').then(m => m.runLab({ setWhere: id => { clipOn = id; }, onClose: () => { clipOn = null; render(); } })).catch(() => {}); }
 if (tq.has('cliplab')) setTimeout(clipLab, 1500);
+// The shoot-out test (js/kicklab.js, 23 Dec): Medal Rush's penalties as pictures and in live 3D, one after the other.
+function kickLab() { stopBed(); import('./kicklab.js').then(m => m.runKickLab({ setWhere: id => { clipOn = id; }, onClose: () => { clipOn = null; render(); } })).catch(() => {}); }
+if (tq.has('kicklab')) setTimeout(kickLab, 1500);
 // The winner celebration sits over the game's last step; it gets a row of its own (Tom, 15 Dec: "how was the frame rate
 // in the celebration part"), and so does the rendered winner clip when it plays.
-{ const where = () => { if (clipOn) return ['cliplab', clipOn]; if (!host.state) return ['menu', String(host.screen || 'menu')]; const c = document.querySelector('.ceremony'); return [host.gameId, c ? (c.classList.contains('vidon') ? 'celebration clip' : 'celebration') : String(host.state.phase || '?')]; };
+{ const where = () => { if (clipOn) return ['cliplab', clipOn]; if (!host.state) return ['menu', String(host.screen || 'menu')]; const c = document.querySelector('.ceremony'); return [host.gameId, c ? (c.classList.contains('vidon') ? 'celebration clip' : 'celebration') : String(game()?.fpsStep?.(host.state) || host.state.phase || '?')]; };
   const tryMeter = () => { if (owned().admin) startMeter(where, true); else if (tq.has('fps')) startMeter(where, false); return startMeter.on; };
   if (!tryMeter()) { const iv = setInterval(() => { if (tryMeter()) clearInterval(iv); }, 10000); } }
 function applyTwist() {
@@ -4069,7 +4171,7 @@ const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET
 
 setInterval(() => {
   if (!host.state || host.paused || stand.el || openHold) return;   // paused, the standings are up, or the host is still explaining
-  runBots();
+  try { runBots(); } catch (e) { reportFault(e); }
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
@@ -4079,11 +4181,12 @@ setInterval(() => {
   const ck = host.gameId + '|' + wasPhase, dl = host.state.deadline || 0;
   if (fullClock.k !== ck || dl > fullClock.at) fullClock = { k: ck, at: dl };
   const ranOut = expired && dl > fullClock.at - 400;
-  game().tick(host.state, Date.now());
+  try { game().tick(host.state, Date.now()); if (tickFails) { tickFails = 0; if (trouble?.kind === 'tick') { trouble = null; troubleBar(); } } }
+  catch (e) { host.state = JSON.parse(before); reportFault(e); if (++tickFails > 1) gameFault(e, 'tick'); }   // back to how it stood, not half moved on
   if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase) && (!game().TIMESUP_CLIP || game().TIMESUP_CLIP.includes(wasPhase))) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
-  if (viewKey(tvView()) !== lastViewKey) render();
+  if (viewKeyNow() !== lastViewKey) render();
   sendViews();
   // Small countdowns inside a screen (data-until = when they end) tick in place, so the screen isn't redrawn for them.
   app.querySelectorAll('[data-until]').forEach(e => { const t = String(Math.max(0, Math.ceil((+e.dataset.until - Date.now()) / 1000))); if (e.textContent !== t) e.textContent = t; });

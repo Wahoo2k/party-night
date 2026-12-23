@@ -1,5 +1,5 @@
 // Everything around the games (5 Dec launch-readiness run): Settings with only a remote, and the joining edge cases.
-//  A. Settings: opens with the focus on its first row (on screen); every control can be reached with the arrows; changing
+//  A. Settings: opens on its first page's name; no page scrolls; every control can be reached with the arrows; changing
 //     a setting keeps the focus where it was; Escape goes back to the games.
 //  B. Joining: a wrong code says so within a few seconds and offers the way back; two phones with one name; the spectator page also
 //     recovers from a wrong code. (The full-room check used Hearts, the only four-seat game; it left with Hearts, shelved 8 Dec.)
@@ -18,19 +18,33 @@ const press = async k => { await tv.keyboard.press(k); await tv.waitForTimeout(2
 for (let i = 0; i < 8 && (await at()).id !== 'settings'; i++) await press('ArrowUp');
 ok((await at()).id === 'settings', 'Up from the games reaches Settings');
 await press('Enter'); await tv.waitForTimeout(500);
-let f = await at(); ok(f.id === 'voice' && f.on, 'Settings opens with the focus on its first row, on screen (' + f.id + ')');
-const all = await tv.evaluate(() => [...document.querySelectorAll('#app button')].filter(e => e.offsetParent && !e.closest('details:not([open])')).map(e => e.dataset.host));
-const seen = new Set([f.id]); let offscreen = 0;
-const walk = async keys => { for (const k of keys) { const a = await press(k); seen.add(a.id); if (!a.on) offscreen++; } };
-for (let col = 0; col < 3; col++) { await tv.evaluate(() => document.querySelector('.setrow').focus()); await walk(Array(col).fill('ArrowRight')); await walk(Array(16).fill('ArrowDown')); }
-await tv.evaluate(() => document.querySelector('[data-host=menu]').focus()); await walk(['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowUp']);   // the bottom row and the Testing tools line
-const missed = all.filter(x => !seen.has(x));
-ok(!missed.length, 'every Settings control can be reached with the arrows' + (missed.length ? ' (not reached: ' + missed.join(', ') + ')' : ` (${all.length})`));
+let f = await at(); ok(f.id === 'set:sound' && f.on, 'Settings opens on the name of its first page, on screen (' + f.id + ')');
+// Down the list of pages: each shows its rows; Right goes in, Down walks them, Left comes back to the page's name.
+const tabs = await tv.evaluate(() => [...document.querySelectorAll('.setnav [data-host^="set:"]')].map(e => e.dataset.host));
+let offscreen = 0, missed = [], scrolls = [], count = 0;
+for (const [i, t] of tabs.entries()) {
+  if (i) f = await press('ArrowDown');
+  ok(f.id === t, 'Down the list reaches ' + t + ' (' + f.id + ')');
+  const box = await tv.evaluate(() => { const p = document.querySelector('.setpage'); return { rows: [...p.querySelectorAll('button:not([disabled])')].map(e => e.dataset.host), over: p.scrollHeight - p.clientHeight }; });
+  if (box.over > 1) scrolls.push(t);
+  const got = []; f = await press('ArrowRight'); got.push(f.id); if (!f.on) offscreen++;
+  for (let k = 1; k < box.rows.length; k++) { f = await press('ArrowDown'); got.push(f.id); if (!f.on) offscreen++; }
+  missed.push(...box.rows.filter(x => !got.includes(x))); count += box.rows.length;
+  f = await press('ArrowLeft'); ok(f.id === t, 'Left from a row goes back to ' + t + ' (' + f.id + ')');
+}
+f = await press('ArrowDown'); ok(f.id === 'menu' && f.on, 'the last stop in the list is Back to games');
+ok(count > 20 && !missed.length, 'every Settings control can be reached with the arrows' + (missed.length ? ' (not reached: ' + missed.join(', ') + ')' : ` (${count})`));
 ok(!offscreen, 'the focus is never left off the screen');
+ok(!scrolls.length, 'every page fits a 960×540 TV without scrolling ' + scrolls.join(', '));
+await tv.evaluate(() => document.querySelector('[data-host="set:games"]').focus()); f = await press('Enter'); ok(f.id === 'kids', 'OK on a page name goes into the page (' + f.id + ')');
+await tv.evaluate(() => document.querySelector('[data-host=howto]').focus()); f = await press('Enter'); ok(f.id === 'howto' && f.on, 'changing the last row keeps the focus on it, on screen'); await press('Enter');
 await tv.evaluate(() => document.querySelector('[data-host=relaxed]').focus());
-const was = await tv.textContent('[data-host=relaxed] em'); f = await press('Enter');
-ok(f.id === 'relaxed' && (await tv.textContent('[data-host=relaxed] em')) !== was, 'OK changes the setting and the focus stays on it (' + f.id + ')');
-await press('Enter'); await press('Enter');   // back to Normal
+const timer = () => tv.textContent('[data-host=relaxed] .on'), was = await timer(); f = await press('Enter');
+ok(f.id === 'relaxed' && (await timer()) !== was, 'OK steps to the next choice and the focus stays on it (' + f.id + ')');
+await tv.evaluate(() => document.querySelector('[data-host=relaxed] [data-i="0"]').click()); ok((await timer()) === 'Normal', 'a press on a choice picks that one');
+await tv.evaluate(() => document.querySelector('[data-host="set:sound"]').focus());
+const vols = []; for (let i = 0; i < 4; i++) { await tv.evaluate(() => document.querySelector('[data-host=music]').focus()); await press('Enter'); vols.push(await tv.textContent('[data-host=music] .on')); }
+ok(vols.join() === 'Off,Low,Medium,Full', 'volume steps Off, Low, Medium, Full (' + vols.join() + ')');
 await press('Escape'); await tv.waitForTimeout(400);
 ok(!(await tv.$('.setrow')), 'Escape (the TV app\'s Back) leaves Settings');
 // "Link this screen": fits, and Back closes it
