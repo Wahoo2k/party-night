@@ -108,7 +108,7 @@ export const QUESTIONS = [
   ['What is the name of the force that keeps us on the ground?', ['Gravity', 'Magnetism', 'Friction', 'Wind']],
   ['What do we call water falling from clouds?', ['Rain', 'Fog', 'Dew', 'Steam']],
   ['What is a very big, spinning windstorm called?', ['Tornado', 'Breeze', 'Drizzle', 'Hail']],
-  ['What do you call frozen rain that falls as balls of ice?', ['Hail', 'Snow', 'Sleet', 'Frost']],
+  ['What do you call frozen rain that falls as balls of ice?', ['Hail', 'Snow', 'Dew', 'Frost']],
   ['Which part of the body pumps blood?', ['Heart', 'Lungs', 'Stomach', 'Brain']],
   ['Which part of the body do you use to smell?', ['Nose', 'Ears', 'Eyes', 'Tongue']],
   ['How many teeth does an adult usually have, including wisdom teeth?', ['32', '20', '28', '40']],

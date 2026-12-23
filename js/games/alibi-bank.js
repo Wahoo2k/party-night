@@ -182,7 +182,7 @@ export const CHARGES = [
   'Microwaving a snowball to see what happens',
   'Growing a pumpkin in the bathtub',
   'Eating a whole wheel of cheese on a dare from yourself',
-  'Convincing the class that Friday was cancelled',
+  'Convincing the class that Friday was canceled',
   'Playing hide-and-seek and going home',
   'Giving the scarecrow a better outfit than your own',
   'Sneezing on the birthday candles',
