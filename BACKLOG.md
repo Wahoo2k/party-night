@@ -8020,3 +8020,17 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. The scene is off (`COOP_SCENE`) until its
   videos are rendered; the reel after it is on.
 - Round signs: Medal Rush, Bump Off, Lob Squad, Groan Town and Bridge Out. Pictures of a sign in the real game: `tools/signshots.mjs`.
+## 23 Dec 2026: fitting a step to the TV takes fewer layouts
+- `stageFit` tried three design widths at a game's first visit to each step, a full layout each. It now stops when a wider
+  one can't be drawn bigger than the best so far, so the result is the same. Nice Try, Trivia Board and Tile Trail did
+  three tries and now mostly do none extra. Checked: same size on 247 screens of all 63 games, unit tests. `fit-e2e` covers `fitScreen`, not this, and was not finished.
+
+- 23 Dec, points no longer give away a reveal (js/tv.js, every TV): a "+500" inside a part of the screen that had not come up yet rose early (Fair Point's final showed the winner's points before the winner; Sketchy Alibi's artist points had the same fault). It now rises when its part appears. Fair Point's final: the winner's name is readable on its card, and the board keeps its size in a small room and is three columns wide in a big one. Checked with 4 and 10 made-up final rounds and the Fair Point and Trivia browser tests.
+- 23 Dec, batch 12 of the unreleased-games play-test: Control Room's numbered phone buttons are 44 px tall (were 38; nothing scrolls with 10 players at 375×667), and on admin-linked TVs Medal Rush's and Bridge Out's waiting cards are bigger with few players.
+- 23 Dec, House Divided in small rooms: the target is one the room can really reach. With three players only two people vote, so "about a quarter say YES (1 of 2)" was really half; now two voters always get half, three get a third or two thirds, and so on up (`targetsFor` in js/games/split.js, tested for 2 to 15 voters).
+
+## 23 Dec: play-test of the customer games, batch 7 (somebody watching)
+- A spectator's vote ran off a small phone when one answer was long (Silly Story, 11 words) or was a whole sentence (Fill in the
+  Funny's two-blank round, which now lists only the two halves). `AUD=1 node tools/phoneall.mjs` checks a spectator's phone: all 30
+  customer games at 5 and 12 players, 375x667, nothing scrolls.
+- 23 Dec, batch 14 of the unreleased-games play-test: on admin-linked TVs the rungs of Top of the List and the lines of Sort It Out's final are bigger, and its round line is off the board's frame. Phones: taller "Here" gaps in Sort It Out's final (38 px, were 30, with up to six gaps; 30 with seven or more), "I'm out of ideas" is a 44 px target, and a doubled-down note no longer makes Sort It Out scroll by 12 px. Checked at 375×667, 4 players; no real phone.

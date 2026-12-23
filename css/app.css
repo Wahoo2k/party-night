@@ -4921,7 +4921,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .crsw{align-self:center;width:80px;height:42px;border-radius:21px;border:0;background:#3a3f5c;position:relative;font:800 13px Outfit,sans-serif;color:#fff;touch-action:manipulation;transition:background .15s}
 .crsw span{position:absolute;inset:4px auto 4px 4px;width:46px;border-radius:17px;background:#fff4e0;color:#14123A;display:grid;place-items:center;transition:transform .15s}
 .crsw.on{background:#2ED3B7}.crsw.on span{transform:translateX(26px)}
-.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:38px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
+.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:44px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
 .crsteps button.on{background:#FFC83D;color:#14123A;border-color:#FFC83D}
 .crsteps.lever button{border-radius:20px}
 /* The chooser's "Waiting for the first player…" pulse made the onn TV restyle the whole menu every frame (8 s idle:
@@ -6903,6 +6903,10 @@ body.phone .llbtn.on span{flex:none;padding:6px 10px;border-radius:8px;backgroun
 body.phone.ingame .panel.tight .llthing{padding-block:0}body.phone.ingame .panel.tighter .llphone{gap:1px}body.phone.ingame .panel.tighter .llbtn{min-height:40px}
 body.phone.ingame[data-g=lineup] .panel.tightest .llthing{font-size:14px;line-height:1.1}
 body.phone.ingame[data-g=lineup] .panel.tightest .llhow{display:none}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn{min-height:30px}body.phone.ingame[data-g=lineup] .panel.tightest .llitem{margin:0;font-size:24px}body.phone.ingame[data-g=lineup] .panel.tightest .tq{margin:0}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn.on span{padding:4px 8px}
+/* Up to six gaps have room for taller buttons (23 Dec). */
+body.phone.ingame[data-g=lineup] .panel.tightest .llphone:not(:has(.llbtn:nth-of-type(7))) .llbtn{min-height:38px}
+body.phone.ingame[data-g=lineup] .panel.tightest:has(.twused) .muted:has(+.tq){display:none}   /* a doubled-down note needs the round line's room */
+body.phone #twdone{min-height:44px;padding-inline:16px}
 /* 22 Dec: a game with no title clip yet: its own box picture on a plain dark card, no moon or village behind */
 .tcard.own{background:#05071a}
 .tcard.own h2{display:none}
@@ -7092,7 +7096,7 @@ body.phone .audpanel.au1 .audask{margin:6px 0;padding:10px;gap:6px}body.phone .a
 body.phone .audpanel.au1 .audcheer{margin:8px 0 4px}body.phone .audpanel.au1 .lfold{margin-top:6px}body.phone .audpanel.au1 .lfold summary{min-height:44px}body.phone .audpanel.au1 #leave{min-height:44px;padding-block:8px;margin-top:8px}
 body.phone .audpanel.au2>.say,body.phone .audpanel.au2 .audcheer,body.phone .audpanel.au2 .audask>.muted{display:none}body.phone .audpanel.au2 .reacts{margin-top:8px}
 body.phone .audpanel.au3>h2,body.phone .audpanel.au3 .audask>.say{display:none}
-body.phone .audpanel.au3 .audask.pairs{grid-template-columns:1fr 1fr}body.phone .audpanel.au3 .audask.pairs>p{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs .btn{padding-inline:6px;font-size:16px}
+body.phone .audpanel.au3 .audask.pairs{grid-template-columns:1fr 1fr;grid-auto-flow:dense}body.phone .audpanel.au3 .audask.pairs .btn.wide{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs>p{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs .btn{padding-inline:6px;font-size:16px}
 body.phone .audpanel.au4:has(.audask) .reacts,body.phone .audpanel.au5:has(.audask)>.lfold:not([open]){display:none}
 /* Fill in the Funny's pair-up cards are bright: the two halves were yellow on yellow during the vote (23 Dec). */
 .tcard3:not(.lost) .tt .fhalf,body.day .tcard3:not(.lost) .tt .fhalf{color:#a92f06}.tcard3.lost .tt .fhalf{color:inherit}
