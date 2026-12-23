@@ -12,7 +12,7 @@ await me.setViewportSize({ width: 390, height: 844 });
 await me.goto(base + 'play.html?local=1'); await me.fill('#code', code); await me.fill('#name', 'Tom'); await me.click('#join');
 await me.waitForSelector("text=You're in");
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');   // Sketch Telephone needs four (4 to 12)
-await tv.click('[data-host=settings]'); await tv.click('[data-host=kids]'); await tv.click('[data-host=menu]');   // the kids switch lives under Settings
+await tv.click('[data-host=settings]'); await tv.click('[data-host="set:games"]'); await tv.click('[data-host=kids]'); await tv.click('[data-host=menu]');   // the kids switch lives under Settings
 await tv.evaluate(() => document.querySelector('.gcard[data-game=sketch]').click()); await tv.click('[data-host=start]');
 await me.waitForSelector('#skt');
 await me.fill('#skt', 'A dumb walrus'); await me.click('#skf [type=submit]');

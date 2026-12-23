@@ -1462,10 +1462,87 @@ function sendView(p, view) {
   }).catch(() => {});
 }
 
-// Volume rows in Settings: on and a level (Full, Medium, Low), stepping down to Off and round again.
-const LEVEL_NAME = { full: 'Full', medium: 'Medium', low: 'Low' };
-const stepLevel = (on, k) => (!on ? 'full' : { full: 'medium', medium: 'low', low: '' }[vol[k]] ?? '');
-const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
+// Volume rows in Settings: Off, Low, Medium, Full, one step up at a time and round again.
+const stepLevel = (on, k) => (!on ? 'low' : { low: 'medium', medium: 'full', full: '' }[vol[k]] ?? '');
+const levelAt = (on, k) => (on ? Math.max(1, ['', 'low', 'medium', 'full'].indexOf(vol[k])) : 0);
+
+// ---- Settings (23 Dec: pages down the left, one short page at a time, instead of 25 cards in three columns) ----
+// Each page fits a TV without scrolling. Moving down the list on the left shows each page; Right or OK goes into it.
+// A row's choices are all in view and OK steps to the next one, in the order shown (hostAction has to step the same way).
+const SETI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SET_TABS = [
+  ['sound', 'Sound', SETI('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>')],
+  ['games', 'Games', SETI('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>')],
+  ['twists', 'Twists', SETI('<path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/>')],
+  ['room', 'Room', SETI('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>')],
+  ['screen', 'Picture', SETI('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7"/>')],
+  ['about', 'This screen', SETI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')],
+  ['test', 'Testing', SETI('<path d="M9.5 3.5h5M10.5 3.5v6L5.5 18a1.8 1.8 0 0 0 1.6 2.5h9.8a1.8 1.8 0 0 0 1.6-2.5l-5-8.5v-6M8 15h8"/>')],
+];
+let setTab = 'sound';
+// Testing tools are ours: admin-linked screens, ?flag, ?cliplab and local test pages. A customer adds bots on the join screen.
+const TEST_TAB = () => FLAG_ROW() || tq.has('cliplab') || tq.has('local');
+const setOnOff = (id, name, note, on, off = '') => `<button class="setrow ${on && !off ? 'on' : ''}" data-host="${id}" ${off ? 'disabled' : ''}><span><b>${name}</b><i>${off || note}</i></span><em class="setsw">${on && !off ? 'On' : 'Off'}</em></button>`;
+const setPick = (id, name, note, list, i) => `<button class="setrow" data-host="${id}"><span><b>${name}</b><i>${note}</i></span><em class="setseg">${list.map((x, k) => `<u data-i="${k}" class="${k === i ? 'on' : ''}">${x}</u>`).join('')}</em></button>`;
+const setOpen = (id, name, note, label) => `<button class="setrow" data-host="${id}"><span><b>${name}</b><i>${note}</i></span><em class="setgo">${label}</em></button>`;
+const VOLS = ['Off', 'Low', 'Medium', 'Full'];
+const SET_PAGES = {
+  sound: () => setPick('voice', 'Host voice', 'The voice that runs the show', VOLS, levelAt(voice.on, 'voice'))
+    + setPick('music', 'Music', 'In the menu and during games', VOLS, levelAt(host.settings.music, 'music'))
+    + setPick('sfx', 'Sound effects', 'Buzzers, drumrolls and cheers', VOLS, levelAt(sfx.on, 'fx'))
+    + setOnOff('banter', 'Host jokes', 'Extra one-liners between rounds', host.settings.banter !== false)
+    + setOnOff('captions', 'Captions', "The host's words on screen", captions.on),
+  games: () => setOnOff('kids', 'Kids mode', 'Family-safe prompts only', host.settings.kids)
+    + setPick('short', 'Game length', 'How many rounds each game runs', ['Short', 'Normal', 'Long'], host.settings.short ? 0 : host.settings.long ? 2 : 1)
+    + setPick('relaxed', 'Timers', host.settings.notimers ? 'Waits for everyone. Fast games keep their clock' : host.settings.relaxed ? 'Half again as long for every answer' : 'A clock on every answer', ['Normal', 'Relaxed', 'Off'], host.settings.notimers ? 2 : host.settings.relaxed ? 1 : 0)
+    + setOnOff('autonext', 'Move on automatically', host.settings.auto === false ? 'Someone presses Next after each round' : 'The next round starts without pressing Next', host.settings.auto !== false)
+    + setOnOff('noUS', 'U.S. trivia', 'Questions mostly Americans would know', !host.settings.noUS)
+    + setOnOff('howto', 'First-game tips', 'Short reminders while a game is new to you', host.settings.howto),
+  twists: () => setOnOff('twists', 'Twists', 'Double rounds and other surprises during games', host.settings.twists !== false)
+    + setOnOff('sharp', 'Slow down a rival', "Twists that jam another player's phone for a moment", host.settings.sharp !== false, host.settings.twists === false ? 'Needs Twists turned on' : '')
+    + setOnOff('nighttwist', 'Twist of the night', twistNow() ? `Tonight: ${NIGHT_TWISTS[twistNow()][1]}` : 'One silly change that lasts all night', host.settings.nightTwist !== false)
+    + setOnOff('sock', 'Odd Sock', 'Answer alone and wear the sock: 1 night point off', host.settings.sock !== false)
+    + setOnOff('coop', 'Everyone vs. the TV', "One team, playing to beat this TV's past scores", host.settings.coop),
+  room: () => { const r = remotePid(), n = r && host.players.find(p => p.pid === r)?.name; return setOnOff('remote', 'Phone remote', n ? `${esc(n)} can press Next and Pause` : 'The first player to join can press Next and Pause', host.settings.remote !== false)
+    + setOnOff('photos', 'Selfie characters', 'Play as a photo of yourself. Never saved or shared', PHOTOS_ON())
+    + setOpen('newcode', 'New room code', "Everyone's phone follows by itself", 'Change'); },
+  screen: () => setPick('smooth', 'Smooth mode', smooth.mode === 'auto' ? `Turns on if this TV can't keep up${smooth.on ? ' (it is on now)' : ''}` : smooth.mode === 'on' ? 'Fewer effects, smoother play' : 'Every effect, even on a slow TV', ['Auto', 'Always', 'Off'], { auto: 0, on: 1, off: 2 }[smooth.mode] ?? 0)
+    + setOnOff('calm', 'Less motion', 'No flying, shaking or spinning', host.settings.calm)
+    + setOnOff('streamer', 'Hide the room code', 'For when you share this screen online', host.settings.streamer),
+  about: () => (host.tally?.games.length ? setOpen('awards', "Tonight's awards", 'Who has earned what so far', 'Open') : '')
+    + setOpen('trophies', 'Trophies', 'Records and past winners on this screen', 'Open')
+    + (SHOP ? setOpen('code', owned().screen ? 'Access code' : 'Enter an access code', owned().screen ? 'A code is in use on this screen' : 'If you were given one', owned().screen ? 'In use' : 'Enter') : '')
+    + setOpen('update', 'Version', esc(verNote()), verState.same === false ? 'Update' : 'Reload')
+    + setOnOff('share', 'Help improve survey games', 'Sends typed answers, never names', host.settings.share !== false)
+    + setOpen('privacy', 'Privacy', 'What we collect and how it is used', 'Read'),
+  test: () => setOpen('testvoice', 'Test voice', 'Plays one of the host\'s lines', 'Play')
+    + setOpen('addtestbot', 'Add a test bot', `Fills a seat in any game. In the room now: ${host.players.filter(p => p.bot).length}`, 'Add')
+    + (host.players.some(p => p.bot) ? setOpen('clearbots', 'Remove bots', 'Sends every bot home', 'Remove') : '')
+    + (owned().admin || tq.has('cliplab') ? setOpen('cliplab', 'Clip test', 'Measures how smoothly this screen plays clips', 'Run') : '')
+    + (FLAG_ROW() ? setOnOff('flags', 'Flag button on phones', 'Phones can flag a moment, with a note', host.settings.flags) : ''),
+};
+const settingsTabs = () => SET_TABS.filter(t => t[0] !== 'test' || TEST_TAB());
+function settingsHtml() {
+  const tabs = settingsTabs(); if (!tabs.some(t => t[0] === setTab)) setTab = 'sound';
+  return `<div class="lobby one setlobby"><section class="panel settings">
+    <nav class="setnav" data-navcol><h2>Settings</h2>${tabs.map(([id, name, icon]) => `<button class="settab ${id === setTab ? 'on' : ''}" data-host="set:${id}" ${id === setTab ? 'aria-current="page"' : ''}>${icon}<span>${name}</span></button>`).join('')}
+      <button class="settab setback" data-host="menu">${SETI('<path d="M19 12H5M11 6l-6 6 6 6"/>')}<span>Back to games</span></button></nav>
+    <div class="setpage" data-navcol>${SET_PAGES[setTab]()}</div>
+  </section></div>`;
+}
+// Changes the page without redrawing the list on the left, so the remote's highlight glides down it.
+function showSetTab(id) {
+  const page = app.querySelector('.setpage'); if (!page || !SET_PAGES[id]) return;
+  setTab = id; page.innerHTML = SET_PAGES[id](); page.scrollTop = 0;
+  app.querySelectorAll('.setnav .settab').forEach(b => { const on = b.dataset.host === 'set:' + id; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  bindSettings();
+}
+function bindSettings() {
+  app.querySelectorAll('.setpage [data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
+  app.querySelectorAll('.settab[data-host^="set:"]').forEach(b => (b.onfocus = () => { const id = b.dataset.host.slice(4); if (id !== setTab) showSetTab(id); }));
+  // A mouse or a finger can press the very choice it wants.
+  app.querySelectorAll('.setseg').forEach(seg => { const all = [...seg.children], row = seg.closest('.setrow').dataset.host; all.forEach((u, i) => (u.onclick = e => { e.stopPropagation(); const at = all.findIndex(x => x.classList.contains('on')); for (let k = (i - at + all.length) % all.length; k > 0; k--) hostAction(row); })); });
+}
 
 // Relaxed timers: every new countdown gets 50% longer.
 // No timers (5 Dec, Tom's step 3): while people are answering, the clock is held (pushed an hour out and hidden), so
@@ -2913,8 +2990,8 @@ function hostAction(a) {
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
   }
-  // Sound rows step down Full → Medium → Low → Off → Full (5 Dec: volume levels).
-  if (a === 'voice') { const l = stepLevel(voice.on, 'voice'); voice.on = !!l; if (l) setVol('voice', l); return render(); }
+  // Sound rows step up Off → Low → Medium → Full → Off, with a sample at the new level.
+  if (a === 'voice') { const l = stepLevel(voice.on, 'voice'); voice.on = !!l; if (l) { setVol('voice', l); say('Good luck!', true); } else hushVoice(); return render(); }
   if (a === 'calm') { host.settings.calm = !host.settings.calm; document.body.classList.toggle('calm', host.settings.calm); save(); lastSent = {}; sendViews(true); return render(); }
   if (a === 'noUS') { host.settings.noUS = !host.settings.noUS; save(); return render(); }
   if (a === 'photos') { host.settings.photos = !PHOTOS_ON(); if (!PHOTOS_ON()) for (const k in photos) delete photos[k]; save(); lastSent = {}; sendViews(true); return render(); }
@@ -2939,7 +3016,8 @@ function hostAction(a) {
   if (a === 'remote') { host.settings.remote = host.settings.remote === false; save(); return changed(); }
   if (a === 'streamer') { host.settings.streamer = !host.settings.streamer; save(); return render(); }
   if (a === 'clearprompts') { host.custom = []; save(); return changed(); }
-  if (a === 'menu' || a === 'settings') { host.screen = a; save(); if (a === 'settings') checkVersion(); return render(); }
+  if (a.startsWith('set:')) { showSetTab(a.slice(4)); return app.querySelector('.setpage .setrow:not([disabled])')?.focus({ preventScroll: true }); }   // OK on a page's name goes into the page
+  if (a === 'menu' || a === 'settings') { if (a === 'settings') setTab = 'sound'; host.screen = a; save(); if (a === 'settings') checkVersion(); return render(); }
   if (a === 'cliplab') return clipLab();
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
@@ -2966,7 +3044,7 @@ function hostAction(a) {
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
   if (a === 'banter') { host.settings.banter = host.settings.banter === false; save(); return render(); }
   if (a === 'music') { const l = stepLevel(host.settings.music, 'music'); host.settings.music = !!l; if (l) { setVol('music', l); relevel(); } else stopBed(); save(); return render(); }
-  if (a === 'short') { const was = host.settings.short ? 'short' : host.settings.long ? 'long' : 'full', next = { full: 'short', short: 'long', long: 'full' }[was]; host.settings.short = next === 'short'; host.settings.long = next === 'long'; save(); return render(); }   // Full → Short → Long (5 Dec, Tom: games end too fast)
+  if (a === 'short') { const was = host.settings.short ? 'short' : host.settings.long ? 'long' : 'full', next = { short: 'full', full: 'long', long: 'short' }[was]; host.settings.short = next === 'short'; host.settings.long = next === 'long'; save(); return render(); }   // Short → Normal → Long (5 Dec, Tom: games end too fast)
   if (a === 'kids') { host.settings.kids = !host.settings.kids; save(); return render(); }
   if (a === 'veto') { vetoOpen = !vetoOpen; return render(); }
   if (a.startsWith('hide:')) {
@@ -3351,52 +3429,11 @@ function renderLobby() {
   }
   if (screen === 'settings') {
     if (!verState.done && !verState.pending && !verState.checking && !verState.err) checkVersion();
-    app.innerHTML = `<div class="lobby one"><section class="panel settings"><h2>Settings</h2>
-      <div class="setgrid">
-        <div class="setcol"><div class="setgroup"><h3>Sound</h3>
-          <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${levelText(voice.on, 'voice')}</em></button>
-          <button class="setrow ${captions.on ? 'on' : ''}" data-host="captions"><span><b>Captions</b><small>The host's words on screen, for noisy rooms</small></span><em>${captions.on ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${levelText(host.settings.music, 'music')}</em></button>
-          <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${levelText(sfx.on, 'fx')}</em></button>
-          <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
-        </div>
-        <div class="setgroup"><h3>Screen</h3>
-          <button class="setrow ${smooth.on ? 'on' : ''}" data-host="smooth"><span><b>Smooth mode</b><small>${smooth.mode === 'auto' ? `Auto: turns on by itself if this TV can't keep up${smooth.on ? ' (it has)' : ''}` : smooth.mode === 'on' ? 'Always: less decoration, smoother play' : 'Off: every effect, even on a slow TV'}</small></span><em>${{ auto: 'Auto', on: 'Always', off: 'Off' }[smooth.mode]}</em></button>
-          <button class="setrow ${host.settings.calm ? 'on' : ''}" data-host="calm"><span><b>Less motion</b><small>No flying, shaking or spinning. Everything still shows up</small></span><em>${host.settings.calm ? 'On' : 'Off'}</em></button>
-          <button class="setrow" data-host="streamer"><span><b>Room code</b><small>Hide it when sharing your screen</small></span><em>${host.settings.streamer ? 'Hidden' : 'Shown'}</em></button>
-          <button class="setrow ${PHOTOS_ON() ? 'on' : ''}" data-host="photos"><span><b>Selfie characters</b><small>Players can use a photo of themselves tonight. Never saved or shared.</small></span><em>${PHOTOS_ON() ? 'On' : 'Off'}</em></button>
-        </div></div>
-        <div class="setgroup"><h3>Games</h3>
-          <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow ${host.settings.relaxed || host.settings.notimers ? 'on' : ''}" data-host="relaxed"><span><b>Timers</b><small>${host.settings.notimers ? 'Off: answer screens wait for everyone, or press Next. Fast games keep theirs' : host.settings.relaxed ? 'Relaxed: everyone gets 50% more time' : 'Normal: a clock on every answer'}</small></span><em>${host.settings.notimers ? 'Off' : host.settings.relaxed ? 'Relaxed' : 'Normal'}</em></button>
-          <button class="setrow" data-host="noUS"><span><b>U.S. questions</b><small>${host.settings.noUS ? 'Left out: no questions only Americans would know' : 'Included: some trivia only Americans would know'}</small></span><em>${host.settings.noUS ? 'Left out' : 'Included'}</em></button>
-          <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
-          <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>First-game tips</b><small>Short tips on screen while a game is new to you</small></span><em>${host.settings.howto ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Slow down a rival</b><small>Twists that jam another player's phone for a few seconds (Fog, Cave-in…). Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button>
-        </div>
-        <div class="setgroup"><h3>Room</h3>
-          <button class="setrow ${host.settings.coop ? 'on' : ''}" data-host="coop"><span><b>Vs. the TV</b><small>The whole room plays as one team against this TV's past scores</small></span><em>${host.settings.coop ? 'On' : 'Off'}</em></button>
-          ${host.tally?.games.length ? '<button class="setrow" data-host="awards"><span><b>Tonight\'s awards</b><small>Who has earned what so far tonight</small></span><em>Open</em></button>' : ''}
-          <button class="setrow" data-host="trophies"><span><b>Trophies</b><small>This TV's records and past winners</small></span><em>Open</em></button>
-          <button class="setrow ${host.settings.kids ? 'on' : ''}" data-host="kids"><span><b>Kids mode</b><small>Family-safe prompts only</small></span><em>${host.settings.kids ? 'On' : 'Off'}</em></button>
-          <button class="setrow" data-host="remote"><span><b>Phone remote</b><small>Who can press Next and Pause from a phone</small></span><em>${remotePid() ? esc(host.players.find(p => p.pid === remotePid()).name) : host.settings.remote === false ? 'off' : 'first to join'}</em></button>
-          <button class="setrow ${host.settings.share !== false ? 'on' : ''}" data-host="share"><span><b>Improve the surveys</b><small>Send the answers typed in survey games, with no names, to make the boards real</small></span><em>${host.settings.share === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow" data-host="update"><span><b>Version</b><small>${esc(verNote())}</small></span><em>${verState.same === false ? 'Update' : 'Reload'}</em></button>
-          <button class="setrow" data-host="newcode"><span><b>New room</b><small>Everyone has to join again</small></span><em>Change</em></button>
-          ${owned().admin || tq.has('cliplab') ? '<button class="setrow" data-host="cliplab"><span><b>🎬 Clip test</b><small>For testing: plays the rendered clips and measures how smoothly this screen runs them</small></span><em>Run</em></button>' : ''}
-          ${FLAG_ROW() ? `<button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>` : ''}
-        </div>
-      </div>
-      <details class="settest" ${host.players.some(p => p.bot) ? 'open' : ''}><summary>Testing tools</summary><div class="row">
-        <button class="btn ghost" data-host="testvoice">Test voice</button>
-        <button class="btn ghost" data-host="addtestbot">Add a test bot</button><p class="muted small">Bots fill seats so you can try a game alone. They answer like a person would, right some of the time. Drawing, miming and talking games are the ones they can't really play.</p>
-        ${host.players.some(p => p.bot) ? '<button class="btn ghost" data-host="clearbots">Remove bots</button>' : ''}
-      </div></details>
-      <div class="row"><button class="btn" data-host="menu">← Back to games</button>${SHOP ? `<button class="btn ghost small" data-host="code">${owned().screen ? '✓ Access code in use' : 'Enter an access code'}</button>` : ''}<button class="btn ghost small" data-host="privacy">Privacy</button></div>
-    </section></div>`;
+    // Redrawn after every change: keep the place on a small screen that scrolls (it used to jump to the top and leave
+    // the row just changed off the screen).
+    const was = [app.querySelector('.setlobby')?.scrollTop || 0, app.querySelector('.setpage')?.scrollTop || 0];
+    app.innerHTML = settingsHtml();
+    app.querySelector('.setlobby').scrollTop = was[0]; app.querySelector('.setpage').scrollTop = was[1];
     host.players.forEach(p => seen.add(p.pid));
     return;
   }
@@ -3639,6 +3676,7 @@ function render0() {
   if (lounge && !momEl) BG_REST[host.gameId]?.includes(host.state?.phase) ? lounge.pause() : lounge.paused && lounge.play().catch(() => {});
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
+  document.body.classList.toggle('setmode', !onStage && host.screen === 'settings');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
   // Held while the 3D logo sting plays, so its own sound is heard (20 Dec).
   if (!onStage && host.settings.music && sfx.on && !document.body.classList.contains('logohold')) startLoop('music-lobby'); else stopLoop('music-lobby');
@@ -3673,6 +3711,7 @@ function render0() {
   vetoExtras();
   vb.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   app.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
+  if (app.querySelector('.settings')) bindSettings();
   runBeats();
   if (host.state && !host.intro) try { teamsReact(tvView()); } catch {}
   if (host.state) seatGains();

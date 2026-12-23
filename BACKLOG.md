@@ -7724,3 +7724,16 @@ Tom: "I think we at least need a poop and throw up one."
 - They are the device's own emoji like the other seven; a TV or phone on Android 7 has no 🤮 and may show an empty box.
 - Checked: unit tests; every phone screen of all games at 375x667 (none with cheer buttons scrolls); pictures of phone and TV in Hands Up.
   Not checked: a real phone or TV, the sound by ear, the "You're in the audience" screen.
+
+## 23 Dec: Settings rebuilt as pages (everyone; Tom: "a lot of stuff could be more polished")
+- **Was:** about 25 cards in three columns, cut off above the bottom of the screen, small words, three kinds of button that looked alike.
+  Changing anything below the first screenful jumped the page to the top and left the remote's highlight off the screen.
+- **Now:** a list on the left (Sound, Games, Twists, Room, Picture, This screen) and one short page beside it; no page scrolls on a TV. Moving down
+  the list shows each page, Right or OK goes in, Left comes back (`data-navcol` in `enableDpad`, js/ui.js). On/off rows are switches; rows with
+  several choices show them all, and a mouse or finger can press the one it wants. The row in focus is cream. December snow stays off it.
+- Volumes and Game length step in the order shown (Off, Low, Medium, Full; Short, Normal, Long). Changing Host voice plays a line at the new level.
+- Wording: Narrator → Host voice; "Rounds move on by themselves" → Move on automatically; Room code Shown/Hidden → Hide the room code; "New room:
+  Everyone has to join again" was wrong (phones follow by themselves) → New room code. Game length "Full" → Normal.
+- **Testing page** (test bots, voice, clips, flags): admin-linked screens, `?flag`, `?cliplab` and `?local` only. Customers add bots on the join screen.
+- The access code moved from the bottom row to This screen (reviewer note in tvapp/STORE.md updated).
+- Code: `SET_PAGES`, `settingsHtml` in js/tv.js; the last block of css/app.css. `test/around-e2e.mjs` walks every page with the arrows.
