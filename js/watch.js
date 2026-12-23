@@ -49,7 +49,7 @@ const FX = {
   confetti: () => confetti(),
   clawMarks: () => clawMarks(),
   flash: k => flash(k),
-  react: (e, name) => { const el = document.createElement('div'); el.className = 'react'; el.style.left = 8 + Math.random() * 84 + 'vw'; el.innerHTML = `<span>${esc(e)}</span><small>${esc(name)}</small>`; document.body.append(el); setTimeout(() => el.remove(), 3200); },
+  react: (e, name) => { const el = document.createElement('div'); el.className = 'react' + ({ '🍅': ' tomato', '💩': ' poop', '🤮': ' sick' }[e] || ''); el.style.left = 8 + Math.random() * 84 + 'vw'; el.innerHTML = `<span>${esc(e)}</span><small>${esc(name)}</small>`; document.body.append(el); setTimeout(() => el.remove(), 3200); },
   ceremony: (cls, theme, html, firstAt, closeAt) => {
     ceremonyOff();
     const el = document.createElement('div'); el.className = String(cls).replace(/[^a-z ]/g, ''); el.dataset.theme = String(theme || '').replace(/[^a-z]/g, ''); el.innerHTML = clean(html);

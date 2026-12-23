@@ -7715,3 +7715,12 @@ aloud, so nothing needs recording and nothing goes silent.
   value now. test/media.test.js.
 - **Left.** The recordings are still published with the site as the backup. Before they are left out, `js/media.js` has
   to start on the bucket. Moving the pages themselves to Cloudflare Pages is the next step.
+
+## 23 Dec: poop and throw-up join the cheer buttons (everyone)
+Tom: "I think we at least need a poop and throw up one."
+- `REACTIONS` in js/tv.js is now nine: five cheers on the first row, four boos (👎 🍅 💩 🤮) centered on the second. Poop plops, throw-up heaves
+  and drips (css `.react.poop`, `.react.sick`; also on the remote screen). Aimed at someone, they land with a squash and a rude noise
+  (`landSound`: noise-fart, noise-squelch, at most one every 5 s, otherwise the plain splat). Both make the sender's and target's character sad.
+- They are the device's own emoji like the other seven; a TV or phone on Android 7 has no 🤮 and may show an empty box.
+- Checked: unit tests; every phone screen of all games at 375x667 (none with cheer buttons scrolls); pictures of phone and TV in Hands Up.
+  Not checked: a real phone or TV, the sound by ear, the "You're in the audience" screen.
