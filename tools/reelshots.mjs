@@ -10,7 +10,7 @@ async function one(id) {
   const G = await import(`../js/games/${id}.js`), ps = NAMES.slice(0, +n).map((name, i) => ({ pid: 'bot-' + i, name })), OPT = JSON.parse(process.env.OPT || '{}');
   let t = Date.now(), last, s; const real = Date.now; Date.now = () => t;
   s = G.setup(ps, Math.random, null, OPT);
-  for (let g = 0; s.phase !== 'over' && g < 9000; g++) { last = JSON.stringify(s); for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, t), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, t, Math.random); } t += 900; G.tick(s, t, Math.random); }
+  for (let g = 0; s.phase !== 'over' && g < 9000; g++) { last = JSON.stringify(s); for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, t), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, t, Math.random); } t += 900; G.tick(s, t, Math.random); if (s.phase === 'result' && !s.deadline) { last = JSON.stringify(s); G.hostAct(s, 'next', t, Math.random); } }
   const shift = t - real(); Date.now = real;
   const { buildReel } = await import('../js/reel.js'), r = G.reel ? buildReel(G.reel(s)) : null; if (!r && !process.env.POD) return console.log(id, 'no reel this time');
   const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(cx);
@@ -18,6 +18,7 @@ async function one(id) {
   const st = JSON.parse(last, (k, v) => (typeof v === 'number' && v > 1.6e12 ? v - shift + 5000 : v));
   await cx.addInitScript(([state, players, gameId]) => { if (window !== top || sessionStorage.x) return; sessionStorage.x = 1; localStorage.setItem('pg-intro', '1'); localStorage.setItem('pg-host', JSON.stringify({ code: 'ABCD', players, gameId, screen: 'game', state, at: Date.now() })); }, [st, ps, id]);
   const tv = await cx.newPage(), errs = []; tv.on('pageerror', e => errs.push(e.message)); await tv.goto(base + 'tv.html?local=1&nointro=1');
+  if (st.phase === 'result' && !st.deadline) await tv.click('[data-host=next]', { timeout: 20000 });   // a game that waits for the room
   await tv.waitForSelector('.ceremony:not(.reel)', { timeout: 60000 }).catch(async e => { await tv.screenshot({ path: `${out}/${id}-stuck.png` }); throw new Error('no podium: ' + await tv.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg-host')).state; return s.phase + ' ' + ((s.deadline - Date.now()) | 0) + ' ms left'; }) + ' ' + errs.join(' | ')); }); if (process.env.POD) { await tv.waitForTimeout(+process.env.POD); await tv.screenshot({ path: `${out}/${id}-podium.png` }); } await tv.waitForTimeout(process.env.POD ? 500 : 5500);
   if (!r) { console.log(id, 'podium only', errs.join(' | ')); return cx.close(); }
   await tv.keyboard.press('Enter'); await tv.waitForSelector('.ceremony.reel', { timeout: 15000 });

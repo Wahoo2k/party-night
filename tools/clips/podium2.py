@@ -41,7 +41,9 @@ def run_lob(T0, Y, floor, k):
 
 def run_groan(T0, Y, floor, k):
     """Green hands push up out of the lawn between the winners and grab at them."""
-    gr, dt = bpy.data.materials['zg'], bpy.data.materials['dirt']; o = word('dnr', 'DINER', 0.62, (0, 3.6, 0.45), mat('dnk', '#0C1A12', 0.8), 0.02); l = bpy.data.materials['neon'].node_tree; l.animation_data_clear(); next(q for q in l.nodes if q.type == 'EMISSION').inputs['Strength'].default_value = 0.9
+    gr, dt = bpy.data.materials['zg'], bpy.data.materials['dirt']; q = spt(205, 330, 3.7); bpy.data.objects['sgn'].hide_render = True; rbox('sgn2', (2.0, 0.12, 0.56), (q.x, q.y, q.z), bpy.data.materials['neon'], 0.05, sub=False); word('dnr', 'DINER', 0.42, (q.x, 3.6, q.z), mat('dnk', '#0C1A12', 0.8), 0.02)   # a roadside sign, clear of the winner's face
+    cyl('dpl', 0.07, 6, (q.x, 3.8, q.z - 3.1), mat('dpm', '#2A2A30', 0.5), (0, 0, 0), 0.01); bpy.data.objects['lamp'].data.animation_data_clear(); bpy.data.objects['lamp'].data.energy = 0; [n for n in bpy.data.materials['dw'].node_tree.nodes if n.type == 'EMISSION'][0].inputs['Strength'].default_value = 0.6
+    l = bpy.data.materials['neon'].node_tree; l.animation_data_clear(); next(q for q in l.nodes if q.type == 'EMISSION').inputs['Strength'].default_value = 0.9
     for n, (px, f, s) in enumerate(((708, T0 + 12, 0.62), (1212, T0 + 20, 0.62), (150, T0 + 30, 0.7), (1785, T0 + 26, 0.7))):
         p = spt(px, 955, Y + 0.3); x = p.x; m = ball('gmd%d' % n, 0.5, (x, Y + 0.3, floor), dt); m.scale = (1.2, 0.8, 0.3)
         g = link('garm%d' % n, None); g.rotation_mode = 'XYZ'; g.scale = (s,) * 3; cyl('gar%d' % n, 0.16, 1.5, (0, 0, 0.7), gr, (0, 0, 0), 0.03, g); h = ball('gpl%d' % n, 0.27, (0, 0, 1.5), gr, g); h.scale = (1, 0.55, 1.05)
@@ -82,9 +84,12 @@ def run_getaway(T0, Y, floor, k):
 SET.update({
     'medals': dict(step='block', mats=lambda: (S_('#4A4E5E', '#7A7E92', 1.6, 0.2), G_()), num='disc', hide=r'^(pd|md|mdd|mdi|rbn)\d', gmat=lambda: S_('#12172A', '#1E2540'), light='#FFE8C0', key=2000, side=1000, run=run_medals),
     'bumpoff': dict(step='box', mats=lambda: (S_('#C2C8CC', '#E8ECEA', 3, 0.1), mat('ptr', '#1A8FA0', 0.25)), num='disc', gmat=lambda: S_('#8E989E', '#B4BCC0', 3, 0.1), light='#FFE6C8', cool='#5FE8F0', key=1500, side=700, run=run_bumpoff),
-    'lob': dict(step='block', mats=lambda: (mat('snw2', '#D3DFF0', 0.75), G_('#8FB4DC')), num='disc', gmat=lambda: mat('pgm', '#B9C8DE', 0.8), hide=r'^sb\d', light='#FFE4C8', cool='#9CC0FF', key=1300, side=560, run=run_lob),
-    'groan': dict(step='block', mats=lambda: (S_('#4E565A', '#868E90', 1.6, 0.7), G_('#8FB06A', 0.5)), num='cut', ink=lambda: shine('pgi', '#9CFF7A', 0.5, 0, 0.8), gmat=lambda: S_('#141F16', '#24362A', 5, 0.7), hide=r'^(arm|ar|hd|fg|md)\d', light='#F0FFE0', cool='#9CC8B0', key=1900, side=900, run=run_groan),
+    'lob': dict(step='block', mats=lambda: (mat('snw2', '#D3DFF0', 0.75), G_('#8FB4DC')), num='disc', gmat=lambda: mat('pgm', '#B9C8DE', 0.8), hide=r'^(sb\d|l[phb]$)', light='#FFE4C8', cool='#9CC0FF', key=1300, side=560, run=run_lob),
+    'groan': dict(step='block', mats=lambda: (S_('#4E565A', '#868E90', 1.6, 0.7), G_('#8FB06A', 0.5)), num='cut', ink=lambda: shine('pgi', '#9CFF7A', 0.5, 0, 0.8), gmat=lambda: S_('#141F16', '#24362A', 5, 0.7), hide=r'^((arm|ar|hd|fg|md)\d|lpb?$|sgn$)', light='#F0FFE0', cool='#9CC8B0', key=1900, side=900, run=run_groan),
     'bridge': dict(step='crate', mats=lambda: (W_('#5A3A1C', '#9A6A3A', 0.6), mat('pyl', '#E2A52C', 0.5)), num='cut', ink=lambda: mat('pink', '#FFF1D2', 0.6), gmat=lambda: S_('#26292E', '#3E4248', 1.4, 0.5), light='#FFE4C8', key=1800, side=850, run=run_bridge),
     'getaway': dict(step='box', mats=lambda: (S_('#3E3A46', '#6A6474', 1.8, 0.1), G_()), num='disc', gmat=lambda: mat('pgm', '#16141C', 0.15), hide=r'^pln|^(pst|pk|rp)-?\d', move={'^frm': (4.95, 0, 1.75)}, light='#FFE8C0', cool='#8FA0FF', key=2300, side=900, run=run_getaway),
 })
 LOW += ['medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway']
+
+SIGNS['medals'] = lambda: (S_('#6A7090', '#A2A8C4', 1.6, 0.2), G_())   # the stage is dark: a lighter frame and more light on it
+SET['medals']['sign'] = 2200

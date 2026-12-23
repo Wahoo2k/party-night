@@ -7,6 +7,7 @@
 //                      guess what share of the room said yes.
 import { esc, resultBeat } from '../ui.js';
 import { winnerLine } from './say.js';
+import { quote } from '../reel.js';
 import { versusStage } from '../reveal.js';
 import { twInit, twRound, twAct, twSettle, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, DOWN_ONLY } from '../twists.js';
 import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
@@ -581,6 +582,7 @@ function reveal(s, now) {
   else {
     Object.entries(s.picks).forEach(([pid, i]) => { if (winners.includes(i)) g[pid] += PTS; });
     const pr = prompt(s);
+    if (winners.length === 1 && top > 1) (s.reel ||= []).push({ q: pr.q, who: pr.pids[winners[0]], by: Object.keys(s.picks).filter(p => s.picks[p] === winners[0]), of: Object.keys(s.picks).length });   // for the highlight reel
     winners.forEach(i => { const pid = pr.pids[i]; s.titles[pid] = [...(s.titles[pid] || []), pr.q.replace(/^Who is /, '').replace(/\?$/, '')]; });
   }
   // The last round is worth double.
@@ -786,4 +788,15 @@ export function oddOne(s) {
   const by = {}; for (const [pid, i] of Object.entries(s.picks)) (by[i] = by[i] || []).push(pid);
   const alone = Object.values(by).filter(x => x.length === 1);
   return alone.length === 1 && Object.keys(by).length > 1 ? { key: 'q' + s.n, name: nameOf(s, alone[0][0]) } : null;
+}
+
+// The highlight reel (js/reel.js): the "most likely to" questions the room agreed on most, best last, one per player while there is a choice.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].sort((a, b) => b.by.length / b.of - a.by.length / a.of || b.by.length - a.by.length), out = [];
+  for (const x of all) if (out.length < 3 && x.by.length * 2 > x.of && !out.some(o => o.who === x.who)) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  const what = q => (t => t[0].toUpperCase() + t.slice(1))(q.replace(/^Who is /, '').replace(/\?$/, ''));
+  return reelPicks(s).map(x => quote({ kick: x.by.length === x.of ? 'Everybody agreed' : 'The room has spoken', text: what(x.q), by: [nameOf(s, x.who)], byLine: 'It has to be', crowd: x.by.map(p => nameOf(s, p)), foot: `${x.by.length} of ${x.of} votes` }));
 }

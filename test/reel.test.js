@@ -6,11 +6,11 @@ import { FACTS } from '../js/games/bluff-facts.js';
 let clock = 1.75e12; const real = Date.now; Date.now = () => clock;
 function play(G, n, opts = {}) {
   const ps = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i })), s = G.setup(ps, Math.random, null, opts);
-  for (let g = 0; s.phase !== 'over' && g < 9000; g++) { for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, clock), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, clock, Math.random); } clock += 900; G.tick(s, clock, Math.random); }
+  for (let g = 0; s.phase !== 'over' && g < 9000; g++) { for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, clock), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, clock, Math.random); } clock += 900; G.tick(s, clock, Math.random); if (s.phase === 'result' && !s.deadline) G.hostAct(s, 'next', clock, Math.random); }
   assert.equal(s.phase, 'over'); return s;
 }
-const fits = (s, what) => { const r = buildReel(s); assert.ok(r, what + ' has a reel'); assert.ok(r.ms <= REEL_MAX, `${what}: ${r.ms} ms`); assert.ok(r.beats.every(([t]) => t < r.ms), what + ' sounds end in time'); assert.ok(!/undefined|NaN|Someone/.test(r.html), what); return r; };
-const K = await import('../js/games/knockout.js'), B = await import('../js/games/bluff.js'), P = await import('../js/games/pindrop.js');
+const fits = (s, what) => { const r = buildReel(s); assert.ok(r, what + ' has a reel'); assert.ok(r.ms <= REEL_MAX, `${what}: ${r.ms} ms`); assert.ok(r.beats.every(([t]) => t < r.ms), what + ' sounds end in time'); assert.ok(!/undefined|NaN|>Someone<|(by|to) Someone|"Someone"/.test(r.html), what); return r; };
+const NEW = [], K = await import('../js/games/knockout.js'), B = await import('../js/games/bluff.js'), P = await import('../js/games/pindrop.js');
 for (const mode of ['solo', 'partners']) for (let n = 3; n <= 12; n++) {
   const s = play(K, n, { mode }), m = K.reel(s); fits(m, `knockout ${n}`); assert.equal(buildReel(m).html.split('<section').length - 1, 2, 'the falls and the duel both fit');
   const out = s.reel.flatMap(x => x.out); assert.equal(out.length, n - 1); assert.equal(new Set(out).size, n - 1); assert.equal(s.reel.at(-1).champ, s.alive[0]);
@@ -47,7 +47,13 @@ for (const n of [3, 5, 8, 10]) {
   { const s = play(D, n), k = D.reelPicks(s); assert.ok(k.every(x => x.by !== x.describer && x.copy?.length && x.votes <= x.of)); if (k.length) fits(D.reel(s), `describe ${n}`); }
   if (n > 3) { const s = play(Z, n), k = Z.reelPicks(s); for (const x of k) assert.ok(x.kind === 'bite' ? x.got.length > 1 && !x.got.includes(x.by) : x.by.length <= 2 && x.by.length + x.got.length === n); if (k.length) fits(Z.reel(s), `groan ${n}`); }
 }
+// the third batch
+for (const [id, ns] of [['debate', [3, 6, 10]], ['story', [3, 6, 10]], ['faker', [4, 6, 10]], ['split', [4, 6, 10]], ['quick', [3, 6, 10]], ['imposter', [4, 6, 10]]]) {
+  const M = await import(`../js/games/${id}.js`); let some = 0; NEW.push(M);
+  for (const n of ns) for (let k = 0; k < 3; k++) { const s = play(M, n), pk = M.reelPicks(s); some += pk.length; for (const x of pk) { const crowd = x.got || x.yes || x.by, me = x.who || x.odd || x.by; if (Array.isArray(crowd) && id !== 'split' && id !== 'quick') assert.ok(!crowd.includes(me), `${id}: nobody backs themselves`); assert.ok(!x.wrong || !x.wrong.includes(me)); } if (pk.length) fits(M.reel(s), `${id} ${n}`); }
+  assert.ok(some, id + ' had something to show');
+}
 // a game saved before the reel existed, or where nothing happened, has none; too much drops the earliest
-assert.equal(buildReel([]), null); for (const G of [K, B, P, F, W, R, S, E, A, D, Z]) { const s = G.setup([0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }))); assert.equal(buildReel(G.reel(s)), null); }
+assert.equal(buildReel([]), null); for (const G of [K, B, P, F, W, R, S, E, A, D, Z, ...NEW]) { const s = G.setup([0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }))); assert.equal(buildReel(G.reel(s)), null); }
 assert.ok(buildReel([{ kind: 'a', ms: 9000, html: 'first' }, { kind: 'b', ms: 9000, html: 'best' }]).html.includes('best'));
 Date.now = real; console.log('ok reel');

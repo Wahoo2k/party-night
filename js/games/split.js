@@ -7,6 +7,7 @@ import { knock } from '../knock.js';
 import { voterFaces } from '../reveal.js';
 import { esc } from '../ui.js';
 import { winnerLine, winnerSay, nth } from './say.js';
+import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 
 import { freshOrder } from './cards.js';
@@ -186,6 +187,7 @@ function resultPairs(s, now) {
   s.result = { pair: true, sides: cur(s).map((it, side) => {
     const yes = Object.values(s.pv[side]).filter(Boolean).length, no = Object.values(s.pv[side]).filter(v => v === false).length;
     const pts = hitScore(yes, no, s.target), hit = yes + no > 0 && yes === targetCount(s.target, yes + no), pred = s.pred?.[it.pid], called = pred === yes;
+    if (hit && !it.auto) (s.reel ||= []).push({ by: it.pid, text: full(s, it), aim: s.target, yes: Object.keys(s.pv[side]).filter(p => s.pv[side][p]), n: yes, of: yes + no, called });   // for the highlight reel
     s.scores[it.pid] += pts + (called ? PREDICT : 0);
     return { pid: it.pid, yes, no, pts, hit, aim: targetCount(s.target, yes + no), pred: pred ?? null, said: yes, called };
   }) };
@@ -199,6 +201,7 @@ function result(s, now) {
   const yes = Object.values(s.votes).filter(Boolean).length + (af === 'y' ? 1 : 0), no = Object.values(s.votes).filter(v => v === false).length + (af === 'n' ? 1 : 0);
   const pts = hitScore(yes, no, s.target), hit = yes + no > 0 && yes === targetCount(s.target, yes + no);
   const w = item(s).pid, said = Object.values(s.votes).filter(Boolean).length, pred = s.pred?.[w], called = pred === said;
+  if (hit && !item(s).auto) (s.reel ||= []).push({ by: w, text: full(s, item(s)), aim: s.target, yes: Object.keys(s.votes).filter(p => s.votes[p]), n: yes, of: yes + no, called });   // for the highlight reel
   s.scores[w] += pts + (called ? PREDICT : 0);
   const reads = voters(s).map(pid => { const f = friendOf(s, pid); return f && s.reads?.[pid] !== undefined && s.votes[f] !== undefined ? { pid, f, right: s.reads[pid] === s.votes[f] } : null; }).filter(Boolean);
   reads.forEach(r => { if (r.right) s.scores[r.pid] += READ; });
@@ -381,4 +384,14 @@ export function moments(v) {
   if (v.phase !== 'result' || !v.result) return [];
   if (v.pair) return v.sides.map(x => (x.r.hit ? [x.by, 'wow', 1] : x.r.pts ? null : [x.by, 'sad', 0])).filter(Boolean);
   return [...(v.result.hit ? [[v.by, 'wow', 1]] : v.result.pts ? [] : [[v.by, 'sad', 0]]), ...(v.reads || []).filter(r => r.right).map(r => [r.name, 'happy', 0])];
+}
+
+// The highlight reel (js/reel.js): offers that split the room exactly as asked; one the writer also predicted comes last.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].filter(x => x.of > 2).sort((a, b) => b.called - a.called || b.of - a.of), out = [];
+  for (const x of all) if (out.length < 2 && !out.some(o => o.by === x.by)) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  return reelPicks(s).map(x => quote({ kick: x.called ? `${nameOf(s, x.by)} called it exactly` : 'Split exactly on target', text: x.text, by: [nameOf(s, x.by)], crowd: x.yes.map(p => nameOf(s, p)), foot: `${x.n} of ${x.of} took the deal`, end: 'cheer' }));
 }
