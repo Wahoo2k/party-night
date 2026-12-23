@@ -7658,3 +7658,11 @@ aloud, so nothing needs recording and nothing goes silent.
   `test/depth.test.js`).
 - Checked: all unit tests; browser tests for the eleven changed games that have one; phone pictures at 390x844 and 375x667 for Letter Lists,
   Sketchy Alibi, Fair Point and Sort It Out. No new line is longer than the longest old one in its game. Not checked: a real phone or TV.
+
+## 23 Dec: host-read content for 9 games, NOT live (branch more-content-spoken, waits for a recording)
+- Written and checked: Closest Wins 110 → 206, Real or Rubbish 152 → 224, Top of the List 72 → 90, Somewhere Between 130 → 170 (bots have
+  clues for the new ones), Color Fetch 90 → 144, Bracket Battle 75 → 105, Crowd Pleaser 79 → 114, Deep Cut 82 → 92, Going Once 14 → 18.
+  Bots have believable answers where a game needs them.
+- The host would be silent on 555 lines (19,730 characters). Record them, then merge: rebuild the list (`node test/narration-script.mjs`) and
+  run the audio workflow, or give it the ids. The branch must not go live first.
+- Facts: the doubtful ones were looked up; the plain ones (hours in a week, players on a team) were not.
