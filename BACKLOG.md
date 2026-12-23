@@ -7803,6 +7803,15 @@ Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, th
 - `test/site.test.js` checks the numbers written in the pages, and in the promo, against js/packs.js; `test/shop-e2e.mjs` checks the account page.
 - Not checked: a real phone or TV, paying, the sign-in email. Prices, terms, privacy and server untouched.
 
+## 23 Dec: highlight reels for Fill in the Funny, Who Said That?, Real or Rubbish and Sketch Telephone (admin TVs only)
+Only four games had a reel before the podium. Four more now play one, in front of the game's own rendered place.
+- `quote()` in js/reel.js draws the shared card (a line, who wrote it, a picture, the crowd, a verdict), so the next game's reel is a few lines.
+- Fill in the Funny: the answers the room liked most. Who Said That?: the lie that fooled the most people. Real or Rubbish: the best fooled room, with the
+  FACT or FIB verdict held back until after the claim. Sketch Telephone: two chains from first words to last with the drawings on the way.
+- The reel plays in front of the game's rendered place (darkened) instead of a flat color; the older reels get this too.
+- `tools/reelshots.mjs` takes pictures of any game's reel at any player count.
+- Checked: unit tests (`test/reel.test.js` for 3, 5, 8 and 12 players and for a game with nothing to show), `test/reel-e2e.mjs`, the four games' browser tests,
+  pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: 227 new host-read questions, fact-checked and recorded (everyone)
 - Checked before recording. Real or Rubbish: 34 of 72 new statements repeated a Nice Try or Trivia Board fact, so they are out; eight more were
   turned from rubbish into facts to keep the two about even (190 statements). Closest Wins lost two repeats. Fixed: Hell is a village,
@@ -7822,3 +7831,18 @@ Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, th
   about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".
 ## 23 Dec: privacy page names Cloudflare (everyone)
 - Tom approved the line: Cloudflare serves the game's sounds and runs the web address. "Last updated" is 23 December. An attorney has not read the wording.
+
+## 23 Dec: play-test of every game a customer can get, batch 1 (everyone)
+The 30 games on sale or free, played by bots on the real pages as a customer sees them (not admin-linked).
+- Watching from a phone with no seat: the vote now comes first and fits the screen; "Who are you rooting for?" is folded underneath (it had
+  pushed the voting buttons up to 557 px down on a small phone).
+- The game's picture behind the phone header was missing on every phone (its address was read from the css folder). Fixed.
+- TV wording: the "Tonight" points line says the award point too; the end card "Something else" is now "Browse" (the dice sat on the words).
+- Readability on the TV: Trivia Board's clock and hints, Fill in the Funny's pair-up blanks (yellow on yellow), Crowd Pleaser's misses.
+- The host's captions may be wider, so long ones stay on one line and stop covering "Round 2 of 4".
+- After a team game with big teams (Werewolf with 16, Name Jar with 20) the faces stood two across and pushed the next-game cards off the bottom
+  of the TV. They stand up to five across now.
+- Sketch Telephone: the winner's last phone screen scrolled 10 px on a small phone.
+- `tools/playthrough.mjs`: `CUSTOMER=1` plays as someone who owns the packs; `LEAVE=1` has one phone drop and return, one leave, one join late.
+- Checked: unit tests, all 30 in the simulator at three room sizes (no stalls or errors), every phone screen at 375x667, whole games in the browser.
+  Not checked: a real phone, the sound.
