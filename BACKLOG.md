@@ -8134,3 +8134,7 @@ the sounds were not heard.
   instead of drifting dots (`m_lounge` in `tools/clips/moments2.py`; 10 frames a second blended to 30, 8 s loop, 152 KB, was 363).
 - Everyone: Picture Charades shows at most 17 cards after a turn, then "N more"; 42 of them ran down over the scores.
 - Checked: pictures at 1280x720 of the menu, the lobby and a 42-card turn in both looks. Not checked: a real TV.
+## 23 Dec: our name and icon on the Stripe checkout (server)
+- Tom said yes. The Stripe account is Toolshed Apps' and may serve other products, so `party` sends "Couch Commotion" and site/icon-512.png with each
+  checkout it opens (`BRAND`), and the account's own settings are untouched. If Stripe refuses them, the plain page opens instead.
+- Stripe still shows the account's business name in terms and receipts.

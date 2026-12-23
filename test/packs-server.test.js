@@ -2,7 +2,7 @@
 // on sale and one list is missed, someone could pay and get nothing (architecture review, 23 Dec). This compares them all
 // for every pack that is on sale or has a release date.
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { PACKS, RELEASE, PRICES, PASS_ON_SALE } from '../js/packs.js';
 const read = f => readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8');
 const shop = read('functions/party/index.ts'), ops = read('functions/party-ops/index.ts'), stripe = read('functions/party-stripe/index.ts'), sql = read('party-items.sql');
@@ -30,4 +30,7 @@ for (const [id, price] of Object.entries(items)) {
   assert.ok(dbItems.includes(id), `${id}: the database accepts the purchase`);
 }
 for (const id of selling) { assert.ok(shopPacks.includes(id), `${id}: the server knows the pack`); assert.ok(dbGifts.includes(id), `${id}: a gift code can give it`); }
+// Our name and icon at the top of Stripe's page: the picture is fetched from the site, so it has to be there.
+const icon = find(shop, /branding_settings\[icon\]\[url\]": "https:\/\/couchcommotion\.com\/([^"]+)"/, 'the checkout icon');
+assert.ok(existsSync(new URL('../' + icon, import.meta.url)), 'the checkout icon is on the site');
 console.log('ok packs-server');

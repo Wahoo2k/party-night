@@ -70,12 +70,16 @@ async function owned(userId: string) {
   }
   return { packs: [...packs], pass, passEnds, passItem };
 }
-const stripe = async (path: string, form: Record<string, string>) => {
-  const r = await fetch("https://api.stripe.com/v1/" + path, { method: "POST", headers: { Authorization: `Bearer ${STRIPE}`, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) });
+const stripe = async (path: string, form: Record<string, string>, version?: string) => {
+  const r = await fetch("https://api.stripe.com/v1/" + path, { method: "POST", headers: { Authorization: `Bearer ${STRIPE}`, "Content-Type": "application/x-www-form-urlencoded", ...(version ? { "Stripe-Version": version } : {}) }, body: new URLSearchParams(form) });
   const j = await r.json();
   if (!r.ok) throw new Error(j?.error?.message || "Stripe refused the request");
   return j;
 };
+// The Stripe account belongs to Toolshed Apps and may serve other products, so our name and icon go on each checkout we open,
+// not in the account's settings. Stripe takes these fields from this version on.
+const BRAND_VERSION = "2025-09-30.clover";
+const BRAND = { "branding_settings[display_name]": "Couch Commotion", "branding_settings[icon][type]": "url", "branding_settings[icon][url]": "https://couchcommotion.com/site/icon-512.png" };
 const okReturn = (u: string) => { try { const x = new URL(u); return ORIGINS.includes(x.origin) || x.hostname === "localhost" ? x.origin + x.pathname : null; } catch { return null; } };
 
 Deno.serve(async (req) => {
@@ -183,7 +187,9 @@ Deno.serve(async (req) => {
         form["discounts[0][coupon]"] = coupon;
       }
       if (Deno.env.get("PARTY_STRIPE_TAX") === "on") { form["automatic_tax[enabled]"] = "true"; }
-      const s = await stripe("checkout/sessions", form);
+      // A refused name or icon must never cost a sale: the plain page opens instead.
+      const s = await stripe("checkout/sessions", { ...form, ...BRAND }, BRAND_VERSION)
+        .catch((e) => { console.error("checkout branding refused", e); return stripe("checkout/sessions", form); });
       return json(req, { url: s.url });
     }
     // A gift code: the Party Pass for a set number of days, or a pack (or everything) to keep. No card needed.
