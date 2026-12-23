@@ -8063,3 +8063,6 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 ## 23 Dec: play-test of the unreleased games, batch 20
 - Control Room: a player who left kept getting orders nobody could do, and the room lost ratings. After two untouched orders in a row they are skipped until they tap a control (unit test added; the rest checked by simulation only).
 - Medal Rush: bigger "Playing" on the waiting cards.
+
+## 23 Dec: play-test of the unreleased games, batch 21
+- House Divided: the target marker on the vote bar no longer covers the target line (admin TVs), and a vote with no votes says "Nobody voted this time." instead of a stub of a bar. Seen in the browser with bots at six players.

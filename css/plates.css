@@ -780,7 +780,7 @@ body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor.o
 /* House Divided: one wall, two halves */
 body.world.onstage[data-game=split]:not(.phone){--board:url(../art/split/halves.webp?v=2)}
 body.world.onstage[data-game=split]:not(.phone) .stage .panel{text-align:center}body.world.onstage[data-game=split]:not(.phone) .stage .panel>.cat{margin:0}body.world.onstage[data-game=split]:not(.phone) .stage .panel>.cq{text-shadow:0 3px 6px #000}body.world.onstage[data-game=split]:not(.phone) .stage .panel :is(.say,.muted){text-shadow:0 2px 4px #000}
-body.world.onstage[data-game=split]:not(.phone) .stage .sptgt{margin-bottom:22px;font-size:26px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;background:none;padding:10px 30px}
+body.world.onstage[data-game=split]:not(.phone) .stage .sptgt{margin-bottom:22px;font-size:26px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;background:none;padding:10px 30px}body.world.onstage[data-game=split]:not(.phone) .stage .sptgt+.spstage .spbar{margin-top:44px}
 body.world.onstage[data-game=split]:not(.phone) .stage .sppairs+.sptgt{margin-top:34px}body.world.onstage[data-game=split]:not(.phone) .stage .spaim b{font-size:26px;top:-36px}body.world.onstage[data-game=split]:not(.phone) .stage .sppair :is(.small,.muted){font-size:25px}body.world.onstage[data-game=split]:not(.phone) .stage .panel>.muted,body.world.onstage[data-game=split]:not(.phone) .stage .panel>.cat{font-size:25px;color:#fff}
 
 /* ---- and the last eighteen (23 Dec) ---- */
