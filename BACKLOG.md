@@ -8105,3 +8105,7 @@ the sounds were not heard.
   744/1,397 ms, Flicker Phrase 750/965, Trivia Board 385/464, Crowd Says 854/1,015. All 56-58 fps, one run each.
 - Checked: Control Room with 3 and 12 players and 17 screens of three other games, old against new in the admin look: the
   same. The leader's gold number in the standings by style only. All unit tests.
+
+## 23 Dec: play-test of the customer games, batch 11
+- Werewolf's final screen crashed on every TV from about 1:35 PM ET ("The game hit a problem", no podium): a variable added in 9243cbe4 hid the
+  function that tells the story. Fixed. New `test/tvdraw.test.js` draws all 63 games' TV screens to the end and fails on this kind of mistake.
