@@ -7875,3 +7875,10 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Silly Story: the stock word "whoever is holding the remote" was longer than the 24 letters allowed and showed cut off.
 - End screen: a long winner's name wraps instead of ending in "...".
 - Checked: unit tests; pictures of the TV at 960x540 with 4 to 20 players. Not checked: a real TV.
+
+## 23 Dec: three spoken wordings fixed, Sort It Out's facts checked against sources (everyone)
+- Haunted Quiz: a garbled question about seeing red in the night sky is out (the bank already asks which planet is the Red Planet).
+- Who Said That?: "What would you do on a snow day with no power?". Quick picks: "Best way to eat a sandwich cookie?". Both recorded; "It is Rabat." retaken.
+- Sort It Out: air fryer 2006 (was 2010), France about 69 million, Indonesia almost 290 million, "First rover drives on Mars" (Soviet rovers got
+  there in 1971 without driving), emperor penguin about 3.5 feet (was nearly 4), diving falcon "well over 100 mph" (200 is disputed). No order changed.
+- Checked: most of the 23 Dec sets against Wikipedia; everyday sizes, weights and times were judged by reading. Unit tests and Sort It Out in the browser.
