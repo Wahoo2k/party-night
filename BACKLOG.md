@@ -8092,3 +8092,16 @@ the sounds were not heard.
   the next game". Somebody who arrives once the last round is running waits for the next game.
 - Checked: `test/lateseat.test.js` (all 15 games, simulated), joining-e2e, and whole games in the browser with 5 players and one arriving late.
   No real phone.
+
+## 23 Dec 2026: the admin look no longer restyles the screen at every fit
+- Rules like `.crcrew[style*="--n:5"] .crmate b` (Control Room, admin look) and `.strow[style*="--i:0"] em` (standings,
+  everyone) made any inline style change in any game recheck every b, small, em and face on the screen. Now classes: `cr5`,
+  `crow1`, `stlead`. `test/hasrule.test.js` fails a new one.
+- Computer slowed 10×, 30 s, admin look: Nice Try 2,551 → 754 ms of styling and layout, Map Dart 813 → 366. The customer
+  look was already at 754-775.
+- Measured on the onn before this fix, 50 s each, 8 bots, admin look against customer look: Flicker Phrase 54.5/55.0 fps,
+  Nice Try 50.8/53.8, Map Dart 43.9/52.0 (one 1.1 s freeze). Not measured again yet.
+- onn, customer look (demo), today's fixes against `?nokeep` with the old clock rules back, blocked time in 50 s: Nice Try
+  744/1,397 ms, Flicker Phrase 750/965, Trivia Board 385/464, Crowd Says 854/1,015. All 56-58 fps, one run each.
+- Checked: Control Room with 3 and 12 players and 17 screens of three other games, old against new in the admin look: the
+  same. The leader's gold number in the standings by style only. All unit tests.
