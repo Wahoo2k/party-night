@@ -8038,3 +8038,4 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   with M"): shorter. `tools/phoneall.mjs` now reports any; checked for every game. Nice Try's full stop stays with its blank.
 - A to Boom, admin look: the name you picked in "Call it" was dark on dark; it is yellow again (css/phone-plates.css).
 - 23 Dec, Closest Wins on admin-linked TVs: the answer is now the biggest thing on its reveal (it was smaller than the question).
+- 23 Dec, Word Turf ends by itself after six turns in a row without a guess (with four players and one gone from each team it never ended); the team with more words found wins. Tested in the unit tests. Its new end line has no recording, so the host is silent there.
