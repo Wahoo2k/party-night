@@ -7104,3 +7104,11 @@ body.phone .audpanel.au4:has(.audask) .reacts,body.phone .audpanel.au5:has(.auda
 body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-game=crowd] .strikes.nopes span:not(.on){border-color:#6b76c4;color:#6b76c4}
 /* The Last Claim with seven or more players: two columns, so the board stays wide and readable (23 Dec). */
 .grevents.many{grid-template-columns:1fr 1fr;gap:6px 10px;max-width:none}.grevents.many .grev{padding:6px 12px;gap:10px}
+
+/* The end of a game played as one team against the TV (23 Dec, admin TVs): the set at the left (art/celeb/scene/coop-*), the words in the space beside it. */
+.coopend.cscene{--u:max(calc(100*var(--vw,1vw)/1920),calc(100*var(--vh,1vh)/1080));display:block;padding:0;background-color:#000;background-size:cover!important;background-position:center!important}
+.coopend.cscene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.coopend.cscene video.on{opacity:1}
+.coopend.cscene .cwords{position:absolute;left:calc(50% - 40*var(--u));width:calc(920*var(--u));top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(20*var(--u))}
+.coopend.cscene h2{font-size:calc(84*var(--u));line-height:1.1;margin:0;text-shadow:0 3px 14px #000c}
+.coopend.cscene .coopnum{margin:calc(10*var(--u)) 0}.coopend.cscene .coopnum b{font-size:calc(210*var(--u));line-height:1}.coopend.cscene .coopnum span{font-size:calc(48*var(--u))}
+.coopend.cscene p{animation-delay:3.4s;font-size:calc(42*var(--u));margin:0}.coopend.cscene p.muted{font-size:calc(28*var(--u))}

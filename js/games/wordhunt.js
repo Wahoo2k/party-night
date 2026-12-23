@@ -2,6 +2,7 @@
 // Everyone else asks questions out loud to find it before time runs out. But one player, the Mole,
 // secretly knows the word too and steers the group. Find the word, then find the Mole. 
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { freshFirst, remember } from './cards.js';
 import { WORDS } from './imposter.js';
 import { deal, winnerLine, winnerSay } from './say.js';
@@ -64,6 +65,7 @@ function finish(s, now) {
     else s.scores[s.mole] += 3;
     if (s.found !== s.mole) s.scores[s.found] += 1;   // bonus for actually saying the word
   }
+  if (s.found && s.word) (s.reel ||= []).push({ w: s.word.word, mole: s.mole, caught, found: s.found, wrong: Object.entries(s.votes).filter(([, v]) => v !== s.mole).map(([p]) => p).filter(p => p !== s.mole), right: Object.entries(s.votes).filter(([, v]) => v === s.mole).map(([p]) => p) });   // for the highlight reel
   s.result = { caught, found: !!s.found, early: early.map(p => p.pid) };
   s.phase = 'end'; s.round++; s.deadline = now + TIMES.end;
 }
@@ -211,3 +213,14 @@ export function renderPhone(v, el, send) {
 // two holes along. Full screen, js/tv.js hoistStages plays it with these sounds.
 const moleStage = (name, caught) => { const up = k => `<div class="mlup ${k}"><i class="ipbig" data-face="${esc(name)}"></i></div>`, hole = inner => `<div class="mlhole"><i class="mlback"></i><div class="mlclip">${inner}</div><i class="mlfront"></i></div>`;
   return `<div class="ipstage mlstage ${caught ? 'hit' : 'miss'}" data-ms="5200" data-snds="${caught ? 'pop@700,whoosh@1850,noise-punch@2130,stamp@2700' : 'pop@700,whoosh@1850,thud@2130,noise-evillaugh@2900'}"><p class="ipq">Who was the Mole?</p><div class="mlrow">${hole('')}${hole(up('a'))}${hole(caught ? '' : up('b'))}<i class="mlmallet"></i>${caught ? '<span class="mlstars"><i>★</i><i>★</i><i>★</i></span>' : ''}</div><p class="mlsay"><b>${esc(name)}</b><em>${caught ? 'Caught' : 'Got away'}</em></p></div>`; };
+
+// The highlight reel (js/reel.js): the Mole the most players caught, then the one who fooled the most.
+export function reelPicks(s) {
+  const all = s.reel || [], got = all.filter(x => x.caught).sort((a, b) => b.right.length - a.right.length)[0], away = all.filter(x => !x.caught && x.wrong.length).sort((a, b) => b.wrong.length - a.wrong.length)[0];
+  return [got && { kind: 'got', ...got }, away && { kind: 'away', ...away }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'got' ? quote({ kick: 'Caught in the act', ask: `The word was ${x.w}`, text: `${N(x.mole)} was the Mole`, by: [N(x.mole)], byLine: 'Nudging a little too hard:', crowd: x.right.map(N), foot: `${x.right.length} saw through it` })
+    : quote({ kick: 'The perfect cover', ask: `The word was ${x.w}`, text: `${N(x.mole)} was the Mole`, by: [N(x.mole)], byLine: 'Kept a straight face:', crowd: x.wrong.map(N), mood: 'sad', foot: x.right.length ? `${x.wrong.length} blamed somebody else` : 'Nobody saw it coming', end: 'cheer' }));
+}

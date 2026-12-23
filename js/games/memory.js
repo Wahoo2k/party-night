@@ -6,6 +6,7 @@
 // picnic backdrop are gone); 15 seconds to finish once someone clears their board (C098); a kid's board starts with a
 // few pairs already found (C099), so the little ones aren't always last.
 import { esc, resultBeat } from '../ui.js';
+import { quote } from '../reel.js';
 import { critter, CRITTER_IDS } from './critters.js';
 import { winnerLine, topNames, LINES, nth } from './say.js';
 
@@ -62,6 +63,7 @@ const cleared = (s, pid) => s.b[pid].got.length === s.cards.length;
 function endRound(s, now) {
   // Time to clear each board, kept for a tie at the top (Tom, 19 Dec: review pick, fewer shared wins).
   s.time = s.time || {}; for (const p of s.players) { const d = s.b[p.pid]?.doneAt; s.time[p.pid] = (s.time[p.pid] || 0) + Math.max(0, (d || now) - (s.playAt || now)) + (d ? 0 : 1000); }
+  for (const p of s.players) { const b = s.b[p.pid]; if (b) (s.reel ||= []).push({ pid: p.pid, ms: b.doneAt && !b.head ? b.doneAt - (s.playAt || now) : 0, miss: b.misses || 0, pairs: s.cards.length / 2 }); }   // for the highlight reel
   s.allClear = s.players.every(p => cleared(s, p.pid)); s.phase = 'result'; s.round++; s.deadline = now + TIMES.after; }
 
 export function act(s, pid, a, now = Date.now()) {
@@ -185,4 +187,14 @@ export function renderPhone(v, el, send) {
   if (v.done) { el.innerHTML = `<h2 class="win">🎉 All pairs found!</h2>${gotRow(v)}`; return; }
   el.innerHTML = `${gotRow(v)}${grid(v, true)}`;   // the hurry-up is the line at the top (phoneHelp), so the board doesn't move
   el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => { b.classList.add('up'); send({ type: 'flip', i: Number(b.dataset.i) }); }));
+}
+
+// The highlight reel (js/reel.js): the board that took the most tries, then the fastest one to clear.
+export function reelPicks(s) {
+  const all = s.reel || [], miss = [...all].sort((a, b) => b.miss - a.miss)[0], fast = all.filter(x => x.ms > 0).sort((a, b) => a.ms - b.ms)[0];
+  return [miss?.miss > 3 && { kind: 'miss', ...miss }, fast && { kind: 'fast', ...fast }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'miss' ? quote({ kick: 'It was right there a second ago', text: `${x.miss} wrong pairs`, by: [nameOf(s, x.pid)], byLine: 'Turned over by', mood: 'sad', foot: 'All on one board' })
+    : quote({ kick: 'The fastest board of the game', text: `${(x.ms / 1000).toFixed(1)} seconds`, by: [nameOf(s, x.pid)], byLine: 'Cleared by', foot: `All ${x.pairs} pairs found`, end: 'cheer' }));
 }
