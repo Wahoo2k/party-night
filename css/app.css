@@ -4585,6 +4585,9 @@ body.lite .disco .dball{animation:ddrop .7s cubic-bezier(.3,1.4,.5,1) forwards!i
 /* A to Boom in Smooth mode: the bomb and its spark lose their blurred glows (each spark flicker re-blurred the whole
    bomb's shadow); the potato keeps its wobble without the heat filter. onn TV, 5 Dec: 22 → 46 fps. */
 body.lite .pbomb,body.lite .pspark,body.lite .pbomb.lit .pfuse{filter:none!important}
+/* The flicker grew the spark's radius, a new layout and paint on every frame; with two bombs (7+ players) the onn fell to 13 fps
+   (23 Dec). The spark still burns down the fuse. */
+body.lite .pbomb.lit .pspark{animation:none!important}
 body.lite .potato.live{animation:wobble var(--w,.35s) ease-in-out infinite alternate!important}
 body.lite[data-game=potato] .potato{filter:none!important}
 
@@ -5888,7 +5891,9 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
 .potatostage .plane .pletter{font-size:5.6rem}
 .potatostage .plane .pwho b{font-size:2.2rem!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .potatostage .plane .pwho .pclock{font-size:2.2rem!important}
-.potatostage .plane .pbomb{width:96px;height:106px}
+/* Each bomb is its own layer (onn TV, 23 Dec, 10 players: 13 fps): two sparks flickering at once made the browser repaint
+   everything between them on every frame. */
+.potatostage .plane .pbomb{width:96px;height:106px;will-change:transform}
 .potatostage .plane .plast b{font-size:2.4rem!important}
 .potatostage .plane .pcheck b{font-size:2.6rem!important}
 .potatostage .plane h3{margin:6px 0;font:800 1.5rem/1.15 Rubik,system-ui;color:#fff4e0}

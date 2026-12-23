@@ -8138,3 +8138,8 @@ the sounds were not heard.
 - Tom said yes. The Stripe account is Toolshed Apps' and may serve other products, so `party` sends "Couch Commotion" and site/icon-512.png with each
   checkout it opens (`BRAND`), and the account's own settings are untouched. If Stripe refuses them, the plain page opens instead.
 - Stripe still shows the account's business name in terms and receipts.
+
+## 23 Dec: play-test of the customer games, batch 12 (real TV)
+- A to Boom with 7 or more players (two bombs) ran at 13 to 21 fps on Tom's onn; other games there hold 50 or more. The sparks' flicker made a new
+  layout and paint every frame. In Smooth mode the spark no longer flickers (it still burns down the fuse), each bomb is its own layer, and
+  the clock's text is only written when the number changes. Slowed-down desktop trace: main-thread work 5.6 s to 2.6 s of 8 s. To be measured on the onn.

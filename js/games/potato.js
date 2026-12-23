@@ -524,7 +524,7 @@ export function renderTV(v, el) {
       const f = box.querySelector('.pfuse'), c = box.querySelector('.pclock'), left = Math.max(0, L.deadline - Date.now()), frac = Math.max(0.04, left / L.fuse);
       f?.setAttribute('stroke-dasharray', `${frac.toFixed(3)} 1`);
       const sp = box.querySelector('.pspark'); if (sp && f?.getTotalLength) { const pt = f.getPointAtLength(f.getTotalLength() * frac); sp.setAttribute('cx', pt.x); sp.setAttribute('cy', pt.y); }
-      if (c) { c.textContent = Math.ceil(left / 1000); c.classList.toggle('red', left < 4000); }
+      if (c) { const n = String(Math.ceil(left / 1000)); if (c.textContent !== n) c.textContent = n; c.classList.toggle('red', left < 4000); }
     }
   }, 200);
   else if (v.phase === 'live') fuseTimer = setInterval(() => {
@@ -533,7 +533,7 @@ export function renderTV(v, el) {
     const left = Math.max(0, v.deadline - Date.now()), frac = Math.max(0.04, left / v.fuse);
     f.setAttribute('stroke-dasharray', `${frac.toFixed(3)} 1`);
     const sp = el.querySelector('.pspark'); if (sp && f.getTotalLength) { const pt = f.getPointAtLength(f.getTotalLength() * frac); sp.setAttribute('cx', pt.x); sp.setAttribute('cy', pt.y); }
-    if (c) { c.textContent = Math.ceil(left / 1000); c.classList.toggle('red', left < 4000); }
+    if (c) { const n = String(Math.ceil(left / 1000)); if (c.textContent !== n) c.textContent = n; c.classList.toggle('red', left < 4000); }
     const pe = el.querySelector('.pwho em'); if (pe) pe.textContent = '+' + worth(v.li, left);   // the points burn down with the fuse
     el.querySelector('.pbomb')?.classList.toggle('shake', left < 4000);
   }, 120);
