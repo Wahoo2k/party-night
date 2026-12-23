@@ -189,7 +189,7 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, r: s.r, of: s.rounds, ev, final: s.r === s.rounds - 1, score: s.scores[pid], seed: s.seed + s.r, med: s.med[pid] };
   if (s.phase === 'play' && pid.startsWith('bot-')) { v.bot = 1; v.bd = s.d[pid] || null; }   // a bot carries on from its last step; a person's phone keeps its own
   if (s.phase === 'replay') v.show = showScore(ev, s.sc[pid] || 0);
-  if (s.phase === 'result') { const me = s.res.find(x => x.pid === pid); Object.assign(v, { place: me.place, medal: me.medal, got: me.got, show: me.show, of2: s.players.length }); }
+  if (s.phase === 'result') { const me = s.res.find(x => x.pid === pid); if (!me) return { ...v, phase: s.r === s.rounds - 1 ? 'spectate' : 'wait' };   /* joined while this event's medals are up */ Object.assign(v, { place: me.place, medal: me.medal, got: me.got, show: me.show, of2: s.players.length }); }
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
   return v;
 }
@@ -783,6 +783,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'event') h += `<div class="huntbig ready">${e.icon}<b>${esc(e.name)}</b></div><p class="say center">${esc(e.how)}</p>`;
   else if (v.phase === 'play') h += `<div class="mdcv ev-${v.ev}" id="mdcv"><div class="mddone" id="mddone" ${PH.key === key && PH.fin ? '' : 'hidden'}><span>Done!</span><b>${PH.key === key && PH.sim ? esc(showScore(v.ev, scoreOf(v.ev, PH.sim.d))) : ''}</b></div></div>${HINT[v.ev] ? `<p class="say center mdswipe">${HINT[v.ev]}</p>` : ''}${BTN[v.ev]}`;
   else if (v.phase === 'replay') h += `<div class="huntbig">📺<b>Watch the replay</b></div><p class="say center">You: <b>${esc(v.show)}</b>. Medals right after.</p>`;
+  else if (v.phase === 'wait') h += `<div class="huntbig ready">🏅<b>You're in!</b></div><p class="say center">You play from the next event.</p>`;
   else if (v.phase === 'result') h += `<div class="huntbig">${v.medal ? MEDAL[v.medal] : '🏅'}<b>${esc(v.show)}</b></div><p class="say center">${v.medal ? ['', 'Gold!', 'Silver!', 'Bronze!'][v.medal] : `Place ${v.place} of ${v.of2}.`} ${v.got ? '+' + v.got : ''}</p>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good games!'}</h2><p class="say center">${'🥇'.repeat(v.med?.[0] || 0)}${'🥈'.repeat(v.med?.[1] || 0)}${'🥉'.repeat(v.med?.[2] || 0)}</p>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h; PH.btnK = '';

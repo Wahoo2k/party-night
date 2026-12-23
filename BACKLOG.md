@@ -7776,3 +7776,16 @@ Tom, after seeing how Big Potato's Scrawl gets its laughs: "Yes do that."
 - "Watch it change…" is gone from the TV; the chain count sits beside the reader's name. Turn order and scoring are unchanged.
 - Checked: unit tests (new ones for the reader), `test/sketch-e2e.mjs`, pictures of the TV (both looks, 1280x720) and phones at 390x844 and
   375x667 (nothing scrolls). Not checked: a real TV or phone, the clip by ear, nine or more players in pictures.
+
+## 23 Dec: the room no longer waits for someone who has left (every game, everyone)
+Found while play-testing the unreleased games: when a player left mid-game the TV waited out their clock on every step, and a step with no
+clock sat there until someone pressed Next. In the simulator Category Crasher took 13 minutes in place of 3, Closest Wins 11 in place of 3.
+- Tapping Leave during a game now marks the player as gone at once (it was ignored); a phone that goes quiet still counts as gone after 30 s.
+- Once only absent players are left to play, the step ends by itself: 4 s after a Leave, 8 s for a quiet phone. `js/absent.js` asks the game in
+  a copy: the absent players make their moves there, and if that ends the step nobody else was being waited for. Anyone still thinking keeps
+  their whole clock. "Ready" steps (Letter Lists, The Moon Diamond, Odd Hand Out, Werewolf) count only the people still here.
+- Their seat, score and turn order stay; a phone that comes back plays on at once.
+- Word Turf: a captain who gave no clue in time kept the job, so a team whose captain left never got another turn. The job now passes on every turn.
+- Medal Rush: joining while an event's medals were up broke the new phone. It now says they play from the next event.
+- Checked: unit tests (`test/absent.test.js`), `test/absent-e2e.mjs` (leave, keep thinking, come back) and every game in the simulator with one and
+  two people gone. Not checked: real phones.
