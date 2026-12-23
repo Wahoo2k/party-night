@@ -123,3 +123,32 @@ def c_cooplose():
     for f, z, a_ in ((0, 6, -20), (40, 6, -20), (58, Z, 6), (63, Z + 0.22, -5), (68, Z, 3), (74, Z, 4), (99, Z, 4)):
         key(c, f, location=(-3.6, 0.55, z), rotation_euler=(0, D(a_), D(f * 0.9)))
     ease_all(c); snap_on(spot('crl', (-3.6, -3, 7), (-3.6, 0.55, Z), 1, '#FFE8B0', 18, 0.6), 1500, 0, 56)
+
+
+def c_crewend():
+    """Hint Squad's ending: one wide stage comes up for the whole squad, and the five flashlights swing in until their beams make one bright pool on the wall."""
+    sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.03; sc.frame_start, sc.frame_end = 0, 99; sc.camera.location = (0, -16.4, 0.05)
+    rbox('wall', (34, 0.4, 18), (0, 2.6, 1), stone_mat('wl', '#3E3A52', '#6A6584', 1.2, 0.5), 0.01, sub=False)
+    ste, edge = stone_mat('stg', '#2C3358', '#4C5788', 1.4, 0.15), metal('edg', '#C9CED6', 0.25); g = link('stage', None)
+    rbox('sb', (12.4, 2.6, 2.4), (0, 0, -1.2), ste, 0.06, g, sub=False); rbox('st', (12.7, 2.8, 0.16), (0, 0, 0.0), edge, 0.05, g, sub=False)
+    for k in range(9):
+        cyl('sr%d' % k, 0.09, 0.08, ((k - 4) * 1.45, -1.34, -0.34), edge, (D(90), 0, 0), 0.02, g)
+    Z = -2.02
+    for f, z in ((0, Z - 2.9), (4, Z - 2.9), (20, Z + 0.16), (25, Z - 0.05), (29, Z), (99, Z)):
+        key(g, f, location=(0, 0.4, z))
+    ease_all(g)
+    C = ('#FFC23D', '#FF6A5E', '#E9F0FF', '#3BD6B8', '#5E9BFF'); LC = ('#FFF0CC', '#FFD9CC', '#F4F6FF', '#D0FFF0', '#CFE0FF'); bx = (-4.1, -2.05, 0, 2.05, 4.1)
+    off = ((-1.5, 0.35), (-0.7, -0.25), (0, 0.2), (0.7, -0.25), (1.5, 0.35))   # nearly one spot: together they make a wide pool
+    for i in range(5):
+        p0 = Vector((bx[i], -3.4, -2.85)); t1 = Vector((off[i][0], 2.4, 1.35 + off[i][1])); f = 14 + i * 7; b = mat('bd%d' % i, C[i], 0.3); q = link('g%d' % i, None); q.location = p0; q.rotation_mode = 'XYZ'; s = -1 if i < 2 else 1 if i > 2 else (0.4)
+        aim = lambda t: (t - p0).to_track_quat('Z', 'Y').to_euler()
+        for fr, t in ((0, Vector((bx[i] + s * 3.4, 2.4, 2.6))), (f, Vector((bx[i] + s * 3.4, 2.4, 2.6))), (f + 13, t1 + Vector((-s * 0.7, 0, 0.2))), (f + 20, t1), (99, t1)):
+            key(q, fr, rotation_euler=aim(t))
+        ease_all(q)
+        cyl('tb%d' % i, 0.25, 1.6, (0, 0, -0.65), b, (0, 0, 0), 0.05, q); cone('th%d' % i, 0.26, 0.5, (0, 0, 0.36), b, (0, 0, 0), q, 0.44, 40); torus('tr%d' % i, 0.43, 0.06, (0, 0, 0.6), metal('rm%d' % i, '#C9CED6', 0.2), (0, 0, 0), q)
+        lm = flat_mat('ln%d' % i, '#FFF6E0', 1); lit(lm, [(0, 0.02), (f, 0.02), (f + 1, 8), (f + 2, 0.2), (f + 4, 8)]); cyl('tl%d' % i, 0.37, 0.04, (0, 0, 0.58), lm, (0, 0, 0), 0.01, q)
+        l = bpy.data.lights.new('sl%d' % i, 'SPOT'); l.color, l.spot_size, l.spot_blend, l.shadow_soft_size = srgb(LC[i])[:3], D(27), 0.55, 0.05; lo = link('sl%d' % i, l); lo.parent = q; lo.location = (0, 0, 0.7); lo.rotation_euler = (D(180), 0, 0)
+        for fr, v in ((0, 0), (f, 0), (f + 1, 2200), (f + 2, 60), (f + 4, 2600), (58, 2600), (62, 4600), (72, 3300), (99, 3300)):
+            l.energy = v; l.keyframe_insert('energy', frame=fr)
+        c = cone('bc%d' % i, 0.38, 5.4, (0, 0, 3.4), glow_mat('bm%d' % i, C[i], 0.1), (0, 0, 0), q, 1.5, 48); no_light(c); key(c, f - 1, scale=(0.001,) * 3); key(c, f, scale=(1, 1, 1)); ease_all(c, 'CONSTANT')
+    snap_on(spot('fr', (0, -9, 1.5), (0, -1.5, -3.2), 1, '#FFE8C8', 78, 0.8), 2600, 200, 8); spot('rim', (0, 1.6, 6), (0, 0.2, -2.0), 500, '#8F9CFF', 90, 0.9)

@@ -1888,7 +1888,7 @@ function announce() {
   stopAmbient();
   // At game over the winners' ceremony brings its own drumroll and music, so the game's own end fanfare is left out
   // (Tom's flag, 1 Dec: lots of overlapping music at the end of Fill in the Funny).
-  const willCeremony = s.phase === 'over' && !ownEnd() && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
+  const willCeremony = s.phase === 'over' && (!ownEnd() || squadOn()) && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd() || squadOn());
   if (c && sfx.on) {
     if (c.sound && !willCeremony) play(vary(c.sound, c.title));
     if (c.after) setTimeout(() => play(vary(c.after)), c.wait - 500);
@@ -1899,12 +1899,12 @@ function announce() {
   // Game over with a score table: the shared winners' ceremony replaces the game's own title card.
   // First the last points land: a short "Final scores" count-up (Tom, 30 Nov: a big last roll jumped straight to the
   // winner), then the ceremony.
-  const ending = s.phase === 'over' && !ownEnd() && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
+  const ending = s.phase === 'over' && (!ownEnd() || squadOn()) && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd() || squadOn());
   if (ending) {
     const counted = () => { if (host.state?.phase !== 'over') return; const wait = finalCount(); if (wait) setTimeout(go, wait); else go(); };
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
       sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
-      const l = bestFirst(scoreList()); setTimeout(() => { if (host.state?.phase === 'over') banter(l && numOf(l[0]) === numOf(l[1]) ? 'tie' : 'winner'); }, 8000); };
+      const l = bestFirst(scoreList()); setTimeout(() => { if (host.state?.phase === 'over' && !squadOn()) banter(l && numOf(l[0]) === numOf(l[1]) ? 'tie' : 'winner'); }, 8000); };
     // The last big card (Werewolf's "Who were the wolves?", Crooked Crew's traitors) turns and clears before anything
     // else covers it (8 Dec, Tom: decision C143). It waits for the hold, then for the card to leave; 25 s at most.
     // The end screen (drawn under it all) stays hidden until the next overlay has faded in, or it would show in the gap.
@@ -1971,7 +1971,9 @@ function announce() {
 function endBeat(then) {
   let b = null; try { b = game().endBeat?.(tvView()); } catch {}
   if (!b?.html) return false;
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers it (23 Dec)
   const el = document.createElement('div'); el.className = 'ceremony endbeat'; el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
+  if (worldOn()) { el.classList.add('placescene'); el.style.backgroundImage = `linear-gradient(#05071a99,#05071a59 45%,#05071acc),url(${worldArt()})`; }   // the game's own dark place (23 Dec, admin TVs)
   el.innerHTML = `${b.title ? `<h2>${esc(b.title)}</h2>` : ''}<div class="ebody">${b.html}</div>`;
   document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el }));
   if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('stamp'); play('cheer'); } }, 1100); }
@@ -2423,8 +2425,28 @@ function playReel(r) {
   const off = () => { stop(); el.remove(); };   // the next game was picked on a phone
   addEventListener('keydown', key, true); el.onclick = close; ceremonyOff = off; timers.push(setTimeout(close, r.ms));
 }
+// A game the whole room plays as one squad (Hint Squad, squadEnd in the game): no podium, everyone on one wide stage, the score
+// in the light above them (23 Dec, admin TVs, on trial; c_crewend in tools/clips/coop.py).
+const squadOn = () => !!game().squadEnd && !coopOn() && (owned().admin || tq.has('celeb')) && !tq.has('noceleb') && !document.body.classList.contains('lite');
+function squadCeremony() {
+  const end = game().squadEnd(tvView()), base = `art/celeb/scene/${host.gameId}`; if (!end) return false;
+  ceremonyOff?.(); stopBed(); shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());
+  const el = document.createElement('div'); el.className = 'ceremony squadend'; el.dataset.game = host.gameId; el.style.backgroundImage = `url(${base}.jpg?v=1)`;
+  const n = host.players.length;
+  el.innerHTML = `<div class="sqpool"><h2>${esc(end.title)}</h2><b>${esc(end.score)}</b><span>${esc(end.sub)}</span>${end.note ? `<em>${esc(end.note)}</em>` : ''}</div><div class="sqrow" style="--n:${n}">${host.players.map((q, i) => `<div style="--i:${i}"><i>${faceHtml(q.face, '🙂', end.good ? 'wow' : 'happy')}</i><small>${esc(q.name)}</small></div>`).join('')}</div><p class="muted">Press any button to continue</p>`;
+  const vid = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: `${base}.mp4?v=1` }); vid.setAttribute('muted', ''); el.prepend(vid);
+  vid.onerror = () => { vid.remove(); el.style.backgroundImage = `url(${base}-end.jpg?v=1)`; }; vid.onplaying = () => vid.classList.add('on'); setTimeout(() => vid.play().catch(() => vid.onerror()), 400);
+  document.body.append(el); coverUp(el);
+  const highlights = reelOf(), T = [];
+  if (sfx.on) { for (let i = 0; i < 5; i++) T.push(setTimeout(() => play('lockin'), 870 + i * 233)); T.push(setTimeout(() => { play('fanfare'); if (end.good) play('cheer'); }, 2500)); }
+  const close = () => { if (el.classList.contains('out') || !el.isConnected) return; T.forEach(clearTimeout); const more = highlights && host.state?.phase === 'over'; if (!more) uncover(); el.classList.add('out'); setTimeout(() => { freeVideo(vid); el.remove(); }, 500); removeEventListener('keydown', key, true); if (more) playReel(highlights); else focusAfter(); };
+  const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+  setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; T.push(setTimeout(close, 10000)); ceremonyOff = () => { T.forEach(clearTimeout); removeEventListener('keydown', key, true); freeVideo(vid); el.remove(); uncover(); };
+  return true;
+}
 function ceremony() {
   if (coopOn()) return coopCeremony();
+  if (squadOn()) return squadCeremony();
   const v = tvView();
   if (teamEnd() && teamPods(v)) { stopBed(); return teamCeremony(v); }
   let list = Array.isArray(v.scores) && v.scores.length >= 2 && v.scores[0]?.name ? v.scores : null;
@@ -2674,6 +2696,9 @@ function holdFor(ms) { if (!host.state || openHold) return;   // before play sta
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el, plain = false) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
+  // The scenes' steps are at fixed heights, so tied players (and three or four teams) stand on drawn dark steps in the game's own
+  // place instead (23 Dec; before, they got the old bright podium), with the live finale.
+  if (plain && sceneOn() && worldOn()) { el.classList.add('placescene'); el.style.backgroundImage = `linear-gradient(#05071ab3,#05071a4d 45%,#05071ae6),url(${worldArt()})`; return null; }
   const v = document.createElement('video'); v.poster = NO_POSTER;
   v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.poster = NO_POSTER;
   const scene = sceneOn() && !plain;

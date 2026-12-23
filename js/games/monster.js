@@ -187,7 +187,7 @@ export function renderTV(v, el) {
 // The end gallery (review 19 Dec): every monster of the night, most loved first, before the podium.
 export function endBeat(v) {
   if (v.phase !== 'over' || !v.gallery?.length) return null;
-  return { title: 'The monster gallery', ms: 7000, html: `<div class="mmparade mmgallery" style="--n:${Math.min(4, v.gallery.length)}">${v.gallery.map((m, i) => `<div class="mmslot ${i === 0 && m.votes > 0 ? 'best' : ''}" style="--i:${i}">${monsterHtml(m)}<b>${esc(m.name)}</b><small>${m.votes} vote${m.votes === 1 ? '' : 's'}</small></div>`).join('')}</div>` };
+  return { title: 'The monster gallery', ms: 7000, html: `<div class="mmparade mmgallery" style="--n:${v.gallery.length > 8 ? Math.ceil(v.gallery.length / 2) : v.gallery.length};--mh:${v.gallery.length > 8 ? 26 : 56}">${v.gallery.map((m, i) => `<div class="mmslot ${i === 0 && m.votes > 0 ? 'best' : ''}" style="--i:${i}">${monsterHtml(m)}<b>${esc(m.name)}</b><small>${m.votes} vote${m.votes === 1 ? '' : 's'}</small></div>`).join('')}</div>` };
 }
 let nameDraft = { key: '', t: '' };
 export function renderPhone(v, el, send) {

@@ -1604,11 +1604,11 @@ def stamp():
 
 
 # The 29 winner scenes of 19 Dec live in winners.py and the new title scenes in titles.py, the screen wipes' pictures in wipes.py; all use the helpers above.
-if a.clip not in LEN and a.clip[:2] in ('w_', 't_', 's_', 'r_', 'p_', 'g_', 'c_'):
-    for part in {'c': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'coop.py'), 'w': ('winners.py',), 't': ('winners.py', 'titles.py', 'stone.py', 'night.py'), 'r': ('winners.py', 'titles.py'), 's': ('winners.py', 'wipes.py'), 'p': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'podium2.py'), 'g': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'podium2.py')}[a.clip[0]]:   # all use the winners' helpers
+if a.clip not in LEN and a.clip[:2] in ('w_', 't_', 's_', 'r_', 'p_', 'g_', 'c_', 'm_'):
+    for part in {'m': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'moments2.py'), 'c': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'coop.py'), 'w': ('winners.py',), 't': ('winners.py', 'titles.py', 'stone.py', 'night.py'), 'r': ('winners.py', 'titles.py'), 's': ('winners.py', 'wipes.py'), 'p': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'podium2.py'), 'g': ('winners.py', 'titles.py', 'stone.py', 'night.py', 'podium.py', 'podium2.py')}[a.clip[0]]:   # all use the winners' helpers
         exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), part)).read(), part, 'exec'), globals())
     sign(a.clip[2:]) if a.clip[:2] == 'g_' else round_break(a.clip[2:]) if a.clip[:2] == 'r_' else podium_set(a.clip[2:], a.text if a.text in ('plain', 'back') else False) if a.clip[:2] == 'p_' and (a.text in ('plain', 'back') or a.clip not in globals()) else globals()[a.clip]()
-    if a.clip[:2] in ('p_', 'g_', 'c_'):
+    if a.clip[:2] in ('p_', 'g_', 'c_', 'm_'):
         settle()
 else:
     {'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp, 'stamp': stamp, 'tiles': tiles, 'newgrid': newgrid, 'noir': noir, 'beam': beam, 'w_bluff': w_bluff, 'w_werewolf': w_werewolf, 'w_pindrop': w_pindrop, 'w_grid': w_grid, 'w_potato': w_potato, 'w_bowl': w_bowl, 'w_charades': w_charades, 'w_shade': w_shade, 'w_sound': w_sound, 'w_spin': w_spin, 'w_trivia': w_trivia, 'w_bracket': w_bracket, 'w_crowd': w_crowd, 'w_dash': w_dash, 'w_ducks': w_ducks, 'w_faker': w_faker, 'w_fib': w_fib, 'w_funny': w_funny, 'w_quick': w_quick, 'w_rebus': w_rebus, 'w_sketch': w_sketch, 'w_whosaid': w_whosaid}[a.clip]()
