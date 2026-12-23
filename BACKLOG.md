@@ -8059,3 +8059,13 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 
 ## 23 Dec: play-test of the customer games, batch 10
 - Tonight's points: everybody on 0 "tied for third" (or second) and each got points, even someone who had left. No points for 0.
+
+## 23 Dec: play-test of the unreleased games, batch 20
+- Control Room: a player who left kept getting orders nobody could do, and the room lost ratings. After two untouched orders in a row they are skipped until they tap a control (unit test added; the rest checked by simulation only). Orders that run out together count as one miss (the first version of this failed its own test now and then).
+- Medal Rush: bigger "Playing" on the waiting cards.
+
+## 23 Dec: play-test of the unreleased games, batch 21
+- House Divided: the target marker on the vote bar no longer covers the target line (admin TVs), and a vote with no votes says "Nobody voted this time." instead of a stub of a bar. Seen in the browser with bots at six players.
+
+## 23 Dec: play-test of the unreleased games, batch 22
+- Closest Wins on admin TVs: the guesses are bigger with five or fewer on the board, and a long number shrinks to fit its slot (415,000 and 1,250,000 ran together). Looked at 3, 5 and 16 guesses.

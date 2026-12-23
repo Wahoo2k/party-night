@@ -305,11 +305,13 @@ export function phoneView(s, pid) {
 
 // What a right bet on this guess pays: always "+N", with words. After the answer only the winning guess keeps it.
 const oddsTag = (v, x) => (v.result && !(v.result.wins.includes(x.id) && x.bets.length) ? '' : `<div class="ebodds"><small>${v.result ? 'Right bet' : 'Bet wins'}</small>+${x.odds}</div>`);
+// How wide a number is, in font sizes: the TV shrinks a long one to fit its slot (1,250,000 ran into its neighbors).
+const emWide = t => [...String(t)].reduce((n, c) => n + (/[,.]/.test(c) ? 0.3 : 0.62), 0).toFixed(2);
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   const crowd = v.slots?.length > 9;   // a big room: more, narrower lanes, and bettors shown as faces
-  const boardHTML = () => `<div class="ebboard ${crowd ? 'crowd' : ''}">${v.slots.map(x => `<div class="ebslot ${v.result && v.result.wins.includes(x.id) ? 'win' : ''}">${oddsTag(v, x)}<div class="ebnum">${fmt(x.n, v.question)}</div><small>${x.by.map(esc).join(', ')}</small><div class="ebchips">${x.bets.map(n => crowd ? `<i class="sfmini" data-face="${esc(n)}"></i>` : `<span title="${esc(n)}">${esc(n.length <= 8 ? n : n.slice(0, 7) + '…')}</span>`).join('')}</div></div>`).join('')}</div>`;
+  const boardHTML = () => `<div class="ebboard ${crowd ? 'crowd' : ''}">${v.slots.map(x => `<div class="ebslot ${v.result && v.result.wins.includes(x.id) ? 'win' : ''}">${oddsTag(v, x)}<div class="ebnum" style="--em:${emWide(fmt(x.n, v.question))}">${fmt(x.n, v.question)}</div><small>${x.by.map(esc).join(', ')}</small><div class="ebchips">${x.bets.map(n => crowd ? `<i class="sfmini" data-face="${esc(n)}"></i>` : `<span title="${esc(n)}">${esc(n.length <= 8 ? n : n.slice(0, 7) + '…')}</span>`).join('')}</div></div>`).join('')}</div>`;
   // Points in plain words on the screen while people choose (Tom, flags 210 and 211: "5×" read as a multiplier).
   const pays = `<div class="ebpays"><span><b>+${OWN}</b> if your guess is closest</span><span><b>+${ODDS[0]} to +${ODDS[1]}</b> for a right bet after that</span></div>`;
   let h = `<p class="cat">Question ${v.q} of ${v.of}</p>`;

@@ -12,6 +12,17 @@ G.act(s, o.owner, { type: 'set', id: c.id, v: o.want }, t);
 assert.equal(s.scores[pid], G.PTS.caller); assert.equal(s.scores[o.owner], G.PTS.doer); assert.equal(G.PTS.caller, 100); assert.equal(G.PTS.doer, 50);   // C152 assert.notEqual(s.orders[pid].n, o.n);
 const hull = s.hull; t += 20000; G.tick(s, t); assert.equal(s.hull, hull - 3, 'three missed orders');
 for (const n of [2, 5, 8]) for (let i = 0; i < 50; i++) { const st = G.setup(Array.from({ length: n }, (_, k) => ({ pid: 'p' + k, name: 'P' + k }))); const names = Object.values(st.panels).flat().map(x => x.name); assert.equal(new Set(names).size, names.length); }
+// Somebody who has left stops costing the room ratings, and one tap brings them back.
+{
+  const pl = ['a', 'b', 'c', 'd'].map(pid => ({ pid, name: pid.toUpperCase() })), st = G.setup(pl); let t = Date.now();
+  G.hostAct(st, 'next', t); st.hull = 1000; st.deadline = t + 1e9;
+  const play = n => { for (let i = 0; i < n; i++) { t += 1000; for (const o of Object.values(st.orders)) if (o.owner !== 'd' && st.phase === 'shift') G.act(st, o.owner, { type: 'set', id: o.id, v: o.want }, t); G.tick(st, t); } };
+  play(200); const lost = 1000 - st.hull; play(300);
+  if (1000 - st.hull !== lost || Object.values(st.orders).some(o => o.owner === 'd')) throw new Error('orders still go to a player who left');
+  G.act(st, 'd', { type: 'set', id: st.panels.d[0].id, v: 1 }, t);
+  let back = false; for (let i = 0; i < 200 && !back; i++) { play(1); back = Object.values(st.orders).some(o => o.owner === 'd'); }
+  if (!back) throw new Error('a tap should bring them back');
+}
 let fails = 0;
 for (let g = 0; g < 150; g++) {
   const n = 2 + (g % 7), pl = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
