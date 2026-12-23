@@ -2315,6 +2315,7 @@ function reelOf() {
 }
 function playReel(r) {
   const el = document.createElement('div'); el.className = 'ceremony reel'; el.dataset.game = host.gameId;
+  if (worldOn()) { el.classList.add('inworld'); el.style.background = `linear-gradient(#0a0920b8,#0a0920d9),url(${worldArt()}) center/cover`; }   // in front of the game's own place, darkened
   el.innerHTML = r.html;
   document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el })); coverUp(el);
   tap.fn?.('ceremony', [el.className, '', el.innerHTML, 0, r.ms]);

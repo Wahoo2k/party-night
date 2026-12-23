@@ -65,3 +65,19 @@
 .reel .rclimb em.low{background:#c23b4e}.reel .rclimb em.end{background:#ffd166;color:#2a1a3d}
 .reel .rclimb u{position:absolute;height:calc(10*var(--u));margin-top:calc(-5*var(--u));border-radius:calc(5*var(--u));background:#7b73c9;transform-origin:0 50%;transform:rotate(var(--a));animation:rmon .25s var(--d) both}
 .reel .rclimb .rhero{position:absolute;margin:calc(-90*var(--u)) 0 0 calc(80*var(--u));--f:180}
+
+/* quote() in js/reel.js: longer lines, a cartoon beside them, Real or Rubbish's false card */
+.reel .rcard.xlong{font-size:calc(50*var(--u));line-height:1.12}.reel .rcard.false{background:#ffd9d6;color:#4a0f16}
+.reel .rpic{position:absolute;left:calc(150*var(--u));top:calc(210*var(--u));width:calc(560*var(--u));height:calc(470*var(--u));object-fit:contain}
+.reel .rm-pic .rcard{left:calc(760*var(--u));width:calc(1010*var(--u));top:calc(250*var(--u));height:calc(240*var(--u))}
+.reel .rm-pic .rwho{left:calc(760*var(--u));right:calc(150*var(--u));top:calc(520*var(--u))}
+
+/* Sketch Telephone: how a chain started, the drawings on the way, how it ended */
+.reel .rends{position:absolute;left:calc(100*var(--u));right:calc(100*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(24*var(--u));font-size:calc(44*var(--u))}
+.reel .rends.a{top:calc(196*var(--u))}.reel .rends.b{top:calc(800*var(--u))}
+.reel .rends b{padding:calc(14*var(--u)) calc(34*var(--u));border-radius:calc(20*var(--u));background:#fff6df;color:#2a1a3d;font:var(--dw) calc(62*var(--u))/1.1 var(--display);max-width:calc(1150*var(--u))}
+.reel .rends.b b{background:#ffd166}.reel .rends small{font-size:calc(38*var(--u));color:#e4e0ff}
+.reel .rstrip{position:absolute;left:calc(80*var(--u));right:calc(80*var(--u));top:calc(330*var(--u));display:flex;justify-content:center;gap:calc(40*var(--u))}
+.reel .rstrip figure{margin:0;width:calc(410*var(--u));text-align:center;font-size:calc(32*var(--u));color:#e4e0ff}
+.reel .rstrip svg{display:block;width:calc(410*var(--u));height:calc(410*var(--u));border-radius:calc(18*var(--u));border:calc(8*var(--u)) solid #fff6df;box-sizing:border-box}
+.reel .rmid{top:calc(590*var(--u));font:var(--dw) calc(80*var(--u))/1 var(--display);color:#ffd166}

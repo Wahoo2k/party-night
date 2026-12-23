@@ -7802,3 +7802,13 @@ Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, th
 - Inside a store app the pricing page sends people back, and the questions about buying are hidden.
 - `test/site.test.js` checks the numbers written in the pages, and in the promo, against js/packs.js; `test/shop-e2e.mjs` checks the account page.
 - Not checked: a real phone or TV, paying, the sign-in email. Prices, terms, privacy and server untouched.
+
+## 23 Dec: highlight reels for Fill in the Funny, Who Said That?, Real or Rubbish and Sketch Telephone (admin TVs only)
+Only four games had a reel before the podium. Four more now play one, in front of the game's own rendered place.
+- `quote()` in js/reel.js draws the shared card (a line, who wrote it, a picture, the crowd, a verdict), so the next game's reel is a few lines.
+- Fill in the Funny: the answers the room liked most. Who Said That?: the lie that fooled the most people. Real or Rubbish: the best fooled room, with the
+  FACT or FIB verdict held back until after the claim. Sketch Telephone: two chains from first words to last with the drawings on the way.
+- The reel plays in front of the game's rendered place (darkened) instead of a flat color; the older reels get this too.
+- `tools/reelshots.mjs` takes pictures of any game's reel at any player count.
+- Checked: unit tests (`test/reel.test.js` for 3, 5, 8 and 12 players and for a game with nothing to show), `test/reel-e2e.mjs`, the four games' browser tests,
+  pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
