@@ -2,6 +2,7 @@
 // whose (Tom, 11 Dec). On "GO!" everyone does theirs at once, for real, in the room: stand up or stay seated, look at
 // someone, thumb up, sideways or down. Then the TV shows the room's instruction, phones say privately whether yours
 // matched, and the odd one tries to blend in while everyone talks and votes. One instruction per round.
+import { acted, away, awayRound } from './away.js';
 import { esc, resultBeat, peekChip, payCard, nameList } from '../ui.js';
 import { voterFaces, spotRowAttrs, SPOT_GAP } from '../reveal.js';
 import { line, winnerLine, winnerSay, nth } from './say.js';
@@ -173,7 +174,11 @@ export const isFinal = s => s.rounds >= 3 && s.players.length >= 5 && s.r === s.
 export const FINAL_X = 2;
 const oddOf = s => s.odd || [s.faker];
 function newRound(s, now, rnd) {
-  s.faker = s.fakers[s.r % s.fakers.length];
+  awayRound(s);
+  // The odd card never goes to somebody who walked away (nobody would do anything odd): they swap turns with the next one here.
+  const len = s.fakers.length;
+  for (let i = s.r; i < s.r + (isFinal(s) ? 2 : 1); i++) if (away(s, s.fakers[i % len])) { const j = Array.from({ length: len - 1 }, (_, k) => (i + 1 + k) % len).find(k => !away(s, s.fakers[k]) && !(i > s.r && k === s.r % len)); if (j !== undefined) [s.fakers[i % len], s.fakers[j]] = [s.fakers[j], s.fakers[i % len]]; }
+  s.faker = s.fakers[s.r % len];
   s.odd = isFinal(s) ? [s.faker, s.fakers[(s.r + 1) % s.fakers.length]] : [s.faker];
   s.t = 0; s.caught = false; s.pend = {}; task(s, now, rnd);
 }
@@ -245,6 +250,7 @@ function tally(s, now) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.scores[pid] === undefined) return s;
+  acted(s, pid);
   // GO is held until somebody taps Show the card (flag 156): the room's card stays hidden while people are still moving.
   if (s.phase === 'go' && s.goNow && a.type === 'show') { hostAct(s, 'next', now); return s; }
   if (s.phase === 'vote' && a.type === 'vote' && a.pick !== pid && s.scores[a.pick] !== undefined) {
