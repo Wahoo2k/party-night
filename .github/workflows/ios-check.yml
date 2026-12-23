@@ -1,7 +1,7 @@
 # Compiles the iPhone app for the simulator and opens it, so a change is checked before Tom makes a real build. No signing,
 # nothing sent to Apple. Branches named iphone… check the App Store edition (joins a real room on an iPhone and an iPad);
 # branches named airplay… check the family edition with a stand-in TV ("-fakeTv"). See iosapp/README.md, "Two editions".
-# Pictures go to the branch ios-check-shots.
+# Pictures go to the branches ios-check-shots (family) and ios-check-shots-phone, -small, -ipad (App Store).
 name: iPhone app check
 on:
   push:
@@ -16,7 +16,12 @@ jobs:
   build:
     runs-on: xcode-27
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:   # the App Store edition on three screens at once; the family edition once
+        device: ${{ fromJSON((inputs.edition || (startsWith(github.ref_name, 'airplay') && 'family' || 'store')) == 'family' && '["tv"]' || '["phone","small","ipad"]') }}
     env:
+      DEVICE: ${{ matrix.device }}
       EDITION: ${{ inputs.edition || (startsWith(github.ref_name, 'airplay') && 'family' || 'store') }}
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +60,7 @@ jobs:
           npm i --no-save playwright-core > /dev/null
           xcrun simctl list devices available | grep -E "^--|iPhone|iPad" | head -60
           pick() { xcrun simctl list devices available | awk '/^-- iOS [0-9.]+ --$/{on=1;next} /^--/{on=0} on' | grep -E "$1" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
-          for D in phone small ipad; do
+          for D in $DEVICE; do
             case $D in phone) P='iPhone (17|18 Pro) \(';; small) P='iPhone (SE|16e|17e)';; ipad) P='iPad \(|iPad mini|iPad Air 11';; esac
             ID=$(pick "$P") || true; [ -n "$ID" ] || { echo "no $D"; continue; }
             # Without this the simulator asks "Open in Couch Commotion?" and nobody is there to answer.
@@ -66,12 +71,12 @@ jobs:
             xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null; xcrun simctl install "$ID" "$APP"
             shot() { xcrun simctl io "$ID" screenshot /tmp/shots/$D-$1.png > /dev/null 2>&1; }
             xcrun simctl launch "$ID" $B; sleep 25; shot 1-start; xcrun simctl terminate "$ID" $B
-            if [ $D != small ]; then
-              rm -f /tmp/tv/*; node tools/apptv.mjs /tmp/tv 170 & TV=$!
-              for i in $(seq 60); do [ -s /tmp/tv/code.txt ] && break; sleep 1; done
+            if true; then
+              rm -f /tmp/tv/*; node tools/apptv.mjs /tmp/tv 420 & TV=$!
+              for i in $(seq 120); do [ -s /tmp/tv/code.txt ] && break; sleep 1; done; echo "room $(cat /tmp/tv/code.txt)"
               # -name fills the name the app remembers; the link then joins like a scanned code does.
-              xcrun simctl launch "$ID" $B -name Tom; sleep 5; xcrun simctl openurl "$ID" "couchcommotion://join?code=$(cat /tmp/tv/code.txt)"
-              sleep 6; shot 2-joining; sleep 19; shot 3-room; sleep 35; shot 4-game; sleep 30; shot 5-game
+              xcrun simctl launch "$ID" $B -name Tom; sleep 30; shot 1-named; xcrun simctl openurl "$ID" "couchcommotion://join?code=$(cat /tmp/tv/code.txt)"
+              sleep 6; shot 2-joining; sleep 19; shot 3-room; for n in 4 5 6 7 8 9; do sleep 45; shot $n-game; done
               wait $TV || true; for f in /tmp/tv/*.png; do cp "$f" "/tmp/shots/$D-$(basename $f)"; done
             fi
             xcrun simctl spawn "$ID" launchctl list | grep -i couch || echo "$D: NOT RUNNING"
@@ -103,5 +108,5 @@ jobs:
         run: |
           cd /tmp/shots || exit 0
           for f in *.png; do sips -Z 1400 "$f" >/dev/null; done
-          git init -q . && git checkout -qb ios-check-shots && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "iPhone app check pictures"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-check-shots
+          git init -q . && B=ios-check-shots; [ $EDITION = store ] && B=$B-$DEVICE; git checkout -qb $B && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "iPhone app check pictures"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
