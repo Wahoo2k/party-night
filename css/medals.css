@@ -12,6 +12,7 @@ body[data-game=medals] #backdrop{display:none}
 .mdcanvas{position:absolute;inset:0;display:block}
 .mdfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .mdres{display:grid;gap:6px;margin:12px auto 0;width:min(900px,100%)}
+.mdres.two{width:min(1240px,100%);grid-template-rows:repeat(6,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:18px}   /* 7 to 12 people: two columns of six */
 .mdrow{display:grid;grid-template-columns:64px 48px 1fr auto 90px;align-items:center;gap:12px;padding:6px 14px;border-radius:14px;background:#ffffff12;font:800 clamp(20px,1.6vw,30px)/1.1 Outfit,sans-serif;color:#fff;animation:mdin .4s both}
 .mdrow.m1{background:#ffd84a33;font-size:clamp(26px,2.1vw,38px)}.mdrow.m2{background:#dfe8f233}.mdrow.m3{background:#d0844a33}
 .mdrow .mdpl{font-size:1.3em;text-align:center}.mdrow b{text-align:left}.mdrow em{font-style:normal;color:#ffd84a}.mdrow .mdgot{color:#5be37d;text-align:right}

@@ -118,7 +118,7 @@ const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.len
 export function narration(s) {
   if (s.phase === 'brief') return s.sh === 0 ? 'We are live in five minutes. Your phone is your panel. Your orders are for someone else\'s panel. Shout them out, and listen for yours.' : s.sh === s.shifts - 1 ? 'Final shift. More controls, faster orders. Good luck.' : 'Next shift. New controls. Don\'t panic.';
   if (s.phase === 'shift') return s.sh === 0 ? 'Shift starting. Shout!' : pick(['Go go go!', 'Here we go. Shout it out!'], s.sh);
-  if (s.phase === 'debrief') return s.broke ? 'And we\'re off the air. Impressive, in a way.' : s.shiftFail === 0 ? 'A perfect shift! Not one order missed.' : s.shiftDone > s.shiftFail * 2 ? 'Good shift. Only a few bloopers.' : 'Still on the air. Barely.';
+  if (s.phase === 'debrief') return s.broke ? 'And we\'re off the air. Impressive, in a way.' : !s.shiftDone && !s.shiftFail ? '' : s.shiftFail === 0 ? 'A perfect shift! Not one order missed.' : s.shiftDone > s.shiftFail * 2 ? 'Good shift. Only a few bloopers.' : 'Still on the air. Barely.';
   if (s.phase === 'over') return 'And that\'s a wrap. Please return your thumbs to their upright position.';
   return '';
 }
@@ -191,7 +191,7 @@ export function renderTV(v, el) {
       <div class="crcrew" style="--n:${n <= 3 ? n : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5};--rows:${n <= 3 ? 1 : 2}">${v.crew.map(c => { const left = Math.max(0, c.at + c.ms - now); return `<div class="crmate"><i class="sfmini" data-face="${esc(c.name)}"></i><b>${esc(c.name)}</b><small>${c.target ? `needs ${esc(c.target)}` : ''}</small><div class="crbar"><i style="animation-duration:${c.ms}ms;animation-delay:-${(c.ms - left)}ms" data-k="${c.n}"></i></div></div>`; }).join('')}</div>
       <p class="crshout">SHOUT YOUR ORDERS!</p><button class="btn ghost" data-host="next">End the shift</button>`;
   }
-  if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div>${big ? `<div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(4)}</div>` : ''}<button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
+  if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 && v.done ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div>${big ? `<div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(4)}</div>` : ''}<button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><p class="say">The crew did ${v.total.done} orders, with ${v.total.fail} bloopers on air.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cr ${big && v.phase !== 'over' ? `bare cr${v.phase} ${v.broke ? 'off' : ''}` : ''}">${h}</div>${scores}</div>`;
 }

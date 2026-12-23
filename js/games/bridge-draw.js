@@ -8,7 +8,7 @@ export const onArt = fn => { wait.add(fn); return () => wait.delete(fn); };
 export function art(name) {
   if (typeof Image === 'undefined') return null;
   const a = ART[name] || (ART[name] = { im: new Image(), ok: false });
-  if (!a.im.src) { a.im.onload = () => { a.ok = true; artN++; wait.forEach(f => f()); }; a.im.src = new URL(`../../art/bridge/${name}.webp?v=1`, import.meta.url).href; }
+  if (!a.im.src) { a.im.onload = () => { a.ok = true; artN++; wait.forEach(f => f()); }; a.im.src = new URL(`../../art/${name === 'splash' ? 'thinice' : 'bridge'}/${name}.webp?v=1`, import.meta.url).href; }
   return a.ok ? a.im : null;
 }
 const SKY = { valley: ['#6fb7e8', '#d9efd8', '#2f7fae'], canyon: ['#e88a4a', '#ffd9a0', '#3c7f8c'], gorge: ['#22365e', '#7f9cc4', '#1d4566'] };
