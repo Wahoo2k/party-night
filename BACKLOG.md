@@ -7904,3 +7904,5 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Checked: all unit tests, crew and estimate e2e, TV pictures at 960×540, real pages with bots. Closest Wins' and Deep Cut's full boards were checked with
   made-up answers. Not seen on a real TV or phone. Admin TVs only (none of these games is on sale).
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
+- Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
+  ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
