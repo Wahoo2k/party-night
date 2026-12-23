@@ -26,20 +26,24 @@ function need(box) {
   }
   return k;
 }
-export function fitWords(root) {
-  if (!root || typeof document === 'undefined') return;
+// parts: the elements a redraw built new (js/keepdom.js); the rest was measured when it was first drawn.
+export function fitWords(root, parts) {
+  if (!root || typeof document === 'undefined' || (parts && !parts.length)) return;
   const boxes = new Set();
-  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let t = tw.nextNode(); t; t = tw.nextNode()) {
-    if (!/\S{8}/.test(t.data)) continue;
-    let el = t.parentElement;
-    while (el && el !== root && isInline(getComputedStyle(el).display)) el = el.parentElement;
-    if (el) boxes.add(el);
+  for (const part of parts || [root]) {
+    const tw = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+    for (let t = tw.nextNode(); t; t = tw.nextNode()) {
+      if (!/\S{8}/.test(t.data)) continue;
+      let el = t.parentElement;
+      while (el && el !== root && isInline(getComputedStyle(el).display)) el = el.parentElement;
+      if (el) boxes.add(el);
+    }
   }
-  for (const box of boxes) {
-    const base = parseFloat(getComputedStyle(box).fontSize);
+  // Everything is measured first and changed after: a change between two measurements makes the browser lay the whole
+  // screen out again for the next one (23 Dec, a third of a redraw on a slowed computer).
+  for (const [box, base, k0] of [...boxes].map(box => [box, parseFloat(getComputedStyle(box).fontSize), need(box)])) {
     const was = box.style.fontSize;
-    let k = need(box);
+    let k = k0;
     for (let pass = 0; pass < 3 && k < 1; pass++) {
       const now = parseFloat(getComputedStyle(box).fontSize), next = Math.max(base * FLOOR, 12, Math.floor(now * k * 0.97));
       if (next >= now) break;
