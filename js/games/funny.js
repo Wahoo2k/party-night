@@ -3,6 +3,7 @@
 // a sentence with two blanks, each filled by a different player who can't see the other's half; the room votes on the
 // finished sentences and both writers score. The Encore final: the night's top answer comes back and everyone writes
 // what came of it (8 Dec, C007).
+import { seat } from './seat.js';
 import { knock } from '../knock.js';
 import { quote } from '../reel.js';
 import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
@@ -993,3 +994,7 @@ export function reel(s) {
   return picks.map((x, i) => quote({ kick: i === n - 1 ? 'The biggest laugh of the game' : x.got.length === x.of && x.of > 2 ? 'Everybody voted for this one' : 'The room loved this one',
     ask: x.pair ? '' : x.ask || (picOf(x.q) ? '' : PT(s, x.q)), pic: !x.pair && !x.ask && picOf(x.q) ? `art/${picOf(x.q)}.jpg` : '', text: x.text, by: x.by.map(p => nameOf(s, p)), crowd: x.got.map(p => nameOf(s, p)), foot: `${x.got.length} of ${x.of} votes`, end: i === n - 1 ? 'laugh' : 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'vote';
+export function addPlayer(s, p) { seat(s, p); }

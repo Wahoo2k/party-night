@@ -39,7 +39,12 @@ ok(/Fact|Fib|TRUE|FALSE/.test(await ann.textContent('body')), 'a phone that relo
 const cat = await join('Cat'); await cat.waitForTimeout(2500);
 const h4 = await host();
 ok(h4.audience.some(a => a.name === 'Cat') || h4.players.some(p => p.name === 'Cat'), 'a late joiner is let in (audience or a drop-in seat)');
-ok(/audience|next game|Watch|in progress/i.test(await cat.textContent('body')), 'the late joiner is told what is going on');
+ok((await seatOf('Cat')) || /audience|next game|Watch|in progress/i.test(await cat.textContent('body')), 'the late joiner is told what is going on');
+// 4b. Real or Rubbish seats them at the next question (js/games/seat.js, 23 Dec), and their phone has the question on it.
+for (let i = 0; i < 60 && !(await seatOf('Cat')); i++) await tv.waitForTimeout(1000);
+ok(!!(await seatOf('Cat')) && !(await host()).audience.length, 'the late joiner has a seat before the game is over');
+await cat.waitForTimeout(2500); ok(!/audience/i.test(await cat.textContent('body')), 'and their phone shows the game');
+
 // 5. The TV reloads mid-game: the game and everyone in it are still there.
 const before = (await host()).state?.phase;
 await tv.reload(); await tv.waitForTimeout(4000);

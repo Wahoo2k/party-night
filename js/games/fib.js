@@ -1,5 +1,6 @@
 // Real or Rubbish: a statement appears. True or false? Everyone answers at once. Right answers in a row build a streak
 // that multiplies the points (x2, then x3), and one wrong answer resets it.
+import { seat } from './seat.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { knock } from '../knock.js';
@@ -239,3 +240,7 @@ export function reel(s) {
       ? quote({ kick: `${N(m.right[0])} against everybody`, text, by: [N(m.right[0])], byLine: `${is} Only one knew:`, crowd: m.wrong.map(N), mood: 'sad', foot: note, tone: truth ? 'true' : 'false', end: 'cheer', ms: 5400 })
       : quote({ kick: m.right.length ? 'This one fooled the most people' : 'This one fooled everybody', text, mid: is, crowd: m.wrong.map(N), mood: 'sad', foot: note, tone: truth ? 'true' : 'false', end: 'crowd-ooh', ms: 5400 }); });
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'ask';
+export function addPlayer(s, p) { if (seat(s, p)) s.streak[p.pid] = 0; }

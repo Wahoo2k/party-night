@@ -3,6 +3,7 @@
 // all at the same time. Then the TV plays each player's sounds in turn, and everyone else picks which of four
 // situations it was. A right guess scores; the noise-maker scores for everyone who got it. The last round is the
 // Mash-up: three sounds, double points.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -241,4 +242,12 @@ export function reelPicks(s) {
 }
 export function reel(s) {
   return reelPicks(s).map(x => quote({ kick: x.kind === 'lost' ? 'Nobody got this one' : x.hits.length === x.of ? 'The whole room got it' : 'Loud and clear', ask: x.cards.map(c => CARDS[c][1]).join(' + '), text: PROMPTS[x.q], by: [nameOf(s, x.by)], byLine: 'Performed by', crowd: x.hits.map(p => nameOf(s, p)), foot: x.kind === 'lost' ? 'It made sense at the time' : `${x.hits.length} of ${x.of} guessed it`, end: x.kind === 'lost' ? 'laugh' : 'cheer' }));
+}
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'pick';
+export function addPlayer(s, p) {
+  if (!seat(s, p)) return;
+  s.secret[p.pid] = prompt(s, Math.random); const h = (s.hands[p.pid] = []);
+  while (h.length < HAND) { const c = draw(s, Math.random); if (c === undefined) break; h.push(c); }
 }

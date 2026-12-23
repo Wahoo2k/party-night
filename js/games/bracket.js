@@ -1,5 +1,6 @@
 // Bracket Battle: everyone answers one prompt, the answers go into a knockout bracket, and the room votes match by
 // match until one answer is champion. Before the first match, everyone predicts the winner.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { isRude } from '../names.js';
@@ -419,3 +420,7 @@ export function reel(s) {
     ? quote({ kick: 'The upset of the game', ask: PROMPTS[x.q], text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: `It beat “${x.over}”`, end: 'cheer' })
     : quote({ kick: 'Nothing could beat this', ask: PROMPTS[x.q], text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: x.got.length ? (x.got.length === 1 ? 'One player saw it coming' : `${x.got.length} players saw it coming`) : 'Nobody saw it coming', end: 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'write' && !!s.two === (s.players.length + 1 <= TWO_UPTO);
+export function addPlayer(s, p) { seat(s, p); }

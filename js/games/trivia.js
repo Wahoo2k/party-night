@@ -2,6 +2,7 @@
 // 5 Dec (Tom): our own point steps (150 to 600). 7 Dec (Tom's picks): the cork pinboard look; a hidden Everybody card
 // that everyone answers at once (no bet); and the final, the Last Card, where everyone answers first and then bets on
 // how sure they are.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { shatter } from '../knock.js';
@@ -588,3 +589,7 @@ export function reel(s) {
     ? quote({ kick: 'A very confident answer', ask, text: x.text, by: [N(x.pid)], byLine: 'Answered by', foot: 'It was not', ms: 5400 })
     : quote({ kick: 'The biggest answer of the game', ask, text: x.text, by: [N(x.pid)], byLine: 'Answered by', crowd: x.after.map(N), mood: 'sad', foot: `${x.amt.toLocaleString()} points${x.after.length ? `, after ${x.after.length} wrong` : ''}`, end: 'cheer', ms: 5400 }); });
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'pick';
+export function addPlayer(s, p) { seat(s, p); }

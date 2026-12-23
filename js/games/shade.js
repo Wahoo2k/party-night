@@ -2,6 +2,7 @@
 // Three kinds of round. By eye: the drawing stays up and you match a part. You know this one: a thing whose color
 // everybody knows (a school bus, a flamingo) is shown blank. Memory: a few seconds to look, then a part goes grey. The closer your color, the more you score.
 // The drawings are ours (shade-art.js) and their colors are picked fresh every round.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -326,3 +327,7 @@ export function reel(s) {
       text: `${off ? x.missAt : x.hitAt}% match`, by: [N(who)], byLine: 'Mixed by', end: off ? 'laugh' : 'cheer', foot: off ? 'So close. Not really.' : 'That is a sharp eye' });
   });
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'match' || s.phase === 'look';
+export function addPlayer(s, p) { seat(s, p); }

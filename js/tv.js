@@ -1347,7 +1347,7 @@ function viewFor(pid) { const v = viewFor0(pid); if (owned().admin && v && typeo
 function viewFor0(pid) {
   if (isAudience(pid)) {
     const me = host.audience.find(a => a.pid === pid);
-    return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, over: host.state?.phase === 'over' || undefined, players: host.players.map(p => p.name), fan: host.fans?.[pid] || '', reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
+    return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, over: host.state?.phase === 'over' || undefined, soon: seatSoon() || undefined, players: host.players.map(p => p.name), fan: host.fans?.[pid] || '', reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
@@ -1659,6 +1659,17 @@ function noteAsked() {
   const q = s.q?.q || (Array.isArray(s.qs) ? s.qs[s.n]?.q : '') || s.asking || '';
   if (!q || q === lastAsked) return; lastAsked = q;
   const list = (store.get('pg-asked') || []).filter(x => x !== q); list.push(q); store.set('pg-asked', list.slice(-300));
+}
+// Somebody who arrives mid-game (23 Dec): a game that says when a newcomer fits (seatNow, js/games/seat.js) seats them at the
+// next such moment; until then they watch, and their phone says so.
+const canSeat = () => { try { return !game().seatNow || !!game().seatNow(host.state); } catch { return false; } };
+const seatSoon = () => !!host.state && host.state.phase !== 'over' && !!game()?.seatNow && host.players.length < game().meta.max;
+function seatLate() {
+  if (!host.audience.length || !seatSoon() || !canSeat()) return false;
+  const p = host.audience.shift(); host.players.push(p); ensureFaces();
+  game().addPlayer(host.state, { pid: p.pid, name: p.name });
+  play('join'); say(hostLine('join')); lastSent[p.pid] = null; changed();
+  return true;
 }
 function changed() {
   try { beforeDraw(); } catch (e) { gameFault(e, 'draw'); save(); }
@@ -2017,7 +2028,7 @@ function onMessage(m, line = false) {
       host.players.push((p = aud));
       play('join');
     } else if (aud) { lastSent[aud.pid] = null; return changed(); }
-    if (!p && host.state && game().addPlayer && host.state.phase !== 'over' && host.players.length < game().meta.max) {
+    if (!p && host.state && game().addPlayer && canSeat() && host.state.phase !== 'over' && host.players.length < game().meta.max) {
       const { name, changed: fixedName } = settleName(raw, others);
       host.players.push((p = { pid: m.pid, name, asked: raw, fixed: fixedName, pub }));
       ensureFaces();
@@ -4326,6 +4337,7 @@ const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET
 setInterval(() => {
   if (!host.state || host.paused || stand.el || openHold) return;   // paused, the standings are up, or the host is still explaining
   try { runBots(); } catch (e) { reportFault(e); }
+  try { seatLate(); } catch (e) { reportFault(e); }
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }

@@ -1,5 +1,6 @@
 // Nice Try (was Spin a Yarn, Tall Tales before that, Bluff first; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
 // then everyone tries to pick the truth from the lies. Points for finding the truth and for fooling others.
+import { seat } from './seat.js';
 import { esc, payCard } from '../ui.js';
 import { knock } from '../knock.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
@@ -826,3 +827,7 @@ export function reel(s) {
         <div class="rgot ${n > 7 ? 'many' : ''}">${m.fooled.map((p, i) => `<span class="rslam" style="${at(1900 + i * 160)}">${face(nameOf(s, p), 'sad')}<b>${esc(nameOf(s, p))}</b></span>`).join('')}</div><div class="rfoot rslam" style="${at(3100)}">The truth: ${esc(FACTS[m.fi].a)}</div>` };
   });
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'write';
+export function addPlayer(s, p) { seat(s, p); }

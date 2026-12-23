@@ -1,6 +1,7 @@
 // Inner Clock: the TV names a time ("stop at 9 seconds"). A clock starts, then vanishes after three seconds. Count in
 // your head and tap STOP as close to the target as you can. Some rounds hide the clock from the start, and some
 // show a decoy clock that runs at the wrong speed. Stop times are measured on the TV, so every phone is judged alike.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { slowmoHtml } from '../reveal.js';
@@ -233,3 +234,7 @@ export function reelPicks(s) {
 export function reel(s) {
   return reelPicks(s).map(x => { const d = x.ms - x.target * 1000, by = (Math.abs(d) / 1000).toFixed(2); return quote({ kick: x.kind === 'hit' ? 'The closest stop of the game' : `Time flies for ${nameOf(s, x.who)}`, ask: `Stop at ${x.target} seconds`, text: `${(x.ms / 1000).toFixed(2)} seconds`, by: [nameOf(s, x.who)], byLine: 'Stopped by', foot: by === '0.00' ? 'Exactly on time' : `${by} seconds ${d < 0 ? 'early' : 'late'}`, end: x.kind === 'hit' ? 'cheer' : 'laugh' }); });
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'ready';
+export function addPlayer(s, p) { seat(s, p); }
