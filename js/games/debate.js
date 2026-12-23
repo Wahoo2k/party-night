@@ -2,8 +2,9 @@
 // silly topic one typed line at a time, both writing at once. After each pair of lines, everyone else picks the line
 // they liked in secret, then pulls a tug-of-war rope that way, tapping as fast as they like (22 Dec, Tom took the advice: picking
 // while the rope moved meant the best play was to wait and join the side that was winning). The rope's position after three lines decides it.
-// Pairs take turns, one debate per pair up to eight (8 Dec, Tom, C150: so all 16 debate, about 13 minutes; it was five,
-// and six players never debated at 11-16); while two debate, everyone else is pulling, so nobody just watches.
+// Pairs take turns, one debate per pair, at most five from nine players (23 Dec, Tom: 16 players took about 20 minutes with
+// eight, his 8 Dec choice). So up to ten players all debate; in a bigger room whoever sat out goes first in the next game.
+// While two debate, everyone else is pulling, so nobody just watches.
 import { esc } from '../ui.js';
 import { knock } from '../knock.js';
 import { isRude } from '../names.js';
@@ -21,6 +22,7 @@ export const meta = {
 };
 export const REV = '2026-12-22-pick';   // a secret pick before the pull; was '2026-12-08-ties'
 export const LINES = 3;
+export const DEBATES = 5;   // the most debates in one game from nine players
 export const MUD_MS = 1700;   // the losing side goes through the mud before the verdict is read out
 export const TIMES = { topic: 6000, write: 40000, pick: 10000, pull: 8000, after: 4000, verdict: 8500 };
 export const PTS = { line: 200, win: 500, crowd: 100 };
@@ -257,10 +259,11 @@ const BOT_LINES = ['My opponent clearly hasn\'t thought this through.', 'I have 
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const ps = shuffle(players.map(p => p.pid), rnd), pairs = [];
+  const sat = p => (prev?.pairs?.length && !prev.pairs.flat().includes(p) ? 0 : 1);   // sat out last game: debates first in this one
+  const ps = shuffle(players.map(p => p.pid), rnd).sort((a, b) => sat(a) - sat(b)), pairs = [];
   for (let i = 0; i < ps.length; i += 2) pairs.push([ps[i], ps[i + 1] ?? ps[(i + 2) % ps.length] ?? ps[0]]);
   if (pairs.length && pairs[pairs.length - 1][0] === pairs[pairs.length - 1][1]) pairs[pairs.length - 1][1] = ps.find(p => p !== pairs[pairs.length - 1][0]);
-  const cap = opts.short ? 2 : 8;   // one debate per pair, up to eight (C150)
+  const cap = opts.short ? 2 : DEBATES;
   const seen = new Set(prev?.usedTopic || []);
   const order = shuffle([...TOPICS.keys()], rnd).sort((a, b) => seen.has(TOPICS[a][0]) - seen.has(TOPICS[b][0]));
   const s = {

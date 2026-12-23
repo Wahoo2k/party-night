@@ -92,6 +92,7 @@ body[data-game=cookiejar]:not(.phone),.pvbox[data-game=cookiejar],.ring[data-gam
 .cjtake{display:grid;gap:10px}
 .cjtake .btn,.cjpad .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0}
 .cjtake .btn{min-height:64px}
+.cjhunch{grid-template-columns:repeat(2,minmax(0,1fr))}   /* side by side, so it never sits where the take buttons will be */
 .cjtake small,.cjpad small{font:600 13px/1.1 Outfit,sans-serif;opacity:.8}
 .cjpad{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cjpad .btn{min-height:60px}

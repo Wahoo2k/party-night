@@ -99,11 +99,12 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'check') { const t0 = Date.now(); while (todo(s)) { work(s, todo(s).pid); if (Date.now() - t0 > 40) break; } if (todo(s)) return s; }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
+const tens = n => Math.round(n / 10) * 10;   // points come in tens (Tom, 23 Dec: +83 and +26 looked odd)
 function score(s) {
   const x = s.r === s.rounds - 1 ? 2 : 1, B = L(s).budget;
   s.res = s.players.map(({ pid }) => {
     const R = s.runs[pid], left = B - cost(bridge(s, pid)), hit = s.visit[pid] && s.runs[s.visit[pid]]?.by === pid && s.runs[s.visit[pid]].blame;
-    const own = R.ok ? PTS.across + Math.round((left / B) * PTS.saved) : Math.round((R.dist / 100) * PTS.far), bon = R.caught ? PTS.caught : 0, sab = hit ? PTS.sabotage : 0;
+    const own = R.ok ? PTS.across + tens((left / B) * PTS.saved) : tens((R.dist / 100) * PTS.far), bon = R.caught ? PTS.caught : 0, sab = hit ? PTS.sabotage : 0;
     if (R.ok) s.stat[pid].ok++; if (hit) s.stat[pid].hits++;
     return { pid, ok: R.ok, dist: R.dist, left, own: own * x, caught: bon * x, sab: sab * x, got: (own + bon + sab) * x };
   }).sort((a, b) => b.got - a.got);

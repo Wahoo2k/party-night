@@ -8143,3 +8143,11 @@ the sounds were not heard.
 - A to Boom with 7 or more players (two bombs) ran at 13 to 21 fps on Tom's onn; other games there hold 50 or more. The sparks' flicker made a new
   layout and paint every frame. In Smooth mode the spark no longer flickers (it still burns down the fuse), each bomb is its own layer, and
   the clock's text is only written when the number changes. Slowed-down desktop trace: main-thread work 5.6 s to 2.6 s of 8 s. To be measured on the onn.
+
+## 23 Dec: five changes from the unreleased-games play-test (Tom: "Yes go ahead")
+- Rope a Point: at most five debates (was eight), so with 11 to 16 players up to six people pull all game and debate first in the next one. Reverses C150.
+- Draw What I Say: six pictures from seven players (was one each); whoever missed out describes first next game. Reverses C151 for big rooms.
+- Mix-Up Monster: six or more monsters parade in groups of at most five that take turns; each group is seen before the count, and the results show the top five.
+- The Cookie Jar: while someone is at your jar, guess whether they play fair (+10) or sneak (+30). Paid with the jar result; a side guess never holds up the room when someone has left (`opt` on a bot action, js/absent.js). A tap in the first 0.6 s at the jar is ignored.
+- Bridge Out: bridge points come in tens.
+- Checked: unit tests, the Cookie Jar browser test, every phone screen of four games at 375x667 with 10 players (nothing scrolls), the parade on the TV page with ten monsters. No real TV or phone.

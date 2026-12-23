@@ -2,9 +2,13 @@
 // games always finish.
 import assert from 'node:assert';
 import * as G from '../js/games/debate.js';
-for (const n of [3, 4, 5, 7, 10, 11, 15, 16]) {   // C150: everyone debates, up to 16, with the default settings
+for (const n of [3, 4, 5, 7, 9, 10, 11, 15, 16]) {   // up to ten players everyone debates; five debates at most (Tom, 23 Dec)
   const ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), s = G.setup(ps, Math.random, null, {});
-  const seen = new Set(s.pairs.flat()); assert.equal(seen.size, n, 'everyone debates'); assert.ok(s.pairs.every(([a, b]) => a !== b));
+  const seen = new Set(s.pairs.flat()); assert.equal(seen.size, Math.min(n, 10), 'everyone debates, up to ten'); assert.ok(s.pairs.length <= 5); assert.ok(s.pairs.every(([a, b]) => a !== b));
+}
+{   // whoever sat out debates in the next game
+  const pl = Array.from({ length: 16 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), one = G.setup(pl), out = pl.map(p => p.pid).filter(p => !one.pairs.flat().includes(p)), two = G.setup(pl, Math.random, one);
+  assert.equal(out.length, 6); assert.ok(out.every(p => two.pairs.flat().includes(p)));
 }
 const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() }));
 const s = G.setup(ps); let t = Date.now();

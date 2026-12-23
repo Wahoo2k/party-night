@@ -16,7 +16,7 @@ export function absentWait(G, s, players, now = Date.now()) {
   let c; try { let j = JSON.stringify(s); players.forEach((p, i) => { if (!/^bot-/.test(p.pid)) j = j.split(JSON.stringify(p.pid)).join(`"bot-as${i}"`); }); c = JSON.parse(j); } catch { return 'none'; }
   const pidOf = p => (/^bot-/.test(p.pid) ? p.pid : 'bot-as' + players.indexOf(p));
   const gone = players.filter(p => p.away).map(pidOf), here = players.filter(p => !p.away).map(pidOf);
-  const move = (pid, r) => { try { return G.botAct(G.phoneView(c, pid, now), () => r); } catch { return null; } };
+  const move = (pid, r) => { try { const a = G.botAct(G.phoneView(c, pid, now), () => r); return a?.opt ? null : a; } catch { return null; } };   // opt: a side guess, nobody waits for it
   if (here.some(pid => ROLLS.some(r => move(pid, r)))) return 'none';   // someone here can still do something
   if (!gone.some(pid => ROLLS.some(r => move(pid, r)))) return 'none';
   const from = stepOf(c), dl = c.deadline || 0, ended = () => stepOf(c) !== from || (dl > now && !(c.deadline > now)) || (dl > now + 3000 && c.deadline < dl - 2000);

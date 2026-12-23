@@ -21,6 +21,11 @@ export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const PARTS = ['head', 'body', 'legs'];
 export const TIMES = { head: 50000, body: 50000, legs: 50000, name: 30000, vote: 25000, result: 9000 };
 export const PTS = { namer: 100, artist: 50 };
+// Ten monsters in one row were tiny (23 Dec, Tom: five at a time). A bigger parade comes out in groups that take turns on
+// the TV until the vote ends; every group is seen at least once, and the results show the five the room liked best.
+export const ROW = 5, GROUP_MS = 8000;
+export const groupsOf = n => { const g = Math.ceil(n / ROW), out = []; let at = 0; for (let i = 0; i < g; i++) { const k = Math.ceil((n - at) / (g - i)); out.push([at, at + k]); at += k; } return out; };
+const voteMs = n => TIMES.vote + (groupsOf(n).length - 1) * GROUP_MS;
 // Where each part joins the next: two little marks on the edges of the drawing pad, so necks and waists line up.
 const JOIN = { top: [[96, 6], [160, 6]], bottom: [[96, 250], [160, 250]] };
 const marks = edges => edges.flatMap(e => JOIN[e].map(([x, y]) => ({ c: 7, w: 2, p: [x, y, x + 0.1, y] })));
@@ -57,7 +62,7 @@ function toName(s, now) {
 }
 function toVote(s, now) {
   for (const m of monsters(s)) if (!s.names[m.k]) s.names[m.k] = { text: `Monster ${m.k + 1}`, auto: true };
-  s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; s.voteAt = now;
+  s.phase = 'vote'; s.round++; s.deadline = now + voteMs(s.order.length); s.voteAt = now;
 }
 function settle(s, now) {
   const ms = monsters(s), tally = Object.fromEntries(ms.map(m => [m.k, 0])), gain = {};
@@ -90,7 +95,10 @@ export function act(s, pid, a, now = Date.now()) {
   } else if (s.phase === 'vote' && a.type === 'vote' && s.votes[pid] === undefined) {
     const k = Math.round(Number(a.k)); if (!myVotable(s, pid).some(m => m.k === k)) return s;
     s.votes[pid] = k;
-    if (s.players.every(p => s.votes[p.pid] !== undefined || !myVotable(s, p.pid).length)) settle(s, now);
+    if (s.players.every(p => s.votes[p.pid] !== undefined || !myVotable(s, p.pid).length)) {
+      const seen = groupsOf(s.order.length), all = s.voteAt + (seen.length > 1 ? seen.length * GROUP_MS : 0);   // everyone voted by name: still show every group once
+      if (now >= all) settle(s, now); else s.deadline = Math.min(s.deadline, all);
+    }
   }
   return s;
 }
@@ -151,7 +159,12 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'name') v.waiting = monsters(s).filter(m => !s.names[m.k]).map(m => nameOf(s, m.namer));
   if (s.phase === 'vote' || s.phase === 'result') {
     v.monsters = monsters(s).map(m => ({ ...monsterView(s, m), ...(s.phase === 'result' ? { votes: s.result.tally[m.k], voters: Object.entries(s.votes).filter(([, k]) => k === m.k).map(([pid]) => nameOf(s, pid)) } : {}) }));
-    if (s.phase === 'vote') v.voted = Object.keys(s.votes).length;
+    v.monsters.forEach((m, i) => (m.no = i + 1));   // the number on the phones
+    const g = groupsOf(v.monsters.length);
+    if (s.phase === 'vote') {
+      v.voted = Object.keys(s.votes).length;
+      if (g.length > 1) { const k = Math.floor(Math.max(0, now - s.voteAt) / GROUP_MS) % g.length; v.group = k + 1; v.groups = g.length; v.monsters = v.monsters.slice(...g[k]); }
+    } else if (g.length > 1) { v.more = v.monsters.length - ROW; v.monsters = v.monsters.sort((a, b) => b.votes - a.votes || a.no - b.no).slice(0, ROW); }
   }
   if (s.phase === 'over') v.gallery = (s.gallery || []).map((m, i) => ({ ...m, i })).sort((a, b) => b.votes - a.votes || a.i - b.i).slice(0, 8);
   return v;
@@ -178,7 +191,7 @@ export function renderTV(v, el) {
   if (v.phase === 'name') h = `<h2>The monsters are being stitched…</h2><p class="say">Name the monster on your phone.</p><div class="mmstitch">${'<i></i>'.repeat(5)}</div><p class="muted">${v.waiting.length ? `Waiting for ${v.waiting.map(esc).join(', ')}` : 'All named!'} <span class="clock inline">${v.left}</span></p><button class="btn ghost" data-host="next">Start the parade</button>`;
   if (v.phase === 'vote' || v.phase === 'result') {
     const top = v.phase === 'result' ? Math.max(0, ...v.monsters.map(m => m.votes)) : -1;
-    h = `<h2>${v.phase === 'vote' ? 'The monster parade' : 'The crowd favorite'}</h2><div class="mmparade" style="--n:${v.monsters.length}">${v.monsters.map((m, i) => `<div class="mmslot ${v.phase === 'result' && m.votes === top && top > 0 ? 'best' : ''}" style="--i:${i}"><span class="dwnum">${i + 1}</span>${monsterHtml(m, v.phase === 'vote' ? 'walk' : '')}<b>${esc(m.name)}</b><small>${v.phase === 'result' ? `${m.votes} vote${m.votes === 1 ? '' : 's'} · named by ${esc(m.namer)}` : `by ${m.by.map(esc).join(', ')}`}</small>${v.phase === 'result' ? voterFaces(m.voters, `${0.3 + i * 0.12}s`) : ''}</div>`).join('')}</div>
+    h = `<h2>${v.phase === 'vote' ? `The monster parade${v.groups ? ` <small>${v.group} of ${v.groups}</small>` : ''}` : v.more ? 'The room\'s top five' : 'The crowd favorite'}</h2><div class="mmparade" style="--n:${v.monsters.length}">${v.monsters.map((m, i) => `<div class="mmslot ${v.phase === 'result' && m.votes === top && top > 0 ? 'best' : ''}" style="--i:${i}"><span class="dwnum">${m.no}</span>${monsterHtml(m, v.phase === 'vote' ? 'walk' : '')}<b>${esc(m.name)}</b><small>${v.phase === 'result' ? `${m.votes} vote${m.votes === 1 ? '' : 's'} · named by ${esc(m.namer)}` : `by ${m.by.map(esc).join(', ')}`}</small>${v.phase === 'result' ? voterFaces(m.voters, `${0.3 + i * 0.12}s`) : ''}</div>`).join('')}</div>
       ${v.phase === 'vote' ? `<p class="muted">Vote for your favorite on your phone. ${v.voted} voted. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Count the votes</button>` : `<p class="muted">Each vote: +${PTS.namer} for the name, +${PTS.artist} for each artist.</p><button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`}`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;

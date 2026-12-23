@@ -44,6 +44,15 @@ const take = (s, t, takes) => { for (const p of [...s.order]) { const n = Math.m
   G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
   assert.deepEqual([G.jarsFor(3), G.jarsFor(6), G.jarsFor(6, { short: true }), G.jarsFor(6, { long: true })], [5, 4, 3, 6]);
 }
+{ // the guess while you wait: about the player at the jar, once, never at your own turn, and it pays at the result
+  const s = G.setup(P(4)); let t = Date.now(); inOrder(s, ['p0', 'p1', 'p2', 'p3']);
+  G.act(s, 'p0', { type: 'hunch', at: 0, sneak: 1 }, t); assert.equal(s.hunch.p0, undefined, 'not about yourself');
+  G.act(s, 'p1', { type: 'hunch', at: 0, sneak: 1 }, t); G.act(s, 'p1', { type: 'hunch', at: 0, sneak: 0 }, t); assert.equal(s.hunch.p1.p0, 1, 'one guess');
+  G.act(s, 'p2', { type: 'hunch', at: 0, sneak: 0 }, t); assert.ok(!/hunch/.test(JSON.stringify(G.tvView(s, t))), 'the TV never shows guesses');
+  G.act(s, 'p0', { type: 'take', n: 5 }, t); G.act(s, 'p3', { type: 'hunch', at: 0, sneak: 1 }, t); assert.equal(s.hunch.p3, undefined, 'too late once they have taken');
+  G.act(s, 'p3', { type: 'hunch', at: 1, sneak: 0 }, t); take(s, t, {}); while (s.phase !== 'result') { t += 60000; G.tick(s, t); }
+  assert.deepEqual([s.result.hunch.p1, s.result.hunch.p2, s.result.hunch.p3], [G.HUNCH.sneak, 0, G.HUNCH.fair]); assert.equal(s.scores.p1, 300 + G.HUNCH.sneak);
+}
 let fails = 0, caught = 0, jars = 0, clean = 0;
 for (let g = 0; g < 300; g++) {
   const n = 3 + (g % 10), ps = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
@@ -57,7 +66,7 @@ for (let g = 0; g < 300; g++) {
     if (was === 'count' && st.phase === 'result') { jars++; if (st.result.guilty) caught++; if (st.result.clean) clean++; }
   }
   if (st.phase !== 'over') fails++;
-  assert.ok(Object.values(st.scores).every(x => x >= 0 && x % 100 === 0));
+  assert.ok(Object.values(st.scores).every(x => x >= 0 && x % 10 === 0));
 }
 { // Tom, 22 Dec: "why they would not just bet max". Always sneaking two must not be the way to win, even at a table that
   // votes at random; and playing fair must stay a real choice. Everyone else sneaks two in three jars of ten.

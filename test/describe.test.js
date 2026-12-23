@@ -14,8 +14,9 @@ G.act(s, others[0], { type: 'vote', pick: others[1] }, t); G.act(s, others[1], {
 G.act(s, others[2], { type: 'vote', pick: others[1] }, t); G.act(s, d, { type: 'vote', pick: others[1] }, t);
 assert.equal(s.phase, 'result');
 assert.equal(s.scores[others[1]], 300); assert.equal(s.scores[others[0]], 100); assert.equal(s.scores[d], 300);
-// C151: everyone describes once; 60 s pictures from seven players
-for (const n of [3, 6, 7, 10]) { const pl = Array.from({ length: n }, (_, i) => ({ pid: 'q' + i, name: 'Q' + i })), st = G.setup(pl); assert.equal(st.order.length, n <= G.TWICE_UPTO ? 2 * n : n);  /* 19 Dec: twice each at 3-4 */ assert.equal(new Set(st.order).size, n); assert.equal(st.dtime, n >= 7 ? 60000 : 75000); assert.ok(st.deadline - Date.now() <= st.dtime + 50); }
+// up to six players everyone describes; six pictures of 60 s from seven players (Tom, 23 Dec)
+for (const n of [3, 6, 7, 10]) { const pl = Array.from({ length: n }, (_, i) => ({ pid: 'q' + i, name: 'Q' + i })), st = G.setup(pl); assert.equal(st.order.length, n <= G.TWICE_UPTO ? 2 * n : Math.min(n, 6));  /* 19 Dec: twice each at 3-4 */ assert.equal(new Set(st.order).size, Math.min(n, 6)); assert.equal(st.dtime, n >= 7 ? 60000 : 75000); assert.ok(st.deadline - Date.now() <= st.dtime + 50); }
+{ const pl = Array.from({ length: 10 }, (_, i) => ({ pid: 'q' + i, name: 'Q' + i })), one = G.setup(pl), two = G.setup(pl, Math.random, one); assert.ok(pl.every(p => one.order.includes(p.pid) || two.order.includes(p.pid)), 'whoever missed out describes in the next game'); }
 let fails = 0;
 for (let g = 0; g < 200; g++) {
   const n = 3 + (g % 8), pl = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

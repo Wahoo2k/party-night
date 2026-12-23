@@ -1,7 +1,7 @@
 // Draw What I Say (5 Dec): one player sees a simple picture of shapes on their phone and describes it out loud; everyone
 // else draws it at the same time on their own phone. Then the original goes up next to every copy and the room votes
-// for the closest one. The describer takes turns, so everyone describes once (8 Dec, Tom, C151: everyone, all ten; it
-// was five), with 60 s pictures from seven players so a big game stays short.
+// for the closest one. The describer takes turns, so everyone describes once. From seven players it is six pictures of 60 s
+// (23 Dec, Tom: ten players took about 13 minutes); whoever missed out describes first in the next game.
 import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
 import { svgFor, cleanStrokes, mountPad } from './sketch.js';
@@ -19,7 +19,7 @@ export const meta = {
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const TIMES = { describe: 75000, describeBig: 60000, vote: 25000, result: 8000 };
-export const BIG = 7, TWICE_UPTO = 4;   // from this many players a picture gets TIMES.describeBig
+export const BIG = 7, BIG_PICTURES = 6, TWICE_UPTO = 4;   // from BIG players a picture gets TIMES.describeBig, and there are BIG_PICTURES of them
 export const PTS = { vote: 100, describer: 100 };
 
 // ---------- the pictures: a few shapes in a 3×3 grid, drawn as the same strokes a phone makes ----------
@@ -56,8 +56,9 @@ export const pictureStrokes = (pic, jitter = 0, rnd = Math.random) => cleanStrok
 // ---------- the game ----------
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const cap = opts.short ? 3 : players.length;   // everyone describes once (C151)
-  let order = shuffle(players.map(p => p.pid), rnd).slice(0, Math.min(players.length, cap));
+  const cap = opts.short ? 3 : players.length >= BIG ? BIG_PICTURES : players.length;
+  const missed = p => (prev?.order?.length && !prev.order.includes(p) ? 0 : 1);   // didn't describe last game: first in this one
+  let order = shuffle(players.map(p => p.pid), rnd).sort((a, b) => missed(a) - missed(b)).slice(0, Math.min(players.length, cap));
   // 3 or 4 players: everyone describes twice (review pick #16, 19 Dec: three players were done in about a minute).
   if (!opts.short && players.length <= TWICE_UPTO) order = [...order, ...shuffle([...order], rnd)];
   const s = { game: 'describe', players: players.map(p => ({ pid: p.pid, name: p.name })), order, i: 0, round: 0, dtime: players.length >= BIG ? TIMES.describeBig : TIMES.describe, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };

@@ -10,6 +10,9 @@
 //    max"). In simulated games the player who always sneaks two wins 23% at four players where an even game is 25%, and
 //    far less once the others vote with any care; the worst case is six players voting purely at random (26%, even is 17%).
 //    Check it again (test/cookiejar.test.js) before touching these numbers.
+// While the jar goes round, everyone else at that jar guesses whether the player there takes a fair share or sneaks (23 Dec,
+// Tom: up to 105 seconds between turns in a full room). A right guess pays HUNCH.fair or HUNCH.sneak: people sneak about one
+// time in four, so always tapping the same button earns the same either way. Small on purpose: a cookie is 100.
 // Why (the evaluation, 22 Dec): with typed promises, promising the most and never cheating always won, and an even split
 // always fitted, so nobody had a reason to steal or to argue.
 // Closeness: going to a shared pot one at a time and seeing only what is left is also a challenge in a TV show; it is on
@@ -21,9 +24,9 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { knock } from '../knock.js';
 
 // The game's own stylesheet (its screens, colours and backdrop), so new games don't all edit css/app.css.
-if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css?v=2', import.meta.url).href }));
+if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css?v=3', import.meta.url).href }));
 
-export const REV = '2026-12-22-fairshare';
+export const REV = '2026-12-23-hunch';   // the guess while you wait; was '2026-12-22-fairshare'
 export const meta = {
   id: 'cookiejar',
   name: 'The Cookie Jar',
@@ -33,6 +36,7 @@ export const meta = {
   hold: [],   // every screen runs on its own clock; the remote's Next skips ahead
 };
 
+export const HUNCH = { fair: 10, sneak: 30 };
 export const SHARE = 3, SPARE = 3, EXTRA = 2, UNIT = 100, FINAL = 2;
 // From 8 players two jars go round at once (review pick #11, Tom 19 Dec), so the pass takes about half as long.
 export const TWO_AT = 8;
@@ -71,7 +75,7 @@ function begin(s, now, rnd) {
   s.n++; const L = s.players.length >= TWO_AT ? 2 : 1, line = shuffle(s.players.map(p => p.pid), rnd);
   s.lanes = Array.from({ length: L }, (_, k) => { const order = line.filter((_, i) => i % L === k), size = order.length * SHARE + SPARE; return { order, turn: 0, size, left: size, deadline: now + turnMs(s) }; });
   s.order = s.lanes.flatMap(l => l.order);
-  s.takes = {}; s.found = {}; s.claims = {}; s.votes = {}; s.tally = {}; s.turn = 0; s.thief = null; s.step = 0; s.stage = ''; s.stepAt = 0; s.result = null;
+  s.hunch = {}; s.takes = {}; s.found = {}; s.claims = {}; s.votes = {}; s.tally = {}; s.turn = 0; s.thief = null; s.step = 0; s.stage = ''; s.stepAt = 0; s.result = null;
   for (const l of s.lanes) s.found[curOf(l)] = l.left;
   s.phase = 'pass'; s.round++; s.deadline = now + turnMs(s);
 }
@@ -122,18 +126,19 @@ function stepCount(s, now) {
   } else toResult(s, now);
 }
 function toResult(s, now) {
-  const per = UNIT * (last(s) ? FINAL : 1), before = { ...s.scores }, gain = {}, bonus = {}, lost = {};
+  const per = UNIT * (last(s) ? FINAL : 1), before = { ...s.scores }, gain = {}, bonus = {}, lost = {}, hunch = {};
   const extra = pid => Math.max(0, s.takes[pid] - SHARE), votesFor = pid => Object.values(s.votes).filter(x => x === pid).length;
   for (const { pid } of s.players) {
     const to = s.votes[pid], right = to !== undefined && stole(s, to);
     lost[pid] = Math.min(s.takes[pid], extra(pid) * votesFor(pid)) * per;
     gain[pid] = s.takes[pid] * per; bonus[pid] = right ? extra(to) * per : 0;
     if (right) s.spotted[pid]++;
-    s.sneaked[pid] += extra(pid); s.scores[pid] += gain[pid] + bonus[pid] - lost[pid];
+    hunch[pid] = Object.entries(s.hunch?.[pid] || {}).reduce((a, [who, sneak]) => a + (stole(s, who) === !!sneak ? (sneak ? HUNCH.sneak : HUNCH.fair) : 0), 0);
+    s.sneaked[pid] += extra(pid); s.scores[pid] += gain[pid] + bonus[pid] + hunch[pid] - lost[pid];
   }
   const guilty = s.thief ? stole(s, s.thief) : null; if (guilty) s.caught++;
   { const V = Object.entries(s.votes); for (const { pid } of s.players) if (stole(s, pid)) (s.reel ||= []).push({ who: pid, took: s.takes[pid], caught: s.thief === pid, on: V.filter(([, x]) => x === pid).map(([p]) => p), off: V.filter(([p, x]) => p !== pid && x !== pid).map(([p]) => p) }); }   // for the highlight reel
-  s.result = { gain, bonus, lost, before, guilty, clean: !s.players.some(p => stole(s, p.pid)) };
+  s.result = { gain, bonus, lost, hunch, before, guilty, clean: !s.players.some(p => stole(s, p.pid)) };
   audMark(s, 'j' + s.n, guilty ? 0 : 1);
   s.step = s.order.length; s.stage = 'verdict'; s.phase = 'result'; s.round++; s.stepAt = 0; s.deadline = now + TIMES.result;
 }
@@ -149,6 +154,9 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'pass' && a.type === 'take' && curOf(laneOf(s, pid)) === pid) {
     if (takesFor(laneOf(s, pid).left).includes(a.n)) took(s, pid, a.n, now);
+  } else if (s.phase === 'pass' && a.type === 'hunch' && (a.sneak === 0 || a.sneak === 1)) {   // about whoever is at your jar now, once, and only until they have taken
+    const at = curOf(laneOf(s, pid)); if (!at || at === pid || a.at !== s.order.indexOf(at) || s.hunch?.[pid]?.[at] !== undefined) return s;
+    ((s.hunch ||= {})[pid] ||= {})[at] = a.sneak;
   } else if (s.phase === 'claim' && a.type === 'claim' && s.claims[pid] === undefined && claimers(s).includes(pid)) {
     if (claimsFor(s, pid).includes(a.n)) { s.claims[pid] = a.n; if (claimers(s).every(p => s.claims[p] !== undefined)) toVote(s, now); }
   } else if (s.phase === 'vote' && a.type === 'vote') {   // a vote can move while the room argues
@@ -232,6 +240,7 @@ export function cueEvent(s) {
 // Bots sneak about one time in four, cover for it, and point at the place where the numbers stop adding up.
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'pass' && v.mine && rnd() < 0.5) { const o = v.takes; return { type: 'take', n: v.nudge || rnd() < 0.26 ? o[o.length - (rnd() < 0.6 ? 1 : Math.min(2, o.length))] : o[0] }; }
+  if (v.phase === 'pass' && v.hunchAt >= 0 && v.hunch === null && rnd() < 0.3) return { type: 'hunch', at: v.hunchAt, sneak: rnd() < 0.3 ? 1 : 0, opt: true };   // opt: nobody waits for it
   if (v.phase === 'claim' && v.claims && v.claim === null && rnd() < 0.3) { const lie = Math.max(0, v.saw - Math.max(0, v.take - SHARE)); return { type: 'claim', n: v.claims.includes(lie) ? lie : v.saw }; }
   if (v.phase === 'vote' && !v.vote && rnd() < 0.2) { const hot = v.suspects.filter(x => x.hot), o = hot.length && rnd() < 0.75 ? hot : v.suspects; return o.length ? { type: 'vote', i: o[Math.floor(rnd() * o.length)].i } : null; }
   return null;
@@ -259,7 +268,7 @@ export function tvView(s, now = Date.now()) {
       voted: s.phase === 'vote' ? s.votes[pid] !== undefined : undefined,
       votes: counting ? s.tally[pid] || 0 : s.phase === 'vote' ? live[pid] || 0 : undefined, thief: counting && s.thief === pid,
       take: shown.has(pid) ? s.takes[pid] : null, stole: shown.has(pid) && stole(s, pid),
-      gain: res ? s.result.gain[pid] : undefined, bonus: res ? s.result.bonus[pid] : undefined, lost: res ? s.result.lost[pid] : undefined,
+      gain: res ? s.result.gain[pid] : undefined, bonus: res ? s.result.bonus[pid] : undefined, lost: res ? s.result.lost[pid] : undefined, hunch: res ? s.result.hunch[pid] : undefined,
     };
   });
   if (s.phase === 'pass') v.ats = s.lanes.filter(curOf).map(l => ({ name: nameOf(s, curOf(l)), jar: jarName(s, l), pos: l.turn + 1, of: l.order.length, should: shouldAt(l, l.turn) }));
@@ -284,6 +293,7 @@ export function phoneView(s, pid) {
   if (v.take !== null) v.saw = s.found[pid];   // what you found when the jar reached you: yours to tell or not
   if (s.phase === 'pass') {
     v.mine = curOf(l) === pid; v.pos = pos + 1; v.ahead = pos - l.turn; v.at = curOf(l) ? nameOf(s, curOf(l)) : ''; v.turn = s.turn;
+    if (curOf(l) && !v.mine) { v.hunchAt = s.order.indexOf(curOf(l)); v.hunch = s.hunch?.[pid]?.[curOf(l)] ?? null; }
     if (v.mine) { v.jarLeft = l.left; v.should = shouldAt(l, pos); v.prev = pos ? nameOf(s, l.order[pos - 1]) : ''; v.takes = takesFor(l.left); if (s.nudge === pid) v.nudge = true; }   // only at the jar
   } else { v.missing = missingIn(l); v.cleared = !v.missing; }
   if (s.phase === 'claim') { v.claim = s.claims[pid] ?? null; if (claimers(s).includes(pid)) { v.claims = claimsFor(s, pid); v.should = shouldAt(l, pos); } }
@@ -293,7 +303,7 @@ export function phoneView(s, pid) {
     v.suspects = s.players.map((p, i) => ({ i, pid: p.pid, name: p.name, claim: s.claims[p.pid] ?? null, hot: hot.has(p.pid), at: s.order.indexOf(p.pid) })).filter(x => x.pid !== pid && sus.includes(x.pid)).sort((a, b) => a.at - b.at).map(({ pid: _, at, ...x }) => x);
   }
   if (s.phase === 'count') { v.suspect = s.thief ? nameOf(s, s.thief) : ''; v.clean = !missing(s); }
-  if (s.phase === 'result') { const r = s.result; v.result = { gain: r.gain[pid], bonus: r.bonus[pid], lost: r.lost[pid], me: s.thief === pid, guilty: r.guilty, clean: r.clean, voted: s.votes[pid] ? nameOf(s, s.votes[pid]) : '', stole: stole(s, pid) }; }
+  if (s.phase === 'result') { const r = s.result; v.result = { gain: r.gain[pid], bonus: r.bonus[pid], lost: r.lost[pid], hunch: r.hunch?.[pid] || 0, me: s.thief === pid, guilty: r.guilty, clean: r.clean, voted: s.votes[pid] ? nameOf(s, s.votes[pid]) : '', stole: stole(s, pid) }; }
   return v;
 }
 
@@ -339,7 +349,7 @@ function people(v) {
     let foot = '';
     if (v.phase === 'vote') foot = `<small class="cjsw ${p.voted ? 'done' : ''}">${p.voted ? 'voted ✓' : 'thinking…'}</small>`;
     if (counting && p.votes) foot = `<small class="cjsw votes">${p.votes} vote${p.votes === 1 ? '' : 's'}</small>`;
-    if (res) foot += `<small class="cjgain ${p.gain ? '' : 'zero'}" data-beat="1">${p.gain ? pts(p.gain) : '0'}</small>${p.lost ? `<small class="cjgain lose" data-beat="2">−${p.lost.toLocaleString()}</small>` : ''}${p.bonus ? `<small class="cjgain bonus" data-beat="2">${pts(p.bonus)}</small>` : ''}`;
+    if (res) foot += `<small class="cjgain ${p.gain ? '' : 'zero'}" data-beat="1">${p.gain ? pts(p.gain) : '0'}</small>${p.lost ? `<small class="cjgain lose" data-beat="2">−${p.lost.toLocaleString()}</small>` : ''}${p.bonus + p.hunch ? `<small class="cjgain bonus" data-beat="2">${pts(p.bonus + p.hunch)}</small>` : ''}`;
     if (many && res) foot = `<span class="cjline">${foot}</span>`;   // a full room: votes and points on one line, so the cards stay big enough to read
     const tot = res || v.phase === 'pass' ? `<small class="cjtot"${res ? ' data-beat="2"' : ''}>${p.score.toLocaleString()}</small>` : '';
     const tag = p.thief ? `<u class="cjcrumb">${v.verdict ? (v.verdict.guilty ? 'thief!' : 'innocent') : 'suspect'}</u>` : '';
@@ -390,6 +400,7 @@ export function renderTV(v, el) {
     ${people(v)}<button class="btn ghost" data-host="next">${btn}</button></div>${scores}</div>`;
 }
 
+let atJar = { n: '', at: 0 };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🍪') : esc(v.winner)}</h2><p class="say">You finished ${ord(v.place)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points${v.sneaked ? `, and sneaked ${plural(v.sneaked)}` : ' and never sneaked a cookie'}.</p>`; return; }
@@ -397,10 +408,17 @@ export function renderPhone(v, el, send) {
   const once = (sel, msg) => el.querySelectorAll(sel).forEach(b => (b.onclick = () => { el.querySelectorAll(sel).forEach(x => (x.disabled = true)); send(msg(b)); }));
   const mine = v.take === null ? '' : `You found ${v.saw} and took ${v.take || 'none'}.`;
   if (v.phase === 'pass') {
+    if (!v.mine && v.hunchAt >= 0) {
+      const said = v.hunch !== null;
+      el.innerHTML = `${top}<h2>${esc(v.at)} is at ${v.jarName || 'the jar'}</h2><p class="say">${v.take !== null ? `You found ${v.saw} and took ${v.take || 'none'}. Only you know that. Remember it.` : `${v.ahead === 1 ? "You're next." : `You're ${ord(v.pos)} in line.`} Your share is ${SHARE}.`}</p><p class="say cjask">${said ? `Your guess: ${v.hunch ? 'they sneak extra' : 'they take a fair share'}. Worth +${v.hunch ? HUNCH.sneak : HUNCH.fair} if you're right.` : 'While you wait: what will they do?'}</p>${said ? '' : `<div class="cjtake cjhunch">${[['They play fair', HUNCH.fair], ['They sneak', HUNCH.sneak]].map(([w, n], i) => `<button class="btn ghost" data-opt data-h="${i}">${w}<small>+${n} if right</small></button>`).join('')}</div>`}`;
+      once('[data-h]', b => ({ type: 'hunch', at: v.hunchAt, sneak: +b.dataset.h })); return;
+    }
     if (!v.mine) { el.innerHTML = v.take !== null ? `${top}<h2>You took ${v.take || 'none'}</h2><p class="say">You found ${v.saw} in ${v.jarName || 'the jar'}. Only you know that. Remember it.</p>` : `${top}<h2>${v.ahead === 1 ? "You're next" : `You're ${ord(v.pos)} in line`}</h2><p class="say">${esc(v.at)} is at ${v.jarName || 'the jar'}. Your share is ${SHARE}.</p>`; return; }
     const short = v.should - v.jarLeft;
     el.innerHTML = `${top}<h2 class="win">${v.jarLeft} in ${v.jarName || 'the jar'}</h2><p class="say">${short > 0 ? `There should be ${v.should}. <b class="cjwarn">${plural(short)} already missing!</b>` : v.prev ? 'Nobody has sneaked any yet.' : 'You are first.'} Only you can see this.</p><div class="cjtake">${v.takes.map(n => `<button class="btn ${n > SHARE ? 'ghost' : ''}" data-t="${n}">${n > SHARE ? `Sneak ${n - SHARE} extra<small>lose ${n - SHARE} for each vote against you</small>` : n === SHARE ? `Take my share<small>${n} cookies</small>` : n ? `Take the last ${n}<small>that is all there is</small>` : 'It is empty!<small>no cookies for you</small>'}</button>`).join('')}</div>`;
-    once('[data-t]', b => ({ type: 'take', n: +b.dataset.t })); return;
+    // The jar can arrive just as a guess about the player before is being tapped: that tap must not take cookies.
+    if (atJar.n !== v.n + '.' + v.turn) atJar = { n: v.n + '.' + v.turn, at: Date.now() };
+    el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => { if (Date.now() - atJar.at < 600) return; el.querySelectorAll('[data-t]').forEach(x => (x.disabled = true)); send({ type: 'take', n: +b.dataset.t }); })); return;
   }
   if (v.phase === 'claim') {
     if (v.cleared) { el.innerHTML = `${top}<h2>You're in the clear</h2><p class="say">Nothing is missing from ${v.jarName}. The other jar has some explaining to do.</p>`; return; }
@@ -414,9 +432,9 @@ export function renderPhone(v, el, send) {
     el.querySelectorAll('[data-sw]').forEach(b => (b.onclick = () => send({ type: 'vote', i: +b.dataset.sw }))); return;
   }
   if (v.phase === 'count') { el.innerHTML = `${top}<h2>${v.clean ? 'Nothing missing!' : 'Watch the TV…'}</h2><p class="say">${v.clean ? 'Everyone took their share.' : v.suspect ? `The room accuses ${esc(v.suspect)}.` : 'The room could not agree on a thief.'}</p>`; return; }
-  const r = v.result, net = r.gain + r.bonus - r.lost, sneak = v.take - SHARE;
+  const r = v.result, net = r.gain + r.bonus + r.hunch - r.lost, sneak = v.take - SHARE;
   const why = [r.stole ? (r.lost ? `You sneaked ${sneak}, and the votes cost you ${r.lost.toLocaleString()}.` : `You sneaked ${sneak} and nobody noticed.`) : r.me ? 'They accused you, and you were innocent.' : r.clean ? 'Nobody sneaked any.' : '',
-    r.voted ? (r.bonus ? `You spotted ${esc(r.voted)}: +${r.bonus.toLocaleString()}.` : `${esc(r.voted)} took a fair share.`) : ''].filter(Boolean).join(' ');
+    r.voted ? (r.bonus ? `You spotted ${esc(r.voted)}: +${r.bonus.toLocaleString()}.` : `${esc(r.voted)} took a fair share.`) : '', r.hunch ? `Your guesses while you waited: +${r.hunch}.` : ''].filter(Boolean).join(' ');
   el.innerHTML = `${top}<h2 class="${r.lost ? 'lose' : net > 0 ? 'win' : ''}">${r.lost ? 'Caught!' : net ? pts(net) : '0'}</h2><p class="say">${why || `You keep ${plural(v.take)}.`}</p>`;
 }
 
