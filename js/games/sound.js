@@ -4,6 +4,7 @@
 // situations it was. A right guess scores; the noise-maker scores for everyone who got it. The last round is the
 // Mash-up: three sounds, double points.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
 import { rec } from '../recorded.js';
 import { voterFaces } from '../reveal.js';
@@ -79,6 +80,7 @@ function show(s, now) {
   got[pid] += hits.length * MAKER_PTS * mult(s);
   const before = { ...s.scores }; s.players.forEach(p => (s.scores[p.pid] += got[p.pid]));
   s.result = { pid, right, hits, got, before };
+  (s.reel ||= []).push({ by: pid, q: s.secret[pid], cards: s.picks[pid].slice(), hits, of: s.players.length - 1 });   // for the highlight reel
   s.phase = 'show'; s.round++; s.deadline = now + TIMES.show;
 }
 function after(s, now, rnd) {
@@ -230,4 +232,13 @@ export function renderPhone(v, el, send) {
     const ok = !v.mine && v.guess === v.right;
     el.innerHTML = `<h2 class="${v.got > 0 ? 'win' : ''}">${v.mine ? (v.hits ? `${v.hits} got yours! +${v.got}` : 'Nobody got yours') : ok ? `You got it! +${v.got}` : 'Not this time'}</h2><p class="say">It was ${v.mine ? 'yours' : `${esc(v.maker)}'s`}: <b>${esc(v.options[v.right])}</b></p><p class="muted">${v.score.toLocaleString()} points</p>`;
   }
+}
+
+// The highlight reel (js/reel.js): the sounds nobody understood, then the ones the whole room got.
+export function reelPicks(s) {
+  const all = s.reel || [], hit = [...all].filter(x => x.hits.length > 1).sort((a, b) => b.hits.length - a.hits.length || b.cards.length - a.cards.length)[0], lost = all.find(x => !x.hits.length && x !== hit);
+  return [lost && { kind: 'lost', ...lost }, hit && { kind: 'hit', ...hit }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => quote({ kick: x.kind === 'lost' ? 'Nobody got this one' : x.hits.length === x.of ? 'The whole room got it' : 'Loud and clear', ask: x.cards.map(c => CARDS[c][1]).join(' + '), text: PROMPTS[x.q], by: [nameOf(s, x.by)], byLine: 'Performed by', crowd: x.hits.map(p => nameOf(s, p)), foot: x.kind === 'lost' ? 'It made sense at the time' : `${x.hits.length} of ${x.of} guessed it`, end: x.kind === 'lost' ? 'laugh' : 'cheer' }));
 }

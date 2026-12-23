@@ -7944,3 +7944,10 @@ missions, and one the room would not allow.
   Not checked on the real TV.
 - Phones in rooms of 13 to 20 at 375×667: Closest Wins' betting step scrolled 17 px (now three columns, "no bets" left out) and House Divided's vote
   8 px. `tools/phoneall.mjs` now has 20 names, so NP=20 checks full rooms; at 390×844 with 10 players no unreleased game scrolls.
+
+## 23 Dec: highlight reels, six more, and Medal Rush's winner scene (admin TVs only)
+Stone Face: the honest player nobody believed, the worst liar, the biggest lie that worked. Bracket Battle: the upset, the champions. Noise Complaint:
+the sounds nobody got and the ones everybody did. Letter Lists: the answer most people had, the one that just survived, the one thrown out. Nugget Hunt:
+fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest off, the one hardly anyone got perfect.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+- Medal Rush: rendered winner scene with gold, silver and bronze numbers (a tie for a place keeps the plain podium, as in every game).

@@ -2,6 +2,7 @@
 // Each thing in exactly the right spot scores 200; a perfect line adds 500 (Tom, 5 Dec: the old 100-a-pair scoring left
 // everyone on nearly the same points).
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth, LINES } from './say.js';
 import { LONG, MORE } from './lineup-bank.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
@@ -131,6 +132,8 @@ function reveal(s, now) {
   rows.forEach(r => (s.scores[r.pid] += r.pts));
   const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.spots >= 3, pts: r.pts }])));   // three of five in place counts as right for the twists
   rows.forEach(r => (r.pts += extra[r.pid]));
+  { const all5 = rows.filter(r => r.spots === N).map(r => r.pid), none = rows.filter(r => r.line && r.spots === 0).sort((a, b) => a.pairs - b.pairs)[0];   // for the highlight reel
+    if ((all5.length && all5.length < s.players.length) || none) (s.reel ||= []).push({ set: s.order[s.i], all5, none: none ? { pid: none.pid, line: none.line.slice(), pairs: none.pairs } : null, of: s.players.length }); }
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + revealMs();
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -430,4 +433,16 @@ function callouts_unused(v) {
 export function phoneHelp(v) {
   if (v.phase === 'order' || v.phase === 'finalPlace') return v.sent ? { wait: true } : {};
   return v.phase === 'reveal' || v.phase === 'finalReveal' ? { wait: true } : null;
+}
+
+// The highlight reel (js/reel.js): the list somebody had furthest from the truth, then the one the fewest people got perfect.
+export function reelPicks(s) {
+  const all = s.reel || [], ace = all.filter(x => x.all5.length).sort((a, b) => a.all5.length - b.all5.length)[0], off = all.filter(x => x.none && x !== ace).sort((a, b) => a.none.pairs - b.none.pairs)[0];
+  return [off && { kind: 'off', set: off.set, pid: off.none.pid, line: off.none.line }, ace && { kind: 'ace', set: ace.set, who: ace.all5, of: ace.of }].filter(Boolean);
+}
+export function reel(s) {
+  const name = (set, i) => SETS[set][1][i][0];
+  return reelPicks(s).map(x => x.kind === 'off'
+    ? quote({ kick: `According to ${nameOf(s, x.pid)}`, ask: SETS[x.set][0], text: `${name(x.set, x.line[0])} first, ${name(x.set, x.line[N - 1])} last`, by: [nameOf(s, x.pid)], byLine: 'Sorted by', foot: 'Nothing in the right place' })
+    : quote({ kick: x.who.length === 1 ? `Only ${nameOf(s, x.who[0])} got it perfect` : 'A perfect list', ask: SETS[x.set][0], text: `${name(x.set, 0)} first, ${name(x.set, N - 1)} last`, mid: 'All five in order', crowd: x.who.map(p => nameOf(s, p)), foot: `${x.who.length} of ${x.of} got it perfect`, end: 'cheer' }));
 }

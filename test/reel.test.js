@@ -48,9 +48,9 @@ for (const n of [3, 5, 8, 10]) {
   if (n > 3) { const s = play(Z, n), k = Z.reelPicks(s); for (const x of k) assert.ok(x.kind === 'bite' ? x.got.length > 1 && !x.got.includes(x.by) : x.by.length <= 2 && x.by.length + x.got.length === n); if (k.length) fits(Z.reel(s), `groan ${n}`); }
 }
 // the third batch
-for (const [id, ns] of [['debate', [3, 6, 10]], ['story', [3, 6, 10]], ['faker', [4, 6, 10]], ['split', [4, 6, 10]], ['quick', [3, 6, 10]], ['imposter', [4, 6, 10]], ['shade', [3, 6, 10]], ['auction', [3, 6, 10]], ['clock', [3, 6, 10]], ['thinice', [3, 6, 10]], ['cookiejar', [4, 6, 10]], ['dares', [3, 6, 10]]]) {
+for (const [id, ns] of [['debate', [3, 6, 10]], ['story', [3, 6, 10]], ['faker', [4, 6, 10]], ['split', [4, 6, 10]], ['quick', [3, 6, 10]], ['imposter', [4, 6, 10]], ['shade', [3, 6, 10]], ['auction', [3, 6, 10]], ['clock', [3, 6, 10]], ['thinice', [3, 6, 10]], ['cookiejar', [4, 6, 10]], ['dares', [3, 6, 10]], ['bracket', [3, 6, 10]], ['letters', [3, 6, 10]], ['sound', [3, 6, 10]], ['straight', [3, 6, 10]], ['gold', [3, 6, 10]], ['lineup', [3, 6, 10]]]) {
   const M = await import(`../js/games/${id}.js`); let some = 0; NEW.push(M);
-  for (const n of ns) for (let k = 0; k < 3; k++) { const s = play(M, n), pk = M.reelPicks(s); some += pk.length; for (const x of pk) { const crowd = x.got || x.yes || x.off || x.foul || x.by, me = x.who || x.odd || x.by; if (Array.isArray(crowd) && id !== 'split' && id !== 'quick') assert.ok(!crowd.includes(me), `${id}: nobody backs themselves`); assert.ok(!x.wrong || !x.wrong.includes(me)); } if (pk.length) fits(M.reel(s), `${id} ${n}`); }
+  for (const n of ns) for (let k = 0; k < 3; k++) { const s = play(M, n), pk = M.reelPicks(s); some += pk.length; for (const x of pk) { const crowd = x.got || x.yes || x.off || x.foul || x.by, me = typeof x.who === 'string' ? x.who : x.odd || x.by; if (Array.isArray(crowd) && id !== 'split' && id !== 'quick') assert.ok(!crowd.includes(me), `${id}: nobody backs themselves`); assert.ok(!x.wrong || !x.wrong.includes(me)); } if (pk.length) fits(M.reel(s), `${id} ${n}`); }
   assert.ok(some, id + ' had something to show');
 }
 // a game saved before the reel existed, or where nothing happened, has none; too much drops the earliest

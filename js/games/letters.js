@@ -1,6 +1,7 @@
 // Letter Lists: one letter, six categories, ninety seconds. Answers must start with the letter;
 // matching answers cancel out; the room can veto answers that don't fit.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 import { line, winnerLine } from './say.js';
 import { BOT_BANK } from './letters-bank.js';
@@ -166,6 +167,16 @@ function scoreRound(s, now) {
   s.before = { ...s.scores };
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   s.gained = g;
+  s.cats.forEach((cat, c) => {   // for the highlight reel: answers the room argued about, and the ones several people had
+    const same = {};
+    for (const { pid } of s.players) {
+      const t = ((s.answers[pid] || [])[c] || '').trim(), j = judge(s, c, pid), no = s.vetoes[`${c}|${pid}`] || [];
+      if (t && j === 'dupe') (same[norm(t)] ||= { t, who: [] }).who.push(pid);
+      if (t && no.length && (j === 'veto' || j === 'ok')) (s.reel ||= []).push({ kind: j === 'veto' ? 'no' : 'phew', cat, L: letter(s), text: t, by: pid, got: no.slice() });
+    }
+    for (const d of Object.values(same)) if (d.who.length > 1) (s.reel ||= []).push({ kind: 'same', cat, L: letter(s), text: d.t, who: d.who });
+  });
+  if (s.reel) s.reel = ['same', 'phew', 'no'].flatMap(k => s.reel.filter(x => x.kind === k).sort((a, b) => (b.who || b.got).length - (a.who || a.got).length).slice(0, 1));   // only the best of each is kept
   s.phase = 'scores';
   s.deadline = now + TIMES.scores;
 }
@@ -378,4 +389,12 @@ export function oddOne(s) {
   if (s.phase !== 'scores' || s.players.length < 3) return null;
   const none = s.players.filter(p => !s.gained[p.pid]);
   return none.length === 1 ? { key: 'll' + s.round, name: none[0].name } : null;
+}
+
+// The highlight reel (js/reel.js): the answer most people had, the one that just survived, and the one the room threw out.
+export function reelPicks(s) { return s.reel || []; }
+export function reel(s) {
+  const N = p => nameOf(s, p), KICK = { same: 'Great minds think alike', phew: 'Somehow, this one counted', no: 'The room said no' };
+  return reelPicks(s).map(x => quote({ kick: KICK[x.kind], ask: `${CATEGORIES[x.cat]}, starting with ${x.L.split('').join(' or ')}`, text: x.text, ...(x.kind === 'same' ? { mid: 'No points for anyone', crowd: x.who.map(N), mood: 'sad', foot: `${x.who.length} players wrote it` }
+    : { by: [N(x.by)], crowd: x.got.map(N), mood: 'neutral', foot: x.got.length === 1 ? 'One player objected' : `${x.got.length} players objected`, end: x.kind === 'no' ? 'laugh' : 'cheer' }) }));
 }
