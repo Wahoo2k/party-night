@@ -7944,3 +7944,5 @@ missions, and one the room would not allow.
   Not checked on the real TV.
 - Phones in rooms of 13 to 20 at 375×667: Closest Wins' betting step scrolled 17 px (now three columns, "no bets" left out) and House Divided's vote
   8 px. `tools/phoneall.mjs` now has 20 names, so NP=20 checks full rooms; at 390×844 with 10 players no unreleased game scrolls.
+- Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
+  (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
