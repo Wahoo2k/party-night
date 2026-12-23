@@ -8039,3 +8039,4 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 - A to Boom, admin look: the name you picked in "Call it" was dark on dark; it is yellow again (css/phone-plates.css).
 - 23 Dec, Closest Wins on admin-linked TVs: the answer is now the biggest thing on its reveal (it was smaller than the question).
 - 23 Dec, Word Turf ends by itself after six turns in a row without a guess (with four players and one gone from each team it never ended); the team with more words found wins. Tested in the unit tests. Its new end line has no recording, so the host is silent there.
+- 23 Dec, Face Down with five or six players on admin-linked TVs: three seats a row, so names went from about 8 to 14 px at 960×540.
