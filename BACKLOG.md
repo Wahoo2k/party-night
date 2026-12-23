@@ -8017,9 +8017,17 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 ## 23 Dec: highlight reels for Word Turf, Match Mates and the word hunt; the room against the TV; five new round signs (admin TVs only)
 - Reels: `agents`, `memory`, `wordhunt`.
 - A game played as one team against the TV (`coopCeremony`) ends on a rendered scene (tools/clips/coop.py): an old wooden TV cracks, droops and waves a
-  white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. The scene is off (`COOP_SCENE`) until its
-  videos are rendered; the reel after it is on.
+  white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. A late twist
+  announcement no longer covers that ending (everyone).
+- Lob Squad has its own winner scene (snowballs hit the lower steps). Checked in a browser with pictures; not on a real TV, no sound check.
 - Round signs: Medal Rush, Bump Off, Lob Squad, Groan Town and Bridge Out. Pictures of a sign in the real game: `tools/signshots.mjs`.
+## 23 Dec: a lighter site package, and the release that failed at 12:02 PM Eastern
+- The package was near GitHub's 1 GB limit (1,073,741,824 bytes; GitHub's publish step only warns above it). It now leaves out about 22 MB the site never
+  serves: `tools/site-exclude.txt` (tests, tools, app sources, server code, recording lists, old voice tryouts). All of it stays in the repo.
+- `test/site-package.test.js` fails if anything the site runs asks for a file on that list. Add new non-site folders to the list.
+- The failed release was not about size: GitHub didn't list the package in the second after the upload, and the re-run then found two. The Release
+  workflow now waits until it is listed and replaces the old one on a re-run. It also prints the size and room left on every run.
+- The recordings (736 MB) still go out with the site until 26 Dec.
 ## 23 Dec 2026: fitting a step to the TV takes fewer layouts
 - `stageFit` tried three design widths at a game's first visit to each step, a full layout each. It now stops when a wider
   one can't be drawn bigger than the best so far, so the result is the same. Nice Try, Trivia Board and Tile Trail did
@@ -8047,3 +8055,7 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   (stock answers scored for them; blanks are now the house's), 72% in Stone Face (won one), 57% in Odd Hand Out, 53% in Noise Complaint.
   Now 0 to 15%. js/games/away.js: nothing tapped for a whole round and nothing yet in this one = away; one tap and they are back.
   Stone Face: their automatic claim pays nothing. Noise Complaint: their noise is skipped. Odd Hand Out: never gets the odd card.
+- 23 Dec, Fair Point on admin-linked TVs: the audience line is readable (it was yellow on newsprint).
+
+## 23 Dec: play-test of the customer games, batch 10
+- Tonight's points: everybody on 0 "tied for third" (or second) and each got points, even someone who had left. No points for 0.

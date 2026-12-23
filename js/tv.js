@@ -1747,7 +1747,8 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
 const shots = []; let shooting = false; const twSeen = new Set(), twCalls = new Map();
-function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
+function shot(x) { if (document.querySelector('.ceremony')) return;   // the game is over: a twist is no longer news
+  shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
   // A twist being played is news only until its round is scored: one still waiting by then is dropped, not shown over the results.
   let x = shots.shift(); while (x?.play !== undefined && (host.state?.tw?.n !== x.play || twSeen.has('e' + x.play))) x = shots.shift();
@@ -2312,7 +2313,7 @@ function coopBar() {
   b.classList.toggle('beat', tgt > 0 && total > tgt);
 }
 setInterval(coopBar, 1000);
-const COOP_SCENE = false;   // on once art/celeb/scene/coop-*.mp4 are rendered
+const COOP_SCENE = true;
 function coopCeremony() {
   const total = coopTotal(), tgt = host.coop?.target || 0, win = !tgt || total > tgt;
   host.counted = true;
@@ -2321,6 +2322,7 @@ function coopCeremony() {
   host.players.forEach(p => { const r = (t.by[p.name] ||= { wins: 0, podiums: 0, games: 0, last: 0 }); r.games++; if (win) { r.pts = (r.pts || 0) + 2; r.tickets = (r.tickets || 0) + 2; } });
   t.games.push({ game: game().meta.name + ' (team)', winners: [win ? 'Everyone' : 'The TV'] });
   coopRecord(total); save();
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the ending
   const el = document.createElement('div'); el.className = 'ceremony coopend';
   el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
   // The set itself gives up, or gloats (23 Dec, admin TVs, on trial; tools/clips/coop.py): it stands at the left, the score beside it.
@@ -2379,7 +2381,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
-const WIN_SCENE = new Set(['bumpoff', 'bridge', 'getaway', 'medals', 'groan', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
+const WIN_SCENE = new Set(['lob', 'bumpoff', 'bridge', 'getaway', 'medals', 'groan', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
@@ -2806,7 +2808,7 @@ function countNight() {
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (Array.isArray(v.nightBonus)) v.nightBonus.filter(n => host.players.some(p => p.name === n)).forEach(n => { row(n).pts = (row(n).pts || 0) + 1; });   // a game's small extra (Werewolf's right ghost guesses, C142)
   if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
-  if (list && !ownEnd() && !alone && !nobody) list.forEach((p, i) => { if (!winners.includes(p.name) && place[i] <= 3 && place[i] > 1) row(p.name).pts = (row(p.name).pts || 0) + (place[i] === 2 ? 2 : 1); });   // tied places share the points
+  if (list && !ownEnd() && !alone && !nobody) list.forEach((p, i) => { if (!winners.includes(p.name) && place[i] <= 3 && place[i] > 1 && (lowWins() || !(p.score <= 0))) row(p.name).pts = (row(p.name).pts || 0) + (place[i] === 2 ? 2 : 1); });   // tied places share the points; scoring nothing is not a place (four people on 0 each got one, 23 Dec)
   t.games.push({ game: game().meta.name, winners });
   showBank(list);
   twoScore(winners);

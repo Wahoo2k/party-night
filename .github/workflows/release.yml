@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     # One at a time. A newer one waiting replaces an older one waiting; one that has started is left to finish.
@@ -54,12 +55,30 @@ jobs:
       - if: steps.go.outputs.yes
         uses: actions/checkout@v4
         with: { ref: '${{ needs.test.outputs.sha }}' }
+      # tools/site-exclude.txt lists what the site never serves (test and build files, app sources, recording lists).
+      # GitHub's limit for the package is 1 GB, counted as 1,073,741,824 bytes.
       - name: Pack the site
         if: steps.go.outputs.yes
-        run: tar --dereference --hard-dereference --exclude=./.git --exclude=./.github -cf "$RUNNER_TEMP/artifact.tar" .
+        run: |
+          tar --dereference --hard-dereference --anchored --exclude-from=tools/site-exclude.txt -cf "$RUNNER_TEMP/artifact.tar" .
+          size=$(stat -c %s "$RUNNER_TEMP/artifact.tar"); left=$(( (1073741824 - size) / 1000000 ))
+          echo "::notice::The site package is $size bytes; $left MB left before GitHub's 1 GB limit."
+          if [ "$left" -lt 25 ]; then echo "::warning::Only $left MB left before GitHub's 1 GB limit."; fi
       - if: steps.go.outputs.yes
         uses: actions/upload-artifact@v4
-        with: { name: github-pages, path: '${{ runner.temp }}/artifact.tar', retention-days: 1, compression-level: 0 }
+        with: { name: github-pages, path: '${{ runner.temp }}/artifact.tar', retention-days: 1, compression-level: 0, overwrite: true }
+      # GitHub sometimes can't see the package in the first second after the upload; that failed one release on 23 Dec.
+      # overwrite (above) is for re-running a failed publish, which used to stop on "multiple artifacts".
+      - name: Wait until GitHub lists the package
+        if: steps.go.outputs.yes
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for i in $(seq 1 12); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq .total_count || echo 0)
+            if [ "$n" = 1 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::warning::GitHub still doesn't list the package after a minute; trying to publish anyway."
       - if: steps.go.outputs.yes
         uses: actions/deploy-pages@v4
         with: { timeout: 1200000 }
