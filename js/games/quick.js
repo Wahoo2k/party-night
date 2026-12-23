@@ -707,7 +707,7 @@ const COLORS = ['#e2483d', '#7fc8a9', '#a9b8ff', '#ffcf6b'];
 // Most Likely To in a full room: the eight names with the most votes (20 bars shrank the whole screen to a strip).
 // Who has answered (DESIGN rule 5): js/tv.js decorate turns this into ticks on the score chips (only the names that have a
 // chip: at 20 players the chips are the top dozen).
-const ticks = v => { const on = new Set(v.scores.slice(0, 12).map(p => p.name)), t = (v.ticks || []).filter(x => on.has(x.name)); return t.length ? `<div class="roster">${t.map(x => `<span class="chip ${x.done ? '' : 'waiting'}">${x.done ? '✓' : '✏️'} ${esc(x.name)}</span>`).join('')}</div>` : ''; };
+const ticks = v => { const on = new Set(v.scores.slice(0, 20).map(p => p.name)), t = (v.ticks || []).filter(x => on.has(x.name)); return t.length ? `<div class="roster">${t.map(x => `<span class="chip ${x.done ? '' : 'waiting'}">${x.done ? '✓' : '✏️'} ${esc(x.name)}</span>`).join('')}</div>` : ''; };
 const mltShown = v => v.options.map((_, i) => i).filter(i => v.counts[i]).sort((a, b) => v.counts[b] - v.counts[a] || a - b).slice(0, 8);
 // Hot Take and Would You Rather (8 Dec, C076): each voter's face slams onto their bar, one at a time; then who read
 // whom comes up one card each, six at a time in a full room (callouts below).
@@ -721,7 +721,7 @@ export function callouts(v) {
 export function renderTV(v, el) {
   if (v.phase === 'vote' && v.kind === 'duel') knock('plank', 'pivot');
   document.body.classList.toggle('day', v.phase !== 'vote');
-  const scores = `<div class="scores"><h3>Reading the room</h3>${v.scores.slice(0, 12).map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${p.gained && v.phase === 'reveal' ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
+  const scores = `<div class="scores"><h3>Reading the room</h3>${v.scores.slice(0, 20).map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${p.gained && v.phase === 'reveal' ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">${esc(v.label)} · Round ${v.n} of ${v.total}</p>`;
   if (v.phase === 'vote') {
     h += v.kind === 'wyr'

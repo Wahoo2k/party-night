@@ -133,6 +133,8 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 export function parse(text) { const out = []; let k = 0; text.split(/(\{[a-z]+\})/).forEach(p => { const m = p.match(/^\{([a-z]+)\}$/); if (m) out.push({ blank: k++, kind: m[1] }); else if (p) out.push({ text: p }); }); return out; }
 const blanksOf = text => parse(text).filter(p => p.blank !== undefined);
 // The story split into sentences (so the TV can tell it one line at a time), each a list of pieces.
+// A word that opens a sentence gets a capital ("the tallest person here built a hot air balloon", play-test 23 Dec).
+const opens = (l, i) => i === 0 || /[.!?]"?\s+$/.test(l[i - 1].text || ''), capital = t => t.charAt(0).toUpperCase() + t.slice(1);
 export function lines(text) { const out = [[]]; for (const p of parse(text)) { if (p.text === undefined) { out[out.length - 1].push(p); continue; } const bits = p.text.split(/(?<=[.!?]"?)\s+(?=[A-Z"])/); bits.forEach((b, i) => { if (i) out.push([]); if (b) out[out.length - 1].push({ text: b + (i < bits.length - 1 ? ' ' : '') }); }); } return out.filter(l => l.length); }
 
 export function cleanWord(t) {
@@ -286,7 +288,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'choose') { v.offer = s.offer.map(k => ({ title: STORIES[k][0], n: Object.values(s.tvotes).filter(x => x === k).length })); v.voted = Object.keys(s.tvotes).length; v.total = s.players.length; }
   if (['story', 'vote', 'result'].includes(s.phase)) {
     v.title = title;
-    v.lines = lines(text).map(l => l.map(p => (p.text !== undefined ? { text: p.text } : { blank: p.blank, word: s.words[p.blank].text })));
+    v.lines = lines(text).map(l => l.map((p, i) => (p.text !== undefined ? { text: p.text } : { blank: p.blank, word: opens(l, i) ? capital(s.words[p.blank].text) : s.words[p.blank].text })));
   }
   if (s.phase === 'vote') { v.voted = Object.keys(s.votes).length; v.total = s.players.length; v.sneaky = !!s.sneak; }
   if (s.phase === 'result') {
@@ -377,7 +379,7 @@ export function renderPhone(v, el, send) {
   const key = 'f' + v.n + '.' + v.ask.blank; if (typed.key !== key) typed = { key, text: '' };
   const mission = v.secret ? `<p class="stmission">🤫 Secret mission: sneak the word <b>${esc(v.secret)}</b> into one of your answers. Don't get caught!</p>` : '';
   el.innerHTML = `${mission}<p class="muted">Word ${v.done + 1} of ${v.all}</p><h2>${esc(v.ask.label)}</h2>${v.ask.eg ? `<p class="muted">Like “${esc(v.ask.eg)}”. Anything goes, keep it clean.</p>` : '<p class="muted">Type their name.</p>'}
-    <form id="swf"><input id="swi" maxlength="24" autocomplete="off" placeholder="${esc(v.ask.label)}" value="${esc(typed.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form>`;
+    <form id="swf"><input id="swi" maxlength="24" autocomplete="off" autocapitalize="${v.ask.kind === 'person' || v.ask.kind === 'place' ? 'sentences' : 'off'}" placeholder="${esc(v.ask.label)}" value="${esc(typed.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form>`;
   const f = el.querySelector('#swf'), inp = f.querySelector('#swi'); inp.oninput = () => { typed.text = inp.value; }; inp.focus();
   f.onsubmit = e => { e.preventDefault(); const r = cleanWord(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'word', blank: v.ask.blank, text: r.text }); };
 }

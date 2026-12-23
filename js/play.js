@@ -515,7 +515,7 @@ function polish(v, wrap, isNew) {
     if (now) { const mine = words(now); for (const e of wrap.querySelectorAll(':scope > h2, :scope > p, :scope > .say')) { const w = words(e.textContent); let n = 0; mine.forEach(x => { if (w.has(x)) n++; }); if (mine.size && n >= 3 && n / mine.size >= 0.4) { now = ''; break; } } }
     const soft = go && /^\s*watch the tv/i.test(wrap.querySelector(':scope > h2')?.textContent || '');
     bar.className = 'actbar ' + (go && !soft ? 'go' : 'wait');
-    bar.innerHTML = `<b>${go && !soft ? '👉 Your move' : '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
+    bar.innerHTML = `<b>${go && !soft ? '👉 Your move' : help?.bar || '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
     // The card's own heading saying only "Watch the TV" / "Look at the TV!" under the same bar is the message twice.
     if (!(go && !soft)) { const h = wrap.querySelector(':scope > h2'); if (h && /^\W*(watch|look at) the tv\W*$/i.test(h.textContent.replace(/\s+/g, ' ').trim())) h.remove(); }
     wrap.prepend(bar);

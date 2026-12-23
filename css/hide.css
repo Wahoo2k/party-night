@@ -4,10 +4,10 @@ body.onstage[data-game=hide] .panel.hps{background:none;box-shadow:none;border:0
 .hpsmain{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:stretch;margin-bottom:10px}
 .hpsrail{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px 14px;border-radius:16px;background:#14241ff2;color:#fff;text-align:center;overflow:hidden}
 .hpsrail .cat{margin:0;font:700 17px/1.2 Outfit,sans-serif;color:#9fe0c4;letter-spacing:.06em;text-transform:uppercase}
-.hpsrail .hpsname{margin:0;font:600 19px/1.2 Outfit,sans-serif;opacity:.85}
+.hpsrail .hpsname{margin:0;font:600 22px/1.2 Outfit,sans-serif;opacity:.85}
 .hpsrail h2{margin:6px 0 0;font:800 34px/1.1 Outfit,sans-serif;color:#fff}
 .hpsrail .clock{display:block;margin:4px 0;font:800 76px/1 Outfit,sans-serif;color:#ffd75e;font-style:normal}
-.hpsrail .hpstip{margin:auto 0 0;font:500 18px/1.35 Outfit,sans-serif;opacity:.8}
+.hpsrail .hpstip{margin:auto 0 0;font:500 22px/1.35 Outfit,sans-serif;opacity:.8}
 .hpsframe{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#14241f;box-shadow:0 10px 30px #0006}
 .hpsworld{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.45,0,.2,1)}
 body.lite .hpsworld{transition-duration:.5s}
@@ -26,12 +26,12 @@ body.lite .hpsworld{transition-duration:.5s}
 .hpc.own.now::after{content:"";position:absolute;left:-107%;top:-107%;width:463%;height:463%;background:url(../art/hide/glass.webp) center/contain no-repeat;transform-origin:34% 34%;animation:hpsring .7s ease-out both}
 @keyframes hpspop{0%{transform:translate(-50%,-50%) scale(1)}55%{transform:translate(-50%,-50%) scale(2.1)}100%{transform:translate(-50%,-50%) scale(1.5)}}
 @keyframes hpsring{from{transform:scale(2.6);opacity:0}to{transform:scale(1);opacity:1}}
-.hpstag{position:absolute;transform:translate(-50%,130%);padding:1px 9px;border-radius:99px;background:#14241fe6;color:#fff;font:700 15px/1.3 Outfit,sans-serif;text-decoration:none;white-space:nowrap;z-index:3}
+.hpstag{position:absolute;transform:translate(-50%,130%);padding:1px 9px;border-radius:99px;background:#14241fe6;color:#fff;font:700 19px/1.25 Outfit,sans-serif;text-decoration:none;white-space:nowrap;z-index:3}
 .hpscards{position:relative;flex:1;min-height:420px}
 .hpscard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:6px;opacity:0;transform:translateY(18px);transition:opacity .3s,transform .35s cubic-bezier(.2,1.2,.4,1)}
 .hpscard.on{opacity:1;transform:none}
 .hpsbig{flex:none;width:112px;aspect-ratio:1;padding:10px;border-radius:50%;background:#fff2;margin-bottom:4px}
-.hpscard small{font:600 17px/1.2 Outfit,sans-serif;opacity:.8}
+.hpscard small{font:600 21px/1.2 Outfit,sans-serif;opacity:.8}
 .hpswho{display:block;max-width:100%;font:800 36px/1.1 Outfit,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hpspts{font:800 34px/1.1 Outfit,sans-serif;color:#ffd75e;font-style:normal}
 .hpsline{display:block;margin-top:12px;padding-top:12px;border-top:2px solid #fff3;align-self:stretch;font:800 25px/1.15 Outfit,sans-serif;color:#9fe0c4}
@@ -51,7 +51,7 @@ body.lite .hpsworld{transition-duration:.5s}
 .hpsct>span{display:block;width:36px;aspect-ratio:1}
 .hpsct>span img,.hpsct>span svg{width:100%;height:100%}
 .hpsct b{font:800 28px/1 Outfit,sans-serif;color:#ffd75e;font-variant-numeric:tabular-nums}
-.hpsct small{font:600 16px/1 Outfit,sans-serif;opacity:.75}
+.hpsct small{font:600 19px/1 Outfit,sans-serif;opacity:.75}
 .hpsct.all{background:#1c6b4a}
 .hpsct.bump b{animation:hpsbump .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes hpsbump{40%{transform:scale(1.6)}}
@@ -103,8 +103,8 @@ body.lite[data-game=hide]:not(.phone)::before{display:block!important}
 body.lite .hpscard.on .hpsf{animation-duration:.01s}
 /* Quick grid of the easy half above six players (review pick 51) */
 .hpsquick{justify-content:flex-start}
-.hpsqgrid{display:grid;grid-template-columns:1fr;gap:8px;width:100%;margin-top:8px}
+.hpsqgrid{display:grid;grid-template-columns:1fr;gap:10px;width:100%;margin-top:8px}
 .hpsqgrid>div{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left}
 .hpsqgrid span{grid-row:span 2;width:48px;aspect-ratio:1}.hpsqgrid span svg{width:100%;height:100%}
-.hpsqgrid b{font:800 20px/1.1 Outfit,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hpsqgrid small{font:600 15px/1.2 Outfit,sans-serif;opacity:.8}
+.hpsqgrid b{font:800 24px/1.1 Outfit,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hpsqgrid small{font:600 19px/1.2 Outfit,sans-serif;opacity:.8}

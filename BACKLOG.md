@@ -7964,3 +7964,12 @@ standing. Flicker Phrase: a solve that was not, the most one letter earned.
 Bump Off, Lob Squad, Name Jar, Picture Charades, Bridge Out and Werewolf. A team win (`teamCeremony` in js/tv.js) now hands over to the reel like a player's
 win does. Groan Town: a roadside DINER sign stands at the left and nothing sits behind the winner's face any more.
 - Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: play-test of the customer games, batch 4
+- Silly Story: a player's word that opens a sentence gets a capital; the phone keyboard no longer capitalizes words that land mid-sentence.
+- Fill in the Funny (partner prompts): same for a blank in the middle ("we got Interpretive dance"). Name Jar: the keyboard capitalizes each word of a name.
+- Hands Up showed 12 of 20 players' scores, and tonight's table 16 of 20; both show everyone now.
+- Checked: unit tests, pictures at 960x540 with 20 players. Not checked: a real phone's keyboard.
+- Out You Go: the bar at the top of the phone said "Watch the TV" while the player was in the middle of a challenge (nothing to tap during 3-2-1, and the
+  screen isn't redrawn after it); it says "Your move" now. The Moon Diamond: the same bar says "Your secret card" and "Talk it out" (new `bar` in a
+  game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
+  "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.

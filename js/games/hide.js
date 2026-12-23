@@ -266,7 +266,7 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') {
     const done = v.settled;
     const foundLine = t => (t.finders.length === 0 ? 'Nobody found it' : t.missed === 0 ? 'Everybody found it' : `Found by ${t.finders.length} of ${t.others}`);
-    const grid = v.quick ? `<div class="hpscard hpsquick" data-i="q"><small>Easy finds</small><div class="hpsqgrid">${v.steps.slice(0, v.quick).map(t => `<div><span>${critterSvg(t.kind)}</span><b>${esc(t.owner)}</b><small>${foundLine(t)}</small></div>`).join('')}</div></div>` : '';
+    const grid = v.quick ? `<div class="hpscard hpsquick" data-i="q"><small>${v.steps[v.quick - 1].finders.length ? 'Easy finds' : v.steps[0].finders.length ? 'Not easy to find' : 'Too well hidden'}</small><div class="hpsqgrid">${v.steps.slice(0, v.quick).map(t => `<div><span>${critterSvg(t.kind)}</span><b>${esc(t.owner)}</b><small>${foundLine(t)}</small></div>`).join('')}</div></div>` : '';
     const cards = grid + v.steps.map((t, i) => {
       if (i < v.quick) return '';
       const line = t.finders.length === 0 ? (t.others > 1 ? 'Nobody found it!' : 'Never found!') : t.missed === 0 ? (t.others > 1 ? 'Everybody found it' : 'Found!') : `Found by ${t.finders.length} of ${t.others}`;
