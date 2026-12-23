@@ -33,7 +33,7 @@ export const NAMES = ['Laugh Track', 'Applause Sign', 'Fog Machine', 'Confetti C
   // 23 Dec: more names, so a night's panels change more
   'Pickle Alarm', 'Echo Chamber', 'Balloon Pump', 'Trumpet Boost', 'Fancy Curtain', 'Meatball Cam', 'Moonwalk Floor', 'Slow Motion', 'Static Shock',
   'Fan Mail Chute', 'Ferret Tunnel', 'Spaghetti Mic', 'Tap Shoe Track', 'Lava Lamp', 'Rubber Chicken', 'Popcorn Vent', 'Ticker Tape', 'Whisper Boost',
-  'Trap Door', 'Wig Dispenser', 'Neon Moustache', 'Polka Pedal', 'Yawn Detector', 'Penguin Slide', 'Marching Band', 'Turbo Gong', 'Doughnut Dolly',
+  'Trap Door', 'Wig Dispenser', 'Neon Mustache', 'Polka Pedal', 'Yawn Detector', 'Penguin Slide', 'Marching Band', 'Turbo Gong', 'Doughnut Dolly',
   'Rainbow Beam', 'Howler Horn', 'Giggle Gate', 'Bee Buzzer', 'Magnet Boots', 'Velvet Rope', 'Cricket Sound', 'Snack Hatch', 'Hot Air Vent',
   'Laser Llama', 'Toast Timer'];
 const N_WORD = ['zero', 'one', 'two', 'three', 'four', 'five'];

@@ -1323,7 +1323,7 @@ export const FAIR = {
   "Every pool should have a wave button.": ["The ocean shouldn't have all the fun","There goes everybody's sandwich"],
   "Horses should be allowed in the drive-through.": ["They have their own parking and good manners","He ordered forty apples on my card"],
   "Nobody should have to fold laundry.": ["It's only going to be worn again","You look like a raisin in that shirt"],
-  "Moustaches should be handed out at parties.": ["Instant fun, no batteries","It fell in the dip"],
+  "Mustaches should be handed out at parties.": ["Instant fun, no batteries","It fell in the dip"],
   "The smallest spoon is the best spoon.": ["More bites per bowl. That's math","I've been eating this soup since noon"],
   "Homework should be done by the teachers.": ["They already know the answers","Then who would the dog eat from?"],
   "Elevators need better music.": ["Four floors is enough for a chorus","Then nobody would get off"],

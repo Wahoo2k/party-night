@@ -7811,3 +7811,10 @@ Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, th
 - Recorded first, within the credits left: everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
   Top of the List, 38 Closest Wins questions, and the two missing Going Once openings.
 - Still unrecorded, so only on this branch: 56 Closest Wins questions and 40 Somewhere Between scales. Never merge them without clips.
+## 23 Dec: fact check of the on-screen questions added since 11 December (everyone)
+- Read all of about 1,580 screen-only items plus the 19 Dec batch. Doubtful facts in the host-read ones were looked up; plain ones were judged by reading.
+- Sort It Out: the ant is now smaller than the ladybug on paper too, the Space Station is 17,500 mph everywhere, "The original King Kong" and
+  "The first Ghostbusters" (both have remakes). Haunted Quiz: "Sleet" was arguably a second right answer for hail, now "Dew".
+- Flicker Phrase: TOOTHBRUSH, SEAHORSE, DENTIST'S OFFICE; a board-game brand and "koala bear" replaced.
+- Fill in the Funny: seven prompts out: two hotel ones (one had been removed on 11 Dec as not family-friendly and came back), five near-repeats
+  about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".

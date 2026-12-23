@@ -109,7 +109,7 @@ export const QUESTIONS = [
   { q: 'What\'s your favorite breakfast?', s: ['Pancakes', 'Waffles', 'Eggs and toast', 'Cold pizza'] },
   { q: 'What would your dream treehouse have in it?', s: ['A slide', 'A snack bar', 'A zip line', 'A telescope'] },
   { q: 'If you could make one new rule for your house, what would it be?', s: ['Dessert first', 'No chores on weekends', 'Pajamas all day', 'Pets on the couch'] },
-  { q: 'What\'s the best thing to find in your pocket?', s: ['Money', 'A candy', 'A lost ring', 'A note'] },
+  { q: 'What\'s the best thing to find in your pocket?', s: ['Money', 'Candy', 'A lost ring', 'A note'] },
   { q: 'Which cartoon-style sidekick would you want: a talking hat, a talking shoe or a talking sandwich?', s: ['The hat', 'The shoe', 'The sandwich', 'All three'] },
   { q: 'What\'s a sound that makes you happy?', s: ['Rain on the roof', 'A cat purring', 'The ice cream truck', 'Laughing'] },
   { q: 'If you opened a restaurant, what would it serve?', s: ['Only breakfast', 'Tacos', 'Fancy grilled cheese', 'Desserts'] },
