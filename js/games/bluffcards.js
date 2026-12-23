@@ -5,6 +5,7 @@
 // costs the caller WRONG_PTS (Tom, 22 Dec: it was a card, which cost almost nothing, so calling the biggest pile every round won most
 // games and nobody dared bluff). Points for every card you get rid of and every liar you catch; empty your hand to end the game with a bonus.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { makeStd, face, shuffle } from './cards.js';
 import { winnerLine } from './say.js';
 
@@ -90,6 +91,8 @@ function reveal(s, now, rnd) {
   const out = s.players.filter(p => !s.hands[p.pid].length).map(p => p.pid);
   out.forEach(p => (gain[p] += OUT_PTS));
   s.players.forEach(({ pid }) => { gain[pid] = Math.max(-s.scores[pid], gain[pid]); s.scores[pid] += gain[pid]; });   // a score never goes below zero
+  for (const x of steps) (s.reel ||= []).push({ pid: x.pid, n: x.cards.length, by: x.by, lied: x.lied });   // for the highlight reel
+  for (const f of free) if (f.lied) (s.reel ||= []).push({ pid: f.pid, n: f.cards.length, by: [], lied: true });
   s.table = {};
   s.result = { before, steps, free, gain, took, out, rank, trusted: s.players.filter(p => s.calls[p.pid] === 'none').map(p => p.pid) };
   s.last = out.length > 0 || s.n >= s.max;
@@ -284,3 +287,15 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-w]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); b.insertAdjacentHTML('beforeend', ' <i class="sfmark">✓ your call</i>'); try { navigator.vibrate?.(40); } catch {} send({ type: 'call', who: b.dataset.w }); }));
 }
 export const EXTRA_LINES = [];
+
+// The highlight reel (js/reel.js): the honest player nobody believed, the liar the most players caught, and the biggest lie that got away.
+export function reelPicks(s) {
+  const all = s.reel || [], top = (f, k) => all.filter(f).sort((a, b) => k(b) - k(a))[0], got = top(x => x.lied && !x.by.length, x => x.n), caught = top(x => x.lied && x.by.length, x => x.by.length * 10 + x.n), honest = top(x => !x.lied && x.by.length, x => x.by.length);
+  return [honest && { kind: 'honest', ...honest }, caught && { kind: 'caught', ...caught }, got && { kind: 'got', ...got }].filter(Boolean).slice(-2);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p), C = n => `${n} ${n === 1 ? 'card' : 'cards'}`;
+  return reelPicks(s).map(x => x.kind === 'honest' ? quote({ kick: 'Telling the truth the whole time', text: `${C(x.n)}, all real`, tone: 'true', by: [N(x.pid)], byLine: 'Played by', crowd: x.by.map(N), mood: 'sad', foot: 'And they still got called' })
+    : x.kind === 'caught' ? quote({ kick: 'Caught red-handed', text: `${C(x.n)}, one big fib`, tone: 'false', by: [N(x.pid)], byLine: 'Played by', crowd: x.by.map(N), foot: x.by.length === 1 ? `${N(x.by[0])} saw right through it` : `${x.by.length} players saw right through it` })
+    : quote({ kick: 'The lie that got away', text: `${C(x.n)}, not what they said`, tone: 'false', by: [N(x.pid)], byLine: 'Slipped past everyone by', foot: 'Nobody said a word', end: 'cheer' }));
+}

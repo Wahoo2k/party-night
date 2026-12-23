@@ -89,7 +89,8 @@ SET.update({
     'bridge': dict(step='crate', mats=lambda: (W_('#5A3A1C', '#9A6A3A', 0.6), mat('pyl', '#E2A52C', 0.5)), num='cut', ink=lambda: mat('pink', '#FFF1D2', 0.6), gmat=lambda: S_('#26292E', '#3E4248', 1.4, 0.5), light='#FFE4C8', key=1800, side=850, run=run_bridge),
     'getaway': dict(step='box', mats=lambda: (S_('#3E3A46', '#6A6474', 1.8, 0.1), G_()), num='disc', gmat=lambda: mat('pgm', '#16141C', 0.15), hide=r'^pln|^(pst|pk|rp)-?\d', move={'^frm': (4.95, 0, 1.75)}, light='#FFE8C0', cool='#8FA0FF', key=2300, side=900, run=run_getaway),
 })
-LOW += ['medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway']
+LOW += ['lob', 'bridge', 'getaway']
 
 SIGNS['medals'] = lambda: (S_('#6A7090', '#A2A8C4', 1.6, 0.2), G_())   # the stage is dark: a lighter frame and more light on it
-SET['medals']['sign'] = 2200
+SET['medals']['sign'] = 1000; SET['medals']['sghide'] = r'^$'   # the medals drop onto the steps under the sign
+SET['bumpoff']['sign'] = 330; SET['groan']['sghide'] = r'^sgn$'   # Groan Town: the hands and the lamp post stay

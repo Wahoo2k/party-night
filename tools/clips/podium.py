@@ -481,7 +481,8 @@ LOW = 'werewolf fairpoint trivia bracket mystery clock potato monster straight c
 
 
 def sign(i):
-    S = 20; podium_set(i, True); m = SIGNS.get(i) or SET.get(i, {}).get('mats') or (lambda: (W_(), G_())); body, trim = m()[:2]
+    S = 20; o_ = SET.get(i, {}); o_['hide'] = o_.get('sghide', o_.get('hide', r'^$')); podium_set(i, True)   # sghide: what the sign's scene hides, when the winner scene hides more
+    m = SIGNS.get(i) or SET.get(i, {}).get('mats') or (lambda: (W_(), G_())); body, trim = m()[:2]
     d = -2.2; _kit.CAM_Y = SETCAM[0] if i not in BARE else _kit.CAM_Y; c = sc.camera; lo = i in LOW; py = 810 if lo else 260; P = spt(960, py, d) if i not in BARE else at(960, py, d); w, h = px_size(1180, d), px_size(330, d); e = px_size(56, d)
     pl = link('plq', None); pl.rotation_mode = 'XYZ'; rbox('sga', (w, 0.3, h), (0, 0, 0), shine('sgin', '#14131F', 0.45, 0.1, 0.03), 0.1, pl); t = 0.08
     rbox('sgt', (w + t * 2, 0.26, h + t * 2), (0, 0.05, 0), trim, 0.1, pl); rbox('sgb', (w + e * 2, 0.34, h + e * 2), (0, 0.2, 0), body, 0.08, pl, sub=False)

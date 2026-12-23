@@ -3,6 +3,7 @@
 // Greatest Of All Time.
 // (The file and game id are still "ducks" from the first version, so saved rooms and links keep working.)
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { ocAct, ocSettle, ocClear, ocPhone, ocHtml, ocBind, ocBot } from '../outcall.js';
 
 export const meta = {
@@ -125,7 +126,7 @@ function tgResolve(s, now, rnd = Math.random) {
   for (const pid of tgIn(s)) {
     const pen = g.pens[pid], choice = pen.choice || (g.wave === 1 || pen.pts === 0 ? 'toss' : 'bank');   // walked away: keep what you have
     pen.choice = null;
-    if (choice === 'bank') { pen.got = pen.pts * mult; s.scores[pid] += pen.got; pen.state = 'banked'; pen.bankKey = `${g.round}.${g.wave}`; continue; }
+    if (choice === 'bank') { pen.got = pen.pts * mult; (s.reel ||= []).push({ kind: 'bank', pid, n: pen.got }); s.scores[pid] += pen.got; pen.state = 'banked'; pen.bankKey = `${g.round}.${g.wave}`; continue; }
     const r = toss(rnd); pen.last = r; pen.tossed = true; tossed++;
     if (r.pile) { pen.lost = s.scores[pid]; s.scores[pid] = 0; pen.pts = 0; pen.state = 'pile'; }
     else if (r.bust) {
@@ -136,6 +137,7 @@ function tgResolve(s, now, rnd = Math.random) {
     } else pen.pts += r.pts;
   }
   const went = s.order.filter(pid => g.pens[pid].tossed && (g.pens[pid].state === 'bust' || g.pens[pid].state === 'pile'));
+  for (const pid of went) if (g.pens[pid].lost > 0) (s.reel ||= []).push({ kind: 'lost', pid, n: g.pens[pid].lost, pile: g.pens[pid].state === 'pile' });   // for the highlight reel
   if (went.length) ocSettle(s, went, now, CALL, (p, n) => { s.scores[p] += n; });
   if (s.oc) for (const [p, c] of Object.entries(s.oc.picks)) if (g.pens[c.target]?.state !== 'in') delete s.oc.picks[p];   // banked: that call is used up
   if (!tossed) { g.pre = null; return tgRoundEnd(s, now); }
@@ -218,7 +220,7 @@ function nextTurn(s, now, rnd = Math.random) {
 function bank(s, now) {
   const pid = current(s);
   const got = s.turnPts * (s.twist === 'double' ? 2 : 1);
-  s.scores[pid] += got;
+  s.scores[pid] += got; (s.reel ||= []).push({ kind: 'bank', pid, n: got });   // for the highlight reel
   s.banked = got;
   s.eventId++;
   s.lastEvent = 'bank';
@@ -619,4 +621,14 @@ export function renderPhone(v, el, send) {
     sw.tabIndex = 0;
     sw.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && fire());
   }
+}
+
+// The highlight reel (js/reel.js): one toss too many, then the biggest haul anyone put away.
+export function reelPicks(s) {
+  const top = k => (s.reel || []).filter(x => x.kind === k).sort((a, b) => b.n - a.n)[0];
+  return [top('lost'), top('bank')].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'lost' ? quote({ kick: 'One toss too many', text: `${x.n} points, gone`, by: [nameOf(s, x.pid)], byLine: 'Thrown away by', mood: 'sad', foot: x.pile ? 'A pile-up takes everything' : 'So close to banking it' })
+    : quote({ kick: 'The biggest haul of the game', text: `${x.n} points`, by: [nameOf(s, x.pid)], byLine: 'Banked by', foot: 'Stopped at just the right time', end: 'cheer' }));
 }

@@ -2,6 +2,7 @@
 // "psychic"): one player, the clue giver, secretly sees a spot on a straight line like "Cold ↔ Hot" and gives a
 // one-line clue. Everyone else slides a pin on their phone at the same time. Closer = more points.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
@@ -140,6 +141,7 @@ function reveal(s, now) {
   const psy = s.players.length === 2 ? Math.floor(avg / 2) : Math.round(avg);
   s.scores[s.reader] += psy;
   const meld = list.length > 0 && list.every(x => x.pts >= 6);
+  if (list.some(x => x.g !== undefined)) (s.reel ||= []).push({ sc: s.scales[s.turn], clue: s.clue, pid: s.reader, t: s.target, avg, list: list.filter(x => x.g !== undefined).map(x => ({ pid: x.pid, g: x.g, pts: x.pts })) });   // for the highlight reel
   s.result = { list, psy, meld };
   s.phase = 'reveal'; s.round++;
   s.deadline = now + TIMES.reveal;
@@ -319,4 +321,15 @@ export function moments(v) {
   if (v.phase !== 'reveal' || !v.result) return [];
   const best = Math.max(0, ...v.result.list.map(x => x.pts));
   return [...v.result.list.map(x => [x.name, x.pts && x.pts === best ? 'wow' : x.pts ? 'happy' : 'sad', x.pts === best && best > 0 ? 1 : 0]), ...(v.result.meld ? [[v.reader, 'wow', 1]] : [])];
+}
+
+// The highlight reel (js/reel.js): the clue that split the room the widest, then the clue everyone read best.
+export function reelPicks(s) {
+  const gap = x => Math.max(...x.list.map(g => g.g)) - Math.min(...x.list.map(g => g.g)), all = (s.reel || []).filter(x => x.clue), best = [...all].sort((a, b) => b.avg - a.avg)[0], wide = all.filter(x => x !== best && x.list.length > 1 && gap(x) >= 30).sort((a, b) => gap(b) - gap(a))[0];
+  return [wide && { kind: 'wide', ...wide }, best && best.avg > 0 && { kind: 'best', ...best }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p), scale = x => `From ${SCALES[x.sc][0]} to ${SCALES[x.sc][1]}`;
+  return reelPicks(s).map(x => { const near = [...x.list].sort((a, b) => b.pts - a.pts); return x.kind === 'wide' ? quote({ kick: 'One clue, two very different ideas', ask: scale(x), text: x.clue, by: [N(x.pid)], byLine: 'Clue by', foot: `${N([...x.list].sort((a, b) => a.g - b.g)[0].pid)} and ${N([...x.list].sort((a, b) => b.g - a.g)[0].pid)} were miles apart` })
+    : quote({ kick: 'The clue of the game', ask: scale(x), text: x.clue, by: [N(x.pid)], byLine: 'Clue by', foot: `${N(near[0].pid)} got the closest`, end: 'cheer' }); });
 }
