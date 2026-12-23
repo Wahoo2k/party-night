@@ -7828,3 +7828,9 @@ Only four games had a reel before the podium. Four more now play one, in front o
 - Flicker Phrase: TOOTHBRUSH, SEAHORSE, DENTIST'S OFFICE; a board-game brand and "koala bear" replaced.
 - Fill in the Funny: seven prompts out: two hotel ones (one had been removed on 11 Dec as not family-friendly and came back), five near-repeats
   about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".
+
+## 23 Dec: highlight reels for Closest Wins, Sketchy Alibi, Draw What I Say and Groan Town (admin TVs only)
+- Closest Wins: the wildest guess, a winning bet only one player made, the closest guess. Sketchy Alibi: an alibi nobody bought and the one that worked,
+  beside the drawing. Draw What I Say: the real picture next to the best copy. Groan Town: the biggest bite, and a sunrise only one or two people saw.
+- `quote()` can show a drawing, and a question above a picture. A late twist announcement no longer covers a reel.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.

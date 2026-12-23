@@ -20,6 +20,7 @@ import { CHARGES, ALIBIS } from './alibi-bank.js';
 import { freshFirst, remember, nextOf } from './cards.js';
 import { pick2 } from '../pick2.js';
 import { knock } from '../knock.js';
+import { quote } from '../reel.js';
 
 // The game's own stylesheet (case-file look), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-alibi')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-alibi', rel: 'stylesheet', href: new URL('../../css/alibi.css', import.meta.url).href }));
@@ -127,6 +128,12 @@ function settle(s, now) {
   if (verdict === 'guilty') { s.convicted[c.artist] = (s.convicted[c.artist] || 0) + 1; if (!s.best || G > s.best.votes) s.best = { strokes: c.strokes, charge: c.charge, accused: nameOf(s, c.accused), artist: nameOf(s, c.artist), votes: G }; }
   if (verdict === 'innocent') s.acquitted[c.accused] = (s.acquitted[c.accused] || 0) + 1;
   c.result = { g, ng, G, N, aud, verdict, gain, extra };
+  // For the highlight reel: the three cases of each verdict the room was surest about.
+  if ((verdict === 'guilty' || verdict === 'innocent') && c.alibi) {
+    const v = verdict === 'guilty' ? 'g' : 'n';
+    s.reel = [...(s.reel || []), { verdict, strokes: c.strokes, charge: c.charge, alibi: c.alibi, artist: c.artist, accused: c.accused, for: Math.max(G, N), of: G + N, by: Object.keys(c.votes).filter(p => c.votes[p] === v) }].sort((a, b) => b.for / b.of - a.for / a.of || b.for - a.for);
+    s.reel = ['guilty', 'innocent'].flatMap(k => s.reel.filter(x => x.verdict === k).slice(0, 3));
+  }
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 // The final: exhibit picks pay their artists; the leader scores for every Not guilty.
@@ -473,4 +480,14 @@ export function endAwards(s) {
   if (a) out.push(['🧼 Slipperiest alibi', nameOf(s, a[0]), `got off ${a[1]} times`]);
   if (c) out.push(['🔍 Star witness', nameOf(s, c[0]), `${c[1]} convictions`]);
   return out;
+}
+
+// The highlight reel (js/reel.js): one player who was caught (not the case the end card already shows) and, last, the alibi that worked best.
+export function reelPicks(s) {
+  const all = s.reel || [], out = [all.find(x => x.verdict === 'guilty' && !(s.best && x.charge === s.best.charge)), all.find(x => x.verdict === 'innocent')].filter(Boolean);
+  return out;
+}
+export function reel(s) {
+  return reelPicks(s).map(x => { const free = x.verdict === 'innocent';
+    return quote({ kick: free ? 'The alibi that worked' : 'Nobody bought this alibi', ask: `Charged with: ${x.charge}`, art: svgFor(x.strokes), text: x.alibi, by: [nameOf(s, x.accused)], byLine: 'Says', crowd: x.by.map(p => nameOf(s, p)), foot: `${free ? 'Not guilty' : 'Guilty'}, ${x.for} of ${x.of} votes`, tone: free ? 'true' : 'false', end: free ? 'cheer' : 'laugh', ms: 5600 }); });
 }

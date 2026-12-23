@@ -1699,7 +1699,7 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
 const shots = []; let shooting = false; const twSeen = new Set();
-function shot(x) { shots.push(x); if (!shooting) nextShot(); }
+function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
   const x = shots.shift(); if (!x) { shooting = false; return; }
   shooting = true;
@@ -2317,6 +2317,7 @@ function playReel(r) {
   const el = document.createElement('div'); el.className = 'ceremony reel'; el.dataset.game = host.gameId;
   if (worldOn()) { el.classList.add('inworld'); el.style.background = `linear-gradient(#0a0920b8,#0a0920d9),url(${worldArt()}) center/cover`; }   // in front of the game's own place, darkened
   el.innerHTML = r.html;
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the reel
   document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el })); coverUp(el);
   tap.fn?.('ceremony', [el.className, '', el.innerHTML, 0, r.ms]);
   const t0 = Date.now(), timers = r.beats.map(([ms, name]) => setTimeout(() => { if (sfx.on) play(name); }, ms));

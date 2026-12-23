@@ -7,6 +7,7 @@ import { esc } from '../ui.js';
 import { svgFor, cleanStrokes, mountPad } from './sketch.js';
 import { voterFaces } from '../reveal.js';
 import { winnerLine } from './say.js';
+import { at, face, kicker } from '../reel.js';
 
 export const meta = {
   noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
@@ -84,6 +85,8 @@ function settle(s) {
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] += g;
   for (const [pid, n] of Object.entries(tally)) { const w = (s.copies ||= {})[pid] ||= { n: 0, votes: 0 }; w.n++; w.votes += n; }
   s.result = { tally, gain, best, crowd };
+  // For the highlight reel: the two copies the room was surest about, one per turn.
+  if (best > 0) { const by = Object.keys(tally).find(p => tally[p] === best), of = Object.values(tally).reduce((a, b) => a + b, 0); s.reel = [...(s.reel || []), { pic: s.pic, copy: s.draws[by], by, describer: describer(s), votes: best, of }].sort((a, b) => b.votes / b.of - a.votes / a.of || b.votes - a.votes).slice(0, 2); }
 }
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
@@ -199,4 +202,13 @@ export function endAwards(s) {
   const c = Object.entries(s.copies || {}).filter(([, w]) => w.n >= 2), low = Math.min(...c.map(([, w]) => w.votes)), who = c.filter(([, w]) => w.votes === low);
   if (!c.length || who.length !== 1 || c.length < 3) return [];
   return [['🙃 Most creative copy', (s.players.find(p => p.pid === who[0][0]) || {}).name || 'Someone', 'the least like the original']];
+}
+
+// The highlight reel (js/reel.js): the real picture beside the copy the room liked best, for the two best turns, best last.
+export const reelPicks = s => (s.reel || []).filter(x => x.votes >= Math.min(2, s.players.length - 1)).reverse();
+export function reel(s) {
+  const k = reelPicks(s), who = p => face(nameOf(s, p), 'happy', '', '--f:100');
+  return k.map((x, i) => ({ kind: 'chain rm-copy', ms: 5200, beats: [[500, 'pop'], [1500, 'tick'], [2500, 'stamp'], [3100, 'cheer']],
+    html: `${kicker(i === k.length - 1 ? 'The best copy of the game' : 'Drawn without looking')}<div class="rends a rin" style="${at(400)}">${who(x.describer)}<small>${esc(nameOf(s, x.describer))} described it</small></div>
+      <div class="rstrip few"><figure class="rslam" style="${at(1500)}">${svgFor(pictureStrokes(x.pic, 0, () => 0.5))}The real one</figure><figure class="rslam" style="${at(2500)}">${svgFor(x.copy)}${esc(nameOf(s, x.by))} drew this</figure></div><div class="rfoot rslam" style="${at(3100)}">${x.votes} of ${x.of} votes</div>` }));
 }

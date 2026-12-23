@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { line, winnerLine, winnerSay } from './say.js';
 import { own, skill, guessNumber } from './bot-brain.js';
+import { quote } from '../reel.js';
 export const REV = '2026-12-22-points';   // 22 Dec: the phone's result says what the guess and the bet each paid
 export const meta = {
   id: 'estimate',
@@ -162,6 +163,7 @@ function reveal(s, now) {
     return { pid: p.pid, name: p.name, guess: s.guesses[p.pid], bet: s.bets[p.pid] || null, closest, betPts, pts };
   });
   s.result = { answer, wins, pays, list, before };
+  (s.reel ||= []).push({ q: s.qs[s.q], pays, wins, list: list.map(({ pid, guess, bet }) => ({ pid, guess, bet })) });   // for the highlight reel
   // Phones wait for the TV's cards (each guess, then right or wrong): the TV moves settleAt later by the time they take.
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
@@ -293,4 +295,25 @@ export function callouts(v) {
 export function moments(v) {
   if (v.phase !== 'reveal' || !v.result || !v.settled) return [];
   return v.result.list.filter(x => x.pts > 0).map(x => [x.name, x.closest ? 'wow' : 'happy', x.closest ? 1 : 0]);
+}
+
+// The highlight reel (js/reel.js): the wildest guess, a winning bet only one player made, and the closest guess of the game, last.
+export function reelPicks(s) {
+  const isYear = i => /^In what year/.test(QUESTIONS[i][0]), off = (g, i) => Math.abs(g - QUESTIONS[i][1]) / (isYear(i) ? 200 : Math.max(1, Math.abs(QUESTIONS[i][1])));
+  const all = (s.reel || []).flatMap(r => r.list.filter(x => x.guess !== undefined).map(x => ({ r, q: r.q, guess: x.guess, off: off(x.guess, r.q) }))), out = [];
+  if (!all.length) return out;
+  const full = x => ({ ...x, by: x.r.list.filter(y => y.guess === x.guess).map(y => y.pid), bets: x.r.list.filter(y => y.bet === String(x.guess)).map(y => y.pid) });
+  const how = x => x.r.list.filter(y => y.guess === x.guess).length;   // the same number from fewer players is the better story
+  const near = all.reduce((a, b) => (b.off < a.off || (b.off === a.off && how(b) < how(a)) ? b : a)), far = all.reduce((a, b) => (b.off > a.off ? b : a));
+  if (far.off >= 1.5 && far.q !== near.q) out.push({ kind: 'far', ...full(far) });
+  const lone = (s.reel || []).filter(r => r.q !== near.q && r.q !== far.q).flatMap(r => r.wins.map(id => ({ r, q: r.q, guess: Number(id), pay: r.pays[id] }))).map(full).filter(x => x.bets.length === 1 && !x.by.includes(x.bets[0])).sort((a, b) => b.pay - a.pay)[0];
+  if (lone) out.push({ kind: 'lone', ...lone });
+  if (near.off <= 0.25) out.push({ kind: 'near', ...full(near) });
+  return out;
+}
+export function reel(s) {
+  return reelPicks(s).map(x => { const [q, a] = QUESTIONS[x.q], hit = x.guess === a, by = x.by.map(p => nameOf(s, p)), foot = `The answer: ${fmt(a, q)}`, base = { ask: q, text: fmt(x.guess, q), foot };
+    if (x.kind === 'far') return quote({ ...base, kick: 'The wildest guess', crowd: by, mood: 'wow', tone: 'false', ms: 4200 });
+    if (x.kind === 'lone') return quote({ ...base, kick: `Only ${nameOf(s, x.bets[0])} bet on this`, by: by.length > 3 ? [`${by.length} players`] : by, byLine: 'Guessed by', crowd: [nameOf(s, x.bets[0])], tone: 'true', end: 'cheer' });
+    return quote({ ...base, kick: hit ? 'Exactly right!' : 'The closest guess of the game', mid: hit || by.length < 2 ? '' : `${by.length} players said it`, crowd: by, tone: 'true', end: 'cheer' }); });
 }
