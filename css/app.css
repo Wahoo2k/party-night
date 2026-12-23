@@ -7093,3 +7093,5 @@ body.phone .audpanel.au4:has(.audask) .reacts,body.phone .audpanel.au5:has(.auda
 .tcard3:not(.lost) .tt .fhalf,body.day .tcard3:not(.lost) .tt .fhalf{color:#a92f06}.tcard3.lost .tt .fhalf{color:inherit}
 /* Crowd Pleaser's log of guesses: red on navy was hard to read from the couch (23 Dec). */
 body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-game=crowd] .strikes.nopes span:not(.on){border-color:#6b76c4;color:#6b76c4}
+/* The Last Claim with seven or more players: two columns, so the board stays wide and readable (23 Dec). */
+.grevents.many{grid-template-columns:1fr 1fr;gap:6px 10px;max-width:none}.grevents.many .grev{padding:6px 12px;gap:10px}

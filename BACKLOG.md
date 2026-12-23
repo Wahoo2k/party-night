@@ -7889,3 +7889,4 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - House Divided phone with 13 or more players: the player buttons go six across, so a small phone no longer scrolls; "NO 2" stays on one line.
 - Checked: all unit tests, crew and estimate e2e, TV pictures at 960×540, real pages with bots. Closest Wins' and Deep Cut's full boards were checked with
   made-up answers. Not seen on a real TV or phone. Admin TVs only (none of these games is on sale).
+- Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
