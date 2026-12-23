@@ -332,6 +332,10 @@ export function titleCard(title, sub = '', tone = '', picture = '') {
   el.className = `tcard ${tone} tc-${kinds[h % kinds.length]}`;
   el.innerHTML = `<i class="tc-s s1"></i><i class="tc-s s2"></i><i class="tc-s s3"></i><div>${picture ? `<div class="tc-art">${picture}</div>` : ''}<h2>${String(title).split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>`;
   document.body.append(el);
+  // A title that takes two lines under a picture ran into the host's words above it and the buttons below (A to Boom's
+  // "Things with a motor", play-test 23 Dec): it gets smaller until the card keeps clear of both.
+  const box = el.lastElementChild, h2 = box.querySelector('h2');
+  if (picture) for (let f = parseFloat(getComputedStyle(h2).fontSize), k = 0; k < 8 && f > 40 && box.offsetHeight > innerHeight * 0.76; k++) h2.style.fontSize = `${f *= 0.88}px`;
   setTimeout(() => el.remove(), 3200);
 }
 

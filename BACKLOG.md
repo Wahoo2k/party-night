@@ -7913,6 +7913,16 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
 - Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
   ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
+## 23 Dec: play-test of the customer games, batch 3
+- The final results (with the next-game vote) flashed for about half a second between the final count and "And the winner is…".
+  The end screen now stays hidden until the podium has faded in (`endUnwait` and `finalCount` in js/tv.js).
+- Hands Up: a tie on the last "Most likely to" gave two or three players the same award. Each title is now given once.
+- Podium: the first award covered the bottom of the podium for three seconds (the podium shrank too late). It makes room first now.
+- Title cards: a two-line title under a picture ran into the host's words and the buttons (A to Boom, Rock Paper Showdown). It shrinks to fit.
+- Noise Complaint: the four answers are a third larger on the TV.
+- `test/reel.test.js` failed about one run in six (a stock alibi starts with "Someone stole my identity"), which can stop a release; fixed.
+- Checked: unit tests, frame-by-frame at the end of GOAT Toss, Real or Rubbish, Werewolf and four others, pictures at 960x540.
+  Not checked on the real TV.
 ## 23 Dec: a lighter site package, and the release that failed at 12:02 PM Eastern
 - The package was near GitHub's 1 GB limit (1,073,741,824 bytes; GitHub's publish step only warns above it). It now leaves out about 22 MB the site never
   serves: `tools/site-exclude.txt` (tests, tools, app sources, server code, recording lists, old voice tryouts). All of it stays in the repo.
