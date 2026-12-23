@@ -965,10 +965,10 @@ export function renderPhone(v, el, send) {
 }
 
 // The audience votes on each prompt too; their favorite gets a small bonus.
-export function audienceView(s, pid) {
+export function audienceView(s, pid) {   // a two-blank sentence is the question: its options are only the two halves, or three of them run off a phone
   if (s.phase !== 'vote') return null;
   const m = s.matchups[s.m];
-  if (m.pair) { const ok = m.cards.map((c, ci) => (cardReal(c) ? ci : -1)).filter(ci => ci >= 0); return ok.length < 2 ? null : { q: fillPair(PAIRS[m.sent], null, null), options: ok.map(ci => ({ v: String(ci), label: m.cards[ci].text })), picked: m.aud?.[pid] || null }; }
+  if (m.pair) { const ok = m.cards.map((c, ci) => (cardReal(c) ? ci : -1)).filter(ci => ci >= 0); return ok.length < 2 ? null : { q: fillPair(PAIRS[m.sent], null, null), options: ok.map(ci => ({ v: String(ci), label: m.cards[ci].fill.map(halfCase).join(' + ') })), picked: m.aud?.[pid] || null }; }
   const ok = m.w.filter(p => m.answers[p]);
   if (ok.length < 2) return null;
   return { q: PT(s, m.prompt), options: ok.map(p => ({ v: p, label: shown(m, p) })), picked: m.aud?.[pid] || null };

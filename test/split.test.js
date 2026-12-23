@@ -21,5 +21,8 @@ for (let g = 0; g < 600; g++) {
   }
   if (s.phase !== 'over') fails++;
 }
+// The target the room is told is one its size can reach: "about a quarter" of two voters was one of two (23 Dec).
+for (let n = 2; n <= 15; n++) { const f = G.targetsFor(n); if (!f.length || f.some(t => Math.abs(G.targetCount(t, n) / n - t / 100) >= 0.075)) { fails++; console.log('target does not fit', n, f); } }
+{ const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p })); for (let i = 0; i < 50; i++) if (G.setup(ps).target !== 50) { fails++; break; } }
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);

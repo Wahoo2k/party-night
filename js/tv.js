@@ -614,7 +614,8 @@ function runBeats() {
   beats.last = dueOf(top);
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.dataset.beatSnd && sfx.on) { const [snd, at] = el.dataset.beatSnd.split('@'); setTimeout(() => { if (el.isConnected) play(snd); }, +at || 0); }   /* a sound of its own, that many ms into the beat (Bracket Battle's punch) */ if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.dataset.beatSnd && sfx.on) { const [snd, at] = el.dataset.beatSnd.split('@'); setTimeout(() => { if (el.isConnected) play(snd); }, +at || 0); }   /* a sound of its own, that many ms into the beat (Bracket Battle's punch) */ if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el));
+      if (!cls && fresh) el.querySelectorAll('[data-gain]:not([data-beat])').forEach(gainFx); };   // points inside a hidden part rise when it shows, not before
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
@@ -2232,7 +2233,7 @@ function gainFly(el) {
   replayClass(el, 'gainbump');
   if (sfx.on && Date.now() - lastGainSnd > 150) { lastGainSnd = Date.now(); play(el.dataset.gainSnd || (tone === 'up' ? 'points' : 'thud')); }
 }
-const seatGains = () => app.querySelectorAll('.stage [data-gain]:not([data-beat])').forEach(gainFx);
+const seatGains = () => app.querySelectorAll('.stage [data-gain]:not([data-beat])').forEach(el => { if (!el.closest('.beat-off')) gainFx(el); });   // Fair Point's +500 rose before its winner was up (23 Dec)
 
 // A first-game coach: the first time a room plays one of the trickier games, a tip sits on screen for each step.
 function guideTip() {
