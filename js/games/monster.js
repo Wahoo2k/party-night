@@ -182,7 +182,7 @@ export function renderTV(v, el) {
       ${v.phase === 'vote' ? `<p class="muted">Vote for your favorite on your phone. ${v.voted} voted. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Count the votes</button>` : `<p class="muted">Each vote: +${PTS.namer} for the name, +${PTS.artist} for each artist.</p><button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`}`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel mm">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel mm mo-${v.phase}">${h}</div>${scores}</div>`;
 }
 // The end gallery (review 19 Dec): every monster of the night, most loved first, before the podium.
 export function endBeat(v) {

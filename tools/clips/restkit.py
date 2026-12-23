@@ -250,6 +250,167 @@ def bowl():
     m = mat('m', '#B3261E', .12); m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .8; ball('b', 1, (0, 0, 0), m); r = ring(1.0, .035, metal('g', 'gold'), (0, 0, 0), (70, 24, 0))
 
 
+# ---- Brain Teasers ----
+def jigsaw():
+    """A dark table edged with jigsaw pieces in two purples, one piece still loose at each end."""
+    W, H = 14, 7; panel(W, H, dull(surface('leather', '#1A1242', '#2A1E66')), 'gold'); a, b = mat('ja', '#3F2C8A', .5), mat('jb', '#5F45B4', .5); u = 1.0; nx, nz = 13, 6
+    for i in range(nx):
+        for j in range(nz):
+            if 0 < i < nx - 1 and 0 < j < nz - 1: continue
+            x, z, m = (i - (nx - 1) / 2) * u, (j - (nz - 1) / 2) * u, a if (i + j) % 2 else b; y = -.1 if (i + j) % 2 else -.13
+            box((u - .03, .16, u - .03), (x, y, z), m, .035)
+            for dx, dz in ((1, 0), (0, 1)):   # a tab over the next piece, on the ones that lie on top
+                for s in (-1, 1):
+                    i2, j2 = i + s * dx, j + s * dz
+                    if (i + j) % 2 == 0 and 0 <= i2 < nx and 0 <= j2 < nz and (i2 in (0, nx - 1) or j2 in (0, nz - 1)): cyl('t', .17, .16, (x + s * dx * (u / 2 + .1), y, z + s * dz * (u / 2 + .1)), m, bevel=.035)
+def sheet():
+    """A sheet of drawing paper held down by brass corners."""
+    W, H = 10, 4; slab(W, H, 0, .1, mat('p', '#FBF6E6', .9), .1, .02); g = mat('g', '#D9A441', .35)
+    for sx in (-1, 1):
+        for sz in (-1, 1): prism('c', [(sx * W / 2, sz * H / 2), (sx * (W / 2 - .62), sz * H / 2), (sx * W / 2, sz * (H / 2 - .62))][::sx * sz], -.14, -.07, g)
+
+
+# ---- Category Crasher ----
+def guests():
+    """The guest list at the door: paper on a leather board under a steel clip."""
+    W, H = 14, 7.6; slab(W, H, .2, .4, surface('leather', '#2B1410', '#5A2A1E'), .4, .08); slab(W - .7, H - .9, -.02, .06, mat('p', '#F7EFD9', .9), .08, .02).location = (0, 0, -.12); st = metal('st', 'steel'); box((3.6, .3, .62), (0, -.2, H / 2 - .34), st, .1); cyl('r', .2, 3.2, (0, -.36, H / 2 - .14), st, rot=(0, D(90), 0), bevel=.03)
+    for s in (-1, 1): cyl('b', .12, .1, (s * 1.45, -.4, H / 2 - .44), metal('g', 'brass'), bevel=.03)
+
+
+# ---- The Moon Diamond ----
+def dossier():
+    """The case file: a buff folder on a dark desk, its papers held by a steel clip."""
+    W, H = 14, 7.6; slab(W, H, .3, .2, mat('b', '#B98A4A', .85), .16, .03); t = slab(3.4, .9, 0, .2, mat('b2', '#C99A58', .85), .16, .03); t.location = (-4.6, .34, H / 2 - .06); slab(W - .5, H - 1.0, .12, .05, mat('p2', '#E7DCC0', .9), .05, .01).rotation_euler = (0, D(.7), 0); o = slab(W - .6, H - 1.0, .04, .05, mat('p', '#F8F1DE', .9), .05, .01); o.location = (0, 0, -.12)
+    st = metal('st', 'steel')
+    for r, h, y in ((.2, 1.1, -.1), (.13, .8, -.12)):
+        for s in (-1, 1): cyl('w', .035, h, (5.4 + s * r, y, H / 2 - .62), st, rot=(0, 0, 0), bevel=0)
+        ring(r, .035, st, (5.4, y, H / 2 - .62 - h / 2)); ring(r, .035, st, (5.4, y, H / 2 - .62 + h / 2))
+
+
+# ---- Mix-Up Monster ----
+def lab():
+    """The laboratory wall: riveted green steel between two tall tubes of glowing slime."""
+    W, H = 14, 7; st = metal('st', 'steel'); panel(W, H, surface('metal', '#10291C', '#1F4631'), 'steel')
+    for s in (-1, 1):
+        x = s * (W / 2 - .62); cyl('sl', .24, H - 1.9, (x, -.3, -.12), glow('sl', '#4FE07A', 1.2), rot=(0, 0, 0), bevel=.05); cyl('gl', .32, H - 1.5, (x, -.3, 0), glass(), rot=(0, 0, 0), bevel=.04)
+        for z in (-1, 1): cyl('cp', .4, .34, (x, -.3, z * (H / 2 - .62)), st, rot=(0, 0, 0), bevel=.06)
+def tank():
+    """A specimen's sheet in a steel holder."""
+    w, h = 2.6, 5.0; slab(w, h, .1, .2, mat('p', '#F6F4EA', .85), .12, .02); st = metal('st', 'steel'); pk.rim(w, h, .16, .4, st, .16)
+    for z in (-1, 1): box((w * .62, .5, .3), (0, -.12, z * (h / 2 + .02)), st, .07); [cyl('v', .07, .06, (s * .6, -.39, z * (h / 2 + .02)), metal('g', 'brass'), bevel=.02) for s in (-1, 1)]
+
+
+# ---- Rope a Point ----
+def fair():
+    """A plank wall at the village fair with a string of bunting along the top."""
+    W, H = 14, 7; wd = surface('wood', '#3E2412', '#6B4323'); n = 7
+    for i in range(n): box((W - .3, .3, H / n - .05), (0, .1, -H / 2 + (i + .5) * H / n), wd, .04)
+    pk.rim(W, H, .2, .6, surface('wood', '#5E3617', '#9A6230'), .22)
+    cs = [mat('f%d' % i, c, .85) for i, c in enumerate(('#E4574C', '#F3E6C4', '#2FBFA6', '#F2B63A'))]; m = 17
+    for i in range(m):
+        x = (i - (m - 1) / 2) * .78; z = H / 2 - .34 - .16 * math.sin(math.pi * ((i * 1.0) % 8.5) / 8.5); prism('f', [(x - .34, z), (x, z - .66), (x + .34, z)], -.2, -.15, cs[i % 4])
+def rope():
+    """A length of hemp rope: three strands twisted round each other."""
+    m = surface('leather', '#8E6A38', '#DDB878')
+    for k in range(3):
+        cu = bpy.data.curves.new('r', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth, cu.bevel_resolution = .16, 6; sp = cu.splines.new('POLY'); n = 900; sp.points.add(n - 1)
+        for i in range(n): x = -8 + 16 * i / (n - 1); t = 2 * math.pi * (x / 1.0 + k / 3); sp.points[i].co = (x, .15 * math.sin(t), .15 * math.cos(t), 1)
+        link('r', cu).data.materials.append(m)
+def flag():
+    """The red ribbon tied round the middle of the rope."""
+    r = mat('r', '#D42E2A', .7); ball('k', .27, (0, -.1, .3), r); [setattr(ball('l', .4, (s * .5, -.05, .34), r), 'scale', (1.1, .5, .62)) for s in (-1, 1)]
+    for s in (-1, 1): prism('t', [(s * .02, .1), (s * .7, -.95), (s * .42, -.9), (s * .2, -1.1), (-s * .1, 0)][::s], -.12, -.06, r)
+
+
+# ---- Odd Hand Out ----
+def placard():
+    """A white card held up by its two gloved hands."""
+    W, H = 13, 3.1; slab(W, H, .05, .16, mat('p', '#FFFDF4', .8), .22, .04)
+    for s, c in ((-1, '#3D6BE8'), (1, '#E0483C')):
+        g = mat('g%d' % s, c, .55); x = s * (W / 2 - .35)
+        for k in range(4): o = ball('f', .27, (x - s * .42, -.2, .42 - k * .42 - .3), g); o.scale = (1.9, .8, .78)
+        o = ball('pm', .8, (x + s * .35, .02, -.35), g); o.scale = (.8, .55, 1.25); cyl('cf', .52, .5, (x + s * .5, .1, -1.45), mat('w', '#F4EFE2', .7), rot=(0, D(-s * 18), 0), bevel=.1)
+
+
+# ---- Face Down ----
+def table():
+    """A card table: green felt in a padded leather rail with brass studs."""
+    W, H = 14, 7; fl = surface('velvet', '#124A30', '#185A3B'); slab(W - .5, H - .5, .2, .2, fl, 1.5, .02); rimat(W, H, .62, .7, surface('leather', '#2A1009', '#4E2013'), 1.7, (0, 0, 0)); rimat(W - 1.3, H - 1.3, .06, .5, metal('g', 'brass'), 1.1, (0, -.08, 0))
+def cardback():
+    """The back of a playing card: blue with a gold lattice."""
+    w, h = 1.8, 2.7; slab(w, h, 0, .08, mat('w', '#FFFBEF', .5), .18, .02); slab(w - .26, h - .26, -.05, .03, mat('b', '#2C49B8', .45), .1, .01); g = mat('g', '#F2C768', .4)
+    for z in (-1, 1): prism('c', [(x * .5, .92 * z + y * .5) for x, y in star(.42, 4, .5)], -.1, -.07, g)
+    rimat(w - .46, h - .46, .035, .04, g, .06, (0, -.08, 0))
+    prism('s', star(.36, 4, .5), -.12, -.07, g); ring(.52, .03, g, (0, -.08, 0))
+
+
+# ---- Going Once ----
+def salon():
+    """The sale room's wall: mahogany panels under a brass picture rail."""
+    W, H = 14, 7; wd = surface('wood', '#3A130C', '#6E2A1A'); g = metal('g', 'brass'); slab(W, H, .1, .2, wd, .14, .03); pk.rim(W, H, .2, .5, wd, .16); box((W - .5, .2, .1), (0, -.12, H / 2 - .5), g, .03)
+    for i in range(4): rimat(3.15, H - 1.5, .09, .16, wd, .06, ((i - 1.5) * 3.35, -.06, -.28))
+def gilt():
+    """A gilded picture frame, empty in the middle, to stretch round anything."""
+    g = metal('g', 'gold'); rimat(4, 4, .3, .5, g, .1, (0, 0, 0)); rimat(3.62, 3.62, .1, .34, mat('d', '#5A3512', .5), .06, (0, 0, 0)); rimat(3.46, 3.46, .08, .4, g, .05, (0, 0, 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1): ball('c', .27, (sx * 1.86, -.22, sz * 1.86), g); [setattr(ball('l', .17, (sx * (1.86 - a), -.24, sz * (1.86 - b)), g), 'scale', (1.5 if a else .8, .6, 1.5 if b else .8)) for a, b in ((.38, 0), (0, .38))]
+
+
+# ---- Sketch Sprint ----
+def studio():
+    """The studio table: dark planks, and a row of colored pencils along the foot."""
+    W, H = 14, 7; wd = surface('wood', '#3B1414', '#6A2A24')
+    for i in range(6): box((W - .2, .3, H / 6 - .04), (0, .15, -H / 2 + (i + .5) * H / 6), wd, .03)
+    pk.rim(W, H, .18, .5, metal('g', 'brass'), .2); wo = mat('wo', '#E8C48A', .7)
+    for i, c in enumerate(('#E4574C', '#F2913A', '#F6CE46', '#4FB26B', '#36A6C9', '#5468D8', '#A05BD0', '#EE7FB0')):
+        x = -5.7 + i * 1.63; m = mat('c%d' % i, c, .35); cyl('p', .13, 1.05, (x - .1, -.2, -H / 2 + .42), m, rot=(0, D(90), 0), bevel=.01); bpy.ops.mesh.primitive_cone_add(radius1=.13, radius2=.05, depth=.24, location=(x + .545, -.2, -H / 2 + .42), rotation=(0, D(90), 0)); bpy.context.object.data.materials.append(wo); bpy.ops.mesh.primitive_cone_add(radius1=.05, radius2=.008, depth=.1, location=(x + .71, -.2, -H / 2 + .42), rotation=(0, D(90), 0)); bpy.context.object.data.materials.append(m)
+def easel():
+    """A square canvas standing on a wooden easel."""
+    wd = surface('wood', '#8A5A2A', '#C98F4E'); w = 5
+    for s in (-1, 1): beam(s * .5, 3.3, s * 2.1, -3.4, .26, wd, y=.3, d=.2)
+    box((.28, .2, 1.2), (0, .2, 2.95), wd, .03); slab(w, w, .05, .2, mat('p', '#FFFDF6', .85), .06, .03); box((w + .5, .5, .24), (0, -.08, -w / 2 - .1), wd, .04); box((.9, .4, .3), (0, -.12, w / 2 + .06), wd, .05)
+
+
+# ---- Draw What I Say ----
+def gallery():
+    """The gallery wall: green paper with a gold stripe, a picture rail and a wooden skirting."""
+    W, H = 14, 7; slab(W, H, .1, .2, mat('w', '#17392C', .9), .1, .02); st = mat('s', '#1F4A39', .9); wd = surface('wood', '#3A2210', '#6B4422'); g = metal('g', 'brass')
+    for i in range(17): box((.34, .02, H - .4), ((i - 8) * .82, -.01, 0), st, 0)
+    pk.rim(W, H, .18, .5, wd, .14); box((W - .3, .24, .5), (0, -.05, -H / 2 + .4), wd, .04); box((W - .3, .16, .08), (0, -.1, H / 2 - .42), g, .02)
+
+
+# ---- Top of the List ----
+def peak():
+    """The mountain: grey rock with snow on top and a flag at the summit."""
+    rk, sn = mat('rk', '#5A6A8E', .9), mat('sn', '#C3CFE4', .8); random.seed(4); import bmesh
+    for x0, w, h, y in ((-3.2, 4.4, 4.2, 1.2), (3.3, 4.6, 4.6, 1.3), (0, 7.4, 7.2, 0)):
+        me = bpy.data.meshes.new('m'); bm = bmesh.new(); R, T = 12, 22; vs = []
+        for r in range(R + 1):
+            f = r / R; row = []
+            for t in range(T): a = 2 * math.pi * t / T; k = f * (1 + (random.random() - .5) * .26 * (0 < r)); row.append(bm.verts.new((x0 + w / 2 * k * math.cos(a) * 1.05, y + 1.5 * k * math.sin(a), -3.6 + h * (1 - f) + (random.random() - .5) * .3 * (0 < r < R))))
+            vs.append(row)
+        for r in range(R):
+            for t in range(T):
+                q = [vs[r][t], vs[r][(t + 1) % T], vs[r + 1][(t + 1) % T], vs[r + 1][t]]; fa = bm.faces.new(q); fa.material_index = 1 if r < 3 + (t * 7 % 3 == 0) else 0
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); o = link('m', me); o.data.materials.append(rk); o.data.materials.append(sn)
+def signpost():
+    """A trail sign: a plank with a pointed end."""
+    wd = surface('wood', '#6A4220', '#A87440'); prism('s', [(-5.9, .46), (5.3, .46), (5.95, 0), (5.3, -.46), (-5.9, -.46)][::-1], -.1, .1, wd)
+    for x in (-5.55, 5.0): cyl('n', .07, .05, (x, -.13, 0), metal('n', 'steel'), bevel=.02)
+
+
+# ---- House Divided ----
+def halves():
+    """One wall, two halves that do not agree: blue boards, rust boards and a jagged crack between them."""
+    W, H = 14, 7; n = 10; zz = [(.0, 3.5), (.35, 2.6), (-.3, 1.7), (.3, .8), (-.35, -.2), (.25, -1.1), (-.3, -2.1), (.2, -3.5)]
+    box((W - .2, .1, H - .2), (0, .3, 0), mat('k', '#05060F', .9), .02)
+    for s, a in ((-1, '#1C2C66'), (1, '#5E2440')):
+        e = [(x + s * .09, z) for x, z in zz]; pts = [(s * 6.95, 3.45)] + e + [(s * 6.95, -3.45)]; prism('h', pts[::1 if s > 0 else -1], .0, .2, mat('h%d' % s, a, .8))
+        for i in range(1, n):
+            z = -3.5 + i * H / n; k = next(j for j in range(7) if zz[j][1] >= z >= zz[j + 1][1]); f = (zz[k][1] - z) / (zz[k][1] - zz[k + 1][1]); x = zz[k][0] + f * (zz[k + 1][0] - zz[k][0]) + s * .12; box((abs(s * 6.9 - x), .02, .035), ((s * 6.9 + x) / 2, -.005, z), mat('l', '#0A0E26' if s < 0 else '#2A0D1E', .9), 0)
+    pk.rim(W, H, .2, .5, mat('w', '#EFE6D2', .5), .12)
+
+
 ART = {'medal-1': ('medals', 260, 420, lambda: medal('gold', '1', ('#B3261E', '#F4EFE2', '#1F4FA8'))), 'medal-2': ('medals', 260, 420, lambda: medal('chrome', '2', ('#1F4FA8', '#F4EFE2', '#1F4FA8'))), 'medal-3': ('medals', 260, 420, lambda: medal('copper', '3', ('#B3261E', '#F4EFE2', '#B3261E'))),
        'steps': ('medals', 960, 300, steps), 'jumbo': ('medals', 1080, 360, jumbo),
        'plan': ('bridge', 1430, 730, plan), 'hat': ('bridge', 280, 220, hat), 'wrench': ('bridge', 640, 560, wrench), 'bolt': ('bridge', 260, 300, bolt),
@@ -257,6 +418,10 @@ ART = {'medal-1': ('medals', 260, 420, lambda: medal('gold', '1', ('#B3261E', '#
        'jar': ('cookiejar', 320, 420, jar), 'cookie': ('cookiejar', 220, 220, cookie), 'cozy': ('cookiejar', 360, 430, cozy), 'shelf': ('cookiejar', 1430, 730, shelf),
        'tray': ('memory', 1430, 730, tray), 'tile': ('memory', 280, 280, lambda: tile(False)), 'back': ('memory', 280, 280, lambda: tile(True)),
        'hallwall': ('straight', 1430, 730, hallwall), 'tablet': ('straight', 280, 280, tablet), 'bust': ('straight', 320, 640, bust),
-       'pegs': ('crew', 1430, 730, pegs), 'note': ('crew', 360, 230, note), 'green': ('estimate', 1430, 730, green), 'lane': ('estimate', 220, 470, lane), 'ball': ('estimate', 230, 230, bowl)}
+       'pegs': ('crew', 1430, 730, pegs), 'note': ('crew', 360, 230, note), 'green': ('estimate', 1430, 730, green), 'lane': ('estimate', 220, 470, lane), 'ball': ('estimate', 230, 230, bowl),
+       'jigsaw': ('rebus', 1430, 730, jigsaw), 'sheet': ('rebus', 1000, 400, sheet), 'guests': ('imposter', 1430, 780, guests), 'dossier': ('mystery', 1430, 800, dossier),
+       'lab': ('monster', 1430, 730, lab), 'tank': ('monster', 280, 540, tank), 'fair': ('debate', 1430, 730, fair), 'rope': ('debate', 1400, 70, rope), 'flag': ('debate', 220, 220, flag),
+       'placard': ('faker', 1560, 400, placard), 'table': ('bluffcards', 1430, 730, table), 'cardback': ('bluffcards', 180, 270, cardback), 'salon': ('auction', 1430, 730, salon), 'gilt': ('auction', 420, 420, gilt),
+       'studio': ('dash', 1430, 730, studio), 'easel': ('dash', 560, 720, easel), 'gallery': ('describe', 1430, 730, gallery), 'peak': ('tower', 800, 740, peak), 'signpost': ('tower', 1210, 104, signpost), 'halves': ('split', 1430, 730, halves)}
 if __name__ == '__main__':
     run(ART)
