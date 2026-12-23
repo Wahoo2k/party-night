@@ -690,6 +690,8 @@ function showInvite(into, before = null) {
 // five seconds go red and buzz; just before the end, an answer you've started is sent for you (a game marks its send
 // button with data-autolock and keeps it disabled while there's nothing to send).
 let tlSeen = { k: '', at: 0, ms: 0, locked: false }, tlTimer = 0;
+// Older browsers (iPads before Safari 16) have no requestSubmit: a typed answer was lost when time ran out (20 Dec).
+const submitForm = f => (f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 function phoneClock(v) {
   let bar = document.getElementById('phclock');
   document.body.classList.toggle('hasclock', !!v._tl);   // the page moves down to make room for it (3 Dec: it sat on top of text)
@@ -709,7 +711,7 @@ function phoneClock(v) {
       // A form with something typed in it is sent as it stands; otherwise a game's own lock-in button, if it is ready.
       const f = [...document.querySelectorAll('#app form')].find(f => [...f.querySelectorAll('input:not([type]),input[type=text],input[type=number],input[type=search],textarea')].some(i => i.value.trim()));
       const b = !f && document.querySelector('#app [data-autolock]:not([disabled])');
-      if (f) { f.requestSubmit(); toast('⏱ Sent for you', 'gain'); } else if (b) { b.click(); toast('⏱ Sent for you', 'gain'); }
+      if (f) { submitForm(f); toast('⏱ Sent for you', 'gain'); } else if (b) { b.click(); toast('⏱ Sent for you', 'gain'); }
     }
     if (left <= 0) clearInterval(tlTimer);
   };

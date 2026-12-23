@@ -7694,3 +7694,13 @@ aloud, so nothing needs recording and nothing goes silent.
   `test/depth.test.js`).
 - Checked: all unit tests; browser tests for the eleven changed games that have one; phone pictures at 390x844 and 375x667 for Letter Lists,
   Sketchy Alibi, Fair Point and Sort It Out. No new line is longer than the longest old one in its game. Not checked: a real phone or TV.
+## 23 Dec: five safety fixes (Tom: "Do all five", from the architecture review, project doc 85)
+- **A game that hits an error no longer leaves the TV stuck.** `gameFault` in js/tv.js: an error in a game's clock, drawing, Next or a phone's
+  screen is caught, reported once to the admin page as before, and the TV shows a bar with Next (All games if Next fails too). A clock step that
+  fails is put back as it stood. The error is thrown again on its own, so browser tests still fail on it. `test/fault-e2e.mjs` plants each kind.
+- **Older iPads** (Safari before 16) lost a typed answer when time ran out: they have no `requestSubmit`. `submitForm` in js/play.js and js/tv.js.
+- **Pack lists:** `test/packs-server.test.js` compares js/packs.js with the three server functions and the database's own list
+  (`supabase/party-items.sql`, a copy) for every pack on sale or with a release date. Give a pack a date and it lists what is missing.
+- **Tests before release:** `.github/workflows/release.yml` runs `tools/unit.sh` and publishes only if it passes. Works once GitHub's
+  Settings > Pages > Source says "GitHub Actions".
+- **Error log:** a scheduled task reads new errors every day.

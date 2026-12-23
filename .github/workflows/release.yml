@@ -1,0 +1,65 @@
+# Runs the unit tests on every push to main and publishes the site only if they pass (Tom, 23 Dec).
+# Publishing here needs Settings > Pages > Source set to "GitHub Actions". While it says "Deploy from a branch", GitHub
+# publishes every push by itself and this only runs the tests.
+# If a push fails, the site keeps the last version that passed. Fix it and push again.
+name: Release
+on:
+  push:
+    branches: [main]
+  # Commits made by these workflows don't start others by themselves, so a release follows when they finish.
+  workflow_run:
+    workflows: [Audio, Fetch art, TV app]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.at.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - id: at
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Unit tests
+        run: bash tools/unit.sh
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # One at a time. A newer one waiting replaces an older one waiting; one that has started is left to finish.
+    concurrency: { group: publish, cancel-in-progress: false }
+    environment:
+      name: github-pages
+    steps:
+      - name: Is this still the newest version, and does this workflow publish?
+        id: go
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          how=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$how" != workflow ]; then echo "::notice::Pages still publishes from the branch ($how), so nothing is published here."
+          elif [ "$newest" != "${{ needs.test.outputs.sha }}" ]; then echo "::notice::A newer version is on its way; its own run publishes it."
+          else echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.go.outputs.yes
+        uses: actions/checkout@v4
+        with: { ref: '${{ needs.test.outputs.sha }}' }
+      - name: Pack the site
+        if: steps.go.outputs.yes
+        run: tar --dereference --hard-dereference --exclude=./.git --exclude=./.github -cf "$RUNNER_TEMP/artifact.tar" .
+      - if: steps.go.outputs.yes
+        uses: actions/upload-artifact@v4
+        with: { name: github-pages, path: '${{ runner.temp }}/artifact.tar', retention-days: 1, compression-level: 0 }
+      - if: steps.go.outputs.yes
+        uses: actions/deploy-pages@v4
+        with: { timeout: 1200000 }
