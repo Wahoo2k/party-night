@@ -8,6 +8,7 @@ import { openRoom } from './net.js';
 import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
 import { buzz, toApp } from './sfx.js';
 import { avatarUrl } from './avatars.js';
+import { reactPic } from './reactions.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
 import { inviteCard } from './invite.js';
@@ -222,7 +223,7 @@ function render0(v) {
       ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
       ${v.players.length ? `<p class="muted">Who are you rooting for? Your cheers rise from them on the TV.</p><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="muted">Cheer them on! Your reactions float across the TV.</p>
-      <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div>
+      <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${reactPic(e)}</button>`).join('')}</div>
       <p class="muted small">Playing: ${v.players.map(esc).join(', ')}</p><button class="btn ghost" id="leave">Leave room</button></div>`;
     app.querySelectorAll('[data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e }); }));
     app.querySelectorAll('[data-fan]').forEach(b => (b.onclick = () => room?.send({ t: 'fan', pid, name: v.fan === b.dataset.fan ? '' : b.dataset.fan })));
@@ -265,7 +266,7 @@ function render0(v) {
     const typing = ['pt', 'tn'].includes(document.activeElement?.id) ? document.activeElement : null;   // someone joining redraws the lobby: a half-typed prompt or team name stays
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
       ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${(v._picks || NO_TV).filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">The host starts the game on the TV.</p>'}
-      ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">👋 Wave</button></div>` : ''}
+      ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">${reactPic('👋')} Wave</button></div>` : ''}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
@@ -517,7 +518,7 @@ function polish(v, wrap, isNew) {
     // a screen with `_nocheer` in its phone view or `calm` from phoneHelp (Match Mates while memorising, 7 Dec).
     if (!go && !v._nocheer && !help?.calm) {
       const st = v._revealWait ? null : v._stand, nth = st && (['', '1st', '2nd', '3rd'][st.n] || st.n + 'th');   // a card still to turn on the TV: no standing yet (8 Dec: Going Once's said "3rd" under the winner card)
-      wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} ${st.score === 1 ? 'pt' : 'pts'}</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div></div>`);
+      wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} ${st.score === 1 ? 'pt' : 'pts'}</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${reactPic(e)}</button>`).join('')}</div></div>`);
       if (v._others?.length) {
         if (!v._others.includes(aimAt)) aimAt = '';
         wrap.querySelector('.idle')?.insertAdjacentHTML('beforeend', `<div class="aimrow"><small>Aim at:</small>${['', ...v._others].map(n => `<button class="aimchip ${aimAt === n ? 'on' : ''}" data-aim="${esc(n)}">${n ? esc(n) : 'Everyone'}</button>`).join('')}</div>`);

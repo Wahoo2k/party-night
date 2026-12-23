@@ -26,6 +26,7 @@ import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
 import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
+import { REACTIONS, isReaction, reactPic, reactClass, warmReactions } from './reactions.js';
 import { quip } from './quips.js';
 import { TW_ICON, TWIST_GAMES, twHow } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
@@ -288,7 +289,7 @@ function charSound(name, delay = 0, force = false) {
   if (!kind || !sfx.on || (!force && Date.now() - (charSaid[name] || 0) < 40000)) return;
   charSaid[name] = Date.now(); setTimeout(() => play('char-' + kind), delay);
 }
-const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '👎': 'sad', '🍅': 'sad', '💩': 'sad', '🤮': 'sad' };
+const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '🍅': 'sad', '💩': 'sad', '🤮': 'sad', '💀': 'wow', '🤡': 'sad' };
 const moodOf = name => (moods[name] && moods[name].until > Date.now() ? moods[name].m : 'neutral');
 // Selfie characters (Tom, 1 Dec): a player can use a photo (or a cartoon of it) as their character. The picture lives
 // only in this page's memory for tonight: never saved, never sent on to other phones, never in share pictures.
@@ -1062,7 +1063,7 @@ setInterval(() => {
   host.audience = host.audience.filter(a => idleFor(a) <= GONE_MS);
   if (ch || n !== host.audience.length) changed();
 }, 5000);
-const REACTIONS = ['👏', '😂', '😱', '🔥', '❤️', '👎', '🍅', '💩', '🤮'];   // cheers fill the phone's first row, boos its second
+setTimeout(warmReactions, 4000);   // their pictures are ready before the first one is sent
 const isAudience = pid => host.audience.some(a => a.pid === pid);
 // The rules each game shows on the TV, kept so every phone can open them at any time.
 const howCache = {}, twHowCache = {};
@@ -1988,7 +1989,7 @@ function onMessage(m) {
     host.fans = { ...(host.fans || {}) }; if (to) host.fans[m.pid] = to.name; else delete host.fans[m.pid];
     if (to) { feel(to.name, 'happy', 1800); if (sfx.on) play('pop'); }
     lastSent[m.pid] = null; save(); sendViews(true);
-  } else if (m.t === 'react' && (REACTIONS.includes(m.e) || m.e === '👋')) {
+  } else if (m.t === 'react' && isReaction(m.e)) {
     const who = [...host.players, ...host.audience].find(x => x.pid === m.pid);
     const now = Date.now();
     if (!who || now - (lastReact[m.pid] || 0) < 700) return;
@@ -2049,25 +2050,25 @@ const lastReact = {}, reactTimes = []; let reactSaid = 0;
 // booing), and from somewhere along the bottom when it is not.
 // A reaction aimed at someone (Tom, 30 Nov; like emotes in online games): it flies from the sender's character to
 // theirs and lands with a bump.
-const REACT_CLASS = { '🍅': 'tomato', '💩': 'poop', '🤮': 'sick' };
-// Poop and throw-up have a rude noise of their own, at most every few seconds; a pile-on gets the plain splat.
+// Some have a silly noise of their own, at most one every few seconds; a pile-on gets a plain splat or pop.
 let rudeAt = 0;
 const landSound = e => {
   if (e === '🍅') return 'stamp';
-  if (e !== '💩' && e !== '🤮') return 'pop';
-  if (Date.now() - rudeAt < 5000) return 'splat';
-  rudeAt = Date.now(); return e === '💩' ? 'noise-fart' : 'noise-squelch';
+  const own = { '💩': 'noise-fart', '🤮': 'noise-squelch', '💀': 'noise-slidedown', '🤡': 'noise-nosehonk' }[e];
+  if (!own) return 'pop';
+  if (Date.now() - rudeAt < 5000) return e === '💩' || e === '🤮' ? 'splat' : 'pop';
+  rudeAt = Date.now(); return own;
 };
 function aimReaction(e, from, to) {
   const find = n => [...document.querySelectorAll(`.stage [data-who="${CSS.escape(n)}"]`)].find(x => x.offsetParent)?.getBoundingClientRect();
   const a = find(from), b = find(to);
   if (!a || !b || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return floatReaction(e, from + ' → ' + to, to);
-  const el = document.createElement('div'); el.className = 'aimreact'; el.innerHTML = `<span>${e}</span><small>${esc(from)} → ${esc(to)}</small>`;
+  const el = document.createElement('div'); el.className = 'aimreact'; el.innerHTML = `<span>${reactPic(e)}</span><small>${esc(from)} → ${esc(to)}</small>`;
   el.style.left = a.left + a.width / 2 + 'px'; el.style.top = a.top + 'px';
   document.body.append(el);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top - a.top;
   el.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 120}px)) scale(1.4)`, offset: 0.5 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' })
-    .onfinish = () => { feel(to, REACT_MOOD[e] || 'wow', 1800, 'avpop'); if (sfx.on) play(landSound(e)); if (REACT_CLASS[e]) el.classList.add('landed'); setTimeout(() => el.remove(), 900); };
+    .onfinish = () => { feel(to, REACT_MOOD[e] || 'wow', 1800, 'avpop'); if (sfx.on) play(landSound(e)); if (reactClass(e)) el.classList.add('landed'); setTimeout(() => el.remove(), 900); };
 }
 function floatReaction(e, name, at = '') {
   tap.fn?.('react', [e, name]);
@@ -2076,8 +2077,8 @@ function floatReaction(e, name, at = '') {
   const me = [...document.querySelectorAll(`.stage [data-who="${CSS.escape(at || name)}"]`)].find(x => x.offsetParent), r = me?.getBoundingClientRect();
   if (r && r.width) { el.classList.add('from'); el.style.left = r.left + r.width / 2 + (Math.random() * 30 - 15) + 'px'; el.style.bottom = Math.max(0, innerHeight - r.top - 6) + 'px'; }
   else el.style.left = 8 + Math.random() * 84 + 'vw';
-  if (REACT_CLASS[e]) el.classList.add(REACT_CLASS[e]);
-  el.innerHTML = `<span>${e}</span><small>${esc(name)}</small>`;
+  if (reactClass(e)) el.classList.add(reactClass(e));
+  el.innerHTML = `<span>${reactPic(e)}</span><small>${esc(name)}</small>`;
   document.body.append(el);
   setTimeout(() => el.remove(), 3200);
 }

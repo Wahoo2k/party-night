@@ -438,9 +438,10 @@ body.phone .panel.listening .tboard.small .tile{display:grid!important;opacity:.
 .react span{font-size:clamp(40px,calc(5*var(--vw,1vw)),72px)}
 .react small{padding:2px 8px;border-radius:99px;background:#000a;font-size:14px}
 @keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-10vh) scale(1)}100%{transform:translateY(-75vh) scale(1.1);opacity:0}}
-.reacts{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;margin:14px 0}
-.reacts .reactbtn{grid-column:span 2}.reacts .reactbtn:nth-child(6):nth-last-child(4){grid-column:2/span 2}   /* five cheers, then four boos centered under them */
-.reactbtn{font-size:34px;padding:14px 0;border-radius:16px;border:1px solid var(--line);background:#1f2553}
+.reacts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.reactpic{display:block;width:1.25em;height:1.25em;margin:auto;object-fit:contain;pointer-events:none}   /* clay pictures, js/reactions.js */
+#wave .reactpic{display:inline-block;vertical-align:-.3em}
+.reactbtn{font-size:34px;padding:8px 0;border-radius:16px;border:1px solid var(--line);background:#1f2553}
 .reactbtn.hit{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
 
 /* Top Floor */
@@ -2231,6 +2232,7 @@ body.phone[data-theme] .panel{transform:none!important}
 /* Rule 14 (7 Dec): every cheer button at least 44 px tall, also on short phones */
 .idle .reacts{gap:5px}
 .idle .reactbtn{min-height:44px;display:grid;place-items:center}
+body.phone .idle .reactbtn{padding:4px 0}.idle .reactpic{width:36px;height:36px}
 /* …and 44 px wide (review 8 Dec: 39 px at 375): the row borrows the card's side padding and the gaps are smaller */
 body.phone .idle .reacts{gap:3px;margin-inline:-14px}
 /* Lobby: pick your animal */
@@ -3293,6 +3295,11 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .react.sick span::after{content:"";position:absolute;left:50%;top:78%;width:.9em;height:.9em;margin-left:-.45em;opacity:0;background:radial-gradient(circle at 50% 18%,#8fd14f 0 17%,#0000 18%),radial-gradient(circle at 24% 46%,#a6e05c 0 11%,#0000 12%),radial-gradient(circle at 74% 52%,#76b83c 0 13%,#0000 14%),radial-gradient(circle at 46% 80%,#9bdb55 0 9%,#0000 10%);animation:spew 3.2s ease-in forwards}
 @keyframes spew{0%,27%{opacity:0;transform:translateY(-.3em) scale(.4)}32%{opacity:1}58%{opacity:0;transform:translateY(1em) scale(1.25)}100%{opacity:0}}
 .aimreact.landed span{animation:landsplat .5s ease-out both;transform-origin:50% 100%}
+/* the skull rattles, the clown wobbles */
+.react.skull span{animation:rattle .22s linear 9}
+@keyframes rattle{25%{transform:translateX(-.05em) rotate(-5deg)}75%{transform:translateX(.05em) rotate(5deg)}}
+.react.clown span{animation:clownwobble 1.1s ease-in-out 3;transform-origin:50% 100%}
+@keyframes clownwobble{25%{transform:rotate(-16deg)}75%{transform:rotate(16deg)}}
 @keyframes landsplat{0%{transform:none}25%{transform:scale(1.6,.55)}55%{transform:scale(.9,1.15)}100%{transform:none}}
 @keyframes splat{0%,55%{transform:rotate(0) scale(1)}70%{transform:rotate(200deg) scale(1.1)}78%{transform:rotate(220deg) scale(1.9,.5)}100%{transform:rotate(220deg) scale(2.2,.3)}}
 .gtwist.dog{background:#ffe9a8;color:#3a2a00}
@@ -5328,7 +5335,6 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control],.ring[data-game=co
   body.phone .opts>.opt{min-height:54px;padding:8px 16px;font-size:19px}
   body.phone .buzz{max-width:min(320px,calc(100svh - 470px));margin:10px auto}
   body.phone .idle{margin-top:8px;padding-top:8px}
-  body.phone .idle .reactbtn{font-size:21px;padding:5px 0}
   body.phone .idle .aimrow{margin-top:4px}
 }
 /* "Aim at" stays on one line and slides sideways with many players, instead of wrapping into rows (5 Dec review). */

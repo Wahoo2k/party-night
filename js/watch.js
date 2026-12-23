@@ -4,6 +4,7 @@ import { openRoom } from './net.js';
 import { esc, store, uid, cleanCode, drawScene, say, titleCard, confetti, clawMarks, fitScreen, stageFit, keepFitted } from './ui.js';
 import { play, sfx, startBed, stopBed } from './sfx.js';
 import { IN_APP } from './packs.js';
+import { reactPic, reactClass } from './reactions.js';
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 const app = document.getElementById('app');
@@ -49,7 +50,7 @@ const FX = {
   confetti: () => confetti(),
   clawMarks: () => clawMarks(),
   flash: k => flash(k),
-  react: (e, name) => { const el = document.createElement('div'); el.className = 'react' + ({ '🍅': ' tomato', '💩': ' poop', '🤮': ' sick' }[e] || ''); el.style.left = 8 + Math.random() * 84 + 'vw'; el.innerHTML = `<span>${esc(e)}</span><small>${esc(name)}</small>`; document.body.append(el); setTimeout(() => el.remove(), 3200); },
+  react: (e, name) => { const el = document.createElement('div'); el.className = 'react ' + reactClass(e); el.style.left = 8 + Math.random() * 84 + 'vw'; el.innerHTML = `<span>${reactPic(e)}</span><small>${esc(name)}</small>`; document.body.append(el); setTimeout(() => el.remove(), 3200); },
   ceremony: (cls, theme, html, firstAt, closeAt) => {
     ceremonyOff();
     const el = document.createElement('div'); el.className = String(cls).replace(/[^a-z ]/g, ''); el.dataset.theme = String(theme || '').replace(/[^a-z]/g, ''); el.innerHTML = clean(html);

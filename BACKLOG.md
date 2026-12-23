@@ -7737,3 +7737,11 @@ Tom: "I think we at least need a poop and throw up one."
 - **Testing page** (test bots, voice, clips, flags): admin-linked screens, `?flag`, `?cliplab` and `?local` only. Customers add bots on the join screen.
 - The access code moved from the bottom row to This screen (reviewer note in tvapp/STORE.md updated).
 - Code: `SET_PAGES`, `settingsHtml` in js/tv.js; the last block of css/app.css. `test/around-e2e.mjs` walks every page with the arrows.
+## 23 Dec: the cheer buttons are our own clay pictures (everyone)
+Tom: "let's redraw them - and can rationalize them or further optimize the rest", with the skull and the clown added.
+- Ten in two even rows: 👏 😂 😱 🔥 ❤️ / 🍅 💩 🤮 💀 🤡. 👎 is gone (the tomato says it better). The lobby's Wave uses its own drawing too.
+- `tools/reactions.mjs` draws them with the player characters' clay filter into `art/react/` (11 files, 97 KB); `js/reactions.js` is the one list
+  (phone, TV, remote screen). Bump `REACT_V` after redrawing. A reaction still travels as its emoji. No more empty box for 🤮 on Android 7.
+- The skull rattles, the clown wobbles; aimed at someone they land with noise-slidedown and noise-nosehonk (same one-in-5-s limit).
+- Checked: unit tests; every phone screen of all games at 375x667 (none with cheer buttons scrolls); pictures of the phone, audience screen and TV.
+  Not checked: a real phone or TV, the sounds by ear.

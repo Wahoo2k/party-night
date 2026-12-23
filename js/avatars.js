@@ -39,7 +39,7 @@ const MOUTH = {
 };
 const BROWS = { neutral: '', happy: '', sad: `<path d="M-24 -17l16 -6M24 -17l-16 -6" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, wow: `<path d="M-23 -24q8-5 16 0M7 -24q8-5 16 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` };
 // The clay: a rounded, lit surface (soft shading from a blurred copy of the shape), a rough texture, a highlight.
-const CLAY = `<filter id="clay" x="-15%" y="-15%" width="130%" height="140%" color-interpolation-filters="sRGB">
+export const CLAY = `<filter id="clay" x="-15%" y="-15%" width="130%" height="140%" color-interpolation-filters="sRGB">
 <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b"/>
 <feDiffuseLighting in="b" surfaceScale="9" diffuseConstant="1.15" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>
 <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="4" result="n"/>
