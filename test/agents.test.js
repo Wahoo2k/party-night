@@ -64,4 +64,12 @@ console.log('fails', fails, out);
   if (s.phase === 'guess') { assert.equal(s.guessesLeft, 3, 'one bonus guess'); assert.equal(s.bonus[s.turn], 0); }
   console.log('marks ok');
 }
+// Nobody left to guess: six turns with no guess end the game, and the team with more words found wins (23 Dec).
+{ const s = G.setup(['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p }))); const t = s.turn;
+  G.act(s, s.captain[t], { type: 'clue', word: 'Zebra', n: 1 });
+  s.players.filter(p => s.teamOf[p.pid] === t && p.pid !== s.captain[t]).forEach(p => G.act(s, p.pid, { type: 'vote', i: s.key.indexOf(t) }));
+  assert.equal(s.revealed.filter(Boolean).length, 1);
+  let n = 0; while (s.phase !== 'over' && n < 20) { G.tick(s, s.deadline + 1); n++; }
+  assert.equal(s.phase, 'over'); assert.equal(s.winner, t); assert.equal(s.why, 'quiet'); assert.ok(n >= 6 && n <= 7, 'turns ' + n);
+}
 process.exit(fails ? 1 : 0);

@@ -177,7 +177,7 @@ let lastPhaseSeen = '';
 // Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
 let faceOpen = false;
 // The game's own materials on the phone (css/phone-plates.css, 22 Dec): only when the TV shows the game's rendered place.
-const PLATES_V = 2, PHONE_PLATES_V = 3;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
+const PLATES_V = 2, PHONE_PLATES_V = 4;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
 // Games without a rendered place of their own yet borrow the nearest materials (all of them are on admin-linked TVs only).
 const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', groan: 'haunted', bridge: 'control', getaway: 'auction' };
 let platesFor = '';

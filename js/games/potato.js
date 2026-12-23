@@ -552,7 +552,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'live' && v.holding) {
     if (typedFor !== v.round) { typedFor = v.round; typed = ''; turnGot = Date.now(); }
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
-      <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Hand it on ▶</button></form>
+      <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Starts with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Hand it on ▶</button></form>
       ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.liveLeft - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has ${v.two ? `bomb ${v.k + 1}` : 'the bomb'}</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : `<p class="say">You're out this round.${v.two ? ' You judge the words put to the room.' : ''}</p>${ocHtml(v.oc)}`}`;
