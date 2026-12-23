@@ -456,7 +456,7 @@ function frame(t) {
     const card = C.win >= 0 ? { name: P[C.win].f.name, color: P[C.win].a.color, face: P[C.win].a.face, by: C.by, top: v.ev === 'javelin' ? 0.05 : v.ev === 'kick' || v.ev === 'curl' ? 0.72 : undefined } : null;
     overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, color: r.color, face: r.face, marks: r.marks, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);
     const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
-    if (W.mode === 'run') put(x, tag(v.ev === 'kick' ? `▶ REPLAY${G3.why && G3.why !== 'off' && kickLook() === '3d' ? ' · ' + G3.why : ''}` : real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * (v.ev === 'kick' && G3.why ? 0.026 : 0.034)), '#ff6b9a'), w * 0.88, h * 0.055);
+    if (W.mode === 'run') put(x, tag(v.ev === 'kick' ? `▶ REPLAY${G3.why && G3.why !== 'off' && kickLook() === '3d' ? ' · ' + G3.why : ''}` : real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * (v.ev === 'kick' && G3.why ? 0.026 : 0.034)), '#ff6b9a'), w * (v.ev === 'kick' && G3.why ? 0.83 : 0.88), h * 0.055);
     x.fillStyle = '#0007'; x.fillRect(0, h - 6, w, 6); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 6, w * q, 6);
     return;
   }

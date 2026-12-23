@@ -7766,4 +7766,4 @@ Tom: "Can we re use any of those old clips anywhere else?", then picked "Build r
 - Measured here: script work per frame, 8 players, computer slowed 6x: pictures 1.4 to 1.8 ms, 3D 2.8 to 3.1 ms; about 120,000 to 150,000
   triangles a frame. The cloud computer has no graphics chip, so it says nothing about the onn's.
 - Checked: unit tests, `test/shootout-e2e.mjs` (a real game in 3D, then the 3D killed half way: the pictures finish it), pictures of every camera.
-  Not checked: any real TV.
+  On a Mac with a real graphics chip it draws correctly (one frame about 1 ms). Not checked: any real TV.
