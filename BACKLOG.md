@@ -8017,8 +8017,9 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 ## 23 Dec: highlight reels for Word Turf, Match Mates and the word hunt; the room against the TV; five new round signs (admin TVs only)
 - Reels: `agents`, `memory`, `wordhunt`.
 - A game played as one team against the TV (`coopCeremony`) ends on a rendered scene (tools/clips/coop.py): an old wooden TV cracks, droops and waves a
-  white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. The scene is off (`COOP_SCENE`) until its
-  videos are rendered; the reel after it is on.
+  white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. A late twist
+  announcement no longer covers that ending (everyone).
+- Lob Squad has its own winner scene (snowballs hit the lower steps). Checked in a browser with pictures; not on a real TV, no sound check.
 - Round signs: Medal Rush, Bump Off, Lob Squad, Groan Town and Bridge Out. Pictures of a sign in the real game: `tools/signshots.mjs`.
 ## 23 Dec: a lighter site package, and the release that failed at 12:02 PM Eastern
 - The package was near GitHub's 1 GB limit (1,073,741,824 bytes; GitHub's publish step only warns above it). It now leaves out about 22 MB the site never

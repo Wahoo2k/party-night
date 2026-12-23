@@ -7112,3 +7112,4 @@ body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-gam
 .coopend.cscene h2{font-size:calc(84*var(--u));line-height:1.1;margin:0;text-shadow:0 3px 14px #000c}
 .coopend.cscene .coopnum{margin:calc(10*var(--u)) 0}.coopend.cscene .coopnum b{font-size:calc(210*var(--u));line-height:1}.coopend.cscene .coopnum span{font-size:calc(48*var(--u))}
 .coopend.cscene p{animation-delay:3.4s;font-size:calc(42*var(--u));margin:0}.coopend.cscene p.muted{font-size:calc(28*var(--u))}
+.ceremony.podscene[data-game=lob] p{color:#27345c;font-weight:700}   /* on snow */
