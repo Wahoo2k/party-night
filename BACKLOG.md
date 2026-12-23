@@ -8109,3 +8109,21 @@ the sounds were not heard.
 ## 23 Dec: play-test of the customer games, batch 11
 - Werewolf's final screen crashed on every TV from about 1:35 PM ET ("The game hit a problem", no podium): a variable added in 9243cbe4 hid the
   function that tells the story. Fixed. New `test/tvdraw.test.js` draws all 63 games' TV screens to the end and fails on this kind of mistake.
+
+## 23 Dec 2026, part 4: the shared moments go dark, endings stay in the game's place (admin TVs only, except where noted)
+
+- New clips in the look of the titles (`tools/clips/moments2.py`, same lengths and word places as before): 3-2-1 countdown,
+  Time's up, the final round sign, Bracket Battle's versus and champion. They replace the bright files of the same names;
+  only `clipsOn()` screens play them.
+- The last card before the podium is the game's own round sign, and the "Final scores" count-up and the final results stand
+  in the game's own place instead of plain blue (`.inplace`).
+- The final round sign shows once a game; later cards in that round use the game's own sign (Who Said That? showed the
+  marquee before every player).
+- Podiums: awards keep to one low row (4 or more: title and name only), and "Press any button" is in the corner instead of
+  behind them.
+- Odd Hand Out: the instruction's words are on one line again on its paper.
+- Nice Try's round summary: the lies can be read (they were at 55%, also for customers), larger words, the window no longer glares.
+- Everyone: a late twist announcement no longer covers the "Final scores" count-up.
+- Tools: `reelshots.mjs` takes `LAST=1` (last card and final results) and `AWARDS=n`.
+- Checked: whole bot games of the 18 games on sale (6 players), Name Jar and Who Said That? again with the changes, pictures at
+  1280x720. Not checked: a real TV, sound, real frame rates.
