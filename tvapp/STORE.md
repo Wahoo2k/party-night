@@ -87,7 +87,7 @@ Couch Commotion is a party game for one TV and several phones. The TV app shows 
 1. Open the app on Fire TV. The menu shows a four-letter room code and a QR code.
 2. On a phone, scan the QR code, type a name and press Join. Most games need three or more players: open the same link on another phone or in another browser.
 3. Choose a game with the remote and press the center button to start. Hands Up, GOAT Toss, A to Boom, Real or Rubbish and Noise Complaint are free.
-4. To open every game, go to Settings on the TV, choose "Enter an access code" and type the code given with this submission.
+4. To open every game, go to Settings on the TV, then This screen, choose "Enter an access code" and type the code given with this submission.
 
 Back returns to the previous screen. On the menu, pressing Back twice leaves the app. The app has no purchases and no ads.
 ```

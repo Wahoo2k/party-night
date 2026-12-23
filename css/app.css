@@ -1332,7 +1332,6 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .lobby.gather .join .qr{width:min(100%,calc(22*var(--vh,1vh)))}
 .gfoot{margin:0 0 6px}
 .lobby.one{display:block;overflow:auto}
-.settings .row{margin:8px 0}
 .menu,.lobby.gather,.lobby.one{height:calc(calc(100*var(--vh,1vh)) - clamp(90px,calc(15*var(--vh,1vh)),150px) - calc(17*var(--vh,1vh)))}
 .mlist .shelves{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
 .mlist .shelf{white-space:nowrap;flex:none}
@@ -2374,20 +2373,6 @@ body.onstage[data-game=split] .spbar>div{padding:16px 0}
 .jwait{color:var(--dim);font-size:clamp(14px,calc(1.3*var(--vw,1vw)),22px);animation:pulse 2s infinite}
 .herobtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
-/* ===== Settings: three plain groups, test tools folded away ===== */
-.setgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:10px 0 14px}
-.setgroup{display:grid;gap:8px;align-content:start}
-.setgroup h3{margin:0 0 2px;font:800 15px Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--moon)}
-.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:10px 16px;border-radius:14px;border:2px solid #ffffff1f;background:#0f1336;color:var(--ink);text-align:left;cursor:pointer;font-family:Outfit,sans-serif}
-.setrow span{display:grid;gap:2px;min-width:0}
-.setrow b{font-size:clamp(16px,calc(1.3*var(--vw,1vw)),20px)}
-.setrow small{font-size:13.5px;color:var(--dim)}
-.setrow em{flex:none;font-style:normal;font-weight:800;font-size:15px;padding:6px 14px;border-radius:999px;background:#2a2f6b;color:#cfd4ff;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.setrow.on em{background:#1e9e5a;color:#fff}
-.setrow:focus-visible,.setrow:hover{outline:0;border-color:var(--moon)}
-.settest{margin:0 0 14px;color:var(--dim)}
-.settest summary{cursor:pointer;font-weight:700;padding:6px 0}
-@media (max-width:900px){.setgrid{grid-template-columns:1fr}}
 .hero .heroinfo{grid-column:1;grid-row:1}
 .hero .herobar{grid-column:1/-1;grid-row:2}
 @media (max-height:700px){.hero .pvbox{display:none}.hero{grid-template-columns:minmax(0,1fr)}.joinbox .qr{width:64px}}
@@ -5330,7 +5315,6 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control],.ring[data-game=co
 @keyframes pgin{from{opacity:0;transform:translateY(14px);visibility:hidden}to{opacity:1;transform:none;visibility:visible}}
 @keyframes pgout{from{opacity:1}to{opacity:0;transform:translateY(-14px);visibility:hidden}}
 /* Settings in three even columns (5 Dec): Sound and Screen share the first. */
-.setcol{display:grid;gap:18px;align-content:start}
 /* Nobody scored: plain podium steps, no gold (5 Dec review). */
 .ceremony.none .cpod{filter:grayscale(1) brightness(.85)}
 /* Drawing pad on a short phone (5 Dec review: Mix-Up Monster's pad made the page scroll under a dragging finger):
@@ -7017,3 +7001,58 @@ body.phone .panel.tighter .p2>i{min-height:44px}body.phone .panel.tightest .p2>i
 body.phone .opts.duo>.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:var(--ph,120px);margin:0;padding:12px 10px;text-align:center;font-size:clamp(18px,5.4vw,23px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
 body.phone .panel.tight .opts.duo>.opt{min-height:var(--ph,96px)}body.phone .panel.tighter .opts.duo>.opt{min-height:var(--ph,72px);font-size:17px}body.phone .panel.tightest .opts.duo>.opt{min-height:var(--ph,48px);font-size:15.5px;padding:4px 6px}
 @media (max-width:380px){body.phone.inlobby:not(.ingame) .title{font-size:12.5px!important}.lfold summary{font-size:15px;padding:0 10px}}
+
+/* ===== Settings (23 Dec): pages down the left, one short page on the right; nothing scrolls on a TV =====
+   The row the remote is on turns cream with dark words, so it can be read from the couch. */
+body.setmode:not(.phone) .scene{height:clamp(46px,calc(9*var(--vh,1vh)),84px)}
+body.setmode:not(.phone) .scene svg{display:none}
+body.setmode:not(.phone) .scene .title{font-size:clamp(24px,calc(2.4*var(--vw,1vw)),38px);top:clamp(8px,calc(1.8*var(--vh,1vh)),18px)}
+body.setmode:not(.phone) #status{top:clamp(6px,calc(1.8*var(--vh,1vh)),18px);bottom:auto}
+body.setmode.holiday:not(.phone)::before{display:none}   /* December snow fell across the words */
+body.setmode:not(.phone) #app{padding:0 max(calc(5*var(--vw,1vw)),16px);max-width:none}
+.lobby.one.setlobby,body.compact .lobby.one.setlobby{height:calc(86*var(--vh,1vh));min-height:0;overflow:visible}
+.settings.panel{height:100%;box-sizing:border-box;padding:0;display:grid;grid-template-columns:minmax(0,27fr) minmax(0,73fr);overflow:hidden;background:#141945;border:2px solid #ffffff1a;border-radius:24px;box-shadow:0 18px 50px #0006}
+.setnav{display:flex;flex-direction:column;gap:clamp(3px,calc(.7*var(--vh,1vh)),8px);padding:clamp(12px,calc(2.6*var(--vh,1vh)),30px) clamp(10px,calc(1.2*var(--vw,1vw)),24px);background:#0c1030;min-width:0;overflow:auto;scrollbar-width:none}
+.setnav h2{margin:0 0 clamp(4px,calc(1.2*var(--vh,1vh)),14px) clamp(8px,calc(1*var(--vw,1vw)),18px);font-size:clamp(26px,calc(3*var(--vw,1vw)),58px)}
+.settab,.setrow{font-family:Outfit,sans-serif;border:0;color:var(--ink);text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.settab{display:flex;align-items:center;gap:clamp(9px,calc(1*var(--vw,1vw)),20px);min-height:clamp(40px,calc(8.2*var(--vh,1vh)),88px);padding:0 clamp(10px,calc(1.1*var(--vw,1vw)),22px);border-radius:14px;background:none;font-weight:700;font-size:clamp(17px,calc(1.9*var(--vw,1vw)),36px);white-space:nowrap}
+.settab svg{flex:none;width:1.35em;height:1.35em;fill:none;stroke:#ffc83d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.settab.on{background:#2a3176}
+.settab.setback{margin-top:auto;color:var(--dim)}
+.setpage{display:flex;flex-direction:column;gap:clamp(5px,calc(1.2*var(--vh,1vh)),14px);padding:clamp(12px,calc(2.6*var(--vh,1vh)),30px) clamp(12px,calc(1.8*var(--vw,1vw)),36px);min-width:0;overflow:auto;scrollbar-width:none}
+.setrow{flex:0 1 clamp(58px,calc(12.6*var(--vh,1vh)),138px);display:flex;align-items:center;justify-content:space-between;gap:clamp(12px,calc(1.6*var(--vw,1vw)),32px);min-height:56px;padding:6px clamp(14px,calc(1.6*var(--vw,1vw)),32px);border-radius:16px;background:#1d2359}
+.setrow span{display:grid;gap:2px;min-width:0}
+.setrow b{font-weight:800;font-size:clamp(18px,calc(2*var(--vw,1vw)),38px);line-height:1.15}
+.setrow i{font-style:normal;font-size:clamp(15px,calc(1.5*var(--vw,1vw)),28px);line-height:1.2;color:#c3c5e6}
+.setrow em{flex:none;font-style:normal;font-weight:800;font-size:clamp(15px,calc(1.5*var(--vw,1vw)),28px);line-height:1}
+.setrow[disabled]{opacity:.5;cursor:default}
+/* on or off: a switch with its word beside it */
+.setsw{display:flex;align-items:center;gap:.6em;color:#c3c5e6}
+.setsw::after{content:'';width:2.7em;height:1.5em;border-radius:99px;background:radial-gradient(circle at .75em 50%,#fff .52em,#fff0 .56em) #4a5098}
+.setrow.on .setsw{color:#fff}
+.setrow.on .setsw::after{background:radial-gradient(circle at 1.95em 50%,#fff .52em,#fff0 .56em) #23a866}
+/* several choices: all in view, the chosen one lit */
+.setseg{display:flex;padding:3px;border-radius:99px;background:#0c1030}
+.setseg u{text-decoration:none;padding:.5em .8em;border-radius:99px;color:#a9add8}
+.setseg u.on{background:#ffc83d;color:#14123a}
+.setgo{padding:.6em 1.1em;border-radius:99px;background:#343b86;color:#fff}
+.settab:focus-visible,.setrow:focus-visible{outline:0;background:#fff4e0;color:#14123a}
+.settab:focus-visible svg{stroke:#c2371f}
+.setrow:focus-visible i{color:#4b4668}
+.setrow:focus-visible .setsw,.setrow.on:focus-visible .setsw{color:#14123a}
+.setrow:not(.on):focus-visible .setsw::after{background-color:#8a86a6}
+.setrow:focus-visible .setseg{background:#14123a}
+.setrow:focus-visible .setgo{background:#14123a}
+@media (hover:hover){.settab:not(.on):not(:focus-visible):hover{background:#1d2359}.setrow:not([disabled]):not(:focus-visible):hover{background:#272e70}}
+/* a tablet or phone held upright: the pages become a strip on top and the screen scrolls */
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  body.setmode:not(.phone) #app{padding:0 12px 16px}
+  .lobby.one.setlobby,body.compact .lobby.one.setlobby{height:auto;max-height:calc(100*var(--vh,1vh) - 70px);overflow:auto}
+  body.setmode:not(.phone) #status[data-s=live]{display:none}   /* it sat on the logo */
+  .settings.panel{height:auto;grid-template-columns:minmax(0,1fr)}
+  .setnav{flex-flow:row wrap;gap:6px;background:none;padding-bottom:0}.setnav h2{flex:1 0 100%;margin:0 0 4px}
+  .settab{min-height:44px;font-size:16px;padding:0 12px;background:#1d2359}.settab.setback{margin:0}
+  .setpage{overflow:visible}
+  .setrow{flex:none;padding:10px 14px;gap:10px}.setrow b{font-size:18px}.setrow i{font-size:15px}.setrow em{font-size:14px}
+  .setrow:has(.setseg){flex-direction:column;align-items:stretch}.setseg u{flex:1;text-align:center;padding:.8em 0}
+}

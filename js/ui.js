@@ -204,7 +204,7 @@ export function enableDpad(root = document) {
     if (!dir) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && dir[0]) return;
     const over = document.getElementById('endscreen') || document.querySelector('.linksheet');   // the end screen covers the game: the remote stays on it (and the host bar)
-    // Only what can be seen and focused: a control inside a closed <details> (Settings → Testing tools) still has a
+    // Only what can be seen and focused: a control inside a closed <details> still has a
     // box in newer Chrome, so it used to win the search and the focus then went nowhere (5 Dec: with a remote, Up
     // from "Back to games" in Settings did nothing).
     const shown = el => el.offsetParent && !(el.tagName !== 'SUMMARY' && el.closest('details:not([open])')) && (!el.checkVisibility || el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }));
@@ -231,6 +231,16 @@ export function enableDpad(root = document) {
     if (side) {
       const cards = [...side.querySelectorAll('button:not([disabled])')].filter(el => items.includes(el)), next = cards[cards.indexOf(cur) + dir[0]];
       if (next) { next.focus({ preventScroll: true }); if (!next.closest('.railbox')) next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }   // the menu's rows glide by themselves (tv.js show)
+      e.preventDefault(); return;
+    }
+    // Side-by-side columns (Settings: the list of pages and the open page): Up and Down stay in the column, Left and Right
+    // change column, landing on the open page's name or on the first row.
+    const col = cur.closest?.('[data-navcol]');
+    if (col) {
+      const own = c => [...c.querySelectorAll('button')].filter(el => items.includes(el));
+      const cols = [...document.querySelectorAll('[data-navcol]')], mine = own(col), to = cols[cols.indexOf(col) + dir[0]];
+      const next = dir[1] ? mine[mine.indexOf(cur) + dir[1]] : to && (own(to).find(el => el.getAttribute('aria-current')) || own(to)[0]);
+      if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
       e.preventDefault(); return;
     }
     // Everything else moves by rows (Tom, 17 Dec: on the end screen and the seat screen the arrows went to unexpected
@@ -281,9 +291,9 @@ export function enableDpad(root = document) {
 export function autofocus(el) {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  // Settings opens on its first row (top left, on screen), not on "Back to games" below the fold.
+  // Settings opens on the name of the open page, at the top of its list.
   // Never a ghost "Next" ("End the round", "Stop the round"): one OK press on the remote would end it for everyone.
-  const b = el.querySelector('.setrow:not([disabled])') || el.querySelector('button.btn:not(.ghost):not([disabled])') || el.querySelector('button:not([disabled]):not(.ghost[data-host=next])');
+  const b = el.querySelector('.settab.on') || el.querySelector('button.btn:not(.ghost):not([disabled])') || el.querySelector('button:not([disabled]):not(.ghost[data-host=next])');
   b?.focus({ preventScroll: true });
 }
 

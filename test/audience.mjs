@@ -10,7 +10,7 @@ const code = (await tv.textContent('.code')).trim();
 const join = async n => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(n + ' ' + e.message)); await p.setViewportSize({ width: 390, height: 760 }); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); return p; };
 const me = await join('Tom'); await me.waitForSelector("text=You're in");
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
-await tv.click('[data-host=settings]'); await tv.click('[data-host=relaxed]'); await tv.click('[data-host=menu]');
+await tv.click('[data-host=settings]'); await tv.click('[data-host="set:games"]'); await tv.click('[data-host=relaxed] [data-i="1"]'); await tv.click('[data-host=menu]');
 await tv.click('[data-game=funny]'); await tv.click('[data-host=start]');
 await tv.waitForTimeout(1500);
 const s1 = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
