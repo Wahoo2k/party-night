@@ -118,7 +118,7 @@ export const HOT = [
   { q: 'Best smell?', o: ['Fresh bread', 'Cut grass', 'Rain', 'Campfire'] },
   { q: 'Best kind of pet name?', o: ['A human name like Steve', 'A food name', 'A tough name', 'A silly name'] },
   { q: 'Best night of the week?', o: ['Friday', 'Saturday', 'Sunday', 'Wednesday'] },
-  { q: 'Best way to eat an Oreo-style cookie?', o: ['Twist it open', 'Dunk it', 'Whole', 'Just the cream'] },
+  { q: 'Best way to eat a sandwich cookie?', o: ['Twist it open', 'Dunk it', 'Whole', 'Just the cream'] },
   { q: 'Best salad dressing?', o: ['Ranch', 'Italian', 'Caesar', 'Blue cheese'] },
   { q: 'Best toast topping?', o: ['Butter', 'Jam', 'Peanut butter', 'Avocado'] },
   { q: 'Best way to eat corn?', o: ['On the cob', 'Off the cob', 'Popcorn', 'Corn chips'] },
