@@ -8172,3 +8172,14 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   answers that pay nothing). If nobody wrote anything at all, the round stays as it was.
 - Freeze Dance alone says "Not frozen in time!" instead of "Nobody froze in time!".
 - Batch 13 replayed in the browser at each game's smallest room (29 games, 1 to 4 players): all reached the end, no page errors.
+
+## 23 Dec: play-test of all games, batch 15 (the 32 unreleased games at their smallest room)
+- Every game: a word sized before a late stylesheet or font arrived kept that size ("Benjamin" at 14 px where 34 fits). Fitted
+  words are measured again when one arrives (`refitLate`, js/fitwords.js; test/fitwords.test.js). Same cause: 12 score cards
+  piled into two heaps when the row break was put in before css/plates.css came; that look now ignores the break.
+- Menu: the big backdrop was missing for Bump Off, Slow Getaway, Groan Town, Lob Squad and Medal Rush (`wideArt`, js/art.js;
+  test/wideart.test.js checks every game).
+- Rope a Point: the flags no longer cover the line above the title. Hint Squad: the last screen is large and centered, and the
+  score in the light is readable to its edge. Mystery: the clock clears the paper clip.
+- Played in the browser with the fewest players each allows, 32 games: all reached the end, no page errors. Pull It Off:
+  test/dares-e2e.mjs passes. Not checked: a real phone, sound. The onn pass of all games is still running.

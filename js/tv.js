@@ -16,7 +16,7 @@ import { smooth, watchFrames, nextMode } from './smooth.js';
 import { startMeter, model } from './fpsmeter.js';
 import { HOLIDAY } from './season.js';
 import { esc, burnTick, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
-import { art, thumb } from './art.js';
+import { art, thumb, wideArt } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
@@ -35,7 +35,7 @@ import { TW_ICON, TWIST_GAMES, twHow } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
-import { fitWords } from './fitwords.js';
+import { fitWords, refitLate } from './fitwords.js';
 import { remember, redraw, swapNodes } from './keepdom.js';
 import { loadBots, botView } from './games/bot-brain.js';
 import { absentWait } from './absent.js';
@@ -48,6 +48,7 @@ window.__ccUp = true;   // the code linked and started (the page's reload-once g
 // removed, Tom 8 Dec).
 const GAME_MODES = {};
 const app = document.getElementById('app');
+refitLate(app);
 const statusEl = document.getElementById('status');
 keepFitted(app);
 // Host buttons on the TV fade away after a few seconds without a key press or mouse move, so the screen shows only the game.
@@ -2625,7 +2626,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
 // and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
-const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 8;
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 9;
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
@@ -3561,7 +3562,7 @@ function renderLobby() {
       e.preventDefault();
       slide(track, Math.max(0, Math.min(maxY, (track._x || 0) + e.deltaY * (e.deltaMode ? 40 : 1))), true, true);
     }, { passive: false });
-    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${boxV(id)}`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
+    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`${wideArt(id)}?v=${boxV(id)}`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
       if (document.body.classList.contains('lite') && !now0) pvTimer = setTimeout(() => { if (app.contains(hero) && host.gameId === id) previewGame(id); }, 1000); else previewGame(id); } };
@@ -3743,7 +3744,7 @@ function warmGame(id) {
     warmFor = '';
     warmedGames.add(id);
     const th = THEME_OF[id] || 'night';
-    try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${boxV(id)}`; } catch {}
+    try { const i = new Image(); i.src = `${wideArt(id)}?v=${boxV(id)}`; } catch {}
     warmSounds(['sting-' + th, ...(hasTheme(id) ? [] : ['bed-think-' + th, 'bed-think', 'bed-hurry'])]);
     if (SHOUTS[id] && clipsOn()) preload(SHOUTS[id]);
     warmTheme(id);

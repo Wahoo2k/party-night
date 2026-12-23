@@ -66,6 +66,9 @@ export const ART = {
 };
 // Painted covers (generated in Canva) replace the drawn scene where one exists. Full-size files live in art/;
 // add a game id here once its art/<id>.jpg exists.
+// These games have only their box picture (art/<id>.jpg), no separate wide one: the menu's big backdrop uses the box.
+export const NO_WIDE = ['deepcut', 'straight', 'bumpoff', 'getaway', 'groan', 'lob', 'medals'];
+export const wideArt = id => `art/${id}${NO_WIDE.includes(id) ? '' : '-art'}.jpg`;
 export const PAINTED = ['medals', 'alibi', 'getaway', 'groan', 'lob', 'bridge', 'bumpoff', 'hide', 'knockout', 'thinice', 'cookiejar', 'fairpoint', 'caption', 'sound', 'dash', 'gold', 'rps', 'auction', 'grid', 'fib', 'clock', 'shake', 'survive', 'story', 'oneword', 'pindrop', 'topspot', 'lineup', 'agents', 'bingo', 'blackjack', 'bluff', 'bluffcards', 'bomb', 'bowl', 'bracket', 'cases', 'charades', 'clash', 'copycat', 'crew', 'crowd', 'dares', 'doodle', 'ducks', 'estimate', 'faker', 'freeze', 'funny', 'gofish', 'haunted', 'hearts', 'hunt', 'imposter', 'ladder', 'letters', 'meld', 'memory', 'meter', 'midnight', 'missions', 'mystery', 'potato', 'quick', 'rebus', 'shade', 'sketch', 'spin', 'split', 'dontsay', 'trivia', 'truths', 'werewolf', 'whosaid', 'wordhunt', 'deepcut', 'straight', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'];
 // The small copy of a cover (art/thumb/, made by tools/thumbs.py): for anywhere a cover is shown card-sized.
 export const thumb = (id, emoji = '🎲') => (PAINTED.includes(id) ? `<img class="art painted" src="art/thumb/${id}.jpg?v=${boxV(id)}" alt="" loading="lazy" decoding="async">` : art(id, emoji));

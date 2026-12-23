@@ -6799,6 +6799,7 @@ body.walking #caption{display:none!important}
 .crreelrow .cronair{grid-row:span 2}
 .crreelrow b{font:800 clamp(20px,calc(2.2*var(--vw,1vw)),38px)/1.15 Outfit,sans-serif}
 .crreelrow small{font:600 clamp(14px,calc(1.3*var(--vw,1vw)),22px)/1.2 Outfit,sans-serif;opacity:.8}
+#app .panel.ow-over{text-align:center}#app .ow-over h2.win{font-size:clamp(60px,calc(9*var(--vw,1vw)),140px);line-height:1;margin:0 0 .12em}#app .ow-over .say{font-size:clamp(24px,calc(3*var(--vw,1vw)),46px);margin:.25em 0}#app .ow-over .crewbest{font-size:clamp(28px,calc(4*var(--vw,1vw)),64px)}
 .crewbest{margin:6px 0;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1.1 Outfit,sans-serif;color:#ffc83d}
 .crreelrow .cronair{padding:4px 10px;border-radius:8px;background:#e2473b;color:#fff;font:800 15px/1 Outfit,sans-serif;letter-spacing:.06em}
 /* House Divided pairs (review pick 48) */
@@ -7130,6 +7131,8 @@ body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-gam
 .squadend video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.squadend video.on{opacity:1}
 .squadend .sqpool{position:absolute;left:calc(50% - 430*var(--u));width:calc(860*var(--u));top:calc(50% - 505*var(--u));height:calc(540*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;color:#12122c;text-align:center;opacity:0;animation:cerin .5s 2.5s both}
 .squadend .sqpool h2{font-size:calc(76*var(--u));line-height:1.1;margin:0;color:#12122c;text-shadow:none;animation:none}
+/* The pool of light fades at its edge: a soft patch of the same light behind the words keeps them readable out there. */
+.squadend .sqpool::before{content:"";position:absolute;z-index:-1;inset:-6% -4%;background:radial-gradient(closest-side,#dfe3ffd9,#cfd6ffa6 55%,#cfd6ff00)}
 .squadend .sqpool b{font:900 calc(230*var(--u))/1 Rubik,system-ui}
 .squadend .sqpool span,.squadend .sqpool em{font:700 calc(44*var(--u))/1.3 Outfit,sans-serif;font-style:normal}
 .squadend .sqrow{position:absolute;left:calc(50% - 860*var(--u));width:calc(1720*var(--u));bottom:calc(50% - 418*var(--u));display:flex;justify-content:center;gap:calc(14*var(--u))}
