@@ -7986,3 +7986,12 @@ Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz a
 - Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.
 - Face Down with 7 or 8: four seats a row with the name beside the face; names went from about 9 to 14 px at 960×540 and the card backs are bigger.
 - 23 Dec, small rooms on admin-linked TVs (batch 10 of the unreleased-games play-test): bigger cards and text in The Cookie Jar and Face Down with few players, bigger copies in Draw What I Say when there are one or two, its "Picture 1 of 6" line moved off the board's top rail, bigger names in Mix-Up Monster with up to five monsters, and Category Crasher's face no longer touches the line under it. Checked in pictures at 960×540; the one-or-two-copies size was not seen with real drawings, and no real TV was used.
+
+## 23 Dec: play-test of the customer games, batch 6
+- Who Said That?, Two Truths and a Lie: the TRUE stamp hung out of the bottom of its card; it is centered and tilted like the LIE stamp.
+- GOAT Toss: a player who had walked away still got a free first toss every round and won a test game. After one whole round without a
+  choice they sit out ("Sitting out" on their pen) until they toss again. `s.idle` in js/games/ducks.js.
+- "1 watching" sat at the top right over the clock and the last player's points; during a game it is a line in the join badge.
+- Read the Room, Head to Head: the two faces on the seesaw sat on top of the question.
+- The TV's "Underdog boost" promised an extra Steal in every game whose twist is Double down only; no game has a Steal since 19 Dec. It
+  says what they get (test/twists.test.js).

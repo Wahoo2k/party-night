@@ -1833,7 +1833,7 @@ function twWatch() {
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
-  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
+  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: ${t.jamCfg || t.sharp ? 'one more of each twist' : 'an extra Double down'}!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
   if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot(downShot(e)), t.each); });
   const ek = 'e' + t.n;
@@ -3812,7 +3812,6 @@ function render0() {
   document.body.classList.toggle('nohow', !host.settings.howto || (host.played?.[host.gameId] || 0) > 1);
   const badge = document.getElementById('aud') || Object.assign(document.createElement('div'), { id: 'aud' });
   if (!badge.isConnected) document.body.append(badge);
-  badge.hidden = !host.audience.length && !watching();
   badge.textContent = [host.audience.length ? `👥 ${host.audience.length} watching` : '', watching() ? `📺 ${watching()} remote screen${watching() === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
   // The join code stays on screen all game, so anyone can join late or get back in after a dropped connection.
   let jq = document.getElementById('joinqr');
@@ -3822,6 +3821,11 @@ function render0() {
   // full screen"). Full size again at the end, when people come and go.
   jq.classList.toggle('mini', !!host.state && host.state.phase !== 'over');
   if (!jq.hidden && jq.dataset.code !== host.code) { jq.dataset.code = host.code; jq.innerHTML = `<div class="qr">${qr(joinUrl())}</div><span>Join or rejoin<b>${host.code}</b></span>`; }
+  // Who is watching goes under the join code during a game: on its own at the top right it covered the clock and the last
+  // player's points (GOAT Toss, play-test 23 Dec).
+  let wn = jq.querySelector('.jwatch'); if (!wn) { wn = Object.assign(document.createElement('small'), { className: 'jwatch' }); jq.querySelector('span')?.append(wn); }
+  if (wn.textContent !== badge.textContent) wn.textContent = badge.textContent;
+  badge.hidden = !badge.textContent || (!!host.state && !jq.hidden);
   let vb = document.getElementById('vetobar');
   if (!vb) { vb = Object.assign(document.createElement('div'), { id: 'vetobar' }); document.body.append(vb); }
   vb.hidden = !host.state;

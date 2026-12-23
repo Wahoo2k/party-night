@@ -91,6 +91,15 @@ console.log('games ok, fails', fails, 'avg turns/game', (turns / 2000).toFixed(1
   s.scores = { a: 120, b: 120, c: 10, d: 0 }; s.tg.step = 'roundEnd'; s.deadline = t; G.tick(s, t); assert.equal(s.phase, 'turn', 'tie plays on');
   s.scores.a = 130; s.tg.step = 'roundEnd'; s.deadline = t; G.tick(s, t); assert.equal(s.phase, 'over'); assert.equal(s.winner, 'a');
 }
+// Somebody who walked away sits out until they toss again, and the game still ends when nobody at all is playing (23 Dec).
+{
+  let t = Date.now(); const s = G.setup([...'abcd'].map(p => ({ pid: p, name: p })), () => 0.5), next = () => { t = Math.max(s.deadline, t + 1); G.tick(s, t); };
+  const round = who => { const r = s.tg.round; let k = 0; while (s.tg.round === r && s.phase === 'turn' && k++ < 60) { if (s.tg.step === 'wave') who.forEach(p => G.act(s, p, { type: s.tg.wave === 1 ? 'toss' : 'bank' }, t)); next(); } };
+  round(['a', 'b', 'c']); assert.equal(s.idle.d, true); assert.equal(s.idle.a, false);
+  const before = s.scores.d; round(['a', 'b', 'c']); if (s.phase === 'turn') assert.equal(s.scores.d, before);
+  if (s.phase === 'turn') { G.act(s, 'd', { type: 'toss' }, t); assert.equal(s.tg.pens.d.choice, 'toss'); round(['a', 'b', 'c', 'd']); assert.equal(s.idle.d, false); }
+  let k = 0; while (s.phase === 'turn' && k++ < 5000) next(); assert.equal(s.phase, 'over', 'ends with nobody there');
+}
 console.log('twists ok', { bust: !!e.last.bust });
 }
 process.exit(fails ? 1 : 0);
