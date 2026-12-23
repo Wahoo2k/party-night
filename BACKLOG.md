@@ -7985,6 +7985,11 @@ Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz a
 - Name Jar: "(2 in)" no longer splits over two lines.
 - Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.
 - Face Down with 7 or 8: four seats a row with the name beside the face; names went from about 9 to 14 px at 960×540 and the card backs are bigger.
+
+## 23 Dec: highlight reels, seven more (admin TVs only)
+The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissors, the freeze game, the clue-and-dial game and the card bluffing game
+(`hunt`, `ducks`, `copycat`, `rps`, `freeze`, `meld`, `bluffcards`).
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 - 23 Dec, small rooms on admin-linked TVs (batch 10 of the unreleased-games play-test): bigger cards and text in The Cookie Jar and Face Down with few players, bigger copies in Draw What I Say when there are one or two, its "Picture 1 of 6" line moved off the board's top rail, bigger names in Mix-Up Monster with up to five monsters, and Category Crasher's face no longer touches the line under it. Checked in pictures at 960×540; the one-or-two-copies size was not seen with real drawings, and no real TV was used.
 
 ## 23 Dec: play-test of the customer games, batch 6

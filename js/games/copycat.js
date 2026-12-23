@@ -4,6 +4,7 @@
 // instead of a tone (C012); kids get five hearts and a slower clock, and anyone out of hearts keeps copying to win one
 // back (C096); the result stamps the pattern in with its sounds, then a heart breaks for each miss (C097).
 import { esc, resultBeat } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames } from './say.js';
 import { critter } from './critters.js';
 
@@ -59,6 +60,7 @@ function result(s, now) {
     if (s.progress[pid] === s.pattern.length) s.best[pid] = s.pattern.length;
     else { s.hearts[pid]--; s.failed[pid] = true; }
   }
+  { const up = alive(s).concat(Object.keys(s.failed).filter(p => !(s.hearts[p] > 0))), ok = s.players.filter(p => s.progress[p.pid] === s.pattern.length).map(p => p.pid); if (up.length > 1) (s.reel ||= []).push({ n: s.pattern.length, ok, miss: Object.keys(s.failed) }); }   // for the highlight reel
   for (const pid of out) if (s.progress[pid] === s.pattern.length) { s.hearts[pid] = 1; s.back[pid] = true; }   // copied it while out: a heart back
   s.phase = 'result'; s.round++; s.deadline = now + resultMs(s);
 }
@@ -218,3 +220,14 @@ export function renderPhone(v, el, send) {
 meta.options = [{ id: 'mode', name: 'Mode', choices: [['solo', 'everyone for themselves'], ['team', 'work together']] }];
 // Review pick #39 (19 Dec): with kids and grown-ups in one room, the lobby suggests Team mode, where nobody is out alone.
 meta.optHint = (players, o, set) => o.mode !== 'team' && (players.some(p => p.kid) && players.some(p => !p.kid && !String(p.pid).startsWith('bot-')) || set?.kids) ? '💡 Kids and grown-ups together? Try Mode: work together.' : '';
+
+// The highlight reel (js/reel.js): the pattern that tripped up the most players, then the longest one anybody copied.
+export function reelPicks(s) {
+  const all = s.reel || [], best = all.filter(x => x.ok.length).sort((a, b) => b.n - a.n)[0], trip = all.filter(x => x.miss.length > 1).sort((a, b) => b.miss.length - a.miss.length || a.n - b.n)[0];
+  return [trip && { kind: 'trip', ...trip }, best && { kind: 'best', ...best }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'trip' ? quote({ kick: x.ok.length ? 'The one that tripped us up' : 'The one that got everybody', text: `${x.n} in a row`, mid: `${x.miss.length} players slipped up`, crowd: x.miss.map(N), mood: 'sad', foot: 'It sounded so easy' })
+    : quote({ kick: 'The longest pattern of the game', text: `${x.n} in a row`, by: x.ok.length === 1 ? [N(x.ok[0])] : [], byLine: 'Copied only by', mid: x.ok.length > 1 ? 'Copied perfectly' : '', crowd: x.ok.length > 1 ? x.ok.map(N) : [], foot: 'Not one wrong note', end: 'cheer' }));
+}

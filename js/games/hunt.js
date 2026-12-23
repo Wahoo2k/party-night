@@ -1,6 +1,7 @@
 // Color Fetch: the TV calls out "Find something RED!" Kids run and touch something that color, then tap their phone.
 // First three back score. Gets everyone up and moving. No reading needed.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { freshOrder } from './cards.js';
 import { line, winnerLine, topNames } from './say.js';
 
@@ -140,7 +141,7 @@ const H = s => HUNTS[s.list[s.r]];
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'go' || a.type !== 'found' || s.scores[pid] === undefined || s.found.includes(pid)) return s;
   if (s.goAt && now - s.goAt < SERVER_UNLOCK_MS) return s;
-  s.found.push(pid);
+  s.found.push(pid); if (s.found.length === 1) s.firstMs = now - (s.goAt || now);   // for the highlight reel
   s.scores[pid] += PTS[s.found.length - 1] || 1;
   s.eventId = (s.eventId || 0) + 1;
   if (s.found.length === s.players.length) { s.phase = 'done'; s.round++; s.deadline = now + TIMES.done; }
@@ -154,7 +155,7 @@ export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
   if (s.phase === 'get') { s.phase = 'go'; s.round++; s.goAt = now; s.deadline = now + TIMES.go; }
   else if (s.phase === 'go') { s.phase = 'done'; s.round++; s.deadline = now + TIMES.done; }
-  else if (s.phase === 'done') { s.r++; if (s.r >= s.list.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else get(s, now); }
+  else if (s.phase === 'done') { if (s.found.length) (s.reel ||= []).push({ h: s.list[s.r], pid: s.found[0], ms: s.firstMs || 0, n: s.found.length }); s.r++; if (s.r >= s.list.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else get(s, now); }
   return s;
 }
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
@@ -255,3 +256,13 @@ export function renderPhone(v, el, send) {
 
 // A latecomer can take a seat mid-game, starting from zero.
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; }
+
+// The highlight reel (js/reel.js): the thing hardly anyone could find, then the fastest find of the game.
+export function reelPicks(s) {
+  const all = s.reel || [], fast = all.filter(x => x.ms > 0).sort((a, b) => a.ms - b.ms)[0], hard = all.filter(x => x !== fast && x.n < s.players.length).sort((a, b) => a.n - b.n)[0];
+  return [hard && { kind: 'hard', ...hard }, fast && { kind: 'fast', ...fast }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'hard' ? quote({ kick: 'The tricky one', text: HUNTS[x.h].say, by: [nameOf(s, x.pid)], byLine: 'First back:', foot: `${x.n} of ${s.players.length} found one` })
+    : quote({ kick: 'The fastest find of the game', ask: HUNTS[x.h].say, text: `${(x.ms / 1000).toFixed(1)} seconds`, by: [nameOf(s, x.pid)], byLine: 'Found by', foot: 'There and back again', end: 'cheer' }));
+}
