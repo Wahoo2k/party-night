@@ -7092,7 +7092,7 @@ body.phone .audpanel.au1 .audask{margin:6px 0;padding:10px;gap:6px}body.phone .a
 body.phone .audpanel.au1 .audcheer{margin:8px 0 4px}body.phone .audpanel.au1 .lfold{margin-top:6px}body.phone .audpanel.au1 .lfold summary{min-height:44px}body.phone .audpanel.au1 #leave{min-height:44px;padding-block:8px;margin-top:8px}
 body.phone .audpanel.au2>.say,body.phone .audpanel.au2 .audcheer,body.phone .audpanel.au2 .audask>.muted{display:none}body.phone .audpanel.au2 .reacts{margin-top:8px}
 body.phone .audpanel.au3>h2,body.phone .audpanel.au3 .audask>.say{display:none}
-body.phone .audpanel.au3 .audask.pairs{grid-template-columns:1fr 1fr}body.phone .audpanel.au3 .audask.pairs>p{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs .btn{padding-inline:6px;font-size:16px}
+body.phone .audpanel.au3 .audask.pairs{grid-template-columns:1fr 1fr;grid-auto-flow:dense}body.phone .audpanel.au3 .audask.pairs .btn.wide{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs>p{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs .btn{padding-inline:6px;font-size:16px}
 body.phone .audpanel.au4:has(.audask) .reacts,body.phone .audpanel.au5:has(.audask)>.lfold:not([open]){display:none}
 /* Fill in the Funny's pair-up cards are bright: the two halves were yellow on yellow during the vote (23 Dec). */
 .tcard3:not(.lost) .tt .fhalf,body.day .tcard3:not(.lost) .tt .fhalf{color:#a92f06}.tcard3.lost .tt .fhalf{color:inherit}

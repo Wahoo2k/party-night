@@ -8016,3 +8016,8 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 - 23 Dec, points no longer give away a reveal (js/tv.js, every TV): a "+500" inside a part of the screen that had not come up yet rose early (Fair Point's final showed the winner's points before the winner; Sketchy Alibi's artist points had the same fault). It now rises when its part appears. Fair Point's final: the winner's name is readable on its card, and the board keeps its size in a small room and is three columns wide in a big one. Checked with 4 and 10 made-up final rounds and the Fair Point and Trivia browser tests.
 - 23 Dec, batch 12 of the unreleased-games play-test: Control Room's numbered phone buttons are 44 px tall (were 38; nothing scrolls with 10 players at 375×667), and on admin-linked TVs Medal Rush's and Bridge Out's waiting cards are bigger with few players.
 - 23 Dec, House Divided in small rooms: the target is one the room can really reach. With three players only two people vote, so "about a quarter say YES (1 of 2)" was really half; now two voters always get half, three get a third or two thirds, and so on up (`targetsFor` in js/games/split.js, tested for 2 to 15 voters).
+
+## 23 Dec: play-test of the customer games, batch 7 (somebody watching)
+- A spectator's vote ran off a small phone when one answer was long (Silly Story, 11 words) or was a whole sentence (Fill in the
+  Funny's two-blank round, which now lists only the two halves). `AUD=1 node tools/phoneall.mjs` checks a spectator's phone: all 30
+  customer games at 5 and 12 players, 375x667, nothing scrolls.
