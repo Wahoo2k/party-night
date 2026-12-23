@@ -1,5 +1,6 @@
 // Map Dart: the TV names a place. Everyone drops a pin on a world map on their phone. The closer the pin, the more
 // points.
+import { seat } from './seat.js';
 import { esc, payCard } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
@@ -880,3 +881,7 @@ export function reel(s) {
         <div class="rside"><div class="rin" style="${at(500)}">${face(who, near ? 'happy' : 'sad')}</div><b class="rin" style="${at(500)}">${esc(who)}</b><strong class="rslam" style="${at(2300)}">${mi < 1 ? 'Dead on!' : mi.toLocaleString()}</strong><span class="rin" style="${at(2400)}">${mi < 1 ? '' : `mile${mi === 1 ? '' : 's'} away`}</span><span class="rin" style="${at(2600)}">It is in ${esc(where)}</span></div>` };
   });
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'place';
+export function addPlayer(s, p) { seat(s, p); }

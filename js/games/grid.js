@@ -1,6 +1,7 @@
 // Tile Trail: a 5x4 (or 6x5) board of raindrop letters on the TV and on every phone. Trace words through touching letters
 // (sideways, up and down, and diagonally), using each tile once per word. Every letter past the second scores 100, and a
 // word nobody else found scores double. Playing alone, beat the grid's par and your own best. The word list (about 44,000 everyday words) is loaded only when this game starts.
+import { seat } from './seat.js';
 import { esc, payCard } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -418,3 +419,7 @@ export function reel(s) {
   return reelPicks(s).map(x => x.kind === 'one' ? quote({ kick: 'The word of the game', text: x.w.toUpperCase(), by: [N(x.ps[0])], byLine: 'Spotted only by', foot: `${x.w.length} letters, ${x.pts} points`, end: 'cheer' })
     : quote({ kick: 'Hiding in plain sight', text: x.w.toUpperCase(), mid: `${x.ps.length} players found it`, crowd: x.ps.map(N), foot: `${x.w.length} letters`, end: 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'ready' || s.phase === 'play';
+export function addPlayer(s, p) { if (seat(s, p) && s.phase === 'play') s.words[p.pid] = []; }

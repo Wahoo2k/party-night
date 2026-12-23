@@ -3,6 +3,7 @@
 // round): everyone also answers one more question with a lie, and the game ends on a Two Truths & a Lie round: a few
 // players' two real answers and their lie side by side, and the room finds the lie. 14 Dec (Tom, flag 167): the last
 // round asks for its own two truths and a lie, three new questions, since the first answers were already on the TV.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { spotRowAttrs } from '../reveal.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
@@ -566,3 +567,7 @@ export function reel(s) {
     ? quote({ kick: 'The best lie of the game', ask: QUESTIONS[m.q].q, text: m.text, by: [N(m.pid)], byLine: 'Made up by', crowd: m.got.map(N), mood: 'sad', foot: m.got.length === m.of && m.of > 1 ? 'Everybody believed it' : `Fooled ${m.got.length} of ${m.of}`, end: 'gasp' })
     : quote({ kick: m.right.length ? 'Hardly anybody saw this coming' : 'Nobody saw this coming', ask: QUESTIONS[m.it.q].q, text: m.it.text, by: [N(m.pid)], byLine: 'It was', crowd: m.wrong.map(N), mood: 'wow', foot: m.right.length ? `Only ${m.right.map(N).join(' and ')} knew` : 'Nobody guessed it', end: 'crowd-ooh' })));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'guess';
+export function addPlayer(s, p) { seat(s, p); }

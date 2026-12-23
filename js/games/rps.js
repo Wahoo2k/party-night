@@ -1,5 +1,6 @@
 // Rock Paper Showdown: everyone throws at once. You score for every player your throw beats, and a throw that beats
 // nobody scores nothing, so the trick is guessing what the whole room is about to do. The last round pays double.
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, topNames } from './say.js';
@@ -171,3 +172,7 @@ export function reel(s) {
   return reelPicks(s).map(x => x.kind === 'same' ? quote({ kick: 'Great minds', text: `Everybody threw ${THROWS[x.t][1].toLowerCase()}`, crowd: x.who.map(N), foot: 'And nobody scored a thing' })
     : quote({ kick: 'The throw of the game', text: `${THROWS[x.t][0]} ${THROWS[x.t][1]}`, by: x.who.length === 1 ? [N(x.who[0])] : [], byLine: 'Thrown by', crowd: x.who.length > 1 ? x.who.map(N) : [], foot: `Beat ${x.beat} ${x.beat === 1 ? 'player' : 'players'} at once`, end: 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'throw';
+export function addPlayer(s, p) { seat(s, p); }

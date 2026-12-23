@@ -60,6 +60,7 @@ export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, 
     frozen: {},   // who starts this round frozen: targetPid -> byPid
     events: [],   // what the twists did when the round was settled
   };
+  const one = s.players[0]?.pid, w = s.tw; w.dealt = { down: w.down[one] || 0, steal: w.steal[one] || 0, freeze: w.freeze[one] || 0, bet: w.bet[one] || 0, jam: w.jam[one] || 0 };   // for a late arrival (js/games/seat.js)
 }
 
 export function twRound(s, n, now) {

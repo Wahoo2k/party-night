@@ -2,6 +2,7 @@
 // keep tossing to build your turn, or bank before they butt heads and wipe it out. First to the target is the
 // Greatest Of All Time.
 // (The file and game id are still "ducks" from the first version, so saved rooms and links keep working.)
+import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { ocAct, ocSettle, ocClear, ocPhone, ocHtml, ocBind, ocBot } from '../outcall.js';
@@ -639,3 +640,7 @@ export function reel(s) {
   return reelPicks(s).map(x => x.kind === 'lost' ? quote({ kick: 'One toss too many', text: `${x.n} points, gone`, by: [nameOf(s, x.pid)], byLine: 'Thrown away by', mood: 'sad', foot: x.pile ? 'A pile-up takes everything' : 'So close to banking it' })
     : quote({ kick: 'The biggest haul of the game', text: `${x.n} points`, by: [nameOf(s, x.pid)], byLine: 'Banked by', foot: 'Stopped at just the right time', end: 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.tg?.step === 'wave' && s.tg.wave === 1 && s.phase === 'turn';
+export function addPlayer(s, p) { if (!seat(s, p)) return; s.order.push(p.pid); s.dares[p.pid] = 1; s.tg.pens[p.pid] = newPen(); }

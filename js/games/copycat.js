@@ -3,6 +3,7 @@
 // 8 Dec decisions: six animal pads in our own flat drawings and non-primary colours, each with its animal's call
 // instead of a tone (C012); kids get five hearts and a slower clock, and anyone out of hearts keeps copying to win one
 // back (C096); the result stamps the pattern in with its sounds, then a heart breaks for each miss (C097).
+import { seat } from './seat.js';
 import { esc, resultBeat } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, topNames } from './say.js';
@@ -231,3 +232,7 @@ export function reel(s) {
   return reelPicks(s).map(x => x.kind === 'trip' ? quote({ kick: x.ok.length ? 'The one that tripped us up' : 'The one that got everybody', text: `${x.n} in a row`, mid: `${x.miss.length} players slipped up`, crowd: x.miss.map(N), mood: 'sad', foot: 'It sounded so easy' })
     : quote({ kick: 'The longest pattern of the game', text: `${x.n} in a row`, by: x.ok.length === 1 ? [N(x.ok[0])] : [], byLine: 'Copied only by', mid: x.ok.length > 1 ? 'Copied perfectly' : '', crowd: x.ok.length > 1 ? x.ok.map(N) : [], foot: 'Not one wrong note', end: 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'show';
+export function addPlayer(s, p) { if (!seat(s, p)) return; s.hearts[p.pid] = HEARTS; s.best[p.pid] = 0; }

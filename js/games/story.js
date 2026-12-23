@@ -1,6 +1,7 @@
 // Silly Story: everyone is asked for a few words (an animal, a food, a describing word…) without knowing what they
 // are for. The TV then tells a story with those words dropped into the blanks. Afterwards everyone votes for the
 // funniest word, and its writer scores.
+import { seat } from './seat.js';
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
@@ -402,3 +403,7 @@ export function reel(s) {
   const k = reelPicks(s);
   return k.map((x, i) => quote({ kick: i === k.length - 1 ? 'The word of the game' : 'The room loved this word', ask: lineWith(STORIES[x.st][1], x.k), text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: `${x.votes} of ${x.of} votes`, end: i === k.length - 1 ? 'laugh' : 'cheer' }));
 }
+
+// Somebody arriving mid-game (js/games/seat.js).
+export const seatNow = s => s.phase === 'choose';
+export function addPlayer(s, p) { seat(s, p); }
