@@ -2477,7 +2477,7 @@ RB_SIGN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}-sig
 const HOLD_AT = c => (c.title ? 2.85 : c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
 // How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
 const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
-const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: TITLE_NEW.has(id.slice(6)) ? 7 : 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
+const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: id === 'title:thinice' ? 8 : TITLE_NEW.has(id.slice(6)) ? 7 : 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
 // The chosen game's title and round card are fetched while the room gathers, so they are there when it starts (19 Dec,
 // Tom: no new title in Nice Try on a TV playing it for the first time: it was still downloading, so the drawn card showed).
 // 20 Dec (Tom: Nice Try "jumped right into gameplay", no clip): on the onn the clip took longer than its 1.5 s to get going,

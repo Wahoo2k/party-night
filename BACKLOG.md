@@ -7951,3 +7951,5 @@ the sounds nobody got and the ones everybody did. Letter Lists: the answer most 
 fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest off, the one hardly anyone got perfect.
 - Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 - Medal Rush: rendered winner scene with gold, silver and bronze numbers (a tie for a place keeps the plain podium, as in every game).
+- Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
+  (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
