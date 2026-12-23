@@ -22,6 +22,24 @@ export const BANK = [
   'A lifeguard', 'A mad scientist', 'Napoleon', 'Cleopatra', 'George Washington', 'A firefighter', 'Goldilocks', 'Peter Pan', 'A ballerina', 'A zombie',
   'A wizard', 'A dinosaur', 'The Statue of Liberty', 'A lumberjack', 'A clown', 'A magician', 'Rapunzel', 'A sumo wrestler', 'The Loch Ness Monster', 'A knight',
   'Jack and the Beanstalk', 'A chef', 'A mummy', 'Romeo', 'A superhero', 'A gorilla', 'A penguin', 'A kangaroo', 'A yeti', 'Mother Goose',
+  // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
+  'Medusa', 'Zeus', 'Poseidon', 'Julius Caesar', 'Leonardo da Vinci', 'William Shakespeare', 'Mozart', 'Beethoven', 'Marie Curie', 'Isaac Newton',
+  'Amelia Earhart', 'Marco Polo', 'Joan of Arc', 'Queen Elizabeth', 'Benjamin Franklin', 'Galileo', 'Vincent van Gogh', 'Harry Houdini',
+  'Neil Armstrong', 'King Tut', 'Captain Hook', 'Sleeping Beauty', 'Snow White', 'Hansel and Gretel', 'The Big Bad Wolf', 'The Three Little Pigs',
+  'The Pied Piper', 'Humpty Dumpty', 'Old MacDonald', 'Little Bo Peep', 'The Gingerbread Man', 'Rumpelstiltskin', 'Aladdin', 'The Genie of the lamp',
+  'Paul Bunyan', 'Cupid', 'Jack Frost', 'Father Time', 'The Sandman', 'The Headless Horseman', 'The Boogeyman', 'A leprechaun', 'A unicorn',
+  'A dragon', 'A troll', 'A centaur', 'A cyclops', 'A werewolf', 'A vampire', 'A ghost', 'A witch', 'A fairy godmother', 'An alien', 'A robot',
+  'A caveman', 'A gladiator', 'A Viking', 'A samurai', 'A pharaoh', 'A king', 'A queen', 'A court jester', 'A spy', 'A detective', 'A judge',
+  'A burglar', 'A bodyguard', 'A bank robber', 'A treasure hunter', 'A lion tamer', 'A tightrope walker', 'A ventriloquist', 'A mime', 'A juggler',
+  'A rock star', 'An opera singer', 'A drummer', 'A conductor', 'A tap dancer', 'A figure skater', 'A gymnast', 'A boxer', 'A jockey',
+  'A race car driver', 'A goalkeeper', 'A referee', 'A cheerleader', 'A surfer', 'A skydiver', 'A scuba diver', 'A mountain climber', 'A beekeeper',
+  'A farmer', 'A dentist', 'A plumber', 'A librarian', 'A mail carrier', 'A bus driver', 'A taxi driver', 'A pilot', 'A flight attendant', 'A barber',
+  'A baker', 'A waiter', 'A butcher', 'A gardener', 'A janitor', 'A construction worker', 'An electrician', 'A window washer', 'A weather forecaster',
+  'A news anchor', 'A wedding photographer', 'A fashion model', 'A tour guide', 'A lost tourist', 'A crossing guard', 'A babysitter',
+  'A substitute teacher', 'A school principal', 'A gym teacher', 'A grumpy neighbor', 'A nosy neighbor', 'A wedding singer', 'A bride', 'A groom',
+  'A flower girl', 'A newborn baby', 'A toddler', 'A grandma', 'A teenager', 'A giant', 'An elf', 'A snowman', 'A scarecrow', 'The Trojan Horse',
+  'The Mona Lisa', 'The Great Sphinx', 'A monkey', 'An octopus', 'A flamingo', 'A sloth', 'A camel', 'A shark', 'A peacock', 'A parrot', 'A skunk',
+  'A crab', 'A porcupine', 'A giraffe', 'A chameleon', 'A raccoon', 'A lobster', 'A hippo', 'An ostrich',
 ];
 export const TEAMS = ['Team Sun', 'Team Moon'];
 const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did

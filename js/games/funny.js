@@ -13,6 +13,7 @@ import { winnerLine, nth } from './say.js';
 import { isRude } from '../names.js';
 import { askSpelling, tidyCase } from '../tidy.js';
 import { PICS } from './caption.js';
+import { freshFirst, remember } from './cards.js';
 
 export const meta = {
   how: ['Your phone gives you three silly prompts. Fill in the blank as funny as you can.', 'Three answers to the same prompt go up on the TV, and everyone votes for the funniest (never your own).', 'Pair-up round: a sentence with two blanks. You fill one, a partner fills the other, and neither sees the other\'s half. Both of you score its votes.', 'Every vote is 100 points. Feeling bold? Double down on one of your answers.', 'Encore: the top answer of the night comes back, and everyone writes what came of it.'],
@@ -378,6 +379,32 @@ export const PAIRS = [
   "The babysitter's report: the kids ate ___ and built a fort out of ___.", "Our tiny town is famous for ___ and the yearly ___.", "Warning: this product may contain ___ or traces of ___.",
   "The office party had karaoke, ___, and far too much ___.", "The ghost in our attic only wants ___ and ___.", "At the job interview I accidentally brought up ___ and ___.",
   "My new hobby is collecting ___ shaped like ___.", "Today's weather: cloudy with a chance of ___ and ___.", "The instructions said to add ___, but I added ___.",
+  // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
+  "The new neighbor traded ___ for ___.", "My doctor says I need less ___ and more ___.",
+  "The museum guard fell asleep, so now ___ is missing and ___ is in its place.", "Nobody at the potluck touched ___, but they fought over ___.",
+  "The kids' lemonade stand now also sells ___ and ___.", "Our family crest shows ___ crossed with ___.",
+  "I opened the attic door and found ___ guarding ___.", "The hotel has five stars: one for ___ and four for ___.",
+  "The mayor promised ___ on every corner and ___ in every park.", "My suitcase came back from the airline with ___ instead of ___.",
+  "The world's longest line is for ___, right next to ___.", "The school lunch today is ___ disguised as ___.",
+  "In case of emergency, break the glass and use ___ on ___.", "My car makes a noise like ___ falling onto ___.",
+  "The wizard waved his wand and turned ___ into ___.", "The couple met over ___ and split up over ___.",
+  "The dog buried ___ in the yard, right beside ___.", "The last page of the instructions just says ___, then ___.",
+  "The scientist mixed ___ and ___, and now the lab has no roof.", "Grandma's sweater this year has ___ on the front and ___ on the back.",
+  "The museum of bad ideas has two rooms: ___ and ___.", "The new diet is simple: all the ___ you want, but never ___.",
+  "The thief left everything except ___ and ___.", "My dream house has a room for ___ and a balcony for ___.",
+  "The gym's newest machine is half ___, half ___.", "The world record for juggling ___ was broken by ___.",
+  "The town's only traffic light was replaced by ___ holding ___.", "The first rule of camp: never leave ___ alone with ___.",
+  "My phone thinks I said ___, but I said ___.", "The restaurant is out of ___, so the chef is using ___.",
+  "The love letter began with ___ and ended with ___.", "The class voted: the new pet is ___, and its name is ___.",
+  "The treasure was real. It was ___, wrapped in ___.", "The weather balloon came down with ___ attached to ___.",
+  "The cruise was perfect until ___ challenged ___ to a dance-off.", "The inventor's garage contains ___, three ladders and ___.",
+  "The birthday clown canceled, so we got ___ juggling ___.", "The spa's best treatment is ___ followed by ___.",
+  "The new city statue shows ___ shaking hands with ___.", "My sister's secret ingredient is ___. My brother's is ___.",
+  "The bank now accepts ___, but only on top of ___.", "The movie was three hours of ___ and one minute of ___.",
+  "The parrot only knows two words: ___ and ___.", "The camp song is about ___ falling in love with ___.",
+  "The moving truck was full of ___, and the driver was ___.", "The one thing scarier than ___ is ___.",
+  "My coach believes in two things: ___ and ___.", "The vending machine gave me ___ and kept ___.",
+  "The yearbook called me most likely to marry ___ or become ___.", "The new holiday song is about ___ stuck inside ___.",
 ];
 // A sentence with its two halves in (null: still blank).
 // A half reads inside the sentence: no end stop, and a leading "A", "The", "My"... in lower case.
@@ -444,7 +471,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     pool: [...seasonFirst(shuffle(pool, rnd), WINTER_AT, 2, rnd), ...shuffle((opts.custom || []).slice(0, 24).map((_, i) => PROMPTS.length + i), rnd)], round: 0, scores,
     follow: Math.floor(rnd() * ENCORE.length), fallback: FINALS[Math.floor(rnd() * FINALS.length)], rounds: nR,
     usedPrompts: [...used].slice(-30),
-    pairs: shuffle(PAIRS.map((_, i) => i).filter(i => !(prev?.usedPairs || []).includes(i)), rnd), usedPairs: (prev?.usedPairs || []).slice(-30),
+    pairs: freshFirst(PAIRS.map((_, i) => i), prev?.usedPairs, rnd).reverse(), usedPairs: prev?.usedPairs || [],
     pics: shuffle(PICS.map((_, i) => i).filter(i => !(prev?.usedPics || []).includes(i)), rnd), usedPics: (prev?.usedPics || []).slice(-20),
     eventId: 0,
   };
@@ -470,7 +497,7 @@ function startRound(s, now, rnd) {
     if (!s.pairs?.length) s.pairs = shuffle(PAIRS.map((_, i) => i), rnd);
     let k = 0;
     s.matchups = groupSizes(n).map(size => {
-      const sent = s.pairs.pop(); s.usedPairs = [...(s.usedPairs || []), sent];
+      const sent = s.pairs.pop(); s.usedPairs = remember(s.usedPairs, [sent], PAIRS.length);
       const cards = Array.from({ length: size }, () => { const c = { w: [order[k], order[(k + 1) % n]], fill: [undefined, undefined] }; k++; return c; });
       return { pair: true, sent, cards, w: [], answers: {}, votes: {} };
     });

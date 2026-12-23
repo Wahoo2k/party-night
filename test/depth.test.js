@@ -54,6 +54,15 @@ await tenGames('lineup', s => s.order);
 await tenGames('lineup', s => s.order, { noUS: true });
 await tenGames('doodle', s => Object.values(s.art).map(a => a.title));
 
+// 23 Dec: the lists that only remembered 30 items, or nothing at all.
+await tenGames('letters', s => s.cats, {}, six, 30);   // first boards only; the whole game is checked below
+await tenGames('auction', s => [s.theme]);
+await tenGames('wordhunt', s => s.options.map(o => o.cat + o.word), {}, six, 40);
+await tenGames('alibi', s => s.cases.map(c => c.charge), {}, six, 40);
+await tenGames('fairpoint', s => s.cards.map(c => c.op), {}, six, 40);
+{ const S = await G('story'); let prev = null; const seen = new Set(); for (let n = 0; n < 10; n++) { const s = S.setup(six, Math.random, prev); let t = Date.now(), k = 0, had = ''; while (s.phase !== 'over' && k++ < 60) { if (s.phase === 'choose' && had !== s.i) { had = s.i; for (const o of s.offer) assert.ok(!seen.has(o) || s.order.includes(o), 'a story title came back in game ' + (n + 1)); s.offer.forEach(o => seen.add(o)); } S.hostAct(s, 'next', t += 1000); } assert.equal(s.phase, 'over'); prev = s; } }
+{ const L = await G('letters'); let prev = null; const seen = new Set(); for (let n = 0; n < 7; n++) { const s = L.setup(six, Math.random, prev); let t = Date.now(); for (let r = 0; r < 5 && s.phase !== 'over'; r++) { for (const c of s.cats) { assert.ok(!seen.has(c), 'Letter Lists category came back in game ' + (n + 1)); seen.add(c); } while (s.phase !== 'over' && s.round === r) L.hostAct(s, 'next', t += 1000); } prev = s; } }
+
 // 3. U.S. content stays out when asked
 { const h = await G('haunted'); for (let i = 0; i < 30; i++) { const s = h.setup(six, Math.random, null, { noUS: true, kidsOn: i % 2 === 0 }); const B = await import('../js/games/ladder-bank.js'); assert.ok(s.qs.every(([lv, k]) => (lv < 0 ? !h.US_ONLY.has(h.QUESTIONS[k][0]) : B.usOk(B.LEVELS[lv][k], true)))); assert.equal(s.qs.length, h.PER_GAME); } for (const q of h.US_ONLY) assert.ok(h.QUESTIONS.some(x => x[0] === q), q); }
 { const l = await G('lineup'); for (const t of l.US_SETS) assert.ok(l.SETS.some(s => s[0] === t), t); for (let i = 0; i < 30; i++) assert.ok(l.setup(six, Math.random, null, { noUS: true }).order.every(k => !l.US_SETS.has(l.SETS[k][0]))); }

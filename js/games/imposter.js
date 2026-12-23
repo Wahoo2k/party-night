@@ -219,7 +219,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     cats: opts.category && WORDS[opts.category] ? [opts.category] : Object.keys(WORDS),
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     fast: players.length >= FAST_FROM,   // everyone types their clue at the same time each lap
-    scores, been: [], usedWords: [...(prev?.usedWords || [])].slice(-40), usedCats: [...(prev?.usedCats || [])].slice(-8), last: prev?.imposter || null,
+    scores, been: [], usedWords: [...(prev?.usedWords || [])].slice(-300), usedCats: [...(prev?.usedCats || [])].slice(-8), last: prev?.imposter || null,
   };
   newRound(s, Date.now(), rnd);
   return s;
@@ -236,7 +236,7 @@ function newRound(s, now, rnd = Math.random) {
     word = list[Math.floor(rnd() * list.length)];
     if (!used.has(word)) break;
   }
-  s.usedWords = [...s.usedWords, word].slice(-40); s.usedCats = [...(s.usedCats || []), category].slice(-8);
+  s.usedWords = [...s.usedWords, word].slice(-300); s.usedCats = [...(s.usedCats || []), category].slice(-8);
   let pool = s.players.filter(p => !s.been.includes(p.pid) && p.pid !== s.last);
   if (!pool.length) { s.been = []; pool = s.players.filter(p => p.pid !== s.last); }
   if (!pool.length) pool = s.players;

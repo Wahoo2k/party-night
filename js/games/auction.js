@@ -8,6 +8,7 @@ import { knock } from '../knock.js';
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
+import { freshFirst, remember } from './cards.js';
 import { deal, winnerLine } from './say.js';
 
 export const REV = '2026-12-08-meetonce';   // 8 Dec: at 7-8 players each build meets once
@@ -32,8 +33,8 @@ const theme = s => THEMES[s.theme];
 const lotOf = (s, l) => { const T = theme(s), raw = l.core ? T.core[l.i] : T.lots[l.i]; return { name: raw[0], icon: raw[1], tags: raw[2], q: raw[3], flaw: raw[4] || '', core: !!l.core }; };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  let themes = (prev?.themes || []).slice(); if (!themes.length) themes = shuffle(THEMES.map((_, i) => i), rnd);
-  const ti = themes.shift(), T = THEMES[ti], n = players.length;
+  // The sale this TV hasn't held, then the one it held longest ago (23 Dec: a reloaded TV used to start over).
+  const usedThemes = (prev?.usedThemes || []).filter(i => i < THEMES.length), ti = freshFirst(THEMES.map((_, i) => i), usedThemes, rnd)[0], T = THEMES[ti], n = players.length;
   const cores = shuffle(T.core.map((_, i) => ({ i, core: true })), rnd).slice(0, Math.max(2, Math.min(T.core.length, Math.ceil(n / 2) + 1)));
   const count = Math.max(8, Math.min(opts.short ? 9 : n >= BIG ? 12 : 14, n * 2 + 2));   // C158: 12 lots at 7-8 players
   const rest = shuffle(T.lots.map((_, i) => ({ i })), rnd).slice(0, count - cores.length);
@@ -41,7 +42,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const lots = rest.slice(); cores.forEach((c, k) => lots.splice(1 + Math.floor(((k + 0.5) / cores.length) * (lots.length - 1)), 0, c));
   return {
     game: 'auction', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
-    theme: ti, themes, client: Math.floor(rnd() * T.clients.length), wants: shuffle([0, 1, 2, 3, 4], rnd).slice(0, 3).sort(),
+    theme: ti, usedThemes: remember(usedThemes, [ti], THEMES.length), client: Math.floor(rnd() * T.clients.length), wants: shuffle([0, 1, 2, 3, 4], rnd).slice(0, 3).sort(),
     cash: Object.fromEntries(players.map(p => [p.pid, START])), items: Object.fromEntries(players.map(p => [p.pid, []])),
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     lots, n: 0, high: null, outs: {}, call: 0, raises: 0, sold: null, order: [], at: 0, duels: [], d: 0, votes: {}, duelVotes: Object.fromEntries(players.map(p => [p.pid, 0])), duelWins: Object.fromEntries(players.map(p => [p.pid, 0])), duelRes: null, final: null, phase: 'brief', deadline: Date.now() + TIMES.brief + 3000,

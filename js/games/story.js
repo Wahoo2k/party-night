@@ -5,6 +5,7 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
 import { isRude } from '../names.js';
+import { freshFirst, remember } from './cards.js';
 
 export const meta = {
   id: 'story',
@@ -97,6 +98,26 @@ export const STORIES = [
   ['The Ice Rink', 'We went skating at {place}. {person} spun around {number} times and landed on their {body}. A {adjective} {animal} skated past {ing}. Then the lights turned {color}. We warmed up with mugs of hot {food} and a plate of {plural}.'],
   ['The Robot Butler', 'Our new robot butler is {adjective} and {color}. It was supposed to make {food}, but it keeps {ing} and calling everyone {person}. Yesterday it put {number} {plural} in the washing machine. Then it said "{sound}" and hugged the {animal}. We are keeping it anyway.'],
   ['The Parade', 'The town parade went past {place}. First came a marching band playing {plural}. Then a float shaped like a {adjective} {food}, driven by a {job}. {person} rode a {color} {animal}. They waved their {body} at the crowd, who threw {number} {plural}.'],
+  // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
+  ['The Food Truck', 'Come and get it! {person}\'s food truck is parked outside {place} today. The special is {food} wrapped in {plural}, and it costs {number} dollars. The line is full of {adjective} people {ing} to stay warm. A {animal} took over the grill and now everything comes out {color}. Every order comes with a free {noun}.'],
+  ['The Swim Lesson', 'My swim teacher is a {adjective} {job} named {person}. On day one we learned to {verb} in the shallow end. Then a {color} {animal} jumped off the diving board and yelled "{sound}!" I swallowed so much water that my {body} turned {adjective}. The pool is closed until they find all the {plural}.'],
+  ['The Family Reunion', 'Every year {number} of my cousins meet at {place}. Uncle {person} always brings {food} and nobody eats it. This year we had a three-legged race, and my {body} got tied to a {animal}. Grandpa won a {adjective} {noun} for {ing} the longest. We took a photo, but everyone was looking at the {plural}.'],
+  ['The Hot Air Balloon', '{person} built a hot air balloon out of {plural} and a very big {noun}. We floated over {place}, {ing} at everyone below. At {number} feet a {adjective} {animal} landed on the basket and ate our {food}. We had to {verb} to stay in the air. We landed in a {color} swimming pool.'],
+  ['The Museum Heist', 'Last night somebody stole the {adjective} {noun} from {place}. The guard, a former {job}, was busy {ing}. The only clues were {number} {plural} and a trail of {food}. The police have drawn a picture of the thief: tall, with a {color} {body}. {person} says they were home all night.'],
+  ['The Magic Shoes', '{person} found a pair of {color} shoes behind a {noun}. They made a "{sound}" with every step. When {person} tried to walk, the shoes started {ing} all the way to {place}. A crowd of {plural} followed along. A {adjective} {job} offered {number} dollars for them, but they only fit a {animal}.'],
+  ['The Farm', 'Welcome to the {adjective} farm. We grow {plural} in the field and {food} in the barn. Every morning the {animal} wakes us up by shouting "{sound}!" {person} is in charge of the tractor, which is really a {noun} with {number} wheels. Please do not {verb} near the {color} cow.'],
+  ['The Cooking Show', 'Today on the show, {person} is making {food} with only a {noun} and {number} {plural}. First, {verb} until the pan is {color}. Next, add something {adjective}. The judge, a {job} from {place}, took one bite and started {ing}. The {animal} in the front row asked for seconds.'],
+  ['The Broken Elevator', 'We got stuck in the elevator at {place} for {number} hours. With us were a {job}, a {adjective} {animal} and {person}. All we had to eat was {food}. To pass the time we tried {ing} and told stories about {plural}. When the doors opened, a {color} {noun} rolled in and the elevator went "{sound}!"'],
+  ['The New Teacher', 'Our new teacher, {person}, used to be a {job}. The first lesson was how to {verb} with a {noun}. For homework we have to collect {number} {plural} and bring them to {place}. If you are late, you have to wear the {color} hat and act like a {adjective} {animal}. The class snack is {food}.'],
+  ['The Time Machine', '{person} built a time machine out of a {noun} and some {plural}. It took us {number} years into the past, to a {adjective} village near {place}. Everyone there was {ing}. The king, who was also a {job}, had never seen {food} before and made it his crown. A {animal} pushed the {color} button, and we heard "{sound}!"'],
+  ['The Lost Luggage', 'The airline lost my suitcase on the way to {place}. They gave me someone else\'s instead. It had {number} {plural}, a {adjective} {noun} and half a plate of {food}. The tag said it belonged to a {job} named {person}. I spent the whole trip wearing a {color} cape and {ing}.'],
+  ['The Pet Dragon', 'Do not tell anyone, but {person} has a pet dragon. It is {color}, about the size of a {animal}, and sleeps on a pile of {plural}. When it sneezes it goes "{sound}" and burns the {noun}. It has eaten all the {food} at {place}. The vet says it needs {ing} lessons and {number} baths a day.'],
+  ['The Dance Contest', 'The finals of the big dance contest were held at {place}. {person} came out in a {color} suit made of {plural}. Their best move was to {verb} while holding a {noun} over their {body}. A {adjective} {animal} got a perfect {number}. The judges cried, and one of them, a {job}, threw {food}.'],
+  ['The Secret Tunnel', 'Behind the {noun} in our basement there is a secret tunnel. {person} went first, because {person} is very {adjective}. It was full of {plural} and smelled like {food}. After {number} steps we heard somebody {ing}. It was a {animal} with a {color} flashlight. The tunnel comes out at {place}.'],
+  ['The Awards Night', 'Good evening from {place}. The award for Best {noun} goes to {person}! In their speech they thanked {number} {plural}, a {adjective} {job} and their own {body}. Then the band played "{sound}" and a {animal} walked them off the stage. Dinner was {food}, served by people {ing}.'],
+  ['The Snowy Mountain', 'Our ski trip to {place} was very {adjective}. {person} went down the hill on a {noun} and could not stop for {number} miles. They knocked over a {job}, a {color} {animal} and a stand that sold {food}. At the bottom they yelled "{sound}!" and wanted to go again. My {body} is still full of snow.'],
+  ['The Garage Band', 'Our band is called The {adjective} {plural}. {person} plays the {noun}, and a {animal} is on drums. Our first song is about {food}, and the chorus is just "{sound}" {number} times. We played at {place}, and the crowd started {ing}. A {job} asked us, very nicely, to stop.'],
+  ['The Submarine', 'Captain {person} took us under the sea in a {color} submarine. Through the window we saw a {adjective} {animal} {ing} with some {plural}. Then the engine went "{sound}" because somebody left {food} in it. We plugged the hole with a {noun}. After {number} days we came up in the middle of {place}.'],
 ];
 
 export const TIMES = { choose: 15000, fill: 70000, perLine: 3200, vote: 22000, after: 9000 };
@@ -121,15 +142,13 @@ export function cleanWord(t) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const used = new Set(prev?.usedStories || []);
-  let pool = STORIES.map((_, i) => i).filter(i => !used.has(i));
-  const n = opts.short ? 1 : opts.long ? 3 : 2;
-  if (pool.length < n) { used.clear(); pool = STORIES.map((_, i) => i); }
-  const order = shuffle(pool, rnd).slice(0, n);
+  // Stories this TV hasn't told come first, then the ones it told longest ago (23 Dec).
+  const used = (prev?.usedStories || []).filter(i => i < STORIES.length), n = opts.short ? 1 : opts.long ? 3 : 2;
+  const order = freshFirst(STORIES.map((_, i) => i), used, rnd).slice(0, n);
   const s = {
     game: 'story', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    order, i: 0, usedStories: [...used, ...order],
+    order, i: 0, usedStories: used,
     owner: [], words: [], votes: {}, result: null, settled: false, settleAt: 0,
     sneakFrom: Math.floor(rnd() * players.length), secrets: shuffle([...SECRETS], rnd),
     phase: 'fill', deadline: Date.now() + TIMES.fill,
@@ -140,8 +159,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 // Pick the story (review pick #22, 19 Dec): the room votes between three titles, then the words are asked for. The
 // words still never say what they are for. With fewer than three stories left to offer, it goes straight to the words.
 function toChoose(s, now, rnd) {
-  const spare = shuffle(STORIES.map((_, i) => i).filter(i => !s.order.includes(i) && !(s.usedStories || []).includes(i)), rnd);
-  const extra = spare.length >= 2 ? spare.slice(0, 2) : shuffle(STORIES.map((_, i) => i).filter(i => !s.order.includes(i)), rnd).slice(0, 2);
+  const extra = freshFirst(STORIES.map((_, i) => i).filter(i => !s.order.includes(i)), s.usedStories, rnd).slice(0, 2);
   if (extra.length < 2) { deal(s, rnd); s.phase = 'fill'; s.round++; s.deadline = now + TIMES.fill; return; }
   s.offer = shuffle([s.order[s.i], ...extra], rnd); s.tvotes = {};
   s.phase = 'choose'; s.round++; s.deadline = now + TIMES.choose;
@@ -150,7 +168,7 @@ function chosen(s, now, rnd) {
   const n = s.offer.map(k => Object.values(s.tvotes).filter(x => x === k).length), top = Math.max(...n);
   const win = s.offer.filter((k, i) => n[i] === top);
   s.order[s.i] = win.includes(s.order[s.i]) ? s.order[s.i] : win[Math.floor(rnd() * win.length)];
-  s.usedStories = [...new Set([...(s.usedStories || []), s.order[s.i]])];
+  s.usedStories = remember(s.usedStories, s.offer, STORIES.length);   // all three titles were on show
   deal(s, rnd); s.phase = 'fill'; s.round++; s.deadline = now + TIMES.fill;
 }
 const story = s => STORIES[s.order[s.i]];

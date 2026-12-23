@@ -4,6 +4,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { line, winnerLine } from './say.js';
 import { BOT_BANK } from './letters-bank.js';
+import { freshFirst, remember } from './cards.js';
 
 // The game's own stylesheet (css/letters.css) and rendered pieces (art/letters/), added once on any page that loads the game.
 const CSS_V = '2026-12-22-typed';
@@ -41,6 +42,30 @@ export const CATEGORIES = [
   'A reason to celebrate', 'An excuse for not doing homework', 'Something a dog would steal', 'Something in a magician\'s hat',
   'A name for a pet', 'A name for a boat', 'A word that describes a monster', 'A thing at a sleepover',
   'A thing in a pirate\'s chest', 'A dance or a dance move', 'A game you play outside', 'Something a superhero needs',
+  // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
+  'Something you find in a drawer', 'Something on a desk', 'Something at a grocery store', 'Something at a gas station', 'Something at a hotel',
+  'Something on an airplane', 'Something at a movie theater', 'Something at a circus', 'Something at a playground', 'Something at a car wash',
+  'Something in a castle', 'Something in a haunted house', 'Something on a pirate ship', 'Something in a spaceship', 'Something on top of a mountain',
+  'Something in the desert', 'Something at a baseball game', 'Something at a football game', 'Something at a picnic', 'Something at a barbecue',
+  'Something out a car window', 'Something on Main Street', 'Something in a doctor\'s office', 'Something at a hair salon', 'Something in a treehouse',
+  'Something in a purse', 'Something in an attic', 'Something in a basement', 'Something in the mail', 'Something with a handle',
+  'Something with a lid', 'Something with stripes', 'Something with spots', 'Something with wings', 'Something with teeth', 'Something with a tail',
+  'Something with legs', 'Something you wear in winter', 'Something you wear on your head', 'Something you give as a gift', 'Something you share',
+  'Something you borrow', 'Something you always lose', 'Something you forget to do', 'Something you put on toast', 'Something you dip',
+  'Something you eat by hand', 'Something crunchy', 'Something salty', 'Something sweet', 'Something sour', 'Something spicy',
+  'Something you cook in the oven', 'Something in a taco', 'Something in a smoothie', 'Something you buy in a bakery', 'Something at a farmers market',
+  'Something you do at a party', 'Something you do in the summer', 'Something you do when it snows', 'Something you do on a rainy day',
+  'Something you do with your hands', 'Something you do with a ball', 'Something you do in a car', 'Something you do when bored',
+  'Something you do when nervous', 'Something a baby does', 'Something a cat does', 'Something a dog does', 'Something a robot could do',
+  'Something a parent says', 'Something a teacher says', 'A word on a road sign', 'A word you say when surprised', 'A word for your best friend',
+  'A word for the weather', 'A word to describe a sandwich', 'A word to describe a grandparent', 'A thing in a superhero movie',
+  'A thing in a fairy tale', 'A thing in a western movie', 'A thing in a spy movie', 'A person you meet on a train', 'A person in a royal court',
+  'A person who works at night', 'A person in uniform', 'A type of store', 'A type of building', 'A type of vehicle', 'A type of dog',
+  'A type of music', 'A type of shoe', 'A type of hat', 'A type of cheese', 'A type of pasta', 'Something under a couch cushion',
+  'A road trip essential', 'Something you see at night', 'Something that is slow', 'Something that is fast', 'Something that opens and closes',
+  'Something that spins', 'Something that floats', 'Something you can climb', 'Something you can roll', 'Something you can fold',
+  'Something you can turn on', 'Something you squeeze', 'Something you wait for', 'Something you whisper', 'Something that is hard to hold',
+  'Something in a fish tank', 'Something on a birthday cake', 'An excuse to leave a party early', 'A reason to call a plumber', 'A sound',
 ];
 // Our own letter set (8 Dec, C051): Y is in, and one round is a wild round with two letters ("B or T").
 export const LETTERS = 'ABCDEFGHIJKLMNOPRSTWY';
@@ -85,7 +110,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   players.forEach(p => (scores[p.pid] = 0));
   const long = !!opts.long, short = !!opts.short && !long;
   const s = {
-    game: 'letters', noUS: !!opts.noUS, usedCats: (prev?.usedCats || []).slice(-72),
+    game: 'letters', noUS: !!opts.noUS, usedCats: (prev?.usedCats || []).filter(i => i < CATEGORIES.length),
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     // From 7 players an answer only one other player shared scores half (review pick #31, 19 Dec: big rooms cancelled
     // each other out). To keep whole numbers, those games count 2 a point and the target doubles.
@@ -106,11 +131,9 @@ const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const letter = s => s.letters[s.round];
 
 function startRound(s, now, rnd) {
-  // No category twice in one game, none from the last few games on this TV (usedCats), and no U.S. one with U.S. questions left out.
-  const ok = i => !(s.noUS && /U\.S\./.test(CATEGORIES[i])), had = new Set(s.usedCats || []);
-  let pool = CATEGORIES.map((_, i) => i).filter(i => ok(i) && !had.has(i));
-  if (pool.length < PER_ROUND) { s.usedCats = (s.usedCats || []).slice(-PER_ROUND); pool = CATEGORIES.map((_, i) => i).filter(i => ok(i) && !s.usedCats.includes(i)); }
-  s.cats = shuffle(pool, rnd).slice(0, PER_ROUND); s.usedCats = [...(s.usedCats || []), ...s.cats];
+  // Categories this TV hasn't shown come first, then the ones it showed longest ago (23 Dec); no U.S. one with U.S. questions left out.
+  const ok = i => !(s.noUS && /U\.S\./.test(CATEGORIES[i]));
+  s.cats = freshFirst(CATEGORIES.map((_, i) => i).filter(ok), s.usedCats, rnd).slice(0, PER_ROUND); s.usedCats = remember(s.usedCats, s.cats, CATEGORIES.length);
   s.star = Math.floor(rnd() * PER_ROUND);   // the starred category: double points
   s.answers = {};          // pid -> [text x6]
   s.vetoes = {};           // `${c}|${pid}` -> [voter pids]

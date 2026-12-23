@@ -17,6 +17,7 @@ import { voterFaces, spotRowAttrs } from '../reveal.js';
 import { audPick, audMine, audCount, audFav } from './aud.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twFrozen, twDone, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind } from '../twists.js';
 import { CHARGES, ALIBIS } from './alibi-bank.js';
+import { freshFirst, remember, nextOf } from './cards.js';
 import { pick2 } from '../pick2.js';
 import { knock } from '../knock.js';
 
@@ -52,14 +53,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'alibi', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     ring: shuffle(players.map(p => p.pid), rnd), R: opts.short ? 1 : opts.long || n <= TWO_ROUNDS_UPTO ? 2 : 1, r: 0, final: false,
-    deck: shuffle(CHARGES.map((_, i) => i), rnd), scores: Object.fromEntries(players.map(p => [p.pid, 0])),
+    usedCharges: (prev?.usedCharges || []).filter(i => i < CHARGES.length), deck: [],   // charges this TV hasn't shown come first (23 Dec)
+    scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     cases: [], order: [], i: 0, phase: 'draw', deadline: 0, minAt: 0, won: {}, convicted: {}, acquitted: {}, best: null,
   };
   twInit(s, opts, rnd, s.R, PTS.vote, { kinds: ['down', 'jam'], doubles: false, downs: 1, each: 5200, bar: 'win that case', barAny: 'get a Guilty with your evidence or are found not guilty', jam: { name: 'Ink Spill', icon: '🫗', verb: 'spilled ink on', look: 'dark', what: 'Their drawing pad is covered in ink for a few seconds.' } });
+  s.deck = freshFirst(CHARGES.map((_, i) => i), s.usedCharges, rnd);
   begin(s, Date.now(), rnd);
   return s;
 }
-const charge = s => CHARGES[s.deck.length ? s.deck.shift() : 0];
+const charge = s => { const i = s.deck.length ? s.deck.shift() : 0; s.usedCharges = remember(s.usedCharges, [i], CHARGES.length); return CHARGES[i]; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const C = s => s.cases[s.order[s.i]];
@@ -383,7 +386,7 @@ function renderFinal(v, el, head, scores) {
 
 // ---------- phone ----------
 let ideas = { key: '', list: [] }, typed = { key: '', text: '' }, draftT = 0;
-const dealIdeas = key => { if (ideas.key !== key || !ideas.list.length) { const pool = shuffle([...ALIBIS], Math.random); ideas = { key, list: pool.slice(0, 3) }; } return ideas.list; };
+const dealIdeas = key => { if (ideas.key !== key || !ideas.list.length) { ideas = { key, list: [...new Set([0, 1, 2].map(() => ALIBIS[nextOf('alibi-ideas', ALIBIS.length)]))] }; } return ideas.list; };
 const stakeNote = v => (v.stake === 'evidence' ? '<p class="muted small alstake">⚡ You doubled down on your evidence: a Guilty verdict doubles your points.</p>' : v.stake === 'alibi' ? '<p class="muted small alstake">⚡ You doubled down on your alibi: Not guilty doubles your points.</p>' : '');
 const verdict2 = pick2([{ d: 'data-v="g"', pic: 'lock', t: 'Guilty', tone: 'bad' }, { d: 'data-v="n"', pic: 'unlock', t: 'Not guilty', tone: 'good' }]);
 export function renderPhone(v, el, send) {
