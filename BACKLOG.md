@@ -7968,3 +7968,4 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Tile Trail: the letters are a third bigger on the TV while the clock runs.
 - Title cards of the team games: the title is white (Name Jar's was peach on orange).
 - Name Jar: "(2 in)" no longer splits over two lines.
+- Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.
