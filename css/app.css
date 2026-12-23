@@ -6827,7 +6827,13 @@ body.onstage[data-game=funny] .ffpicrow .cq{margin:0}
 .ceremony.podscene .cpod em{display:none}
 .ceremony.podscene .cawards{position:absolute;left:0;right:0;bottom:calc(50% - 528*var(--u));margin:0 auto;gap:calc(16*var(--u))}
 .ceremony.podscene .caward{background:#0b0f2ae6;padding:calc(8*var(--u)) calc(22*var(--u))}
-.ceremony.podscene p{position:absolute;left:0;right:0;bottom:calc(50% - 400*var(--u))}
+.ceremony.podscene p{position:absolute;left:auto;right:calc(50% - 920*var(--u));top:calc(50% - 512*var(--u));font-size:calc(26*var(--u));text-shadow:0 2px 6px #000}
+/* 23 Dec: the awards keep to one low row, so they never cover the steps' numbers, and the hint sits in the corner instead of behind them */
+.ceremony.podscene .cawards{flex-wrap:nowrap;max-width:calc(1840*var(--u));bottom:calc(50% - 530*var(--u))}
+.ceremony.podscene .caward{min-width:0;gap:calc(14*var(--u))}.ceremony.podscene .caward>div{min-width:0}.ceremony.podscene .caward i{width:calc(72*var(--u))}
+.ceremony.podscene .caward small{font-size:calc(25*var(--u))}.ceremony.podscene .caward b{font-size:calc(34*var(--u))}.ceremony.podscene .caward span{font-size:calc(22*var(--u))}
+.ceremony.podscene .caward .awpt{font-size:calc(26*var(--u));padding-left:calc(8*var(--u))}
+.ceremony.podscene .cawards:has(.caward:nth-child(4)) .caward{padding:calc(6*var(--u)) calc(14*var(--u))}.ceremony.podscene .cawards:has(.caward:nth-child(4)) .caward i{width:calc(56*var(--u))}.ceremony.podscene .cawards:has(.caward:nth-child(4)) :is(.caward span,.awpt){display:none}.ceremony.podscene .cawards:has(.caward:nth-child(4)) small{font-size:calc(22*var(--u));line-height:1.15}
 .ceremony.podscene .tpods{position:absolute;inset:0;display:block}
 .ceremony.podscene .tpod{position:absolute;justify-items:center;gap:calc(4*var(--u))}
 .ceremony.podscene .tpod.t1{left:calc(50% + 220*var(--u));width:calc(940*var(--u));margin-left:calc(-470*var(--u));bottom:calc(50% - 108*var(--u))}
@@ -7142,3 +7148,18 @@ body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-gam
 .placescene.endbeat .skbest.endbest svg{border-radius:4px;border:clamp(10px,1.1vw,20px) solid #9a7430;border-image:linear-gradient(135deg,#f0cf7a,#8a6424 30%,#d9ab4c 55%,#6b4a18) 1;box-shadow:0 18px 50px #000c}
 .placescene.endbeat .skbest.endbest .say{background:none;color:#fff;box-shadow:none;border:0;padding:0;text-shadow:0 2px 10px #000}
 .ceremony.placescene[data-game] h2{background:none;box-shadow:none}
+
+/* The drawn title card and the final results in the game's own dark place (admin TVs, 23 Dec). */
+.tcard.inplace::before,.tcard.inplace::after{display:none!important}
+.tcard.inplace h2{font-family:Rubik,Outfit,sans-serif!important;font-weight:900;color:#ffe9a8!important;-webkit-text-stroke:0!important;text-shadow:0 4px 0 #0009,0 6px 24px #000c!important;transform:none!important;letter-spacing:0!important}
+.tcard.inplace p{color:#eef0ff!important;text-shadow:0 2px 8px #000;opacity:1}
+.after.full.inplace .minipod .mp em{color:#fff9;background:linear-gradient(#3b3750,#1a1724);border-top:5px solid #7d7894}
+.after.full.inplace .minipod .m1 em{color:#ffd98a;background:linear-gradient(#5a4826,#241b0e);border-top-color:#e2b04a}
+.after.full.inplace .minipod .m3 em{border-top-color:#a5714a}
+.after.full.inplace .minipod .mp b,.after.full.inplace .minipod .mp span,.after.full.inplace :is(.nvline,.afttitle){text-shadow:0 2px 8px #000,0 0 3px #000}
+.after.full.inplace .tonight{background:#0b0d1ccc;border-color:#ffffff26}
+.after.full.inplace .endcard{background-color:#12142ae6}
+/* Nice Try's round summary (23 Dec): the window glared blue behind small words. */
+body.lit[data-game=bluff] #worldbg>i{opacity:.45}
+body.world.onstage[data-game=bluff] .yb .ybtext{font-size:36px}body.world.onstage[data-game=bluff] .yb .ybtag{font-size:20px}
+body.world.onstage[data-game=bluff] .bestlie{background:#1c0f16e6}

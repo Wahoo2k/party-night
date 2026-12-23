@@ -134,3 +134,48 @@ def m_bkchamp():
     for q, c in ((-1, '#FFE2B0'), (1, '#BFD0FF')):
         l = spot('bm%d' % q, (q * 5.5, -5, 7), (0, 0.4, 0.6), 1, c, 24, 0.5); pulse(l, [(0, 0), (12, 0), (24, 4200), (30, 3000), (104, 3000)])
     spot('key', (0, -10, 3), (0, 0, 0.3), 1300, '#FFE4BE', 44, 0.9); spot('rim', (0, 5, 6), (0, 0.4, 0.8), 2200, '#FFB52E', 60, 0.9); pulse(spot('wl', (0, 2.5, 8), (0, 9, 0.8), 1, '#8A5BFF', 90, 1), [(0, 300), (20, 300), (26, 2600), (104, 1600)])
+
+
+def m_lounge():
+    """The menu and lobby background: a living room at night, before anyone has sat down. A lamp, a couch, string lights that
+    twinkle and the glow of a TV we can't see, all in a seamless 8 s loop. Only light changes, so it is
+    rendered at 10 frames a second and blended up to 30. The middle stays quiet for the panels in front."""
+    N = 80; sc.frame_start, sc.frame_end = 0, N - 1; sc.camera.location = (0, -16.4, 0.05); w = sc.world.node_tree.nodes['Background']; w.inputs['Color'].default_value = srgb('#20224A'); w.inputs['Strength'].default_value = 0.1
+    wl = stone_mat('wall', '#1B1E3E', '#23274C', 0.5, 0.05); bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 5, 0), rotation=(PI / 2, 0, 0)); bpy.context.object.data.materials.append(wl)
+    fl = wood_mat('flw', '#1E120C', '#37231A', 1.0, 0.35); bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -3.15)); bpy.context.object.data.materials.append(fl)
+    pn = mat('pan', '#171A36', 0.6); rbox('skirt', (30, 0.2, 0.45), (0, 4.85, -2.9), pn, 0.05, sub=False); rbox('rail', (30, 0.16, 0.12), (0, 4.9, -0.55), pn, 0.04, sub=False)
+    for k in range(-7, 8):
+        rbox('pl%d' % k, (0.1, 0.12, 2.0), (k * 1.9, 4.92, -1.75), pn, 0.03, sub=False)
+    rug = mat('rug', '#4A1E2C', 0.95); r = cyl('rug', 4.4, 0.06, (0, 0.2, -3.11), rug, (0, 0, 0), 0.02, None, 64); r.scale = (1.25, 0.62, 1)
+    # the couch, in our coral
+    cc = stone_mat('cch', '#8E2F2A', '#A83D34', 5, 0.12); bpy.data.materials['cch'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.9; ft = mat('ft', '#1A0F0A', 0.4)
+    rbox('cbase', (6.6, 2.1, 0.75), (0, 2.9, -2.45), cc, 0.16); rbox('cback', (6.4, 0.75, 1.7), (0, 3.75, -1.45), cc, 0.3)
+    for q in (-1, 0, 1):
+        rbox('cs%d' % q, (1.95, 1.75, 0.5), (q * 1.98, 2.65, -1.95), cc, 0.2); rbox('cb%d' % q, (1.92, 0.55, 1.25), (q * 1.98, 3.25, -1.2), cc, 0.24).rotation_euler = (D(-10), 0, 0)
+    for q in (-1, 1):
+        rbox('ca%d' % q, (0.8, 2.2, 1.45), (q * 3.45, 2.85, -2.1), cc, 0.32)
+        for y in (2.0, 3.6):
+            cyl('cf%d%d' % (q, y * 10), 0.09, 0.4, (q * 3.4, y, -2.98), ft, (0, 0, 0))
+    for nm, x, a_, c in (('p1', -2.35, 14, '#6E5120'), ('p2', 2.4, -16, '#143F46')):
+        p = rbox(nm, (0.95, 0.34, 0.95), (x, 2.55, -1.3), stone_mat(nm + 'm', c, c, 6, 0.1), 0.17); p.rotation_euler = (D(-16), D(a_), 0)
+    # lamp, side table, plant and three frames
+    br = metal('brs', '#B98A3A', 0.3); cyl('lp', 0.05, 5.0, (-5.35, 3.4, -0.7), br, (0, 0, 0)); cyl('lb', 0.55, 0.1, (-5.35, 3.4, -3.08), br, (0, 0, 0), 0.03)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.95, radius2=0.6, depth=1.05, location=(-5.35, 3.4, 1.95), vertices=64, end_fill_type='NOTHING'); sh = bpy.context.object; bpy.ops.object.shade_smooth(); sm = shine('shd', '#E8923C', 0.45, 0, 1.0); sh.data.materials.append(sm)
+    l = spot('ldn', (-5.35, 3.4, 1.7), (-5.35, 3.4, -3), 900, '#FFB868', 120, 0.7); u = spot('lup', (-5.35, 3.6, 2.2), (-5.35, 4.2, 6), 700, '#FFB868', 120, 0.7); pt = bpy.data.lights.new('lpt', 'POINT'); pt.color, pt.energy, pt.shadow_soft_size = srgb('#FFB868')[:3], 260, 0.4; link('lpt', pt).location = (-4.9, 2.6, 1.9)
+    pot = mat('pot', '#2A3A66', 0.4); cyl('pt', 0.5, 0.8, (5.45, 3.2, -2.75), pot, (0, 0, 0), 0.08); gn = stone_mat('lf', '#1E4A32', '#2F6B45', 3, 0.1); rn = random.Random(4)
+    for k in range(17):
+        t = k * 2.4; h = rn.uniform(1.3, 2.9); o = ball('lf%d' % k, 1, (5.45 + math.cos(t) * h * 0.26, 3.2 + math.sin(t) * h * 0.2, -2.3 + h * 0.42), gn); o.scale = (0.13, 0.03, h * 0.46); o.rotation_euler = (D(-math.sin(t) * 26), D(math.cos(t) * 30), t)
+    for k, (x, z, w_, h, c) in enumerate(((3.3, 1.05, 1.5, 1.1, '#E2543F'), (4.95, 1.5, 1.1, 1.5, '#2ED3B7'), (3.35, 2.4, 1.2, 0.9, '#FFC83D'))):
+        g = link('fr%d' % k, None); g.location = (x, 4.85, z); rbox('fi%d' % k, (w_, 0.05, h), (0, 0, 0), stone_mat('fim%d' % k, '#12142A', c, 1.1, 0), 0.01, g, sub=False)
+        for q in (-1, 1):
+            rbox('fh%d%d' % (k, q), (w_ + 0.14, 0.14, 0.1), (0, -0.03, q * h / 2), br, 0.02, g, sub=False); rbox('fv%d%d' % (k, q), (0.1, 0.14, h + 0.14), (q * w_ / 2, -0.03, 0), br, 0.02, g, sub=False)
+    spot('rfill', (6.5, -5, 4.5), (4.6, 4, -0.8), 900, '#6E86D8', 60, 2.0); spot('wash', (0, -7, 4), (0, 5, 0.8), 420, '#5A64B0', 70, 2.0)   # moonlight on the plant and pictures
+    # string lights in two swags
+    cols = ('#FFD07A', '#FF8A5C', '#7FE3CF', '#FFD07A'); ms = [shine('sl%d' % k, cols[k % 4], 0.3, 0, 3) for k in range(8)]
+    for s_ in range(2):
+        for k in range(15):
+            t = k / 14; x = -8 + 8 * s_ + 8 * t; z = 3.25 - 0.85 * math.sin(PI * t); ball('b%d_%d' % (s_, k), 0.075, (x, 4.4, z), ms[(k * 3 + s_) % 8]); cyl('w%d_%d' % (s_, k), 0.012, 0.6, (x + 0.27, 4.45, z + 0.06 - 0.09 * math.cos(PI * t)), ft, (0, D(90) + math.atan(0.85 * PI / 8 * math.cos(PI * t)), 0))
+    for k, m in enumerate(ms):   # each group breathes a whole number of times in the loop
+        lit(m, [(f, 3.2 + 2.6 * math.sin(2 * PI * ((1 + k % 3) * f / N + k * 0.137))) for f in range(0, N + 1, 2)])
+    for k, (x, c, e, n) in enumerate(((-2.5, '#4A7BFF', 520, 2), (2.5, '#FF5A8A', 380, 3), (0, '#7FE3CF', 300, 5))):   # the TV's glow, from where the picture is taken
+        s = spot('tv%d' % k, (x, -9, -0.6), (0, 3, -1.6), 1, c, 50, 1.0); pulse(s, [(f, e * (0.6 + 0.4 * math.sin(2 * PI * (n * f / N + k * 0.31)))) for f in range(0, N + 1, 2)])
