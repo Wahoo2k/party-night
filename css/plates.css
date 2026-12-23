@@ -941,3 +941,7 @@ body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-c
 body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard:first-child:nth-last-child(-n+4),body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard:first-child:nth-last-child(-n+4)~.brcard{width:186px;font-size:30px}
 body.world.onstage[data-game=crew]:not(.phone) .stage .panel .muted.center{font-size:24px}
 body.world.onstage[data-game=lineup]:not(.phone) .stage .pdmiss{font-size:26px}
+/* Top of the List's rungs and Sort It Out's lines were 9 to 10 px at 960×540 on rows with room to spare; the round line sat on the board's frame (23 Dec). */
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor{font-size:27px}
+body.world.onstage[data-game=lineup]:not(.phone) .stage .panel>.cat{top:24px;font-size:22px}
+body.world.onstage[data-game=lineup]:not(.phone) .stage .llrow{font-size:27px}

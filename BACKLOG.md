@@ -8027,3 +8027,4 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 - A spectator's vote ran off a small phone when one answer was long (Silly Story, 11 words) or was a whole sentence (Fill in the
   Funny's two-blank round, which now lists only the two halves). `AUD=1 node tools/phoneall.mjs` checks a spectator's phone: all 30
   customer games at 5 and 12 players, 375x667, nothing scrolls.
+- 23 Dec, batch 14 of the unreleased-games play-test: on admin-linked TVs the rungs of Top of the List and the lines of Sort It Out's final are bigger, and its round line is off the board's frame. Phones: taller "Here" gaps in Sort It Out's final (38 px, were 30, with up to six gaps; 30 with seven or more), "I'm out of ideas" is a 44 px target, and a doubled-down note no longer makes Sort It Out scroll by 12 px. Checked at 375×667, 4 players; no real phone.
