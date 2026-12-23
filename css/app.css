@@ -2019,11 +2019,11 @@ body.onstage[data-game=werewolf] .stage>.roster .chip .nm{max-width:100%;overflo
 body.onstage[data-game=werewolf] .stage>.roster .chip small{font-size:13px;color:var(--rc,#ffe9b8)}
 /* The end with a big village (review 8 Dec: at 16 players the story and the roles were too small to read): the story
    gets the width of the screen instead of a narrow column, so the whole board shrinks less, and the roles are bigger. */
-body.onstage[data-game=werewolf] .stage .panel:has(.wwstory){max-width:1500px}
+body.onstage[data-game=werewolf] .stage .panel.hasstory{max-width:1500px}
 body.onstage[data-game=werewolf] .stage .panel .wwstory.two{column-gap:40px;text-align:left}
 body.onstage[data-game=werewolf] .stage .panel .wwstory.two p{font-size:24px;margin:4px 0}
-body.onstage[data-game=werewolf] .stage .panel:has(.wwstory.two) .endscene{max-height:calc(14*var(--vh,1vh))}
-body.onstage[data-game=werewolf] .stage:has(.wwstory)>.roster .chip small{font-size:17px;font-weight:700}
+body.onstage[data-game=werewolf] .stage .panel.hasstory.hastwo .endscene{max-height:calc(14*var(--vh,1vh))}
+body.onstage[data-game=werewolf] .stage.hasstory>.roster .chip small{font-size:17px;font-weight:700}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out{background:#1c1a22;color:#8a8794;text-decoration:none}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out::before{background:#2a2630}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out .pface{background:#0b0d18;box-shadow:inset 0 0 0 3px #2a2630;filter:grayscale(1) brightness(.55)}
@@ -3142,7 +3142,7 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 @keyframes gpdrop{0%{transform:translateY(-240%) rotate(-540deg)}45%{transform:translateY(0) rotate(-60deg)}60%{transform:translateY(-38%) rotate(-20deg)}75%{transform:translateY(0) rotate(8deg)}86%{transform:translateY(-10%) rotate(0)}100%{transform:none}}
 @keyframes gpdrop2{0%{transform:translateY(-300%) rotate(620deg)}50%{transform:translateY(0) rotate(50deg)}66%{transform:translateY(-30%) rotate(14deg)}80%{transform:translateY(0) rotate(-6deg)}90%{transform:translateY(-8%) rotate(0)}100%{transform:none}}
 .gpwhat{min-height:1.3em;font:800 clamp(18px,calc(1.8*var(--vw,1vw)),28px)/1.3 'DM Sans',sans-serif;text-align:center}
-.panel:has(.gpens) .ghead{min-height:calc(4.6*var(--vw,1vw))}
+.panel.haspens .ghead{min-height:calc(4.6*var(--vw,1vw))}
 .gpwhat.win{color:#ffe38a}.gpwhat.lose{color:#ffd0d0}
 .gppts{position:absolute;top:6px;right:10px;font:800 clamp(20px,calc(2.3*var(--vw,1vw)),36px)/1 Outfit,sans-serif;color:#ffe38a}
 .gpchip{justify-self:center;margin:2px 0 0;padding:2px 8px;border-radius:99px;background:#0006;font:700 clamp(11px,calc(1.05*var(--vw,1vw)),16px)/1.4 'DM Sans',sans-serif;font-style:normal}.gpchip.ok{background:#ffd60a;color:#221a3a}.gpchip.none{visibility:hidden}
@@ -4570,7 +4570,7 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 .reveal-card.shown .rcko{animation:none}
 /* Werewolf's turned card (review 8 Dec): the OUT stamp lands on the picture, not over the name, and the heading, story
    and clock beside the card keep to their side of it (their boxes ran under the card). */
-.panel:has(> .reveal-card)>:is(h2,.say,.clock){display:flow-root}
+.panel.hascard>:is(h2,.say,.clock){display:flow-root}
 .gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
 .gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}
 /* Smooth mode (slow TVs): loops that repaint every frame stand still. */
@@ -5810,8 +5810,8 @@ body.onstage[data-game=spin] .stage .panel>.finalbox h2{font-size:38px}
 body.onstage[data-game=spin] .stage .panel>.finalbox:only-child h2{font-size:54px}
 body.onstage[data-game=spin] .stage .panel>.finalbox .say{font-size:22px}
 body.onstage[data-game=spin] .stage .panel>.finalbox:only-child .say{font-size:28px}
-body.onstage[data-game=spin] .stage .panel>.finalbox~.pboard,body.onstage[data-game=spin] .stage .panel:has(>.finalbox)>.pboard{align-self:center}
-body.onstage[data-game=spin] .stage .panel:has(>.finalbox){min-height:520px;align-content:center}
+body.onstage[data-game=spin] .stage .panel>.finalbox~.pboard,body.onstage[data-game=spin] .stage .panel.hasfinal>.pboard{align-self:center}
+body.onstage[data-game=spin] .stage .panel.hasfinal{min-height:520px;align-content:center}
 body.onstage[data-game=spin] .stage .panel>.finfo{grid-area:info;align-self:start}
 body.onstage[data-game=spin] .stage .panel>.finfo .roster{justify-content:center;margin:0}
 
@@ -6993,7 +6993,7 @@ body.onstage .stage.railed>.scores .srow .sgain{right:auto;left:50%;top:auto;bot
 @keyframes avdroop{0%{transform:none}14%{transform:scale(1.7)}34%{transform:scale(1.8,1.4) rotate(-9deg)}52%{transform:scale(1.75,1.45) rotate(7deg)}66%,86%{transform:scale(1.7,1.5) rotate(-4deg)}100%{transform:none}}
 /* a side list (board games) or a first-game tip above the row leaves no room to leap: a small bounce on the spot */
 :is(.gtstage,.lqstage,.gwstage,.bostage,.brstage)>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
-.stage.railed:has(.guide)>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
+.stage.railed.tipped>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
 body.onstage :is(.gtstage,.lqstage,.gwstage,.bostage,.brstage).railed>.scores .srow .sgain{left:auto;right:-14px;bottom:auto;top:-9px;animation-name:sgaincorner}
 @keyframes avsmall{0%{transform:none}8%{transform:scale(1.12,.86)}18%{transform:scale(1.22,1.3) rotate(-7deg)}30%{transform:scale(1.28,1.12) rotate(6deg)}42%,86%{transform:scale(1.18)}100%{transform:none}}
 @keyframes avpopbig{0%{transform:none}10%{transform:scale(2.3) rotate(-8deg)}22%{transform:scale(2) rotate(6deg)}84%{transform:scale(2)}100%{transform:none}}

@@ -648,7 +648,7 @@ export function renderTV(v, el) {
   else if (v.phase === 'solving') h += `<div class="solvebox ${v.fresh ? 'pop' : ''}"><p class="solvewho"><span>💡</span> <b>${esc(v.solver)}</b> is solving!</p><div class="solvetext">${esc(v.solveText)}<i class="caret"></i></div><p class="say">Everybody else: hands off. ${tvClock(v)}</p><button class="btn ghost" data-host="next">Time's up</button></div>`;
   else if (v.phase !== 'over') h += `<div class="spinrow">${wheel}<div>${side}${v.phase === 'call' || v.phase === 'spin' ? used : ''}</div></div>`;
   else h += `<h2 class="win">${esc(v.winner)}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${h.includes('class="finalbox"') ? 'hasfinal' : ''}">${h}</div>${scores}</div>`;
 }
 
 // The smart bet (Tom, 30 Nov): the leader can cover second place's all-in by a point; anyone behind can bet just

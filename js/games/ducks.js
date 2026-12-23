@@ -569,7 +569,7 @@ export function renderTV(v, el) {
       if (el < 1900) over = `<div class="gturn in" style="animation-delay:-${el}ms"><small>Up next</small><b>${esc(v.who)}</b></div>`;
     }
   }
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}${over ? `<div class="gover">${over}</div>` : ''}</div>${board}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${h.includes('class="gpens ') ? 'haspens' : ''}">${h}${over ? `<div class="gover">${over}</div>` : ''}</div>${board}</div>`;
   const scene = el.querySelector('.g3d'); if (scene && v.last) tossRun(scene, v);
   // The TV redraws once a second; the result is drawn the moment the goats stop instead (js/tv.js 'cc-redraw').
   clearTimeout(landTimer); if (v.animating && v.animLeft > 0) landTimer = setTimeout(() => document.dispatchEvent(new Event('cc-redraw')), v.animLeft + 30);
