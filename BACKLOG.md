@@ -7953,3 +7953,9 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Medal Rush: rendered winner scene with gold, silver and bronze numbers (a tie for a place keeps the plain podium, as in every game).
 - Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
   (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
+
+## 23 Dec: play-test of the customer games, batch 4
+- Silly Story: a player's word that opens a sentence gets a capital; the phone keyboard no longer capitalizes words that land mid-sentence.
+- Fill in the Funny (partner prompts): same for a blank in the middle ("we got Interpretive dance"). Name Jar: the keyboard capitalizes each word of a name.
+- Hands Up showed 12 of 20 players' scores, and tonight's table 16 of 20; both show everyone now.
+- Checked: unit tests, pictures at 960x540 with 20 players. Not checked: a real phone's keyboard.

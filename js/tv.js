@@ -493,7 +493,7 @@ function afterHtml() {
   // shown): this game's top three, tonight's standings for everyone, and what's next.
   if (pod) {
     countNight();
-    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 16) : [];   // everyone up to 16, in two columns past 8 (review 8 Dec: 16 players showed 8)
+    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 20) : [];   // everyone, in two columns past 8 (review 8 Dec: 16 players showed 8)
     // In two columns the list reads down the left column, then down the right one (the grid fills row by row).
     const half = Math.ceil(tn.length / 2), tnOrder = tn.length > 8 ? Array.from({ length: tn.length }, (_, j) => (j % 2 ? half + (j - 1) / 2 : j / 2)).filter(i => i < tn.length) : tn.map((_, i) => i);
     const tnr = i => tn.findIndex(([, r]) => (r.pts || 0) === (tn[i][1].pts || 0) && (r.wins || 0) === (tn[i][1].wins || 0)) + 1;   // level players share a place
