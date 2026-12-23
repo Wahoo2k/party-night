@@ -8037,3 +8037,4 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 - Hints cut off inside the answer box on a 390 px phone (Nice Try "Match the style: a number for a nu", A to Boom "Something starting
   with M"): shorter. `tools/phoneall.mjs` now reports any; checked for every game. Nice Try's full stop stays with its blank.
 - A to Boom, admin look: the name you picked in "Call it" was dark on dark; it is yellow again (css/phone-plates.css).
+- 23 Dec, Closest Wins on admin-linked TVs: the answer is now the biggest thing on its reveal (it was smaller than the question).

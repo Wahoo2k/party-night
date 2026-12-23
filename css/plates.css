@@ -945,3 +945,6 @@ body.world.onstage[data-game=lineup]:not(.phone) .stage .pdmiss{font-size:26px}
 body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor{font-size:27px}
 body.world.onstage[data-game=lineup]:not(.phone) .stage .panel>.cat{top:24px;font-size:22px}
 body.world.onstage[data-game=lineup]:not(.phone) .stage .llrow{font-size:27px}
+/* Closest Wins: the answer was smaller than the question on its own reveal (23 Dec). */
+body.world.onstage[data-game=estimate]:not(.phone) .stage .panel>h2.win:not(:has(+.crowd)){margin:0;font-size:80px;line-height:1.05}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .panel :is(.shres>.muted,.muted.center){font-size:26px}
