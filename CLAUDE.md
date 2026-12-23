@@ -90,4 +90,5 @@ Add an entry there for anything you ship.
 - `js/track.js` usage counts (no names; off in `?local`, `?demo`, localhost) and the admin switches (games off, banner).
   `site/admin.html` is the admin page; its data comes from `supabase/functions/party-ops` (emails in `party.admins`).
 - `sw.js` caches art and audio only, never code.
-- `supabase/functions/` server (accounts, Stripe). `tvapp/` Android TV and phone shells. `iosapp/` Expo iPhone app.
+- `supabase/functions/` server (accounts, Stripe). `tvapp/` Android TV and phone shells. `iosapp/` Expo iPhone app: a
+  controller only in the App Store edition, plus a TestFlight-only family edition (read `iosapp/README.md` before touching it).

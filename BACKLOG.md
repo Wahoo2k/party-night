@@ -7632,3 +7632,13 @@ Tom took all the recommendations ("Go with your recs").
 - Inner Clock: Double down before GO: within half a second doubles the round, otherwise −100 (−200 in the last round, where points double too).
   One a game, two in a Long game. The wait before GO is 8 s (was 5) and 11 s in round one (was 8).
 - How-to pages, practice rounds, bots and phone hints match. New sentences without a recording are silent.
+
+## 23 Dec: iPhone app for the App Store: a controller and nothing else
+- Tom's pick (22 Dec). The App Store edition can't be the game screen, host on the phone, link an account or use AirPlay; those parts moved to
+  `iosapp/family/` (TestFlight only) and are left out of the App Store build altogether. How the two are switched: `iosapp/README.md`.
+- New in the app: its own start screen (name, scan, type the code, "Back to room"), a list of what may open (`iosapp/rules.js`), and links that
+  open the app from the TV's code (off until Apple finishes the account move). Fixed on the way: "Save Image" from a share picture had
+  no photo permission text, which makes iOS close an app; the camera text now mentions selfies.
+- Website half (nothing changes outside that app): js/play.js hands joining and leaving to the app; watch.html inside a store app leaves out the
+  locked-game screen, which showed prices when the TV was a browser; `.well-known/apple-app-site-association`.
+- App Store text, reviewer notes, privacy answers: `iosapp/STORE.md`. Nothing submitted.

@@ -6,7 +6,7 @@ import { chromium, CHROME } from './pw.mjs';
 const dir = process.argv[2], stay = +(process.argv[3] || 240) * 1000;
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
-await ctx.route(/rpc\/(track|party_track)|functions\/v1\/party-track/, r => r.abort());   // a check, not a visitor
+await ctx.route(/functions\/v1\/party-ops/, r => r.abort());   // a check, not a visitor
 const tv = await ctx.newPage();
 const shot = n => tv.screenshot({ path: `${dir}/${n}.png` }).catch(() => {});
 await tv.goto((process.env.BASE || 'https://couchcommotion.com/') + 'tv.html'); await tv.waitForSelector('.gcard[data-game=fib]', { state: 'attached', timeout: 60000 });
