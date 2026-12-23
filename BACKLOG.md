@@ -7923,3 +7923,5 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - `test/reel.test.js` failed about one run in six (a stock alibi starts with "Someone stole my identity"), which can stop a release; fixed.
 - Checked: unit tests, frame-by-frame at the end of GOAT Toss, Real or Rubbish, Werewolf and four others, pictures at 960x540.
   Not checked on the real TV.
+- Phones in rooms of 13 to 20 at 375×667: Closest Wins' betting step scrolled 17 px (now three columns, "no bets" left out) and House Divided's vote
+  8 px. `tools/phoneall.mjs` now has 20 names, so NP=20 checks full rooms; at 390×844 with 10 players no unreleased game scrolls.
