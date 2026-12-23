@@ -8,6 +8,7 @@
 // Art: Blender stills from tools/clips/town.py, drawn on one <canvas> that is kept across redraws.
 import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
+import { quote } from '../reel.js';
 import { avatarUrl } from '../avatars.js';
 import { PLACES, STREETS, HOURS, PTS, zombiesFor, openFor, suppliesFor, links, boardUp, startAt, dropSupplies, resolve, share, along, think } from './groan-town.js';
 export const REV = '2026-12-21-groan';
@@ -78,6 +79,7 @@ function score(s, now) {
   });
   s.go.bites.forEach(b => { s.z[b.pid] = 1; });
   Object.values(rows).forEach(r => { s.scores[r.pid] += r.got; });
+  { const b = Object.values(rows).sort((x, y) => y.bit.length - x.bit.length)[0]; if (b?.bit.length > 1) (s.reel ||= []).push({ kind: 'bite', by: b.pid, got: b.bit, rd: s.rd, hour: s.hour }); }   // for the highlight reel
   s.res = Object.values(rows); s.supplies = []; s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 // The night is over: the sun is up, or there is nobody left to bite. The last ones caught get the same bonus as a sunrise.
@@ -85,6 +87,7 @@ const nightDone = s => s.hour >= HOURS - 1 || !alive(s).length;
 function dawn(s, now) {
   const up = alive(s).map(p => p.pid), who = up.length ? up : s.res.filter(r => r.by.length).map(r => r.pid);
   who.forEach(p => { s.scores[p] += PTS.dawn; if (up.length) s.stat[p].dawns++; });
+  if (up.length && up.length <= 2) (s.reel ||= []).push({ kind: 'sun', by: up, rd: s.rd, got: s.players.map(p => p.pid).filter(p => !up.includes(p)) });
   s.end = { sun: up.length > 0, who }; s.phase = 'dawn'; s.round++; s.deadline = now + TIMES.dawn;
 }
 export function hostAct(s, a, now = Date.now()) {
@@ -440,4 +443,16 @@ export function addPlayer(s, p) {
   s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = stat0(); s.at[p.pid] = up.sort((a, b) => far(b) - far(a))[0];
   if (s.phase === 'dawn') s.z[p.pid] = 1;     // the night is already over: they start fresh with the next one
   if (s.res) s.res.push({ pid: p.pid, z: false, got: 0, bit: [], by: [], crate: false, at: s.at[p.pid] });
+}
+
+// The highlight reel (js/reel.js): the hour one zombie bit the most people, and the night only one or two saw the sunrise.
+export function reelPicks(s) {
+  const all = s.reel || [], bite = all.filter(x => x.kind === 'bite').sort((a, b) => b.got.length - a.got.length)[0], sun = all.filter(x => x.kind === 'sun').sort((a, b) => a.by.length - b.by.length)[0];
+  return [bite, sun].filter(Boolean);
+}
+export function reel(s) {
+  const N = l => l.map(p => nameOf(s, p));
+  return reelPicks(s).map(x => x.kind === 'bite'
+    ? quote({ kick: 'The biggest bite of the game', ask: `Night ${x.rd + 1}, ${clockAt(x.hour)}`, text: `${x.got.length} at once!`, by: N([x.by]), byLine: 'Bitten by', crowd: N(x.got), mood: 'wow', tone: 'groan', end: 'laugh' })
+    : quote({ kick: x.by.length === 1 ? 'The only one left' : 'The last two left', ask: `Night ${x.rd + 1}, sunrise`, text: 'Made it to morning!', by: N(x.by), byLine: '', crowd: N(x.got), mood: 'wow', foot: `${x.got.length} zombies, and not one of them got there`, tone: 'true', end: 'cheer' }));
 }

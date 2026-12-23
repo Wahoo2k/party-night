@@ -239,7 +239,7 @@ function picture(host, l) {
   go(); requestAnimationFrame(go); E.off?.(); E.off = onArt(go);
 }
 function table(v) {
-  return `<div class="brres" data-owntime>${v.res.map((x, i) => `<div class="brrow ${x.ok ? 'ok' : ''}" style="animation-delay:${(v.res.length - 1 - i) * 0.25}s"><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><span class="brwhat">${x.ok ? `✅ Made it, $${x.left} left` : `💥 Got ${x.dist}% across`}${x.sab ? `<em>🔧 Sabotage +${x.sab}</em>` : ''}${x.caught ? `<em>🔩 Caught it +${x.caught}</em>` : ''}</span><strong>+${x.got}</strong></div>`).join('')}</div>`;
+  return `<div class="brres ${v.res.length > 7 ? 'nmany' : ''}" data-owntime>${v.res.map((x, i) => `<div class="brrow ${x.ok ? 'ok' : ''}" style="animation-delay:${(v.res.length - 1 - i) * 0.25}s"><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><span class="brwhat">${x.ok ? `✅ Made it, $${x.left} left` : `💥 Got ${x.dist}% across`}${x.sab ? `<em>🔧 Sabotage +${x.sab}</em>` : ''}${x.caught ? `<em>🔩 Caught it +${x.caught}</em>` : ''}</span><strong>+${x.got}</strong></div>`).join('')}</div>`;
 }
 function stop() { if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; E.off?.(); E.off = null; }
 function start(host, v) {

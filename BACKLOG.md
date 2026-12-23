@@ -7777,7 +7777,7 @@ Tom, after seeing how Big Potato's Scrawl gets its laughs: "Yes do that."
 - Checked: unit tests (new ones for the reader), `test/sketch-e2e.mjs`, pictures of the TV (both looks, 1280x720) and phones at 390x844 and
   375x667 (nothing scrolls). Not checked: a real TV or phone, the clip by ear, nine or more players in pictures.
 
-## 23 Dec: private lines between the TV and each phone (built, OFF; waiting on Tom)
+## 23 Dec: private lines between the TV and each phone (OFF for everyone; Tom: "My TV only, then decide")
 Every message used to go to everyone in the room, and Supabase bills each delivery. `js/lanes.js` gives each phone a channel of its own.
 - **Off:** `LANES` in js/config.js is false. Only the TV has a switch: Settings → Testing → Private lines (admin-linked screens), or `?lanes`. Phones follow it.
 - A phone says it can use a line, the TV offers one, and the phone leaves the room channel. No answer on the line for 5 s: back to the room channel. An old phone or an
@@ -7789,5 +7789,93 @@ Every message used to go to everyone in the room, and Supabase bills each delive
   outside Medal Rush: 126 to 243 → 28 to 54. The free plan allows 100 a second for the whole project.
 - Delay on the live service, from a page on Tom's Mac with 9 test connections: press to answer 38 ms either way (slowest 5%: 55 → 48 ms).
 - Tools: `tools/fakert.mjs` (a stand-in for Supabase Realtime for browser tests), `tools/msgmeter.mjs` (counts messages), `test/lanes-e2e.mjs`.
-- Checked: unit tests; `lanes-e2e` (13 cases: lost connections, reloads, late join, old pages, refused line, lost messages, new code, 20 phones); 12 joining and
+- Checked: unit tests; `lanes-e2e` (14 cases: the Settings switch, lost connections, reloads, late join, old pages, refused line, lost messages, new code, 20 phones); 12 joining and
   reconnecting browser tests, off and on; two whole games on lines. Not checked: a real phone or TV, a phone locked in a pocket, a night on the live service.
+## 23 Dec: the room no longer waits for someone who has left (every game, everyone)
+Found while play-testing the unreleased games: when a player left mid-game the TV waited out their clock on every step, and a step with no
+clock sat there until someone pressed Next. In the simulator Category Crasher took 13 minutes in place of 3, Closest Wins 11 in place of 3.
+- Tapping Leave during a game now marks the player as gone at once (it was ignored); a phone that goes quiet still counts as gone after 30 s.
+- Once only absent players are left to play, the step ends by itself: 4 s after a Leave, 8 s for a quiet phone. `js/absent.js` asks the game in
+  a copy: the absent players make their moves there, and if that ends the step nobody else was being waited for. Anyone still thinking keeps
+  their whole clock. "Ready" steps (Letter Lists, The Moon Diamond, Odd Hand Out, Werewolf) count only the people still here.
+- Their seat, score and turn order stay; a phone that comes back plays on at once.
+- Word Turf: a captain who gave no clue in time kept the job, so a team whose captain left never got another turn. The job now passes on every turn.
+- Medal Rush: joining while an event's medals were up broke the new phone. It now says they play from the next event.
+- Checked: unit tests (`test/absent.test.js`), `test/absent-e2e.mjs` (leave, keep thinking, come back) and every game in the simulator with one and
+  two people gone. Not checked: real phones.
+
+## 23 Dec: the website walked as a first-time customer (everyone)
+Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, the lock screen and Stripe's page (stopped before paying).
+- couchcommotion.com on a phone: "Join a game" comes first, then "No shared screen" (host on this phone), then the TV. The setup page told people to pick
+  "No shared screen" there, but it was not on that page; and to press "Play free" on a phone or TV, where the button is "This is the TV".
+- The address had no title line or picture when shared: now `site/shots/share.jpg`. A wrong address gets our own page (`404.html`).
+- Account page: an owner of one or two launch packs is no longer offered the bundle, there or on the TV's lock screen (the missing packs cost less one by one); an owner of every pack is
+  no longer sold a weekend pass; after paying with no screen linked it says how to link one; the pack someone came for is highlighted once, not forever.
+- Home page pictures and the promo video were old (Map Dart as "Pin Drop", Fill in the Funny marked Free, "Dozens of games"). Drawn again.
+- Games page says "23 games + 7 quick and kids' games", so it agrees with the home page.
+- Inside a store app the pricing page sends people back, and the questions about buying are hidden.
+- `test/site.test.js` checks the numbers written in the pages, and in the promo, against js/packs.js; `test/shop-e2e.mjs` checks the account page.
+- Not checked: a real phone or TV, paying, the sign-in email. Prices, terms, privacy and server untouched.
+
+## 23 Dec: highlight reels for Fill in the Funny, Who Said That?, Real or Rubbish and Sketch Telephone (admin TVs only)
+Only four games had a reel before the podium. Four more now play one, in front of the game's own rendered place.
+- `quote()` in js/reel.js draws the shared card (a line, who wrote it, a picture, the crowd, a verdict), so the next game's reel is a few lines.
+- Fill in the Funny: the answers the room liked most. Who Said That?: the lie that fooled the most people. Real or Rubbish: the best fooled room, with the
+  FACT or FIB verdict held back until after the claim. Sketch Telephone: two chains from first words to last with the drawings on the way.
+- The reel plays in front of the game's rendered place (darkened) instead of a flat color; the older reels get this too.
+- `tools/reelshots.mjs` takes pictures of any game's reel at any player count.
+- Checked: unit tests (`test/reel.test.js` for 3, 5, 8 and 12 players and for a game with nothing to show), `test/reel-e2e.mjs`, the four games' browser tests,
+  pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: 227 new host-read questions, fact-checked and recorded (everyone)
+- Checked before recording. Real or Rubbish: 34 of 72 new statements repeated a Nice Try or Trivia Board fact, so they are out; eight more were
+  turned from rubbish into facts to keep the two about even (190 statements). Closest Wins lost two repeats. Fixed: Hell is a village,
+  the Edison note, the Netherlands' population, "total area" for the smallest states, Roman numerals no longer accept 100, 200…
+  Deep Cut accepts more fairy tales, songs, drinks and ice creams. Color Fetch and Crowd Pleaser: three lines made kinder or safer.
+- Recorded (361 lines, 12,286 characters, 0 failed): everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
+  Top of the List, 38 Closest Wins questions, and the two missing Going Once openings.
+- Second recording the same day (204 lines, none failed): the other 56 Closest Wins questions (204 in all) and 40 Somewhere Between scales (170).
+  Nothing is left waiting on the branch more-content-spoken.
+- The host now says a year in Closest Wins as a year ("nineteen sixty-seven"), not as a plain number; the 24 older year answers were recorded again.
+## 23 Dec: fact check of the on-screen questions added since 11 December (everyone)
+- Read all of about 1,580 screen-only items plus the 19 Dec batch. Doubtful facts in the host-read ones were looked up; plain ones were judged by reading.
+- Sort It Out: the ant is now smaller than the ladybug on paper too, the Space Station is 17,500 mph everywhere, "The original King Kong" and
+  "The first Ghostbusters" (both have remakes). Haunted Quiz: "Sleet" was arguably a second right answer for hail, now "Dew".
+- Flicker Phrase: TOOTHBRUSH, SEAHORSE, DENTIST'S OFFICE; a board-game brand and "koala bear" replaced.
+- Fill in the Funny: seven prompts out: two hotel ones (one had been removed on 11 Dec as not family-friendly and came back), five near-repeats
+  about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".
+
+## 23 Dec: highlight reels for Closest Wins, Sketchy Alibi, Draw What I Say and Groan Town (admin TVs only)
+- Closest Wins: the wildest guess, a winning bet only one player made, the closest guess. Sketchy Alibi: an alibi nobody bought and the one that worked,
+  beside the drawing. Draw What I Say: the real picture next to the best copy. Groan Town: the biggest bite, and a sunrise only one or two people saw.
+- `quote()` can show a drawing, and a question above a picture. A late twist announcement no longer covers a reel.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: privacy page names Cloudflare (everyone)
+- Tom approved the line: Cloudflare serves the game's sounds and runs the web address. "Last updated" is 23 December. An attorney has not read the wording.
+
+## 23 Dec: play-test of every game a customer can get, batch 1 (everyone)
+The 30 games on sale or free, played by bots on the real pages as a customer sees them (not admin-linked).
+- Watching from a phone with no seat: the vote now comes first and fits the screen; "Who are you rooting for?" is folded underneath (it had
+  pushed the voting buttons up to 557 px down on a small phone).
+- The game's picture behind the phone header was missing on every phone (its address was read from the css folder). Fixed.
+- TV wording: the "Tonight" points line says the award point too; the end card "Something else" is now "Browse" (the dice sat on the words).
+- Readability on the TV: Trivia Board's clock and hints, Fill in the Funny's pair-up blanks (yellow on yellow), Crowd Pleaser's misses.
+- The host's captions may be wider, so long ones stay on one line and stop covering "Round 2 of 4".
+- After a team game with big teams (Werewolf with 16, Name Jar with 20) the faces stood two across and pushed the next-game cards off the bottom
+  of the TV. They stand up to five across now.
+- Sketch Telephone: the winner's last phone screen scrolled 10 px on a small phone.
+- `tools/playthrough.mjs`: `CUSTOMER=1` plays as someone who owns the packs; `LEAVE=1` has one phone drop and return, one leave, one join late.
+- Checked: unit tests, all 30 in the simulator at three room sizes (no stalls or errors), every phone screen at 375x667, whole games in the browser.
+  Not checked: a real phone, the sound.
+
+## 23 Dec 2026: play-test of the unreleased games, batch 2 (big rooms readable, five clear fixes)
+- Score strip on the new-look TVs with nine or more players: names went from about 7 to 10 px at 960×540 and points from 9 to 12.
+- The Cookie Jar with 9 to 12 players: smaller jar, bigger cards, votes and points on one line, the two people at the jars side by side.
+- Bridge Out with 7 to 12: bigger names on the building cards (a green card means done), result rows a third bigger, the "Bridge 1 of 3" line
+  no longer sits on the board's edge, and the splash picture (a missing file) uses Crowded Floe's.
+- Medal Rush: when places are tied and more than six play, the results are two columns. Before, twelve rows ran under the scores and off the screen.
+- Control Room: "Off the air!" broke into three lines and ran off its screen; one line now. A shift with no orders at all is no longer "perfect".
+- Word Turf: guesses left, words left and the captain's name are readable. Category Crasher: the category line clears the clipboard's clip.
+- Warmer Colder: the end card says "The Mole was …", also when nobody found the word. Sort It Out: the 6 px scroll at 375×667 with a round note is gone.
+- Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
+  with 10 bots of each changed game. Not checked: a real TV or phone.
+- Bump Off has its own rendered winner scene (`tools/clips/podium2.py`; Groan Town, Lob Squad, Bridge Out, Slow Getaway and Medal Rush are rendering).

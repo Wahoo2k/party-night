@@ -31,7 +31,23 @@ for (const n of [2, 3, 6, 12, 20]) for (const where of ['world', 'usa', 'europe'
 // the climb: last after two places, first at the end
 { const s = P.setup([0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }))); s.reel = [[9, 8, 7, 1], [9, 8, 7, 1], [9, 8, 7, 5], [9, 8, 7, 20]].map(a => ({ p: 0, pins: [], after: Object.fromEntries(a.map((v, i) => ['p' + i, v])) }));
   const c = P.reelPicks(s); assert.equal(c.length, 1); assert.deepEqual([c[0].pid, c[0].low, c[0].end], ['p3', 4, 1]); }
+// 23 Dec: the games whose best moments are the players' own words. A reel only shows what happened: votes, wrong guesses, believed lies.
+const F = await import('../js/games/funny.js'), W = await import('../js/games/whosaid.js'), R = await import('../js/games/fib.js'), S = await import('../js/games/sketch.js');
+for (const n of [3, 5, 8, 12]) {
+  { const s = play(F, n), k = F.reelPicks(s), share = x => x.got.length / x.of; assert.ok(k.length, 'funny has jokes'); assert.ok(k.every((x, i) => !i || share(x) >= share(k[i - 1])), 'best last'); assert.ok(k.every(x => !x.got.some(p => x.by.includes(p))), 'no votes for yourself'); fits(F.reel(s), `funny ${n}`); }
+  { const s = play(W, n), m = W.reel(s); assert.equal(s.history.length, s.items.length); for (const k of W.reelPicks(s)) if (k.kind === 'said') assert.equal(k.pid, k.it.pid, 'answer and writer match'); if (m.length) fits(m, `whosaid ${n}`); }
+  { const s = play(R, n), k = R.reelPicks(s), m = R.reel(s); assert.equal(s.reel.length, s.max); if (k.length) assert.equal(k.at(-1).wrong.length >= 2, true); for (const x of k) if (x.kind === 'solo') assert.equal(x.right.length, 1); if (m.length) fits(m, `fib ${n}`); }
+  for (const mode of ['normal', 'memory']) { const s = play(S, n, { mode, short: n === 5 }), k = S.reelPicks(s), m = S.reel(s); assert.ok(k.every(x => x.a.text !== x.z.text && x.pics.length)); if (m.length) fits(m, `sketch ${n} ${mode}`); }
+}
+// 23 Dec, the second batch.
+const E = await import('../js/games/estimate.js'), A = await import('../js/games/alibi.js'), D = await import('../js/games/describe.js'), Z = await import('../js/games/groan.js');
+for (const n of [3, 5, 8, 10]) {
+  { const s = play(E, n), k = E.reelPicks(s); assert.equal(s.reel.length, s.qs.length); for (const x of k) { assert.ok(x.by.length && x.by.every(p => x.r.list.find(y => y.pid === p).guess === x.guess)); if (x.kind === 'lone') { assert.equal(x.bets.length, 1); assert.ok(x.r.wins.includes(String(x.guess))); } } if (k.length) fits(E.reel(s), `estimate ${n}`); }
+  { const s = play(A, n), k = A.reelPicks(s); for (const x of k) { assert.ok(x.for > x.of / 2, 'more than half agreed'); assert.ok(!x.by.includes(x.accused) && !x.by.includes(x.artist)); } if (k.length) fits(A.reel(s), `alibi ${n}`); }
+  { const s = play(D, n), k = D.reelPicks(s); assert.ok(k.every(x => x.by !== x.describer && x.copy?.length && x.votes <= x.of)); if (k.length) fits(D.reel(s), `describe ${n}`); }
+  if (n > 3) { const s = play(Z, n), k = Z.reelPicks(s); for (const x of k) assert.ok(x.kind === 'bite' ? x.got.length > 1 && !x.got.includes(x.by) : x.by.length <= 2 && x.by.length + x.got.length === n); if (k.length) fits(Z.reel(s), `groan ${n}`); }
+}
 // a game saved before the reel existed, or where nothing happened, has none; too much drops the earliest
-assert.equal(buildReel([]), null); for (const G of [K, B, P]) { const s = G.setup([0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }))); assert.equal(buildReel(G.reel(s)), null); }
+assert.equal(buildReel([]), null); for (const G of [K, B, P, F, W, R, S, E, A, D, Z]) { const s = G.setup([0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }))); assert.equal(buildReel(G.reel(s)), null); }
 assert.ok(buildReel([{ kind: 'a', ms: 9000, html: 'first' }, { kind: 'b', ms: 9000, html: 'best' }]).html.includes('best'));
 Date.now = real; console.log('ok reel');

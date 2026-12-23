@@ -3,6 +3,7 @@
 import { TITLES } from './doodle-titles.js';
 import { askSpelling } from '../tidy.js';
 import { esc, payCard } from '../ui.js';
+import { at, face, kicker } from '../reel.js';
 import { isRude } from '../names.js';
 import { botArt } from './bot-art.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -594,3 +595,20 @@ async function saveChain(chain) {
 }
 
 meta.options = [{ id: 'mode', name: 'Twist', choices: [['normal', 'none'], ['memory', 'redraw from memory'], ['ink', 'invisible ink'], ['squiggle', 'start from a squiggle']] }];
+
+// The highlight reel (js/reel.js): two chains from first words to last, with the drawings on the way. The most hearts win; a chain
+// that got lost beats one that made it, and one with a step nobody handed in is left out while there is another.
+export function reelPicks(s) {
+  const same = (a, b) => String(a).toLowerCase().trim() === String(b).toLowerCase().trim();
+  const list = s.chains.map((ch, c) => ({ c, a: ch[0], z: ch[ch.length - 1], pics: ch.filter(e => e?.kind === 'draw' && e.strokes?.length), late: ch.filter(e => !e || e.late).length, hearts: ch.reduce((t, _, k) => t + (s.hearts[c + '.' + k] || []).length, 0), ok: !!madeOf(s, c)?.ok }))
+    .filter(x => x.a?.text && x.z?.kind === 'text' && !x.z.late && x.pics.length && !same(x.a.text, x.z.text));
+  return list.sort((x, y) => (x.late > 0) - (y.late > 0) || x.ok - y.ok || y.hearts - x.hearts || y.pics.length - x.pics.length).slice(0, 2).reverse();
+}
+export function reel(s) {
+  const picks = reelPicks(s);
+  return picks.map((x, i) => { const pics = x.pics.slice(0, 4), t = 1300 + pics.length * 650, who = e => `${face(nameOf(s, e.by), 'happy', '', '--f:100')}`;
+    return { kind: 'chain', ms: Math.min(6900, t + 2900), beats: [[500, 'pop'], ...pics.map((_, k) => [1300 + k * 650, 'tick']), [t + 300, 'stamp'], [t + 900, x.ok ? 'cheer' : 'laugh']],
+      html: `${kicker(i === picks.length - 1 ? 'The best trip of the game' : 'Lost along the way')}<div class="rends a rin" style="${at(400)}">${who(x.a)}<small>It started as</small><b>${esc(x.a.text)}</b></div>
+        <div class="rstrip ${pics.length < 4 ? 'few' : ''}">${pics.map((e, k) => `<figure class="rslam" style="${at(1300 + k * 650)}">${svgFor(e.strokes)}${esc(nameOf(s, e.by))}</figure>`).join('')}</div>
+        <div class="rends b rslam" style="${at(t + 300)}">${who(x.z)}<small>It ended as</small><b>${esc(x.z.text)}</b></div>` }; });
+}

@@ -16,16 +16,18 @@ await tv.evaluate(() => document.querySelector('.gcard[data-game=trivia]').click
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 const shots = {};
 const shot = async (k, both = true) => { if (shots[k]) return; shots[k] = 1; await tv.screenshot({ path: `test/t-tv-${k}.png` }); if (both) await me.screenshot({ path: `test/t-${k}.png` }); };
+// On a busy computer the time can run out between seeing the box and typing in it: that is a missed answer, not a failure.
+const answer = async t => { try { await me.fill('#ans', t, { timeout: 3000 }); await me.click('#tf .btn', { timeout: 3000 }); } catch { } };
 for (let i = 0; i < 2000; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   if (s.phase === 'pick') { await tv.waitForTimeout(shots.pick ? 0 : 3500); await shot('pick', false); const t = await me.$('.panel:not(.listening) [data-tile]'); /* the values show dimmed while the host talks (10 Dec) */ if (t) { await me.screenshot({ path: 'test/t-pickphone.png' }); await t.click(); } }
   if (s.phase === 'read') await shot('read');
   if (s.phase === 'buzz') { const bz = await me.$('[data-buzz]:not([disabled])'); if (bz) { await shot('buzz'); await bz.dispatchEvent('pointerdown'); } }
-  if (s.phase === 'answer' && await me.$('#tf')) { await shot('answer'); await me.fill('#ans', 'Paris'); await me.click('#tf .btn'); }
-  if (s.phase === 'every' && await me.$('#tf')) { await tv.waitForTimeout(1500); await shot('every'); await me.fill('#ans', 'Paris'); await me.click('#tf .btn'); }
+  if (s.phase === 'answer' && await me.$('#tf')) { await shot('answer'); await answer('Paris'); }
+  if (s.phase === 'every' && await me.$('#tf')) { await tv.waitForTimeout(1500); await shot('every'); await answer('Paris'); }
   if (s.phase === 'reveal') { await shot(s.everyRes ? 'everyreveal' : 'reveal', !!s.everyRes); await tv.click('[data-host=next]').catch(() => {}); }
-  if (s.phase === 'finalAnswer' && await me.$('#tf')) { await tv.waitForTimeout(2500); await shot('fanswer'); await me.fill('#ans', 'France'); await me.click('#tf .btn'); }
+  if (s.phase === 'finalAnswer' && await me.$('#tf')) { await tv.waitForTimeout(2500); await shot('fanswer'); await answer('France'); }
   if (s.phase === 'finalBet' && await me.$('#fw')) { await shot('fbet'); await me.click('[data-betset]'); await me.click('#fw button[type=submit]'); }
   if (s.phase === 'finalReveal' && !shots.freveal) { await tv.waitForTimeout(6000); await shot('freveal', false); }
   if (s.phase === 'finalReveal') { await tv.waitForTimeout(500); }

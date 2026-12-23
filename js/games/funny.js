@@ -4,6 +4,7 @@
 // finished sentences and both writers score. The Encore final: the night's top answer comes back and everyone writes
 // what came of it (8 Dec, C007).
 import { knock } from '../knock.js';
+import { quote } from '../reel.js';
 import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { WINTER_PROMPTS, HOLIDAY, seasonFirst } from '../season.js';
 import { BOT_ANSWERS } from './funny-bots.js';
@@ -153,13 +154,11 @@ export const PROMPTS = [
   'A terrible name for a hair salon',
   'The worst thing to hear from your pilot',
   'What the goldfish thinks about all day',
-  'The worst thing to find in a hotel nightstand',
   'A rejected name for a new candy bar',
   'The worst thing to bring to show and tell',
   'What the garden gnome does at night',
   'A terrible theme for a kid\'s birthday party',
   'The worst thing to say when meeting the in-laws',
-  'A bad name for a boat',
   'What the microwave is thinking while it spins',
   'The worst thing to hear from a tattoo artist',
   'A rejected flavor of toothpaste',
@@ -167,7 +166,6 @@ export const PROMPTS = [
   'The worst way to ask someone to the dance',
   'A bad name for a superhero who is really slow',
   'The worst thing to say in a library',
-  'A terrible thing to yell on a roller coaster',
   'What your shoes would say if they could talk',
   'The worst thing to find in your cereal',
   'A rejected name for a dog breed',
@@ -187,7 +185,6 @@ export const PROMPTS = [
   'What your car does when you\'re not around',
   'The worst thing to hear from your barber',
   'The worst thing to say at a wedding toast',
-  'A bad name for a cruise ship',
   'The worst thing to find at the bottom of a pool',
   'A rejected name for a theme park',
   'What the houseplants talk about when you leave',
@@ -242,7 +239,6 @@ export const PROMPTS = [
   'The worst thing to put on a pizza',
   'A rejected name for a color of paint',
   'The worst thing to hear from a magician',
-  'A terrible thing to say on a roller coaster\'s first drop',
   'What the clouds are gossiping about',
   'A bad name for a cat',
   'A rejected name for a car',
@@ -276,7 +272,6 @@ export const PROMPTS = [
   'The worst thing to find in a sandwich',
   'A terrible name for a soccer team',
   'The worst thing to hear on a ghost tour',
-  'A bad thing to name a sailboat',
   'What the mirror would say if it could talk',
   'The worst thing to bring to a picnic',
   'A rejected name for a fast food meal',
@@ -317,7 +312,6 @@ export const PROMPTS = [
   'What the bees think of flowers',
   'The worst thing to see in a swimming pool',
   'A terrible thing to say to a new neighbor',
-  'The worst thing to find in a hotel bed',
   'A bad name for a pet bird',
   'What the remote control has been through',
   'The worst thing to hear from the moving company',
@@ -568,7 +562,11 @@ function score(s) {
   m.dd = {};
   for (const pid of m.w) if (s.tw?.use[pid]?.kind === 'down' && s.tw.use[pid].on === s.m) { const x = twSettleOne(s, pid, { right: m.win.includes(pid), pts: g[pid] }); g[pid] += x; m.dd[pid] = x; }
   m.count = count; m.gained = g;
+  keep(s, m.win.filter(pid => m.answers[pid]).slice(0, 1).map(pid => ({ q: m.prompt, text: m.answers[pid], by: [pid], got: fans(m, pid), of: total }))[0]);
 }
+// For the highlight reel: each vote's winning joke and who voted for it.
+const fans = (m, k) => Object.entries(m.votes).filter(([, v]) => v === String(k)).map(([p]) => p);
+const keep = (s, x) => { if (x && x.got.length) (s.reel ||= []).push(x); };
 
 // The pair-up round: each card's votes pay both its writers (a half the house wrote earns its player nothing).
 function scorePair(s, m) {
@@ -586,6 +584,7 @@ function scorePair(s, m) {
   });
   m.count = count; m.gained = g; m.dd = {};
   m.win = top ? m.cards.map((_, ci) => ci).filter(ci => count[ci] === top) : [];
+  if (m.win.length) { const c = m.cards[m.win[0]]; keep(s, { pair: true, text: c.text, by: c.w.filter((_, j) => !c.house?.[j]), got: fans(m, m.win[0]), of: total }); }
 }
 
 function nextMatchup(s, now, rnd) {
@@ -622,6 +621,7 @@ function finalScore(s, now) {
   const fp = finalPlan(s);
   for (const a of fp.wins) s.scores[a.pid] += ENCORE_WIN;
   for (const [pid, n] of Object.entries(count)) topMoment(s, s.final.answers[pid], P(s, pid)?.name, n, 'Funniest answer');
+  if (fp.wins.length) keep(s, { ask: s.final.encore ? `${s.final.encore.text}. ${finalAsk(s)}` : finalAsk(s), text: fp.wins[0].text, by: [fp.wins[0].pid], got: fans(s.final, fp.wins[0].pid), of: Object.keys(s.final.votes).length, last: true });
   s.phase = 'finalResult';
   // The clock covers every beat of the reveal (0.9 s, then 1.1 s a beat) and a few seconds to read the winner.
   s.deadline = now + Math.max(TIMES.finalResult, 900 + (fp.levels.length + (fp.wins.length ? 3 : 0)) * 1100 + 3500);
@@ -980,3 +980,16 @@ export function audienceAct(s, pid, a) {
 }
 PROMPTS.push(...[...MORE_PROMPTS, ...(SLANG ? SLANG_PROMPTS : [])].filter((p, i, a) => !PROMPTS.includes(p) && a.indexOf(p) === i));   // no repeats
 const WINTER_AT = PROMPTS.length; PROMPTS.push(...WINTER_PROMPTS);   // in December, a couple per game come first (js/season.js)
+
+// The highlight reel (js/reel.js): the three jokes that got the biggest share of the room, best last. One per writer while there is a choice.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].filter(x => x.got.length >= Math.min(2, s.players.length - 1)).sort((a, b) => b.got.length / b.of - a.got.length / a.of || b.got.length - a.got.length), out = [], seen = new Set();
+  for (const x of all) if (out.length < 3 && !x.by.some(p => seen.has(p))) { out.push(x); x.by.forEach(p => seen.add(p)); }
+  for (const x of all) if (out.length < 2 && !out.includes(x)) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  const picks = reelPicks(s), n = picks.length;
+  return picks.map((x, i) => quote({ kick: i === n - 1 ? 'The biggest laugh of the game' : x.got.length === x.of && x.of > 2 ? 'Everybody voted for this one' : 'The room loved this one',
+    ask: x.pair ? '' : x.ask || (picOf(x.q) ? '' : PT(s, x.q)), pic: !x.pair && !x.ask && picOf(x.q) ? `art/${picOf(x.q)}.jpg` : '', text: x.text, by: x.by.map(p => nameOf(s, p)), crowd: x.got.map(p => nameOf(s, p)), foot: `${x.got.length} of ${x.of} votes`, end: i === n - 1 ? 'laugh' : 'cheer' }));
+}

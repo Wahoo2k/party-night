@@ -214,7 +214,7 @@ function render0(v) {
   plates(inGame && (v._world || PLATE_KIN[v.game]) ? v.game : '', v._world);
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
-  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url(art/world/${v.game}-s.jpg?v=${v._world})` : `url(art/${v.game}.jpg?v=${boxV(v.game)})` : 'none'); }
+  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url("${new URL(`art/world/${v.game}-s.jpg?v=${v._world}`, location.href)}")` : `url("${new URL(`art/${v.game}.jpg?v=${boxV(v.game)}`, location.href)}")` : 'none'); }
   const key = v.phase + (v.round || '');
   const isNew = key !== lastPhaseSeen;
   if (isNew) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
@@ -222,14 +222,17 @@ function render0(v) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
   if (key !== lastPhaseSeen) { lastPhaseSeen = key; if (v.alive && ['roles', 'night', 'vote'].includes(v.phase)) buzz([80, 60, 80]); }
   if (v.phase === 'audience') {
-    app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.over ? `${esc(v.game)} just finished.` : v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
-      ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
-      ${v.players.length ? `<p class="muted">Who are you rooting for? Your cheers rise from them on the TV.</p><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div>` : ''}
-      <p class="muted">Cheer them on! Your reactions float across the TV.</p>
+    // One screen, no scrolling (23 Dec: 141 to 557 px hung below a small phone): the vote first, then cheering; who you are
+    // rooting for folds to one line, and the screen tightens like the lobby does (fitLobby).
+    app.innerHTML = `<div class="panel audpanel"><h2>You're in the audience</h2><p class="say">${v.over ? `${esc(v.game)} just finished.` : v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
+      ${v.ask ? `<div class="audask ${v.ask.options.length >= 6 && v.ask.options.every(o => String(o.label).length <= 16) ? 'pairs' : ''}"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
+      ${v.players.length ? `<details class="lfold" id="audfold" ${foldOpen.audfold ? 'open' : ''}><summary>${v.fan ? `💖 Rooting for ${esc(v.fan)}` : '💖 Who are you rooting for?'}</summary><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div></details>` : ''}
+      <p class="muted audcheer">Cheer! Your reactions float across the TV${v.fan ? ` from ${esc(v.fan)}` : ''}.</p>
       <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${reactPic(e)}</button>`).join('')}</div>
-      <p class="muted small">Playing: ${v.players.map(esc).join(', ')}</p><button class="btn ghost" id="leave">Leave room</button></div>`;
+      <button class="btn ghost" id="leave">Leave room</button></div>`;
+    const af = app.querySelector('#audfold'); if (af) af.ontoggle = () => { foldOpen.audfold = af.open; fitReach(); };
     app.querySelectorAll('[data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e }); }));
-    app.querySelectorAll('[data-fan]').forEach(b => (b.onclick = () => room?.send({ t: 'fan', pid, name: v.fan === b.dataset.fan ? '' : b.dataset.fan })));
+    app.querySelectorAll('[data-fan]').forEach(b => (b.onclick = () => { foldOpen.audfold = false; room?.send({ t: 'fan', pid, name: v.fan === b.dataset.fan ? '' : b.dataset.fan }); }));
     app.querySelectorAll('[data-aud]').forEach(b => (b.onclick = () => send({ type: 'aud', pick: b.dataset.aud })));
     app.querySelector('#leave').onclick = leave;
     return;
@@ -847,6 +850,11 @@ const REACH = 'button, input, textarea, select, canvas, details, a[href], [data-
 let reachRO = null, reachRaf = 0;
 // The lobby fits one screen too (22 Dec): closer rows, then small name chips, then no game line and no "watch the TV" line.
 function fitLobby(panel) {
+  if (panel?.classList.contains('audpanel')) {
+    document.body.classList.remove('inlobby'); panel.classList.remove('au1', 'au2', 'au3', 'au4', 'au5');
+    for (const c of ['au1', 'au2', 'au3', 'au4', 'au5']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
+    return;
+  }
   document.body.classList.toggle('inlobby', !!panel?.querySelector(':scope > .lobbyend'));
   if (!document.body.classList.contains('inlobby')) return;
   panel.classList.remove('lb1', 'lb2', 'lb3');

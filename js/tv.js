@@ -36,6 +36,7 @@ import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './ext
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
 import { loadBots, botView } from './games/bot-brain.js';
+import { absentWait } from './absent.js';
 import { takeFx } from './fxgate.js';
 import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
@@ -476,10 +477,10 @@ function afterHtml() {
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const rk = i => top.findIndex(p => lab(p) === lab(top[i])) + 1;   // tied players share a step here too (play-through, 5 Dec: a tie for first showed one of them on the second step)
   const tp = !top.length && teamEnd() ? teamPods(tvView()) : null;
-  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 && !solo ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span>${solo ? '' : `<em>${rk(i)}</em>`}</div>`; }).join('')}</div>` : '';
+  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces" style="--tc:${t.who.length < 5 ? 2 : t.who.length < 7 ? 3 : t.who.length < 13 ? 4 : 5}">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 && !solo ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span>${solo ? '' : `<em>${rk(i)}</em>`}</div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
   const recapBtn = (host.tally?.games.length || 0) >= 2 ? '<button class="endcard" data-host="recap"><span class="aart all">🎬</span><span class="atext"><small>The night so far</small><b>Recap</b></span></button>' : '';
-  const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+  const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Browse</small><b>All games</b></span></button>`;
   // With a podium, the end screen covers the game board after the ceremony (Tom, 30 Nov: the podium is the last thing
   // shown): this game's top three, tonight's standings for everyone, and what's next.
   if (pod) {
@@ -489,13 +490,13 @@ function afterHtml() {
     const half = Math.ceil(tn.length / 2), tnOrder = tn.length > 8 ? Array.from({ length: tn.length }, (_, j) => (j % 2 ? half + (j - 1) / 2 : j / 2)).filter(i => i < tn.length) : tn.map((_, i) => i);
     const tnr = i => tn.findIndex(([, r]) => (r.pts || 0) === (tn[i][1].pts || 0) && (r.wins || 0) === (tn[i][1].wins || 0)) + 1;   // level players share a place
     const games = host.tally?.games.length || 0;
-    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''} ${tn.length > 8 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tnOrder.map(i => { const [n, r] = tn[i], f = faceOf(n); return `<div class="tnrow ${tnr(i) === 1 ? 'lead' : ''}"><em>${tnr(i)}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${tnr(i) === 1 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''} ${tn.length > 8 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tnOrder.map(i => { const [n, r] = tn[i], f = faceOf(n); return `<div class="tnrow ${tnr(i) === 1 ? 'lead' : ''}"><em>${tnr(i)}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${tnr(i) === 1 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third. Each award adds 1.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
     // Kept calm (Tom, 5 Dec: "this screen really busy"): podium and tonight's table, the next-game choices, and the
     // recap and prizes as two small buttons underneath. Tonight's best moments live in the Recap.
     void moms;
     const extra = `${recapBtn ? '<button class="btn ghost small" data-host="recap">🎬 Recap of the night</button>' : ''}${canCrank ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}`;
-    const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+    const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Browse</small><b>All games</b></span></button>`;
     return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: ${solo ? 'your score' : 'final results'}</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
   }
   return `<div class="after">${line}${cards}
@@ -663,7 +664,7 @@ function autoNext() {
   const btn = host.state && !host.intro ? app.querySelector('.stage [data-host=next]') : null, s = host.state, G = btn && game();
   const hold = !btn || host.settings.auto === false || host.paused || s.phase === 'over' || s.deadline > Date.now() ||
     (G.meta.hold ? G.meta.hold.includes(s.phase) : HOLD.test(s.phase)) ||
-    host.players.some(p => { try { return G.botAct?.(G.phoneView(s, p.pid, Date.now())); } catch { return false; } });
+    host.players.some(p => { if (p.away) return false; try { return G.botAct?.(G.phoneView(s, p.pid, Date.now())); } catch { return false; } });   // nobody waits for a player who has left
   if (hold) { auto.quiet = 0; if (btn) delete btn.dataset.count; return; }
   const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.show ? JSON.stringify(s.show) : ''].join('|');   // s.show: Sketch Telephone's reveal card (Tom, 10 Dec: the Next count jumped about)
   if (key !== auto.key) { const words = app.querySelector('.stage .panel')?.textContent.length || 0; auto = { key, quiet: 0, at: Date.now() + Math.min(14000, 6500 + Math.max(0, words - 120) * 30) * (host.settings.relaxed ? 1.5 : 1) }; }
@@ -676,6 +677,23 @@ function autoNext() {
   if (left <= 0 && ++auto.quiet >= 2) { auto.key = ''; hostAction('next'); }   // two checks in a row, so one slow phone isn't cut off
 }
 setInterval(() => { if (host.state && !host.paused && !openHold) autoNext(); }, 500);
+// Someone left mid-game (23 Dec, js/absent.js): once only they are left to play, the step ends after a few seconds, the way
+// it does when time runs out, instead of the whole room watching their clock. Sooner for someone who tapped Leave than for
+// a phone that has gone quiet, whose owner may be about to pick it up.
+let gone4 = 0;
+function skipAbsent() {
+  const s = host.state;
+  if (!s || host.intro || host.paused || openHold || stand.el || co.box || document.getElementById('bigreveal') || !host.players.some(p => p.away)) { gone4 = 0; return; }
+  // A talk-it-over step ends when everyone still here has tapped Ready, never by itself.
+  const talk = !!readyStep(), who = talk ? readyWhoNow() : [], talked = talk && readyStep() === readyKey && who.some(x => readySet.has(x)) && who.every(x => readySet.has(x) || String(x).startsWith('bot-'));
+  const w = talk ? (talked ? 'next' : 'none') : absentWait(game(), s, host.players);
+  if (w === 'none') { gone4 = 0; return; }
+  if (++gone4 < (host.players.every(p => !p.away || p.left) ? 4 : 8)) return;
+  gone4 = 0; if (talk) readyKey = '';
+  if (w === 'next') return hostAction('next');
+  s.deadline = stretchedFor = Date.now(); changed();   // the next tick ends the step (Relaxed and no-timers leave this clock alone)
+}
+setInterval(skipAbsent, 1000);
 
 // Answers one at a time (js/callouts.js). The first time a reveal with callouts is drawn, the game's clock (and any
 // held "settle" moment) moves later by the time the cards take, the scores wait for them, and each card's points fly
@@ -1063,7 +1081,7 @@ setInterval(() => {
   let ch = false; const slept = Date.now() - sweptAt > 30000; sweptAt = Date.now();
   // This TV was asleep, not the phones: everyone gets time to check in. (On private lines a phone checks in every 10 s at
   // most, where it used to ask every 2.5 s through a reveal, so a waking TV removed players more often.)
-  if (lines && slept) for (const p of [...host.players, ...host.audience]) lastSeen[p.pid] = sweptAt;
+  if (lines && slept) for (const p of [...host.players, ...host.audience]) if (!p.left) lastSeen[p.pid] = sweptAt;
   for (const p of [...host.players]) {
     if (p.bot) continue;
     const idle = idleFor(p), away = idle > AWAY_MS;
@@ -1592,7 +1610,7 @@ const wordsFn = body => fetch(PARTY_FN + '-words', { method: 'POST', headers: { 
 // remote's Next had been pressed. A game can say who counts with readyWho(s) (Werewolf: the living).
 let readyKey = '', readySet = new Set();
 function readyStep() { const s = host.state, G = s && game(); return s && G?.meta?.readyPhases?.includes(s.phase) ? `${host.gameId}|${s.phase}|${s.round ?? ''}|${s.day ?? ''}|${s.r ?? ''}|${s.t ?? ''}` : ''; }
-function readyWhoNow() { const s = host.state, G = game(); try { const w = G.readyWho?.(s); if (Array.isArray(w)) return w; } catch {} return host.players.map(p => p.pid); }
+function readyWhoNow() { const s = host.state, G = game(), here = x => !host.players.some(p => p.pid === x && p.away); try { const w = G.readyWho?.(s); if (Array.isArray(w)) return w.filter(here); } catch {} return host.players.map(p => p.pid).filter(here); }   // nobody waits for a Ready from someone who has left
 function readyFor(pid) {
   const k = readyStep(); if (!k) return {};
   if (k !== readyKey) { readyKey = k; readySet = new Set(); }
@@ -1693,7 +1711,7 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
 const shots = []; let shooting = false; const twSeen = new Set();
-function shot(x) { shots.push(x); if (!shooting) nextShot(); }
+function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
   const x = shots.shift(); if (!x) { shooting = false; return; }
   shooting = true;
@@ -1939,6 +1957,7 @@ function fromRoom(m) {
 function onMessage(m, line = false) {
   if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   lastSeen[m.pid] = Date.now();
+  if (m.t !== 'bye') { const back = host.players.find(p => p.pid === m.pid && p.away); if (back) { back.away = back.left = false; changed(); } }   // back again: at once, not at the next check
   lastHuman = Date.now();   // a real phone spoke (bots never send messages)
   const raw = String(m.name || '').slice(0, 60);
   if (m.t === 'hello') {
@@ -2007,6 +2026,7 @@ function onMessage(m, line = false) {
     lines?.drop(m.pid);
     host.audience = host.audience.filter(x => x.pid !== m.pid);
     if (!host.state) host.players = host.players.filter(x => x.pid !== m.pid);
+    else { const p = host.players.find(x => x.pid === m.pid); if (p) { p.away = p.left = true; lastSeen[p.pid] = 1; } }   // their seat and score wait for them; the room doesn't
     changed();
   } else if (m.t === 'teamname') {
     // A player names their own team (join screen only). Same family filter as player names.
@@ -2302,7 +2322,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
-const WIN_SCENE = new Set(['agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
+const WIN_SCENE = new Set(['bumpoff', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
@@ -2331,7 +2351,9 @@ function reelOf() {
 }
 function playReel(r) {
   const el = document.createElement('div'); el.className = 'ceremony reel'; el.dataset.game = host.gameId;
+  if (worldOn()) { el.classList.add('inworld'); el.style.background = `linear-gradient(#0a0920b8,#0a0920d9),url(${worldArt()}) center/cover`; }   // in front of the game's own place, darkened
   el.innerHTML = r.html;
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the reel
   document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el })); coverUp(el);
   tap.fn?.('ceremony', [el.className, '', el.innerHTML, 0, r.ms]);
   const t0 = Date.now(), timers = r.beats.map(([ms, name]) => setTimeout(() => { if (sfx.on) play(name); }, ms));
@@ -3515,7 +3537,7 @@ function renderLobby() {
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
           ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, one payment</span></div>
-          ${LAUNCH_PACKS.some(p => p.id === pack?.id) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : pack?.id === 'anypack' ? `<p class="muted">Free with any pack: buy any pack and this one comes with it.</p><div><b>${money(PRICES.pack)}</b><span>Any pack, and this one comes with it</span></div>` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
+          ${LAUNCH_PACKS.some(p => p.id === pack?.id) && !LAUNCH_PACKS.some(p => own.packs?.includes(p.id)) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : pack?.id === 'anypack' ? `<p class="muted">Free with any pack: buy any pack and this one comes with it.</p><div><b>${money(PRICES.pack)}</b><span>Any pack, and this one comes with it</span></div>` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
           <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
           ${PASS_ON_SALE ? `<div><b>${money(PRICES.passYearFirst)}<small> first year</small></b><span>Party Pass: every game, plus new ones (then ${money(PRICES.passYear)}/year)</span></div>` : ''}
         </div>

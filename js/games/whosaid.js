@@ -10,6 +10,7 @@ import { isRude } from '../names.js';
 import { deal, winnerLine, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { knock } from '../knock.js';
+import { quote } from '../reel.js';
 import { twInit, twRound, twAct, twClose, twSettle, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, DOWN_ONLY } from '../twists.js';
 
 export const meta = {
@@ -109,7 +110,7 @@ export const QUESTIONS = [
   { q: 'What\'s your favorite breakfast?', s: ['Pancakes', 'Waffles', 'Eggs and toast', 'Cold pizza'] },
   { q: 'What would your dream treehouse have in it?', s: ['A slide', 'A snack bar', 'A zip line', 'A telescope'] },
   { q: 'If you could make one new rule for your house, what would it be?', s: ['Dessert first', 'No chores on weekends', 'Pajamas all day', 'Pets on the couch'] },
-  { q: 'What\'s the best thing to find in your pocket?', s: ['Money', 'A candy', 'A lost ring', 'A note'] },
+  { q: 'What\'s the best thing to find in your pocket?', s: ['Money', 'Candy', 'A lost ring', 'A note'] },
   { q: 'Which cartoon-style sidekick would you want: a talking hat, a talking shoe or a talking sandwich?', s: ['The hat', 'The shoe', 'The sandwich', 'All three'] },
   { q: 'What\'s a sound that makes you happy?', s: ['Rain on the roof', 'A cat purring', 'The ice cream truck', 'Laughing'] },
   { q: 'If you opened a restaurant, what would it serve?', s: ['Only breakfast', 'Tacos', 'Fancy grilled cheese', 'Desserts'] },
@@ -288,6 +289,7 @@ function lieReveal(s, now) {
   for (const [pid, i] of Object.entries(s.lpicks)) { if (i === at) g[pid] = GUESS_PTS; else fooled++; }
   if (fooled) g[liar(s)] = FOOL_PTS * fooled;
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
+  (s.reel ||= []).push({ pid: liar(s), q: s.lqs[LIE_QS - 1], text: s.lieAns[liar(s)][LIE_QS - 1], got: Object.keys(s.lpicks).filter(p => s.lpicks[p] !== at), of: Object.keys(s.lpicks).length });   // for the highlight reel
   s.gained = g; s.phase = 'liereveal'; s.deadline = now + TIMES.liereveal;
 }
 function nextLie(s, now) { if (s.j + 1 >= s.liars.length) { s.phase = 'over'; return; } s.j++; toLie(s, now); }
@@ -550,3 +552,17 @@ export function callouts(v) {
 export function audienceView(s, pid) { return (s.phase === 'guess' || s.phase === 'reveal') && item(s) ? audQuiz(s, 'w' + s.i, pid, `Who said “${item(s).text}”?`, s.players.map(p => p.name), s.phase === 'guess') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'guess' && a?.type === 'aud' && s.players[Number(a.pick)]) audPick(s, 'w' + s.i, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'w' + s.i) : s.phase === 'guess' ? `Audience: guess on your phones${audCount(s, 'w' + s.i) ? ` (${audCount(s, 'w' + s.i)} in)` : ''}` : ''; }
+
+// The highlight reel (js/reel.js): the two answers that surprised the room most (history follows items, one each), then the best lie.
+export function reelPicks(s) {
+  const odd = s.history.map((h, i) => ({ kind: 'said', ...h, it: s.items[i] })).filter(h => h.it && h.wrong.length >= 2 && h.wrong.length > h.right.length).sort((a, b) => a.right.length - b.right.length || b.wrong.length - a.wrong.length);
+  const lie = [...(s.reel || [])].filter(l => l.got.length).sort((a, b) => b.got.length / b.of - a.got.length / a.of || b.got.length - a.got.length)[0];
+  const two = odd.filter((h, i) => i === 0 || h.pid !== odd[0].pid).slice(0, 2);
+  return [...two.reverse(), ...(lie ? [{ kind: 'lie', ...lie }] : [])];
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(m => (m.kind === 'lie'
+    ? quote({ kick: 'The best lie of the game', ask: QUESTIONS[m.q].q, text: m.text, by: [N(m.pid)], byLine: 'Made up by', crowd: m.got.map(N), mood: 'sad', foot: m.got.length === m.of && m.of > 1 ? 'Everybody believed it' : `Fooled ${m.got.length} of ${m.of}`, end: 'gasp' })
+    : quote({ kick: m.right.length ? 'Hardly anybody saw this coming' : 'Nobody saw this coming', ask: QUESTIONS[m.it.q].q, text: m.it.text, by: [N(m.pid)], byLine: 'It was', crowd: m.wrong.map(N), mood: 'wow', foot: m.right.length ? `Only ${m.right.map(N).join(' and ')} knew` : 'Nobody guessed it', end: 'crowd-ooh' })));
+}

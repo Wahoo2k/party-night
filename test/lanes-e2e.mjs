@@ -107,6 +107,13 @@ const T = {
     const kid = await R.host().then(h => h.players[1].pid); await R.tv.evaluate(async pid => { document.querySelector('[data-host=menu]')?.click(); await new Promise(r => setTimeout(r, 400)); document.querySelector('.gcard[data-game=trivia]').click(); await new Promise(r => setTimeout(r, 500)); for (const h of ['edit:' + pid, 'kick']) { document.querySelector(`[data-host="${h}"]`).click(); await new Promise(r => setTimeout(r, 300)); } }, kid);
     await until('the removed phone is told and off every channel', async () => (await Promise.all(R.phones.slice(0, 2).map(async o => (await o.p.textContent('#app')).includes('You were removed') && !R.rt.on(o.who).length))).some(Boolean)); eq((await R.host()).players.length, 1, 'players'); await R.close();
   },
+  async 'the switch in Settings'() {
+    const R = await room({ on: false }); for (let i = 0; i < 2; i++) await R.join(); await sleep(1500); eq(R.phones.every(R.onRoom), true, 'off to begin with');
+    const flip = () => R.tv.evaluate(async () => { for (const h of ['menu', 'settings', 'set:test', 'lanes']) { document.querySelector(`[data-host="${h}"]`)?.click(); await new Promise(r => setTimeout(r, 500)); } });
+    await flip(); await R.allOnLines(40000); await R.allSynced(); eq((await R.host()).settings.lanes, true, 'the setting');
+    await R.tv.reload(); await R.tv.waitForSelector('#app *'); await sleep(2000); await R.allOnLines(); eq((await R.host()).settings.lanes, true, 'kept after a reload');
+    await flip(); const s = await until('back on the shared channel', () => R.phones.every(R.onRoom), 40000); eq((await R.host()).players.length, 2, 'players'); await R.close(); return `off again in ${s} s`;
+  },
   async 'full room'() {
     const R = await room({ game: 'crowd' }); for (let i = 0; i < 20; i += 5) await Promise.all([0, 1, 2, 3, 4].map(async k => { await sleep(k * 60); return R.join(); }));
     await R.allOnLines(60000); await R.start(); await sleep(10000); const h = await R.host(); eq(h.players.length + h.audience.length, 20, 'people in the room'); await R.allSynced(60000); const n = R.rt.on('tv').length; await R.close(); return `${h.players.length} playing, ${h.audience.length} watching, TV on ${n} channels`;

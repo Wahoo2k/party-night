@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { line, winnerLine, winnerSay } from './say.js';
 import { own, skill, guessNumber } from './bot-brain.js';
+import { quote } from '../reel.js';
 export const REV = '2026-12-22-points';   // 22 Dec: the phone's result says what the guess and the bet each paid
 export const meta = {
   id: 'estimate',
@@ -54,9 +55,104 @@ export const QUESTIONS = [
   ['How many players does a rugby union team have on the field?', 15], ['How many cards are in a tarot deck?', 78], ['In what year did the Soviet Union break up?', 1991],
   ['How many baby teeth does a child usually have?', 20], ['How tall is the Burj Khalifa in meters, to the nearest ten?', 830], ['How many seconds are in a day?', 86400],
   ['In what year did explorers first reach the South Pole?', 1911], ['How many small cubes make up the outside of a standard Rubik\'s Cube?', 26], ['In what year was Mount Everest first climbed to the top?', 1953],
+  // 23 Dec
+  ['How many legs does a crab have, counting its claws?', 10],
+  ['How many arms does a squid have, not counting its two long tentacles?', 8],
+  ['How many wings does a bee have?', 4],
+  ['How many eyes does a honeybee have?', 5],
+  ['How many teeth does a typical adult cat have?', 30],
+  ['About how many days does a chicken egg take to hatch?', 21],
+  ['How many bones are in one human foot?', 26],
+  ['How many bones are in the human skull?', 22],
+  ['How many hours are in the month of June?', 720],
+  ['How many minutes are in a week?', 10080],
+  ['How many seconds are in a week?', 604800],
+  ['How many sheets of paper are in a ream?', 500],
+  ['How many inches are in a mile?', 63360],
+  ['How many teaspoons are in a cup?', 48],
+  ['How many fluid ounces are in a U.S. gallon?', 128],
+  ['How many feet are in a fathom?', 6],
+  ['How many yards are in a mile?', 1760],
+  ['How many acres are in a square mile?', 640],
+  ['How many karats is pure gold?', 24],
+  ['How many faces does a twenty-sided die and a regular die have, put together?', 26],
+  ['How many edges does a cube have?', 12],
+  ['What do you get if you add up every number from 1 to 100?', 5050],
+  ['Start with 1 and double it ten times. What do you get?', 1024],
+  ['What number is the Roman numeral XC?', 90],
+  ['What do the numbers around a dartboard add up to?', 210],
+  ['How many spaces are around a Monopoly board?', 40],
+  ['How many tiles are in a standard English Scrabble set?', 100],
+  ['What is the most you can score with a single dart?', 60],
+  ['What is a perfect break in snooker?', 147],
+  ['How many balls are on a pool table at the start of a game, counting the cue ball?', 16],
+  ['How many checkers does each player start with in backgammon?', 15],
+  ['How many yards long is a cricket pitch?', 22],
+  ['How many hurdles does each runner jump in a 400-meter hurdles race?', 10],
+  ['How many people are in a rowing eight, counting the one who steers?', 9],
+  ['How many players does one water polo team have in the pool?', 7],
+  ['How many stones does one curling team throw in each end?', 8],
+  ['How many feet wide is a full-size soccer goal?', 24],
+  ['How many laps of a standard track is a 10,000-meter race?', 25],
+  ['In what year did the first woman go to space?', 1963],
+  ['In what year was the Hubble Space Telescope launched?', 1990],
+  ['How many Earth days long is a year on Mercury?', 88],
+  ['How many astronauts walked on the Moon in the Apollo missions?', 12],
+  ['How many times did Apollo astronauts land on the Moon?', 6],
+  ['About how many years does Halley\'s Comet take to come back?', 76],
+  ['How many miles is it around Earth at the equator, to the nearest thousand?', 25000],
+  ['What percent of Earth\'s surface is covered by water?', 71],
+  ['In what year did the Golden Gate Bridge open?', 1937],
+  ['In what year did the Empire State Building open?', 1931],
+  ['In what year did the Sydney Opera House open?', 1973],
+  ['In what year was the first Super Bowl played?', 1967],
+  ['In what year was the Mona Lisa stolen from the Louvre?', 1911],
+  ['In what year was the first text message sent?', 1992],
+  ['In what year did YouTube launch?', 2005],
+  ['In what year was the first Harry Potter book published?', 1997],
+  ['In what year was the first men\'s soccer World Cup?', 1930],
+  ['In what year did Disneyland open?', 1955],
+  ['In what year was the Rubik\'s Cube invented?', 1974],
+  ['In what year were the first Winter Olympics held?', 1924],
+  ['In what year was Tutankhamun\'s tomb found?', 1922],
+  ['In what year did the first Star Wars movie come out?', 1977],
+  ['In what year did the Channel Tunnel open between England and France?', 1994],
+  ['In what year did people start spending euro notes and coins?', 2002],
+  ['In what year was the Statue of Liberty dedicated in New York?', 1886],
+  ['In what year did the Brooklyn Bridge open?', 1883],
+  ['In what year did the Panama Canal open?', 1914],
+  ['How many stars are on the flag of Australia?', 6],
+  ['How many points does the maple leaf on Canada\'s flag have?', 11],
+  ['How many stars are on the flag of the European Union?', 12],
+  ['How many stars are on the flag of China?', 5],
+  ['How many countries are in Central America?', 7],
+  ['How many countries share a border with China?', 14],
+  ['How many U.S. states share a border with Tennessee?', 8],
+  ['How many letters are in the Russian alphabet?', 33],
+  ['How many letters are in the Arabic alphabet?', 28],
+  ['How many letters are in the traditional Italian alphabet?', 21],
+  ['How many dots can one braille letter have, at most?', 6],
+  ['How many syllables are in a traditional haiku?', 17],
+  ['How many lines are in a sonnet?', 14],
+  ['How many pedals does a concert harp have?', 7],
+  ['How many strings does a concert harp usually have?', 47],
+  ['How many gifts are given in all in "The Twelve Days of Christmas"?', 364],
+  ['How many ghosts visit Scrooge in "A Christmas Carol," counting Marley?', 4],
+  ['How many reindeer pull Santa\'s sleigh, counting Rudolph?', 9],
+  ['What percent of the air is oxygen, to the nearest whole number?', 21],
+  ['What is gold\'s number on the periodic table?', 79],
+  ['What is the freezing point of water in kelvin, to the nearest whole number?', 273],
+  ['How many legs does a ladybug have?', 6],
+  ['How many legs did the leggiest millipede ever found have?', 1306],
+  ['How many full years did King Louis XIV of France reign?', 72],
+  ['How old was the oldest person on record?', 122],
+  ['How many inches tall was the tallest man on record, to the nearest inch?', 107],
+  ['How many feet tall was the Great Pyramid when it was new?', 481],
+  ['About how many miles long is the Panama Canal?', 50],
+  ['How many miles long is the Great Wall of China, counting every branch?', 13171],
 ];
 // Questions mainly people who grew up in the U.S. would know: left out when Settings → U.S. questions is "Left out".
-export const US_ONLY = new Set(['How many pounds are in a U.S. ton?', 'How many stars were on the U.S. flag in 1960, before Hawaii\'s star was added?', 'In what year was the Declaration of Independence signed?',
+export const US_ONLY = new Set(['How many fluid ounces are in a U.S. gallon?', 'In what year was the first Super Bowl played?', 'How many U.S. states share a border with Tennessee?', 'How many pounds are in a U.S. ton?', 'How many stars were on the U.S. flag in 1960, before Hawaii\'s star was added?', 'In what year was the Declaration of Independence signed?',
   'How many stripes are on the U.S. flag?', 'In what year did the U.S. Civil War end?', 'How many amendments does the U.S. Constitution have?', 'How many justices sit on the U.S. Supreme Court?',
   'How many members does the U.S. House of Representatives have?', 'How many U.S. states touch the Pacific Ocean?', 'How many yards long is an American football field, goal line to goal line?',
   'How many stitches are on a regulation baseball?', 'How many presidents are carved into Mount Rushmore?', 'In what year was the U.S. Constitution signed?', 'What is the boiling point of water at sea level, in °F?',
@@ -123,6 +219,7 @@ function reveal(s, now) {
     return { pid: p.pid, name: p.name, guess: s.guesses[p.pid], bet: s.bets[p.pid] || null, closest, betPts, pts };
   });
   s.result = { answer, wins, pays, list, before };
+  (s.reel ||= []).push({ q: s.qs[s.q], pays, wins, list: list.map(({ pid, guess, bet }) => ({ pid, guess, bet })) });   // for the highlight reel
   // Phones wait for the TV's cards (each guess, then right or wrong): the TV moves settleAt later by the time they take.
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
@@ -163,11 +260,11 @@ export function tick(s, now = Date.now()) {
 }
 
 const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
-const fmt = (n, q = '') => (n === null || n === undefined ? '—' : /^In what year/.test(q) ? String(n) : Number(n).toLocaleString());   // a year has no comma (narration keeps its text: the clips are found by it)
+const fmt = (n, q = '') => (n === null || n === undefined ? '—' : /^In what year/.test(q) ? String(n) : Number(n).toLocaleString());   // a year has no comma, so the host says it as a year too
 export function narration(s) {
   if (s.phase === 'answer') return `${s.q === 0 ? 'Welcome to Closest Wins! Nobody knows these exactly, so just make your best guess. ' : ''}${Q(s)[0]}`;
   if (s.phase === 'bet') return s.q === 0 ? 'Now bet on the guess you think is closest. The fewer people back it, the more it pays.' : line('bet');   // the rule in full once; the TV shows it every round
-  if (s.phase === 'reveal') return `The answer is ${s.result.answer.toLocaleString()}!`;
+  if (s.phase === 'reveal') return `The answer is ${fmt(s.result.answer, Q(s)[0])}!`;
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a name has no clip
   return '';
 }
@@ -254,4 +351,25 @@ export function callouts(v) {
 export function moments(v) {
   if (v.phase !== 'reveal' || !v.result || !v.settled) return [];
   return v.result.list.filter(x => x.pts > 0).map(x => [x.name, x.closest ? 'wow' : 'happy', x.closest ? 1 : 0]);
+}
+
+// The highlight reel (js/reel.js): the wildest guess, a winning bet only one player made, and the closest guess of the game, last.
+export function reelPicks(s) {
+  const isYear = i => /^In what year/.test(QUESTIONS[i][0]), off = (g, i) => Math.abs(g - QUESTIONS[i][1]) / (isYear(i) ? 200 : Math.max(1, Math.abs(QUESTIONS[i][1])));
+  const all = (s.reel || []).flatMap(r => r.list.filter(x => x.guess !== undefined).map(x => ({ r, q: r.q, guess: x.guess, off: off(x.guess, r.q) }))), out = [];
+  if (!all.length) return out;
+  const full = x => ({ ...x, by: x.r.list.filter(y => y.guess === x.guess).map(y => y.pid), bets: x.r.list.filter(y => y.bet === String(x.guess)).map(y => y.pid) });
+  const how = x => x.r.list.filter(y => y.guess === x.guess).length;   // the same number from fewer players is the better story
+  const near = all.reduce((a, b) => (b.off < a.off || (b.off === a.off && how(b) < how(a)) ? b : a)), far = all.reduce((a, b) => (b.off > a.off ? b : a));
+  if (far.off >= 1.5 && far.q !== near.q) out.push({ kind: 'far', ...full(far) });
+  const lone = (s.reel || []).filter(r => r.q !== near.q && r.q !== far.q).flatMap(r => r.wins.map(id => ({ r, q: r.q, guess: Number(id), pay: r.pays[id] }))).map(full).filter(x => x.bets.length === 1 && !x.by.includes(x.bets[0])).sort((a, b) => b.pay - a.pay)[0];
+  if (lone) out.push({ kind: 'lone', ...lone });
+  if (near.off <= 0.25) out.push({ kind: 'near', ...full(near) });
+  return out;
+}
+export function reel(s) {
+  return reelPicks(s).map(x => { const [q, a] = QUESTIONS[x.q], hit = x.guess === a, by = x.by.map(p => nameOf(s, p)), foot = `The answer: ${fmt(a, q)}`, base = { ask: q, text: fmt(x.guess, q), foot };
+    if (x.kind === 'far') return quote({ ...base, kick: 'The wildest guess', crowd: by, mood: 'wow', tone: 'false', ms: 4200 });
+    if (x.kind === 'lone') return quote({ ...base, kick: `Only ${nameOf(s, x.bets[0])} bet on this`, by: by.length > 3 ? [`${by.length} players`] : by, byLine: 'Guessed by', crowd: [nameOf(s, x.bets[0])], tone: 'true', end: 'cheer' });
+    return quote({ ...base, kick: hit ? 'Exactly right!' : 'The closest guess of the game', mid: hit || by.length < 2 ? '' : `${by.length} players said it`, crowd: by, tone: 'true', end: 'cheer' }); });
 }
