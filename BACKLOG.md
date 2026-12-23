@@ -7704,3 +7704,14 @@ aloud, so nothing needs recording and nothing goes silent.
 - **Tests before release:** `.github/workflows/release.yml` runs `tools/unit.sh` and publishes only if it passes. Works once GitHub's
   Settings > Pages > Source says "GitHub Actions".
 - **Error log:** a scheduled task reads new errors every day.
+
+## 23 Dec: recordings play from Cloudflare (Tom: "Yes, switch it")
+- **Domain.** Cloudflare (free plan) now runs couchcommotion.com's DNS; Namecheap only holds the name. Records are
+  edited at Cloudflare. All site records are "DNS only", so visitors still go straight to GitHub Pages. Undo: choose
+  "Namecheap BasicDNS" at Namecheap.
+- **Sounds.** The `couchcommotion-media` bucket holds all 18,469 recordings (the media workflow now checks each one by
+  checksum) and answers at media.couchcommotion.com; any site may read it (GET, HEAD). `js/media.js` starts on this
+  site and moves to the bucket once it answers, so a network that can't reach it keeps its sound. `AUDIO` is a live
+  value now. test/media.test.js.
+- **Left.** The recordings are still published with the site as the backup. Before they are left out, `js/media.js` has
+  to start on the bucket. Moving the pages themselves to Cloudflare Pages is the next step.
