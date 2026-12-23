@@ -7865,3 +7865,12 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
   with 10 bots of each changed game. Not checked: a real TV or phone.
 - Bump Off has its own rendered winner scene (`tools/clips/podium2.py`; Groan Town, Lob Squad, Bridge Out, Slow Getaway and Medal Rush are rendering).
+## 23 Dec: play-test of every game a customer can get, batch 2 (everyone)
+- Score cards that need two rows split evenly (16 players stood as 15 and one alone underneath). `evenRows` in js/tv.js, for every game.
+- Going Once: "Your mom, who is being supportive, takes a look" (a comma). Hands Up: the TV said "If they read your friend right"; now "a friend".
+- GOAT Toss with 5 or more: three different landings ("Hooves up + Nose dive + On all fours") were cut off at both ends; two lines now.
+- Freeze Dance: all 20 dancers are on the floor (it showed 10 and "+10"), and the panel sits in the middle above a wide score row.
+- Twists in a big room: the first two players of a round get the full announcement, the rest share one short line. With 20 players eleven
+  "doubles down!" in a row stopped the clock for a minute, and the last ones covered the results. One still waiting when the round is scored is dropped.
+- End screen: a long winner's name wraps instead of ending in "...".
+- Checked: unit tests; pictures of the TV at 960x540 with 4 to 20 players. Not checked: a real TV.
