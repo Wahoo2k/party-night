@@ -8013,6 +8013,12 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   letters browser tests. Werewolf's end screen was not compared. Not yet measured on the onn.
 - onn, Crowd Says demo, 50 s twice each, for the earlier change (keepdom) on against off: blocked time 478/805 against
   1286/1057 ms, frames over 50 ms 24/35 against 56/38; average frame rate the same (54).
+
+## 23 Dec 2026: fitting a step to the TV takes fewer layouts
+- `stageFit` tried three design widths at a game's first visit to each step, a full layout each. It now stops when a wider
+  one can't be drawn bigger than the best so far, so the result is the same. Nice Try, Trivia Board and Tile Trail did
+  three tries and now mostly do none extra. Checked: same size on 247 screens of all 63 games, unit tests. `fit-e2e` covers `fitScreen`, not this, and was not finished.
+
 - 23 Dec, points no longer give away a reveal (js/tv.js, every TV): a "+500" inside a part of the screen that had not come up yet rose early (Fair Point's final showed the winner's points before the winner; Sketchy Alibi's artist points had the same fault). It now rises when its part appears. Fair Point's final: the winner's name is readable on its card, and the board keeps its size in a small room and is three columns wide in a big one. Checked with 4 and 10 made-up final rounds and the Fair Point and Trivia browser tests.
 - 23 Dec, batch 12 of the unreleased-games play-test: Control Room's numbered phone buttons are 44 px tall (were 38; nothing scrolls with 10 players at 375×667), and on admin-linked TVs Medal Rush's and Bridge Out's waiting cards are bigger with few players.
 - 23 Dec, House Divided in small rooms: the target is one the room can really reach. With three players only two people vote, so "about a quarter say YES (1 of 2)" was really half; now two voters always get half, three get a third or two thirds, and so on up (`targetsFor` in js/games/split.js, tested for 2 to 15 voters).
