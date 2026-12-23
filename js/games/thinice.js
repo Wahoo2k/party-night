@@ -4,6 +4,7 @@
 // Our own format (DESIGN.md rule 29): five floes scattered on a pond, each with its own weight limit, picked by
 // everyone at once. It must never become a path, a bridge or a left-or-right choice.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth } from './say.js';
 export const REV = '2026-12-17-gold';
 // Its styles are a file of its own (css/thinice.css), loaded with the game on the TV and on each phone.
@@ -88,6 +89,7 @@ function result(s, now) {
   }
   s.players.forEach(p => { if (!(p.pid in got)) got[p.pid] = 0; });
   const dur = TIMES.lead + steps.length * TIMES.gap + TIMES.tail;
+  for (const x of steps) if (x.cracked || (x.who.length === 1 && s.players.length > 2)) (s.reel ||= []).push({ who: x.who, cap: s.floes[x.i].cap, cracked: x.cracked, each: x.each, gold: !!s.floes[x.i].gold });   // for the highlight reel
   s.result = { before, got, steps, picks: { ...s.picks }, dry, wet, dur };
   s.settled = false; s.settleAt = now + dur;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -263,4 +265,16 @@ export function renderPhone(v, el, send) {
   el.innerHTML = v.pick === null ? `<h2 class="lose">Still on the shore</h2><p class="say">No jump, no points.</p><p class="muted">${v.score.toLocaleString()} points</p>`
     : v.cracked ? `<h2 class="lose">Crack! In you go</h2><p class="say">${v.on} of you on a floe that holds ${v.floe.cap}.</p><p class="muted">${v.score.toLocaleString()} points</p>`
       : `<h2 class="win">It held! +${v.got.toLocaleString()}</h2><p class="say">${v.on === 1 ? (v.floe.gold ? 'Alone on the gold floe: double.' : 'You had it to yourself.') : `${v.on} of you, and it holds ${v.floe.cap}.`}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
+}
+
+// The highlight reel (js/reel.js): the best catch by somebody who jumped alone, then the biggest splash.
+export function reelPicks(s) {
+  const all = s.reel || [], wet = all.filter(x => x.cracked && x.who.length > 1).sort((a, b) => b.who.length - a.who.length || (b.who.length - b.cap) - (a.who.length - a.cap))[0], solo = all.filter(x => !x.cracked).sort((a, b) => b.each - a.each)[0];
+  return [solo && { kind: 'solo', ...solo }, wet && { kind: 'wet', ...wet }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => (s.players.find(x => x.pid === p) || {}).name || 'Someone';
+  return reelPicks(s).map(x => x.kind === 'solo'
+    ? quote({ kick: 'A whole floe to themselves', text: `${x.each} points`, by: [N(x.who[0])], byLine: x.gold ? 'Alone on the golden floe:' : 'Nobody followed', end: 'cheer' })
+    : quote({ kick: 'The biggest splash', ask: `This floe holds ${x.cap}`, text: `${x.who.length} jumped on it`, mid: 'Crack!', crowd: x.who.map(N), mood: 'sad', foot: 'Everybody in the water' }));
 }

@@ -2,6 +2,7 @@
 // your head and tap STOP as close to the target as you can. Some rounds hide the clock from the start, and some
 // show a decoy clock that runs at the wrong speed. Stop times are measured on the TV, so every phone is judged alike.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { slowmoHtml } from '../reveal.js';
 import { line, deal, winnerLine, topNames } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettle, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, DOWN_ONLY } from '../twists.js';
@@ -68,6 +69,7 @@ function result(s, now) {
   rows.forEach(r => (s.scores[r.pid] += r.pts));
   twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.off !== null && Math.abs(r.off) <= CLOSE_MS, pts: r.pts }])));
   s.result = { rows, before };
+  { const in_ = rows.filter(r => r.off !== null); if (in_.length > 1) (s.reel ||= []).push({ target: cur(s).target, best: [in_[0].pid, in_[0].ms], worst: [in_.at(-1).pid, in_.at(-1).ms] }); }   // for the highlight reel
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + (s.tw?.events.length ? 3000 : TIMES.after);   // a Double down's outcome is announced meanwhile, with the clock stopped
 }
@@ -221,4 +223,13 @@ export function callouts(v) {
   if (v.phase !== 'result' || !v.rows) return null;
   const sec = ms => (ms / 1000).toFixed(2) + ' s';
   return [...v.rows].reverse().map(x => ({ who: x.name, text: x.ms === null ? 'Never stopped' : sec(x.ms), ok: x.ms === null ? false : x.spot ? true : x.pts > 0 ? null : false, res: x.ms === null ? '✕' : `${x.spot ? '✓ Spot on! ' : (x.off > 0 ? '+' : '−') + sec(Math.abs(x.off)) + ' '}${x.pts ? '· +' + x.pts : ''}`, pts: x.pts || 0 }));
+}
+
+// The highlight reel (js/reel.js): the stop that was furthest off, then the closest of the game.
+export function reelPicks(s) {
+  const off = (x, k) => Math.abs(x[k][1] - x.target * 1000), all = s.reel || [], hit = [...all].sort((a, b) => off(a, 'best') - off(b, 'best'))[0], miss = all.filter(x => x !== hit && off(x, 'worst') >= 2000).sort((a, b) => off(b, 'worst') - off(a, 'worst'))[0];
+  return [miss && { kind: 'miss', target: miss.target, who: miss.worst[0], ms: miss.worst[1] }, hit && { kind: 'hit', target: hit.target, who: hit.best[0], ms: hit.best[1] }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => { const d = x.ms - x.target * 1000, by = (Math.abs(d) / 1000).toFixed(2); return quote({ kick: x.kind === 'hit' ? 'The closest stop of the game' : `Time flies for ${nameOf(s, x.who)}`, ask: `Stop at ${x.target} seconds`, text: `${(x.ms / 1000).toFixed(2)} seconds`, by: [nameOf(s, x.who)], byLine: 'Stopped by', foot: by === '0.00' ? 'Exactly on time' : `${by} seconds ${d < 0 ? 'early' : 'late'}`, end: x.kind === 'hit' ? 'cheer' : 'laugh' }); });
 }
