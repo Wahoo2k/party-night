@@ -9,6 +9,8 @@
 #   art/straight/hallwall.webp, tablet.webp, bust.webp   a marble wall, a number's tablet, a stone face with no expression (Stone Face)
 #   art/crew/pegs.webp, note.webp  a steel pegboard and a paper note held by a pin (Hint Squad)
 #   art/estimate/green.webp, lane.webp, ball.webp   the bowling green, one lane per guess, the ball (Closest Wins)
+#   rebus, imposter, mystery, monster, debate, faker, bluffcards, auction, dash, describe, tower, split, agents, alibi, crowd, dares, deepcut,
+#   ducks, fairpoint, fib, gold, grid, haunted, lineup, rps, shade, sound, spin, story, whosaid: a board or the main thing of each (table ART below)
 # Run:  python3 tools/clips/restkit.py [--only medal-1,hat] [--samples 32] [--root art]      (needs bpy, ~10 s each)
 import math, os, random, sys
 import bpy
@@ -411,6 +413,213 @@ def halves():
     pk.rim(W, H, .2, .5, mat('w', '#EFE6D2', .5), .12)
 
 
+# ---- Word Turf ----
+def turf():
+    """A mown field in two greens with white lines, inside a wooden fence rail."""
+    W, H = 14, 7; a, b = surface('velvet', '#1B5A26', '#1F682C'), surface('velvet', '#22702F', '#277D36'); wd = surface('wood', '#5A3A1C', '#9A6A3A'); wh = mat('wh', '#E6F0DC', .9)
+    for i in range(10): box((W / 10, .2, H - .1), ((i - 4.5) * W / 10, .1, 0), a if i % 2 else b, .005)
+    pk.rim(W, H, .22, .5, wd, .14)
+    for s in (-1, 1): box((W - 1.1, .02, .06), (0, -.01, s * (H / 2 - .5)), wh, 0); box((.06, .02, H - 1.0), (s * (W / 2 - .55), -.01, 0), wh, 0)
+def plaque(rm, dk, lt):
+    """A word's tile: enamel in a thin metal rim."""
+    w, h = 4.4, 2.46; slab(w - .1, h - .1, .03, .3, mat('f', lt, .4) if not dk else surface('leather', dk, lt), .3); pk.rim(w, h, .09, .42, metal('r', rm), .34)
+
+
+# ---- Sketchy Alibi ----
+def court():
+    """The court's evidence wall: cork in an oak frame with brass corner plates."""
+    W, H = 14, 7; m = surface('stone', '#6B4526', '#8A5C34'); slab(W - .3, H - .3, .1, .2, m, .1, .02); wd = surface('wood', '#4A2812', '#8A5528'); pk.rim(W, H, .32, .6, wd, .16); g = mat('g', '#D9A441', .42)
+    for sx in (-1, 1):
+        for sz in (-1, 1): box((.9, .06, .2), (sx * (W / 2 - .5), -.32, sz * (H / 2 - .16)), g, .02); box((.2, .06, .9), (sx * (W / 2 - .16), -.32, sz * (H / 2 - .5)), g, .02); ball('s', .05, (sx * (W / 2 - .16), -.36, sz * (H / 2 - .16)), g)
+
+
+# ---- Crowd Pleaser ----
+def truss():
+    """The big screen over the stage: dark glass inside a steel truss with a lamp at every joint."""
+    W, H = 12, 9.6; st = metal('st', 'steel'); slab(W - 1.0, H - 1.0, .1, .1, mat('s', '#120A24', .5), .08, .02); L = glow('l', '#FFD9F2', 1.3)
+    for s in (-1, 1):
+        for q in (.1, .62): cyl('t', .07, W - .1, (0, -.1, s * (H / 2 - q)), st, rot=(0, D(90), 0), bevel=0); cyl('t', .07, H - .1, (s * (W / 2 - q), -.1, 0), st, rot=(0, 0, 0), bevel=0)
+        n = 16
+        for i in range(n): x = -W / 2 + .6 + i * (W - 1.2) / n; d = (W - 1.2) / n; beam(x, s * (H / 2 - (.1 if i % 2 else .62)), x + d, s * (H / 2 - (.62 if i % 2 else .1)), .05, st, y=0, d=.05)
+        n = 12
+        for i in range(n): z = -H / 2 + .6 + i * (H - 1.2) / n; d = (H - 1.2) / n; beam(s * (W / 2 - (.1 if i % 2 else .62)), z, s * (W / 2 - (.62 if i % 2 else .1)), z + d, .05, st, y=0, d=.05)
+        for z in (-1, 1): box((.72, .4, .72), (s * (W / 2 - .36), -.1, z * (H / 2 - .36)), st, .06); ball('b', .2, (s * (W / 2 - .36), -.34, z * (H / 2 - .36)), L)
+
+
+# ---- Pull It Off ----
+def attache():
+    """The mission case, open: black leather with brass corners, two latches and a handle."""
+    W, H = 12, 9.0; g = metal('g', 'brass'); slab(W, H, .2, .5, surface('leather', '#14100E', '#2A211C'), .4, .1); slab(W - .9, H - .9, -.06, .06, surface('velvet', '#4A0D14', '#5C121B'), .2, .02); rimat(W - .8, H - .8, .06, .3, g, .24, (0, -.05, 0))
+    for sx in (-1, 1):
+        box((1.0, .3, .3), (sx * 3.2, -.2, H / 2 - .2), g, .05); box((.36, .4, .22), (sx * 3.2, -.26, H / 2 - .36), g, .04)
+        for sz in (-1, 1): prism('c', [(sx * W / 2, sz * H / 2), (sx * (W / 2 - .95), sz * H / 2), (sx * W / 2, sz * (H / 2 - .95))][::sx * sz], -.14, -.06, mat('co', '#D9A441', .42))
+    box((1.9, .3, .2), (0, -.25, H / 2 - .12), surface('leather', '#14100E', '#3A2A20'), .09)
+
+
+# ---- Deep Cut ----
+def strata():
+    """A cut through the ground: four layers of earth in a timber frame, with stones, a bone and a shell in them."""
+    W, H = 12, 9.0; rnd = random.Random(3); y = [H / 2, H / 2 - 1.1, H / 2 - 3.3, H / 2 - 5.9, -H / 2]; cs = [('#4E3018', '#5E3B1F'), ('#42271A', '#4F3021'), ('#33201E', '#3E2826'), ('#251A26', '#2F2231')]
+    for i in range(4):
+        n = 40; top = [(-W / 2 + W * k / n, y[i] + (0 if i == 0 else .16 * math.sin(k * .55 + i * 2))) for k in range(n + 1)]; prism('l', [(W / 2, -H / 2), (-W / 2, -H / 2)][::1] + top, .3 - i * .06, .5, surface('stone', *cs[i]))
+    st = [mat('s%d' % i, c, .8) for i, c in enumerate(('#7B6A5C', '#5E5568', '#8A7450'))]
+    for k in range(34):
+        e = rnd.random() < .5; x, z = (rnd.uniform(-W / 2 + .3, W / 2 - .3), rnd.choice((-1, 1)) * (H / 2 - rnd.uniform(.4, .62))) if e else (rnd.choice((-1, 1)) * (W / 2 - rnd.uniform(.4, .62)), rnd.uniform(-H / 2 + .4, H / 2 - .4)); o = ball('st', rnd.uniform(.08, .2), (x, .06, z), rnd.choice(st)); o.scale = (1.3, .7, .85)
+    pk.rim(W, H, .26, .7, surface('wood', '#4A2C14', '#8A5A2E'), .12)
+
+
+# ---- GOAT Toss ----
+def barn():
+    """The barn wall: red boards, white trim and a wisp of straw along the foot."""
+    W, H = 13, 8.6; rnd = random.Random(8); wh = mat('w', '#E9DEC8', .7); r = [surface('wood', *c) for c in (('#4C1410', '#74231B'), ('#451210', '#6A1F18'), ('#54180F', '#7C281D'))]
+    for i in range(16): box((W / 16 - .03, .2, H - .1), (-W / 2 + (i + .5) * W / 16, .1, 0), r[i % 3], .02)
+    pk.rim(W, H, .24, .5, wh, .06); sw = [mat('st%d' % i, c, .8) for i, c in enumerate(('#E9C763', '#CFA743', '#F4DA8A'))]
+    for k in range(90): x = rnd.uniform(-W / 2 + .3, W / 2 - .3); beam(x, -H / 2 + .1, x + rnd.uniform(-.35, .35), -H / 2 + rnd.uniform(.25, .75), .045, sw[k % 3], y=-.3, d=.02)
+
+
+# ---- Fair Point ----
+def paper():
+    """The morning paper, laid flat on a dark table: a column rule and thick and thin lines round the edge."""
+    W, H = 14, 7; slab(W, H, .3, .2, surface('wood', '#1C1712', '#3A2F24'), .14, .04); pk.rim(W, H, .1, .5, metal('r', 'steel'), .14)
+    for k, (dx, dz, t) in enumerate(((.08, -.05, -.8), (-.05, .04, .5), (0, 0, 0))): o = slab(W - .7, H - .6, .16 - k * .06, .04, mat('p%d' % k, '#EFE6D0' if k == 2 else '#D8CDB4', .95), .02, .005); o.location.x, o.location.z, o.rotation_euler = dx, dz, (0, D(t), 0)
+    ink = mat('ink', '#2A2622', .95)
+    for z, h in ((H / 2 - .62, .06), (H / 2 - .74, .02), (-H / 2 + .62, .02)): box((W - 1.5, .01, h), (0, .0, z), ink, 0)
+
+
+# ---- Real or Rubbish ----
+def detector():
+    """The truth machine: a steel cabinet with a dial and two lamps at each end."""
+    W, H = 15.4, 7; st = metal('st', 'steel'); g = metal('g', 'brass'); slab(W, H, .1, .4, surface('metal', '#1A2536', '#2F405C'), .3, .06); pk.rim(W, H, .16, .6, st, .32); wh = mat('wh', '#F3ECD8', .5); dk = mat('dk', '#1A1C24', .6)
+    for s in (-1, 1):
+        x = s * (W / 2 - .92); cyl('d', .6, .12, (x, -.14, 1.9), wh, bevel=.02); ring(.62, .08, g, (x, -.2, 1.9))
+        for k in range(9): t = D(-60 + k * 15); box((.03, .02, .12), (x + .48 * math.sin(t), -.21, 1.8 + .48 * math.cos(t)), dk, 0, t)
+        t = D(34 * s); box((.05, .03, .5), (x + .2 * math.sin(t), -.23, 1.74 + .2 * math.cos(t)), mat('n', '#D42E2A', .4), .01, t); ball('h', .07, (x, -.24, 1.7), g)
+        for z, c in ((.55, '#46E07E'), (-.25, '#FF5648')): ball('l', .26, (x, -.16, z), glow('l' + c, c, .9)); ring(.29, .06, g, (x, -.16, z))
+        for k in range(7): box((.9, .05, .06), (x, -.1, -1.1 - k * .22), dk, .01)
+def button(dk, lt):
+    """A big push button in a steel collar."""
+    w, h = 7.2, 1.7; slab(w, h, .1, .3, metal('st', 'steel'), .5, .06); m = surface('enamel', dk, lt); slab(w - .34, h - .34, -.2, .5, m, .4, .16)
+
+
+# ---- Nugget Hunt ----
+def mine():
+    """The mine wall: rough rock between timber props, with specks of gold and a lantern on each post."""
+    W, H = 14, 7; rnd = random.Random(5); slab(W - .3, H - .3, .2, .2, surface('stone', '#2A2019', '#3C2E24'), .1, .02); wd = surface('wood', '#4A2C14', '#8E5E32'); g = metal('g', 'gold'); ir = metal('ir', 'iron')
+    for s in (-1, 1): box((.56, .5, H), (s * (W / 2 - .28), -.05, 0), wd, .05); [box((.64, .1, .16), (s * (W / 2 - .28), -.32, z), ir, .02) for z in (2.2, -2.2)]
+    box((W, .5, .5), (0, -.12, H / 2 - .25), wd, .05); box((W, .4, .3), (0, -.08, -H / 2 + .15), wd, .05)
+    for k in range(46): x = rnd.choice((-1, 1)) * (W / 2 - rnd.uniform(.7, 1.5)); o = ball('n', rnd.uniform(.03, .09), (x, .06, rnd.uniform(-2.9, 2.6)), g); o.scale = (1.2, .8, .9)
+    for s in (-1, 1): x = s * (W / 2 - .28); cyl('l', .17, .42, (x, -.42, 1.35), glow('gl', '#FFC45C', 1.6), rot=(0, 0, 0), bevel=.03); cyl('lt', .22, .1, (x, -.42, 1.62), ir, rot=(0, 0, 0), bevel=.02); cyl('lb', .22, .1, (x, -.42, 1.1), ir, rot=(0, 0, 0), bevel=.02); ring(.12, .025, ir, (x, -.42, 1.78))
+def pan():
+    """The gold pan, seen from above: a steel dish with ridges and wet gravel at the bottom."""
+    st = metal('st', 'steel'); rnd = random.Random(9); cyl('d', 1.42, .1, (0, .12, 0), mat('dd', '#4B5563', .45)); [ring(r, t, st, (0, y, 0)) for r, t, y in ((1.44, .08, -.2), (1.28, .035, -.08), (1.14, .03, .0), (1.0, .03, .06))]
+    cs = [mat('c%d' % i, c, .55) for i, c in enumerate(('#6B5A44', '#86725A', '#4E4236', '#A08C6E'))]
+    for k in range(240): t, r = rnd.uniform(0, 6.283), .92 * rnd.random() ** .5; o = ball('g', rnd.uniform(.04, .1), (r * math.cos(t), .06, r * math.sin(t)), rnd.choice(cs)); o.scale = (1.2, .6, .9)
+
+
+# ---- Tile Trail ----
+def ruin():
+    """The stone floor the tiles are set in: a carved border of steps round a flat bed."""
+    W, H = 14, 7; a, b = surface('stone', '#5A5238', '#857A54'), surface('stone', '#2B2A1C', '#3A3926'); slab(W, H, .2, .3, a, .1, .05); slab(W - 1.3, H - 1.3, -.02, .06, b, .06, .02)
+    n = 26
+    for i in range(n):
+        for s in (-1, 1): x = (i - (n - 1) / 2) * .52; box((.3, .08, .3), (x, .06, s * (H / 2 - .34)), a, .03, D(45))
+    for i in range(12):
+        for s in (-1, 1): box((.3, .08, .3), (s * (W / 2 - .34), .06, (i - 5.5) * .52), a, .03, D(45))
+def stonetile():
+    """A sandstone letter tile."""
+    slab(2.6, 2.6, 0, .5, surface('stone', '#CDB98A', '#EBDDB4'), .36, .12)
+
+
+# ---- Haunted Quiz ----
+def crypt():
+    """The crypt wall: cold stone behind iron railings, cobwebs in the top corners and a candle at each side."""
+    W, H = 15.4, 7; rnd = random.Random(2); s1 = [surface('stone', *c) for c in (('#182A30', '#223A42'), ('#152529', '#1D343B'), ('#1B2E36', '#263F48'))]
+    for r in range(7):
+        x = -W / 2 - (r % 2) * .9
+        while x < W / 2: a_, b_ = max(x, -W / 2), min(x + 1.8, W / 2); x += 1.8; b_ - a_ > .1 and box((b_ - a_ - .03, .3, H / 7 - .03), ((a_ + b_) / 2, .15, -H / 2 + (r + .5) * H / 7), rnd.choice(s1), .04)
+    ir = metal('ir', 'iron'); pk.rim(W, H, .14, .5, ir, .06)
+    wb = mat('wb', '#B9CBD0', .9)
+    for s in (-1, 1):
+        cx, cz = s * (W / 2 - .14), H / 2 - .14; an = [D(8 + 18.5 * k) for k in range(5)]
+        for t in an: beam(cx, cz, cx - s * 1.5 * math.cos(t), cz - 1.5 * math.sin(t), .014, wb, y=-.06, d=.01)
+        for r in (.4, .72, 1.04, 1.34):
+            for k in range(4): beam(cx - s * r * math.cos(an[k]), cz - r * math.sin(an[k]), cx - s * r * math.cos(an[k + 1]), cz - r * math.sin(an[k + 1]), .011, wb, y=-.06, d=.01)
+        x = s * (W / 2 - .55); cyl('c', .15, .9, (x, -.3, -2.25), mat('wx', '#E9E0C8', .6), rot=(0, 0, 0), bevel=.04); o = ball('f', .11, (x, -.3, -1.62), glow('f', '#FFB347', 2.2)); o.scale = (.75, .75, 1.6); cyl('h', .3, .08, (x, -.3, -2.72), ir, rot=(0, 0, 0), bevel=.02)
+
+
+# ---- Sort It Out ----
+def rack():
+    """The sorting rack: two deep shelves on a wooden back board."""
+    W, H = 15.4, 7; wd, bk = surface('wood', '#6A4220', '#AC763E'), surface('wood', '#1B2F33', '#2A474C'); slab(W - .2, H - .2, .2, .2, bk, .1, .02); pk.rim(W, H, .28, .8, wd, .14)
+    for z in (-.42, ): box((W - .5, .7, .26), (0, -.2, z), wd, .05)
+    g = metal('g', 'brass'); [ball('s', .06, (sx * (W / 2 - .14), -.42, sz * (H / 2 - .14)), g) for sx in (-1, 1) for sz in (-1, 1)]
+def block():
+    """A wooden block with a paper label let into it."""
+    w, h = 4.4, 1.7; slab(w, h, .1, .7, surface('wood', '#A8743C', '#DCA763'), .2, .08); slab(w - .5, h - .5, -.26, .05, mat('p', '#FFFBEF', .8), .1, .015)
+
+
+# ---- Rock Paper Showdown ----
+def rock():
+    import bmesh
+    rnd = random.Random(11); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0); o = bpy.context.object; o.data.materials.append(surface('stone', '#7C8390', '#B4BCC8'))
+    for v in o.data.vertices: v.co *= 1 + rnd.uniform(-.14, .1); v.co.z *= .84
+def note3():
+    """A sheet of writing paper with a turned corner."""
+    ps = mat('p', '#FFFDF2', .8); prism('s', [(-.78, 1), (.42, 1), (.78, .64), (.78, -1), (-.78, -1)][::-1], -.03, .03, ps); prism('f', [(.42, 1), (.42, .64), (.78, .64)], -.09, -.03, mat('f', '#D9D2BC', .8))
+    for k in range(6): box((1.1 if k else .7, .01, .05), (-.02 if k else -.22, -.04, .55 - k * .25), mat('l', '#7FA6DC', .9), 0)
+def scissors():
+    st = metal('st', 'steel'); r = mat('r', '#D8322C', .3)
+    for s in (-1, 1): prism('b', [(s * -.03, -.1), (s * .12, -.05), (s * .4, 1.08), (s * .3, 1.02)][::s], -.06 - .03 * s, -.02 - .03 * s, st); o = ring(.27, .085, r, (-s * .36, -.05, -.66)); o.scale = (.86, 1.15, 1); beam(-s * .02, -.02, -s * .24, -.46, .14, r, y=-.05, d=.12)
+    cyl('p', .07, .1, (0, -.14, .06), metal('g', 'brass'), bevel=.02)
+
+
+# ---- Hue Knew? ----
+def paints():
+    """The painter's table: pale boards with blobs of wet paint along the edges."""
+    W, H = 14, 7; rnd = random.Random(12); wd = surface('wood', '#23262E', '#3A3F4B')
+    for i in range(6): box((W - .1, .3, H / 6 - .04), (0, .15, -H / 2 + (i + .5) * H / 6), wd, .03)
+    pk.rim(W, H, .14, .5, metal('st', 'steel'), .16); cs = ['#E4473C', '#F28A2E', '#F6CC3C', '#3FB565', '#2FA3CC', '#4A62DC', '#9A52D0', '#EE76AE']
+    for k in range(15):
+        c = mat('c%d' % k, cs[k % 8], .12); c.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .8; x = -W / 2 + .75 + k * (W - 1.5) / 14
+        for r, dx, dz in ((.3, 0, 0), (.13, rnd.uniform(.26, .36) * rnd.choice((-1, 1)), rnd.uniform(-.1, .2)), (.07, rnd.uniform(-.2, .2), .4)): o = ball('b', r, (x + dx, 0, -H / 2 + .5 + dz), c); o.scale = (1.15, .22, .9)
+
+
+# ---- Noise Complaint ----
+def amp():
+    """A big old amplifier: black cloth between two speakers, a brass rail of knobs along the top."""
+    W, H = 15.4, 7; g = metal('g', 'brass'); slab(W, H, .15, .5, surface('leather', '#1C0E0C', '#3A1E18'), .3, .08); rimat(W - .5, H - .5, .06, .4, g, .2, (0, -.06, 0)); bk = mat('bk', '#141014', .7); gr = mat('gr', '#2A2228', .5)
+    for s in (-1, 1):
+        for z in (1.35, -1.35):
+            x = s * (W / 2 - 1.3); cyl('c', .98, .1, (x, -.12, z), bk, bevel=.02); ring(.98, .09, g, (x, -.18, z)); [ring(r, .035, gr, (x, -.18, z)) for r in (.8, .62)]; o = ball('d', .34, (x, -.1, z), gr); o.scale.y = .5
+    for k in range(9): cyl('k', .13, .16, ((k - 4) * .8, -.2, H / 2 - .52), g, bevel=.03); box((.02, .03, .1), ((k - 4) * .8, -.3, H / 2 - .46), bk, 0)
+
+
+# ---- Flicker Phrase ----
+def lamps():
+    """The theater's letter board: dark enamel framed by two rows of small lamps, some of them out."""
+    W, H = 14, 7; rnd = random.Random(1); g = metal('g', 'copper'); slab(W - .3, H - .3, .1, .3, surface('stone', '#1C0F1E', '#2C182C'), .2, .03); rimat(W, H, .1, .5, g, .28, (0, 0, 0)); rimat(W - .9, H - .9, .07, .4, g, .16, (0, 0, 0)); on, off = glow('b', '#FFD9A0', 1.1), mat('o', '#5A4038', .3)
+    for k in range(38):
+        for s in (-1, 1): ball('b', .11, ((k - 18.5) * (W - .5) / 37, -.16, s * (H / 2 - .26)), on if rnd.random() > .14 else off)
+    for k in range(1, 18):
+        for s in (-1, 1): ball('b', .11, (s * (W / 2 - .26), -.16, (k - 9) * (H - .5) / 18), on if rnd.random() > .14 else off)
+
+
+# ---- Silly Story ----
+def book():
+    """The story book lying open: two pages, the fold between them, a red cover and a ribbon."""
+    W, H = 14.6, 7.6; slab(W, H, .4, .2, surface('leather', '#5A1230', '#8A1E48'), .22, .06); p = mat('p', '#FBF3DC', .92)
+    for k in range(4): slab(W - .5 - k * .06, H - .5, .24 - k * .05, .05, mat('pg%d' % k, '#E3D7B6' if k < 3 else '#FBF3DC', .92), .06, .01)
+    for s in (-1, 1):
+        for i in range(6): d = .02 + i * .05; box((.05, .012, H - .56), (s * d, .055, 0), mat('sh%d%d' % (s, i), ('#A89672', '#BFAE88', '#D2C39E', '#E2D5B3', '#EEE3C6', '#F5ECD2')[i], .95), 0)
+    box((.24, .03, 1.0), (.9, .02, -H / 2 + .2), mat('rb', '#D42E2A', .7), .005)
+
+
+# ---- Who Said That? ----
+def cue():
+    """A cue card in a brass clip."""
+    W, H = 13, 1.9; slab(W, H, .05, .1, mat('p', '#FFF9E8', .85), .14, .02); g = metal('g', 'brass'); box((.5, .2, H + .1), (-W / 2 + .12, -.05, 0), g, .05)
+
+
 ART = {'medal-1': ('medals', 260, 420, lambda: medal('gold', '1', ('#B3261E', '#F4EFE2', '#1F4FA8'))), 'medal-2': ('medals', 260, 420, lambda: medal('chrome', '2', ('#1F4FA8', '#F4EFE2', '#1F4FA8'))), 'medal-3': ('medals', 260, 420, lambda: medal('copper', '3', ('#B3261E', '#F4EFE2', '#B3261E'))),
        'steps': ('medals', 960, 300, steps), 'jumbo': ('medals', 1080, 360, jumbo),
        'plan': ('bridge', 1430, 730, plan), 'hat': ('bridge', 280, 220, hat), 'wrench': ('bridge', 640, 560, wrench), 'bolt': ('bridge', 260, 300, bolt),
@@ -422,6 +631,11 @@ ART = {'medal-1': ('medals', 260, 420, lambda: medal('gold', '1', ('#B3261E', '#
        'jigsaw': ('rebus', 1430, 730, jigsaw), 'sheet': ('rebus', 1000, 400, sheet), 'guests': ('imposter', 1430, 780, guests), 'dossier': ('mystery', 1430, 800, dossier),
        'lab': ('monster', 1430, 730, lab), 'tank': ('monster', 280, 540, tank), 'fair': ('debate', 1430, 730, fair), 'rope': ('debate', 1400, 70, rope), 'flag': ('debate', 220, 220, flag),
        'placard': ('faker', 1560, 400, placard), 'table': ('bluffcards', 1430, 730, table), 'cardback': ('bluffcards', 180, 270, cardback), 'salon': ('auction', 1430, 730, salon), 'gilt': ('auction', 420, 420, gilt),
-       'studio': ('dash', 1430, 730, studio), 'easel': ('dash', 560, 720, easel), 'gallery': ('describe', 1430, 730, gallery), 'peak': ('tower', 800, 740, peak), 'signpost': ('tower', 1210, 104, signpost), 'halves': ('split', 1430, 730, halves)}
+       'studio': ('dash', 1430, 730, studio), 'easel': ('dash', 560, 720, easel), 'gallery': ('describe', 1430, 730, gallery), 'peak': ('tower', 800, 740, peak), 'signpost': ('tower', 1210, 104, signpost), 'halves': ('split', 1430, 730, halves),
+       'turf': ('agents', 1430, 730, turf), 'word-0': ('agents', 450, 256, lambda: plaque('brass', '', '#F6EFD9')), 'word-1': ('agents', 450, 256, lambda: plaque('gold', '#E8A014', '#F6BE34')), 'word-2': ('agents', 450, 256, lambda: plaque('chrome', '#6A3FD0', '#8D62F0')), 'word-3': ('agents', 450, 256, lambda: plaque('iron', '#0C2020', '#14302F')),
+       'court': ('alibi', 1430, 730, court), 'truss': ('crowd', 1220, 980, truss), 'attache': ('dares', 1230, 940, attache), 'strata': ('deepcut', 1230, 930, strata), 'barn': ('ducks', 1330, 890, barn), 'paper': ('fairpoint', 1430, 730, paper),
+       'detector': ('fib', 1570, 730, detector), 'yes': ('fib', 740, 190, lambda: button('#157A45', '#239B5C')), 'no': ('fib', 740, 190, lambda: button('#A01E30', '#C93246')), 'mine': ('gold', 1430, 730, mine), 'pan': ('gold', 320, 320, pan),
+       'ruin': ('grid', 1430, 730, ruin), 'stonetile': ('grid', 280, 280, stonetile), 'crypt': ('haunted', 1570, 730, crypt), 'rack': ('lineup', 1570, 730, rack), 'block': ('lineup', 460, 190, block),
+       'rock': ('rps', 260, 240, rock), 'paper3': ('rps', 200, 240, note3), 'scissors': ('rps', 180, 240, scissors), 'paints': ('shade', 1430, 730, paints), 'amp': ('sound', 1570, 730, amp), 'lamps': ('spin', 1430, 730, lamps), 'book': ('story', 1490, 790, book), 'cue': ('whosaid', 1330, 210, cue)}
 if __name__ == '__main__':
     run(ART)
