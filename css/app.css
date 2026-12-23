@@ -4884,7 +4884,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .mmslot b{font-size:clamp(13px,calc(1.4*var(--vw,1vw)),22px);text-align:center;line-height:1.1}
 .mmslot small{font-size:.75em;color:var(--dim);text-align:center}
 .mmslot.best .mmon{outline:4px solid #2ED3B7}
-.mmgallery{grid-template-columns:repeat(var(--n),minmax(0,14vw));justify-content:center}.mmgallery .mmon{width:min(100%,calc(15*var(--vh,1vh)))}.mmgallery .mmslot{animation-delay:calc(var(--i) * .25s)}
+.mmgallery{grid-template-columns:repeat(var(--n),minmax(0,14vw));justify-content:center;align-items:start;gap:calc(1.6*var(--vh,1vh)) calc(1.4*var(--vw,1vw))}.mmgallery .mmon{width:min(100%,calc(var(--mh,56)*.36*var(--vh,1vh)))}.ceremony.endbeat .ebody:has(.mmgallery){width:min(94vw,1800px)}   /* one row up to eight, two below that size (23 Dec: two rows of four ran off the top and bottom) */.mmgallery .mmslot{animation-delay:calc(var(--i) * .25s)}
 @keyframes mmwalk{from{opacity:0;transform:translateX(60px) rotate(6deg)}60%{transform:translateX(-6px) rotate(-3deg)}}
 .mmstitch{display:flex;gap:10px;justify-content:center;margin:20px 0}.mmstitch i{width:20px;height:6px;border-radius:3px;background:#FFC83D;animation:mmst 1s calc(var(--n,0) * .1s) ease-in-out 3 both}
 .mmstitch i:nth-child(2){--n:1}.mmstitch i:nth-child(3){--n:2}.mmstitch i:nth-child(4){--n:3}.mmstitch i:nth-child(5){--n:4}
@@ -7113,3 +7113,32 @@ body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-gam
 .coopend.cscene .coopnum{margin:calc(10*var(--u)) 0}.coopend.cscene .coopnum b{font-size:calc(210*var(--u));line-height:1}.coopend.cscene .coopnum span{font-size:calc(48*var(--u))}
 .coopend.cscene p{animation-delay:3.4s;font-size:calc(42*var(--u));margin:0}.coopend.cscene p.muted{font-size:calc(28*var(--u))}
 .ceremony.podscene[data-game=lob] p{color:#27345c;font-weight:700}   /* on snow */
+
+/* Hint Squad's ending: everyone on one stage, the score where the flashlights meet (js/tv.js squadCeremony) */
+.squadend{--u:max(calc(100*var(--vw,1vw)/1920),calc(100*var(--vh,1vh)/1080));display:block!important;padding:0;background-color:#000;background-size:cover!important;background-position:center!important}
+.squadend video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.squadend video.on{opacity:1}
+.squadend .sqpool{position:absolute;left:calc(50% - 430*var(--u));width:calc(860*var(--u));top:calc(50% - 505*var(--u));height:calc(540*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;color:#12122c;text-align:center;opacity:0;animation:cerin .5s 2.5s both}
+.squadend .sqpool h2{font-size:calc(76*var(--u));line-height:1.1;margin:0;color:#12122c;text-shadow:none;animation:none}
+.squadend .sqpool b{font:900 calc(230*var(--u))/1 Rubik,system-ui}
+.squadend .sqpool span,.squadend .sqpool em{font:700 calc(44*var(--u))/1.3 Outfit,sans-serif;font-style:normal}
+.squadend .sqrow{position:absolute;left:calc(50% - 860*var(--u));width:calc(1720*var(--u));bottom:calc(50% - 418*var(--u));display:flex;justify-content:center;gap:calc(14*var(--u))}
+.squadend .sqrow>div{flex:0 1 calc(250*var(--u));min-width:0;display:flex;flex-direction:column;align-items:center;animation:cerin .45s calc(.75s + var(--i)*.09s) both}
+.squadend .sqrow i{width:min(calc(210*var(--u)),100%);aspect-ratio:1;display:grid;place-items:center}
+.squadend .sqrow i>*{width:100%;height:100%}
+.squadend .sqrow small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 calc(38*var(--u))/1.2 Outfit,sans-serif;color:#fff;text-shadow:0 2px 8px #000}
+.squadend p{position:absolute;left:0;right:0;bottom:calc(50% - 530*var(--u));margin:0;font-size:calc(28*var(--u));animation-delay:4s;text-shadow:0 2px 6px #000}
+.squadend .sqrow:has(>:nth-child(8)){left:calc(50% - 930*var(--u));width:calc(1860*var(--u));gap:calc(6*var(--u))}.squadend .sqrow:has(>:nth-child(8)) small{font-size:calc(31*var(--u))}
+.squadend p.muted{color:#fff}
+
+/* Ties, and three or four teams, on admin TVs: dark steps in the game's own place (winClip in js/tv.js). */
+.ceremony.placescene{background-size:cover!important;background-position:center!important}
+.ceremony.placescene h2{color:#ffe9a8;text-shadow:0 0 6px #000c,0 4px 18px #000d}
+.ceremony.placescene .cpod b,.ceremony.placescene .tpod b{text-shadow:0 2px 10px #000,0 0 3px #000}
+.ceremony.placescene .cpod span{background:#0b0f2ad9;color:#ffe08a;border-radius:99px;padding:3px 18px}
+.ceremony.placescene .cpod em,.ceremony.placescene .tpod .tstep{border-radius:8px 8px 0 0;background:linear-gradient(#3b3750,#1a1724 55%,#1a172400);color:#fff9;border-top:6px solid #7d7894;box-shadow:none}
+.ceremony.placescene .cpod.r1 em,.ceremony.placescene .tpod.t1 .tstep{border-top-color:#e2b04a;color:#ffd98a;background:linear-gradient(#5a4826,#241b0e 55%,#241b0e00)}
+.ceremony.placescene p{color:#dfe3f5;text-shadow:0 2px 6px #000}
+.ceremony.placescene.endbeat h2{background:none;box-shadow:none}
+.placescene.endbeat .skbest.endbest svg{border-radius:4px;border:clamp(10px,1.1vw,20px) solid #9a7430;border-image:linear-gradient(135deg,#f0cf7a,#8a6424 30%,#d9ab4c 55%,#6b4a18) 1;box-shadow:0 18px 50px #000c}
+.placescene.endbeat .skbest.endbest .say{background:none;color:#fff;box-shadow:none;border:0;padding:0;text-shadow:0 2px 10px #000}
+.ceremony.placescene[data-game] h2{background:none;box-shadow:none}
