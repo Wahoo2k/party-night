@@ -7969,3 +7969,4 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Title cards of the team games: the title is white (Name Jar's was peach on orange).
 - Name Jar: "(2 in)" no longer splits over two lines.
 - Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.
+- Face Down with 7 or 8: four seats a row with the name beside the face; names went from about 9 to 14 px at 960×540 and the card backs are bigger.
