@@ -15,6 +15,7 @@ import { winnerLine, deal, line } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, twBtn, twLeftLine, DOWN_ONLY } from '../twists.js';
 import { knock } from '../knock.js';
 import { bank, fresh } from './bot-brain.js';
+import { freshFirst, remember } from './cards.js';
 
 export const REV = '2026-12-19';
 // The game's own stylesheet (css/fairpoint.css), added once on any page that loads the game.
@@ -104,6 +105,43 @@ export const OPINIONS = [
   'Everyone should take a nap at three o\'clock.', 'Fruit should come with instructions.', 'Every town should have a pet parade.',
   'Bowling shoes should be worn everywhere.', 'Crosswords should come with the answers on the back.', 'Lighthouses are the coolest buildings.',
   'Sticky notes should be used as wallpaper.', 'Parking lots should be turned into roller rinks.', 'Every closet should lead somewhere.',
+  // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
+  'Every meal should come with a tiny umbrella.', 'Elbows belong on the table.', 'Grown-ups should get stickers at the doctor.',
+  'Dessert should come first.', 'Escalators should go faster.', 'Capes should have pockets.', 'Every dog should have a tiny backpack.',
+  'Salad is just a cold soup with no water.', 'Alarm clocks should apologize.', 'Birthdays should last a week.',
+  'Every house needs a fireman\'s pole.', 'Pillows should come with a cold side button.', 'Bowling is just throwing with manners.',
+  'Snack time should be a law.', 'Toast should be a dessert.', 'Bikes should have cup holders for soup.', 'Every meeting should end with a high five.',
+  'Shoes should come with a horn.', 'Turtles have the right idea.', 'Every sneaker should have wings painted on it.',
+  'The best chair in the house is the one with laundry on it.', 'Bakeries should be open all night.', 'Cars should run on compliments.',
+  'Crumbs are just free snacks.', 'Every pool should have a wave button.', 'Horses should be allowed in the drive-through.',
+  'Nobody should have to fold laundry.', 'Moustaches should be handed out at parties.', 'The smallest spoon is the best spoon.',
+  'Homework should be done by the teachers.', 'Elevators need better music.', 'Every backpack should float.', 'Sandals are shoes that quit early.',
+  'Peas are the worst-behaved vegetable.', 'Sunday should come twice.', 'Tents should have doorbells.', 'Every lake should have a monster.',
+  'Mirrors should give you one compliment a day.', 'The crust is the best part of the bread.', 'Gravity is overrated.',
+  'Hot chocolate should be served all year.', 'Every family photo should be a silly one.', 'Tortoises should deliver the mail.',
+  'Kids should pick the vacation.', 'Every wedding needs a bouncy castle.', 'Pens should never run out.', 'The sky should change color more often.',
+  'Giraffes are showing off.', 'Parades should be weekly.', 'There is no such thing as too many blankets.', 'Stop signs should say please.',
+  'Carrots are just orange sticks.', 'Dinner should be a surprise every night.', 'Every playground should have one for grown-ups next to it.',
+  'Hammocks should replace beds.', 'Whales should have the right of way.', 'Dragons were just big lizards with bad breath.',
+  'Everyone should get a trophy for finishing leftovers.', 'Bathrobes are the most powerful outfit.', 'Everything should come in a mini size.',
+  'Lawn chairs belong in the living room.', 'The last day of vacation shouldn\'t count.', 'Noodles are the friendliest food.',
+  'Every tree needs a swing.', 'Smoke alarms should say the time.', 'Dogs should be allowed at every restaurant.',
+  'Wind chimes are just doorbells for the wind.', 'Garlic bread should be a main course.', 'A long line is a good sign.',
+  'Every sweater should come with a matching one for your cat.', 'Bread bowls should be used for every meal.', 'All shoes should be slip-ons.',
+  'Roosters need a hobby.', 'Handshakes should have a secret ending.', 'The floor is an underrated table.',
+  'Every museum should let you touch one thing.', 'Seagulls are pirates with feathers.', 'Everyone should have to learn the yo-yo.',
+  'Water balloons should be used to settle arguments.', 'Every town should have a giant slide.', 'Peanut butter should be on every table like salt.',
+  'Bears just want a hug.', 'Napkins are just tiny blankets for your lap.', 'Every car should have a trunk full of snacks.',
+  'Clocks go faster on weekends.', 'A sandwich tastes better if someone else makes it.', 'Every beach needs more shade and less sand.',
+  'Kazoos should be in every orchestra.', 'Every umbrella should be see-through.', 'Broccoli is just a tiny tree, and that makes it fun.',
+  'The best superpower is finding parking.', 'Mornings should start at ten.', 'All pants should be stretchy.', 'Whoever cooks should never do dishes.',
+  'Trampolines should be in every waiting room.', 'Popsicles should come with a towel.', 'Every castle needs a gift shop.',
+  'Lost socks are living their best life.', 'Everybody should have a rival.', 'Pumpkins deserve more than one month.', 'Goodbyes should be shorter.',
+  'The first pancake is a gift to the cook.', 'Whispering makes everything more exciting.', 'Treasure maps should come with every new house.',
+  'Every bag of chips should be full to the top.', 'Lemonade is better when a kid sells it.', 'Ants throw the best picnics.',
+  'It should be fine to wave at strangers all day.', 'Every bathroom needs a bookshelf.', 'The best gift is a big empty box.',
+  'Camels are better than cars.', 'Rain should be scheduled.', 'Every kid should run the family for one day.',
+  'The sound of a can opening is the best sound in the world.',
 ];
 for (let i = OPINIONS.length - 1; i >= 0; i--) if (OPINIONS.indexOf(OPINIONS[i]) < i) OPINIONS.splice(i, 1);   // drop repeats
 
@@ -115,6 +153,16 @@ export const FINALS = [
   'Every house should have a secret passage.', 'Cats are plotting something, and we should let them.', 'The last slice should always go to the youngest person here.',
   'Dancing should replace walking.', 'The world would be better if everyone had a tail.', 'Socks should never match.',
   'Every vacation needs one day of doing absolutely nothing.', 'The couch is the best place on Earth.', 'Everyone should get one free day off a year to do nothing but nap.',
+  // 23 Dec, more content (Tom: more questions and prompts; on screen only, nothing here is read aloud)
+  'This group could run a restaurant for one night.', 'Everyone here should have to swap phones for a day.',
+  'This room would win a tug-of-war against a horse.', 'The snacks were the real star of tonight.', 'Everyone here would be a terrible spy.',
+  'We should all move into one giant house.', 'This group should be allowed to name a new planet.',
+  'Every goodbye tonight should take under a minute.', 'Everyone here deserves a statue.', 'We should do this every single week.',
+  'This group would solve any mystery in one hour.', 'Losing gracefully should earn extra points.',
+  'The quietest person here is the most dangerous player.', 'Everybody here should learn one song on the ukulele.',
+  'This group would do great on a pirate ship.', 'Nobody here should be trusted with a megaphone.',
+  'The next family vacation should be picked by a dart.', 'Everyone here should get a theme song and a cape.',
+  'Tonight\'s loser should pick the next game.', 'This group would survive the first day of clown school.',
 ];
 
 // Lines the house writes for a player who runs out of time, and that bots use. Generic enough for any opinion.
@@ -139,19 +187,17 @@ export function cleanLine(t) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const used = new Set(prev?.usedOps || []);
-  let pool = OPINIONS.map((_, i) => i).filter(i => !used.has(OPINIONS[i]));
-  const nR = roundsFor(players.length, opts);
-  if (pool.length < players.length * nR) pool = OPINIONS.map((_, i) => i);
-  const finals = FINALS.map((_, i) => i).filter(i => !(prev?.usedFinals || []).includes(FINALS[i]));
+  // Opinions this TV hasn't shown come first, then the ones it showed longest ago (23 Dec: it only remembered 30).
+  const recent = (list, all) => (list || []).map(x => all.indexOf(x)).filter(i => i >= 0);
+  const nR = roundsFor(players.length, opts), pool = freshFirst(OPINIONS.map((_, i) => i), recent(prev?.usedOps, OPINIONS), rnd);
   const s = {
     game: 'fairpoint', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds: nR, eventId: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    pool: shuffle(pool, rnd), finalOp: FINALS[(finals.length ? finals : FINALS.map((_, i) => i))[Math.floor(rnd() * (finals.length || FINALS.length))]],
-    usedOps: [...used].slice(-120), usedFinals: (prev?.usedFinals || []).slice(-10),
+    pool: pool.reverse(), finalOp: FINALS[freshFirst(FINALS.map((_, i) => i), recent(prev?.usedFinals, FINALS), rnd)[0]],   // dealt from the end
+    usedOps: [...(prev?.usedOps || [])], usedFinals: [...(prev?.usedFinals || [])],
     cards: [], k: 0, phase: 'write', deadline: 0, quote: null,
   };
-  s.usedFinals.push(s.finalOp);
+  s.usedFinals = remember(s.usedFinals, [s.finalOp], FINALS.length);
   // Double down on one of your own lines a round (the case or the comeback): win the room on it and its points
   // double; lose it and you lose 100. Settled as that card's result lands.
   twInit(s, opts, rnd, nR, PTS.vote, { ...DOWN_ONLY, bar: 'win the room with that line', each: 3600 });
@@ -165,7 +211,7 @@ function startRound(s, now, rnd) {
   const order = shuffle(s.players.map(p => p.pid), rnd), n = order.length, off = s.round % 2 === 0 ? 1 : 2;
   s.cards = order.map((def, k) => {
     const op = s.pool.pop() ?? Math.floor(rnd() * OPINIONS.length);
-    s.usedOps.push(OPINIONS[op]);
+    s.usedOps = remember(s.usedOps, [OPINIONS[op]], OPINIONS.length);
     return { op, def, atk: order[(k + off) % n], case: null, back: null, houseCase: false, houseBack: false, votes: {}, guess: {}, aud: {} };
   });
   s.k = 0; s.phase = 'write'; s.startAt = now; s.caseBy = now + TIMES.caseBy; s.deadline = now + TIMES.write; s.eventId++;

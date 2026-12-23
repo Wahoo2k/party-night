@@ -29,7 +29,13 @@ export const NAMES = ['Laugh Track', 'Applause Sign', 'Fog Machine', 'Confetti C
   'Echo Knob', 'Mute Switch', 'Ad Break Timer', 'Rain Effect', 'Cheese Lighting', 'Squeak Damper', 'Dramatic Zoom', 'Puppet Strings', 'Mood Lights', 'Cowbell',
   'Fake Snow', 'Pigeon Cam', 'Smoke Puff', 'Cheer Meter', 'Yodel Mic', 'Waffle Cam', 'Thunder Sheet', 'Wobble Set', 'Banana Filter', 'Spin Stage',
   // 10 players x 6 controls needs 60 names, none twice in a room
-  'Hamster Wheel', 'Clap Machine', 'Noodle Cam', 'Siren Light', 'Pie Launcher', 'Tuba Horn', 'Duck Caller', 'Jelly Lights', 'Bongo Pad', 'Sock Puppet', 'Robot Voice', 'Goat Cam'];
+  'Hamster Wheel', 'Clap Machine', 'Noodle Cam', 'Siren Light', 'Pie Launcher', 'Tuba Horn', 'Duck Caller', 'Jelly Lights', 'Bongo Pad', 'Sock Puppet', 'Robot Voice', 'Goat Cam',
+  // 23 Dec: more names, so a night's panels change more
+  'Pickle Alarm', 'Echo Chamber', 'Balloon Pump', 'Trumpet Boost', 'Fancy Curtain', 'Meatball Cam', 'Moonwalk Floor', 'Slow Motion', 'Static Shock',
+  'Fan Mail Chute', 'Ferret Tunnel', 'Spaghetti Mic', 'Tap Shoe Track', 'Lava Lamp', 'Rubber Chicken', 'Popcorn Vent', 'Ticker Tape', 'Whisper Boost',
+  'Trap Door', 'Wig Dispenser', 'Neon Moustache', 'Polka Pedal', 'Yawn Detector', 'Penguin Slide', 'Marching Band', 'Turbo Gong', 'Doughnut Dolly',
+  'Rainbow Beam', 'Howler Horn', 'Giggle Gate', 'Bee Buzzer', 'Magnet Boots', 'Velvet Rope', 'Cricket Sound', 'Snack Hatch', 'Hot Air Vent',
+  'Laser Llama', 'Toast Timer'];
 const N_WORD = ['zero', 'one', 'two', 'three', 'four', 'five'];
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

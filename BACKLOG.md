@@ -7678,3 +7678,19 @@ Same ask from Tom. Every game that had only a metal frame round dark glass now h
   and an iPad opened a link to a real room on the live site, joined as "Tom" and followed the TV to "Ready to play". A link that arrives in the
   first seconds while the app is still opening can be lost (seen once on a slow machine). Not checked: a real iPhone or iPad, the camera, taps
   inside the app, vibration, sound, lock and unlock, "Back to room", the family edition's new folder in the simulator.
+
+## 23 Dec: more on-screen content for 12 games, and lists that no longer come back early (everyone)
+Tom: more questions and prompts for every game, "prioritize ones that won't require more credit". Everything here is only shown, never read
+aloud, so nothing needs recording and nothing goes silent.
+- Old → new: Letter Lists 120 → 236 categories (with bot answers), Noise Complaint 300 → 565, Sketchy Alibi 147 → 296 charges and 78 → 182
+  alibis, Fair Point 201 → 315 opinions and 18 → 38 finals (with bot lines), Name Jar 50 → 205, Fill in the Funny 60 → 110 two-blank lines,
+  Silly Story 60 → 79, Pull It Off 300 → 397, Sketch Telephone 389 → 532, Picture Charades 468 → 702, Control Room 62 → 100 names,
+  Sort It Out 57 → 124 sets of five and 21 → 32 long lines.
+- Sort It Out: the host reads only the rule, so the new sets of five reuse the old rules word for word (`MORE` in `lineup-bank.js`). Two sets
+  with the same rule don't meet in one game. Planet sizes and temperatures checked against NASA's fact sheet; the other dates and
+  measurements were not looked up one by one, only the doubtful ones.
+- What a TV remembers: Sketchy Alibi and Warmer Colder had no memory at all, Fair Point kept 30 opinions, Category Crasher 40 words, Letter
+  Lists 72, Hands Up 100, Sort It Out 44. They now go through (nearly) the whole list first (`FRESH_FIRST` and `SEEN_CAP` in js/tv.js; checks in
+  `test/depth.test.js`).
+- Checked: all unit tests; browser tests for the eleven changed games that have one; phone pictures at 390x844 and 375x667 for Letter Lists,
+  Sketchy Alibi, Fair Point and Sort It Out. No new line is longer than the longest old one in its game. Not checked: a real phone or TV.

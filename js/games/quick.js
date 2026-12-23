@@ -515,7 +515,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     rounds, n: 0,
     picks: {}, guesses: {},
     scores, gained: {}, titles: {},
-    used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-120),
+    used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-200),
     deadline: Date.now() + TIMES.vote,
   };
   // Double down on your read (8 Dec, C077): stake a round; score in it and its points double, miss and lose 100.

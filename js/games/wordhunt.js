@@ -2,6 +2,7 @@
 // Everyone else asks questions out loud to find it before time runs out. But one player, the Mole,
 // secretly knows the word too and steers the group. Find the word, then find the Mole. 
 import { esc } from '../ui.js';
+import { freshFirst, remember } from './cards.js';
 import { WORDS } from './imposter.js';
 import { deal, winnerLine, winnerSay } from './say.js';
 import { knock } from '../knock.js';
@@ -22,9 +23,9 @@ export const TIMES = { pick: 30000, ask: 240000, vote: 45000, end: 10000 };
 const POOL = Object.entries(WORDS).flatMap(([cat, w]) => Object.keys(w).map(word => ({ cat, word })));
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function setup(players, rnd = Math.random) {
+export function setup(players, rnd = Math.random, prev = null) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
-  const s = { game: 'wordhunt', players: order, rounds: Math.min(order.length, 4), r: 0, round: 0, scores: Object.fromEntries(order.map(p => [p.pid, 0])) };
+  const s = { game: 'wordhunt', players: order, rounds: Math.min(order.length, 4), usedOptions: (prev?.usedOptions || []).filter(i => i < POOL.length), r: 0, round: 0, scores: Object.fromEntries(order.map(p => [p.pid, 0])) };
   start(s, Date.now(), rnd);
   return s;
 }
@@ -33,7 +34,9 @@ function start(s, now, rnd) {
   s.host = s.players[s.r % s.players.length].pid;
   const others = s.players.filter(p => p.pid !== s.host);
   s.mole = others[Math.floor(rnd() * others.length)].pid;
-  s.options = shuffle([...POOL], rnd).slice(0, 3);
+  // Words this TV hasn't offered come first (23 Dec: they were picked at random every time).
+  const ids = freshFirst(POOL.map((_, i) => i), s.usedOptions, rnd).slice(0, 3); s.usedOptions = remember(s.usedOptions, ids, POOL.length);
+  s.options = ids.map(i => POOL[i]);
   s.word = null; s.tokens = { yes: 0, no: 0, warmer: 0, colder: 0 }; s.log = [];
   s.found = null; s.votes = {}; s.result = null;
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
