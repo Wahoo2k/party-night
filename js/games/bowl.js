@@ -1,6 +1,7 @@
 // Name Jar (was Salad Bowl; renamed 11 Dec): everyone secretly adds names to the bowl. Two teams play three rounds with the same names:
 // 1) describe it, 2) one word only, 3) act it out. (The old parlour game.)
 import { esc, resultBeat, payCard } from '../ui.js';
+import { quote } from '../reel.js';
 import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
 import { isRude } from '../names.js';
 import { freshFirst, remember, nextOf } from './cards.js';
@@ -136,6 +137,7 @@ function endTurn(s, now) {
   if (call.right) { s.teamScore[other]++; (s.callPts ||= [0, 0])[other]++; (s.roundPts ||= [0, 0])[other]++; }
   (s.hist ||= []).push(got); s.calls = {}; s.typed = [];
   (s.turnLog ||= []).push({ round: s.round, giver: nameOf(s, giver(s)), team: playing(s), got });   // for the round's best turn
+  if (got > 1) (s.reel ||= []).push({ pid: giver(s), t: playing(s), r: s.round, n: got, names: s.log.filter(l => l.result === 'got').map(l => l.name).slice(0, 2) });   // for the highlight reel
   s.lastTurn = { team: playing(s), giver: nameOf(s, giver(s)), giverPid: giver(s), log: s.log, round: s.round, call, roundPts: [...(s.roundPts || [0, 0])], id: (s.hist || []).length };
   s.giverIdx[playing(s)]++;
   s.card = null; s.fog = false;
@@ -397,4 +399,14 @@ export function renderPhone(v, el, send) {
   if (snf) { const inp = snf.querySelector('#sni'); inp.value = snipeDraft; inp.oninput = () => (snipeDraft = inp.value); snf.onsubmit = e => { e.preventDefault(); const x = inp.value.trim(); if (!x) return; snipeDraft = ''; inp.value = ''; send({ type: 'snipe', text: x }); }; }
   el.querySelector('[data-got]')?.addEventListener('click', e => { e.target.disabled = true; try { navigator.vibrate?.(30); } catch {} send({ type: 'got', card: v.cardId }); });
   el.querySelector('[data-skip]')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'skip', card: v.cardId }); });
+}
+
+// The highlight reel (js/reel.js): the best turns of the game, one per player while there is a choice, best last.
+export function reelPicks(s) {
+  const out = []; for (const x of [...(s.reel || [])].sort((a, b) => b.n - a.n || b.r - a.r)) if (out.length < 2 && !out.some(o => o.pid === x.pid)) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => quote({ kick: i === k.length - 1 ? 'The turn of the game' : 'On a roll', ask: ROUNDS[x.r].name, text: `${x.n} names in one turn`, by: [nameOf(s, x.pid)], byLine: 'Clues by', crowd: s.players.filter(p => s.teamOf[p.pid] === x.t && p.pid !== x.pid).map(p => p.name), foot: `${x.names.join(', ')}${x.n > x.names.length ? '…' : ''}`, end: 'cheer' }));
 }

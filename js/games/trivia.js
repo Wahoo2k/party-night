@@ -3,6 +3,7 @@
 // that everyone answers at once (no bet); and the final, the Last Card, where everyone answers first and then bets on
 // how sure they are.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { shatter } from '../knock.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
 import { freshFirst, remember } from './cards.js';
@@ -165,6 +166,9 @@ function reveal(s, now, right) {
   s.phase = 'reveal';
   s.deadline = now + TIMES.reveal;
   s.revealRight = right;
+  if (s.cur) { const at = { c: s.cats[s.cur.c], r: s.cur.r, v: value(s) }, wrong = (s.attempts || []).filter(x => !x.right && x.text.trim());   // for the highlight reel
+    if (right && s.lastAnswer?.right) (s.reel ||= []).push({ kind: 'right', ...at, pid: s.lastAnswer.pid, text: s.lastAnswer.text, amt: s.lastAnswer.amt, after: wrong.map(x => x.pid) });
+    for (const x of wrong) (s.reel ||= []).push({ kind: 'wrong', ...at, pid: x.pid, text: x.text }); }
 }
 
 function judge(s, pid, text, now) {
@@ -572,3 +576,15 @@ const audKey = s => (s.cur && s.buzzer ? `t${s.cur.c}.${s.cur.r}.${s.buzzer}` : 
 export function audienceView(s, pid) { if (s.phase !== 'answer' || !audKey(s)) return s.aud?.done && s.audLast ? audQuiz(s, s.aud.key, pid, 'Did they get it?', ['Right', 'Wrong'], false) : null; const v = audQuiz(s, audKey(s), pid, `Will ${nameOf(s, s.buzzer)} get it right?`, ['Right', 'Wrong'], true); v.options = [{ v: 'y', label: 'Right' }, { v: 'n', label: 'Wrong' }]; return v; }
 export function audienceAct(s, pid, a) { if (s.phase === 'answer' && audKey(s) && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) audPick(s, audKey(s), pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'answer' && audKey(s) ? `Audience: right or wrong? Call it on your phones${audCount(s, audKey(s)) ? ` (${audCount(s, audKey(s))} in)` : ''}` : ''; }
+
+// The highlight reel (js/reel.js): a wrong answer to the easiest question, then the most valuable right one.
+export function reelPicks(s) {
+  const all = s.reel || [], best = all.filter(x => x.kind === 'right').sort((a, b) => b.amt - a.amt || b.after.length - a.after.length)[0], bad = all.filter(x => x.kind === 'wrong' && !(best && x.c === best.c && x.r === best.r)).sort((a, b) => a.v - b.v)[0];
+  return [bad, best].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => { const ask = CATEGORIES[x.c].clues[x.r].q; return x.kind === 'wrong'
+    ? quote({ kick: 'A very confident answer', ask, text: x.text, by: [N(x.pid)], byLine: 'Answered by', foot: 'It was not', ms: 5400 })
+    : quote({ kick: 'The biggest answer of the game', ask, text: x.text, by: [N(x.pid)], byLine: 'Answered by', crowd: x.after.map(N), mood: 'sad', foot: `${x.amt.toLocaleString()} points${x.after.length ? `, after ${x.after.length} wrong` : ''}`, end: 'cheer', ms: 5400 }); });
+}

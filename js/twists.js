@@ -156,7 +156,7 @@ const nm = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someo
 export function twTv(s, now = Date.now()) {
   const t = s.tw; if (!t) return null;
   return {
-    double: t.double,
+    double: t.double, sharp: !!t.sharp,
     frozen: Object.entries(t.frozen).map(([pid, by]) => ({ name: nm(s, pid), by: nm(s, by), left: Math.max(0, Math.ceil((t.at + TW.freezeMs - now) / 1000)) })),
     jam: t.jamCfg || null, plays: t.plays.map(x => ({ name: nm(s, x.pid), kind: x.kind, target: x.target ? nm(s, x.target) : '' })), underdog: t.underdog ? nm(s, t.underdog) : '',
     events: t.events.map(e => e.kind === 'bet' ? { cls: e.ok ? 'win' : 'lose', text: e.ok ? `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)}: +${e.n}` : (e.n ? `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)} and lost ${e.n}` : `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)}. Wrong horse, but nothing was riding on it`) }
@@ -203,7 +203,7 @@ export function twTvHtml(tw, settled) {
   if (settled) return tw.events.length ? `<div class="twev">${tw.events.map((e, i) => `<span class="${e.cls}" style="animation-delay:${i * 0.25}s">${esc(e.text)}</span>`).join('')}</div>` : '';
   const f = tw.frozen.filter(x => x.left > 0);
   const said = { down: x => `⚡ ${esc(x.name)} doubled down`, steal: x => `🎯 ${esc(x.name)} is stealing from ${esc(x.target)}`, freeze: x => `🧊 ${esc(x.name)} froze ${esc(x.target)} for next round`, bet: x => `🎲 ${esc(x.name)} is backing ${esc(x.target)}`, jam: x => `${tw.jam?.icon || '🌀'} ${esc(x.name)} ${esc(tw.jam?.verb || 'jammed')} ${esc(x.target)}` };
-  return tw.double || f.length || tw.plays.length || tw.underdog ? `<div class="twchips">${tw.underdog ? `<span class="gtwist dog">🎁 Underdog boost: ${esc(tw.underdog)} gets an extra Double down${tw.jam ? ` and ${esc(tw.jam.name)}` : tw.sharp === false ? '' : ' and Steal'}</span>` : ''}${tw.double ? '<span class="gtwist dbl">✨ Double points</span>' : ''}${f.map(x => `<span class="gtwist ice">🧊 ${esc(x.name)} is frozen: ${x.left}</span>`).join('')}${tw.plays.map(x => `<span class="gtwist dare">${said[x.kind](x)}</span>`).join('')}</div>` : '';
+  return tw.double || f.length || tw.plays.length || tw.underdog ? `<div class="twchips">${tw.underdog ? `<span class="gtwist dog">🎁 Underdog boost: ${esc(tw.underdog)} gets an extra Double down${tw.jam ? ` and ${esc(tw.jam.name)}` : tw.sharp ? ' and Steal' : ''}</span>` : ''}${tw.double ? '<span class="gtwist dbl">✨ Double points</span>' : ''}${f.map(x => `<span class="gtwist ice">🧊 ${esc(x.name)} is frozen: ${x.left}</span>`).join('')}${tw.plays.map(x => `<span class="gtwist dare">${said[x.kind](x)}</span>`).join('')}</div>` : '';
 }
 
 // One twist's button: its name, and under it how many are left. Shared with the games that draw their own.

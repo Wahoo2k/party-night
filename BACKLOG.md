@@ -7954,6 +7954,16 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
   (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
 
+## 23 Dec: highlight reels, six more (admin TVs only)
+Deep Cut: the answer most players shared, the deepest finds. Fair Point: the best case and the best comeback. Trivia Board: a confident wrong answer, the
+most valuable right one. Brain Teasers: the one nobody cracked, the one the fewest did. A to Boom: the word the room threw out, the best word, the last one
+standing. Flicker Phrase: a solve that was not, the most one letter earned.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+
+## 23 Dec: highlight reels, six more, team games included, and Groan Town's new winner scene (admin TVs only)
+Bump Off, Lob Squad, Name Jar, Picture Charades, Bridge Out and Werewolf. A team win (`teamCeremony` in js/tv.js) now hands over to the reel like a player's
+win does. Groan Town: a roadside DINER sign stands at the left and nothing sits behind the winner's face any more.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: play-test of the customer games, batch 4
 - Silly Story: a player's word that opens a sentence gets a capital; the phone keyboard no longer capitalizes words that land mid-sentence.
 - Fill in the Funny (partner prompts): same for a blank in the middle ("we got Interpretive dance"). Name Jar: the keyboard capitalizes each word of a name.
@@ -7964,8 +7974,24 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
   game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
   "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.
 
+## 23 Dec: highlight reels, seven more (admin TVs only), and a Tile Trail fix for everyone
+Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz and Top of the List.
+- Fixed for everyone: Tile Trail's Word Wall threw an error on a redraw, because the new "keep what has not changed" drawing (js/keepdom.js) leaves the wall in
+  place and its empty spot is gone.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: play-test of the customer games, batch 5
 - Tile Trail: the letters are a third bigger on the TV while the clock runs.
 - Title cards of the team games: the title is white (Name Jar's was peach on orange).
 - Name Jar: "(2 in)" no longer splits over two lines.
 - Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.
+- Face Down with 7 or 8: four seats a row with the name beside the face; names went from about 9 to 14 px at 960×540 and the card backs are bigger.
+- 23 Dec, small rooms on admin-linked TVs (batch 10 of the unreleased-games play-test): bigger cards and text in The Cookie Jar and Face Down with few players, bigger copies in Draw What I Say when there are one or two, its "Picture 1 of 6" line moved off the board's top rail, bigger names in Mix-Up Monster with up to five monsters, and Category Crasher's face no longer touches the line under it. Checked in pictures at 960×540; the one-or-two-copies size was not seen with real drawings, and no real TV was used.
+
+## 23 Dec: play-test of the customer games, batch 6
+- Who Said That?, Two Truths and a Lie: the TRUE stamp hung out of the bottom of its card; it is centered and tilted like the LIE stamp.
+- GOAT Toss: a player who had walked away still got a free first toss every round and won a test game. After one whole round without a
+  choice they sit out ("Sitting out" on their pen) until they toss again. `s.idle` in js/games/ducks.js.
+- "1 watching" sat at the top right over the clock and the last player's points; during a game it is a line in the join badge.
+- Read the Room, Head to Head: the two faces on the seesaw sat on top of the question.
+- The TV's "Underdog boost" promised an extra Steal in every game whose twist is Double down only; no game has a Steal since 19 Dec. It
+  says what they get (test/twists.test.js).

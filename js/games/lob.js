@@ -11,6 +11,7 @@
 // The TV works every throw out in one go (lob-sim.js) and then plays it, so phone delay never matters.
 // Art: Blender stills from tools/clips/snow.py, drawn on one <canvas> that is kept across redraws.
 import { esc, payCard, nameList } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { W, THROWS, KINDS, FAR, farBonus, fortR, hill, ground, handAt, heartAt, preview, fly, rng } from './lob-sim.js';
@@ -103,6 +104,8 @@ function score(s, now) {
     if (!me.hits.length) me.near = q.bangs.map(b => b.near).find(Boolean) || '';
     s.last[q.pid] = q.pts.slice(-2); s.scores[q.pid] += me.got; s.stat[q.pid].best = Math.max(s.stat[q.pid].best, me.got);
   }
+  for (const r of Object.values(rows)) { if (r.hits.length) (s.reel ||= []).push({ kind: 'hit', pid: r.pid, who: r.hits, far: Math.round(Math.max(...r.hits.map(v => Math.abs(s.at[v] - s.at[r.pid])))), got: r.got }); if (r.own) (s.reel ||= []).push({ kind: 'own', pid: r.pid }); }   // for the highlight reel
+  if (s.reel) { const best = (f, by) => s.reel.filter(f).sort(by)[0]; s.reel = [...new Set([best(x => x.kind === 'own'), best(x => x.kind === 'hit', (a, b) => b.far - a.far), best(x => x.kind === 'hit', (a, b) => b.who.length - a.who.length || b.got - a.got)])].filter(Boolean); }   // only the best of each is kept
   s.res = Object.values(rows); s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 function nextTurn(s, now) {
@@ -590,4 +593,12 @@ export function addPlayer(s, p) {
   s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = stat0(); s.at[p.pid] = +x.toFixed(2);
   if (s.phase === 'aim') s.mv[p.pid] = s.start[p.pid] = startAim(s, p.pid);
   if (s.res) s.res.push({ pid: p.pid, k: '', hits: [], by: [], ice: [], own: false, far: 0, near: '', got: 0 });
+}
+
+// The highlight reel (js/reel.js): somebody who hit their own fort, the longest throw that landed, and the throw that hit the most.
+export function reelPicks(s) { const all = s.reel || [], own = all.find(x => x.kind === 'own'), hit = all.filter(x => x.kind === 'hit'); return [own, ...hit.map((x, i) => ({ ...x, kind: i === 0 ? 'far' : 'most' }))].filter(x => x && (x.kind !== 'most' || x.who.length > 1)); }
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'own' ? quote({ kick: 'Wrong fort', text: 'Hit their own fort', by: [N(x.pid)], byLine: 'Thrown by', mood: 'sad', foot: 'It looked good leaving the hand' })
+    : quote({ kick: x.kind === 'far' ? 'The longest shot of the game' : 'One throw, everybody ducks', text: x.kind === 'far' ? 'All the way across' : `${x.who.length} forts in one throw`, by: [N(x.pid)], byLine: 'Thrown by', crowd: x.who.map(N), mood: 'sad', foot: `${x.got} points`, end: 'cheer' }));
 }
