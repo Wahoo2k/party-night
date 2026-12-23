@@ -519,11 +519,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     deadline: Date.now() + TIMES.vote,
   };
   // Double down on your read (8 Dec, C077): stake a round; score in it and its points double, miss and lose 100.
-  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind), barAny: 'read the room or your friend right' });
+  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind), barAny: 'read the room or a friend right' });
   twRound(s, 1, Date.now());
   return s;
 }
-const barOf = kind => (kind === 'meter' ? 'guess the right share' : kind === 'mlt' || kind === 'duel' ? 'side with the room' : 'read your friend right');
+const barOf = kind => (kind === 'meter' ? 'guess the right share' : kind === 'mlt' || kind === 'duel' ? 'side with the room' : 'read a friend right');
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
