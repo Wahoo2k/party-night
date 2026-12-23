@@ -1,7 +1,7 @@
 # Couch Commotion: working notes for Claude
 
 Party games for the TV: `tv.html` is the host screen, `play.html` the phone, `site/` the marketing site. Live at
-https://couchcommotion.com (GitHub Pages from `main`: a push is a release). Owner: Tom, Toolshed Apps LLC.
+https://couchcommotion.com (GitHub Pages from `main`: a push is a release once its tests pass). Owner: Tom, Toolshed Apps LLC.
 
 Start with `git pull -q --rebase`: a local checkout can be far behind `main` (on 7 Dec Tom's Mac was 344 commits
 behind). Then read the end of `BACKLOG.md`: it is the dated log of what changed and what was and was not verified.
@@ -23,7 +23,8 @@ Add an entry there for anything you ship.
   buttons, nothing that leads to checkout. Read `tvapp/STORE.md` before touching the lock screen or the apps.
 
 ## Commands
-- Tests: `for t in test/*.test.js; do timeout 200 node $t; done` (all must pass before a push).
+- Tests: `bash tools/unit.sh` (about a minute; all must pass before a push). GitHub runs them again on every push to `main`
+  (`.github/workflows/release.yml`) and publishes the site only if they pass: after a push, check that the Release run is green.
 - Local run: `python3 tools/serve.py` (port 8765; the desktop app's "couch-local" in `.claude/launch.json`), then
   `tv.html?local=1` and `play.html?local=1` in the same browser. `&plainbots=1` names bots without "Bot" (for
   screenshots). Not `python3 -m http.server`: it queues only 5 connections and drops pages when several load at once.

@@ -1440,11 +1440,11 @@ const remotePid = () => (host.settings.remote === false ? null : host.players.fi
 function sendViews(force) {
   if (!room) return;
   if (!force && phoneHold && Date.now() < phoneHold && !host.paused) return;   // a reveal is still playing on the TV: phones hear the outcome when it has finished
-  trackScores();
+  try { trackScores(); } catch (e) { reportFault(e); }
   if (kidBoosted) { kidBoosted = false; setTimeout(changed, 30); }   // the TV shows the kid bonus too
   for (const p of [...host.players, ...host.audience]) {
     if (p.bot) continue;
-    const v = JSON.stringify(viewFor(p.pid));
+    let v; try { v = JSON.stringify(viewFor(p.pid)); } catch (e) { reportFault(e); continue; }   // one phone's trouble must not cost the others their screens
     if (force || lastSent[p.pid] !== v) {
       lastSent[p.pid] = v;
       sendView(p, JSON.parse(v));
@@ -1528,6 +1528,12 @@ function noteAsked() {
   const list = (store.get('pg-asked') || []).filter(x => x !== q); list.push(q); store.set('pg-asked', list.slice(-300));
 }
 function changed() {
+  try { beforeDraw(); } catch (e) { gameFault(e, 'draw'); save(); }
+  render();
+  fresh = false;
+  sendViews();
+}
+function beforeDraw() {
   noteAsked();
   try { if (host.state) game()?.onTv?.(host.state, { wordsFn, local: LOCAL_TV }); } catch {}
   // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
@@ -1563,10 +1569,35 @@ function changed() {
   twWatch();
   checkFinal(); nightClip(); beamClip();
   countNight();
-  render();
-  fresh = false;
-  sendViews();
 }
+
+// A mistake in one game must not take the game night with it (Tom, 23 Dec). Before this, an error while drawing left the
+// TV on an old screen while the phones went on, and an error in the clock came back every second with no way forward.
+// Now the error is still reported (thrown again on its own, so the admin page and the browser tests see it, once each),
+// the phones keep getting their screens, and a bar on the TV offers Next, or the way back to the games if Next fails too.
+// test/fault-e2e.mjs plants each kind of error.
+const faultsSaid = new Set(); let trouble = null, tickFails = 0;   // trouble: { kind: 'draw' | 'tick' | 'next', at: the step it happened on }
+const stepKey = () => [host.gameId, host.state?.phase, host.state?.round ?? '', host.state?.n ?? ''].join('|');
+function reportFault(e) {
+  const k = host.gameId + '|' + (e?.message || e);
+  if (faultsSaid.has(k)) return; faultsSaid.add(k);
+  setTimeout(() => { throw e; });
+}
+function gameFault(e, kind) { reportFault(e); if (host.state) { const at = stepKey(); if (!(trouble?.kind === 'next' && trouble.at === at)) trouble = { kind, at }; troubleBar(); } }
+function troubleBar() {
+  if (trouble && (!host.state || trouble.at !== stepKey())) trouble = null;
+  let el = document.getElementById('gamefault');
+  if (!trouble) return el?.remove();
+  const out = trouble.kind === 'next' || host.state.phase === 'over', act = out ? 'lobby' : 'next';
+  if (el?.dataset.act === act) return;
+  el?.remove();
+  el = Object.assign(document.createElement('div'), { id: 'gamefault' }); el.dataset.act = act; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${out ? 'This game hit a problem.' : 'This screen hit a problem. Scores are safe.'}</span><button class="btn" data-host="${act}">${out ? 'All games' : 'Next'}</button>`;
+  el.querySelector('button').onclick = () => hostAction(act);
+  document.body.append(el);
+}
+// What the TV shows now, as a key: 'fault' when the game can't say, so the screen isn't redrawn every second for it.
+const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFault(e, 'draw'); return 'fault'; } };
 
 // ---------- twists, made impossible to miss ----------
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
@@ -1929,7 +1960,7 @@ function handleAct(pidFrom, rawAct) {
     const who = host.players.find(p => p.pid === m.pid);
     if (a?.type !== 'draft' && a?.type !== 'solveType') for (const t of textsIn(a)) { typedNow = true; recentTexts = [{ t, name: who?.name || '' }, ...recentTexts.filter(x => x.t.toLowerCase() !== t.toLowerCase())].slice(0, 30); }
     if (game().liveAct?.(host.state, m.pid, a, Date.now())) return;   // a live count the game draws itself (Medal Rush, Pie Panic): no full update
-    game().act(host.state, m.pid, a, Date.now());
+    try { game().act(host.state, m.pid, a, Date.now()); } catch (e) { reportFault(e); return changed(); }
     if (sfx.on && !['draft', 'dial', 'tap', 'flip', 'toss', 'solveType'].includes(a?.type) && Date.now() - lastLock > 150) { lastLock = Date.now(); play('lockin'); }
     changed();
   }
@@ -2971,7 +3002,8 @@ function hostAction(a) {
   // after a tenth of a second (17 Dec flash sweep). The standings take a press only once they've been up a moment.
   if (a === 'next' && stand.el) { if (Date.now() - stand.at < 1500) return; return stand.skip(); }
   if (a === 'next' && !standPass) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
-  game().hostAct(host.state, a, Date.now());
+  const was = JSON.stringify(host.state);
+  try { game().hostAct(host.state, a, Date.now()); } catch (e) { host.state = JSON.parse(was); gameFault(e, 'next'); }
   changed();
 }
 
@@ -3553,6 +3585,21 @@ function settleRedraw(seen) {
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
+  try { render0(); } catch (e) { if (!host.state) throw e; gameFault(e, 'draw'); }
+  troubleBar();
+}
+// The game's own screen. If the game can't draw it, a plain one stands in, so an old question isn't left up.
+function drawGame() {
+  let v;
+  try { v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); return; } /* the game patched its own screen (bluff's reveal) */ }
+  catch (e) { if (!v) lastViewKey = 'fault'; return plainStage(e); }
+  app.classList.toggle('redraw', !fresh);
+  const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy();
+  try { game().renderTV(v, app); } catch (e) { return plainStage(e); }
+  if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
+}
+function plainStage(e) { gameFault(e, 'draw'); app.innerHTML = `<div class="stage"><div class="panel"><h1>${esc(game().meta.name)}</h1><p>Keep playing on your phones.</p></div></div>`; }
+function render0() {
   if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (roundWipe)
   sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
   if (sfx.game) warmSounds([sfx.game + '-reveal', sfx.game + '-points']);
@@ -3566,7 +3613,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); } /* the game patched its own screen (bluff's reveal) */ else { app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);} }
+  else drawGame();
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.
@@ -3642,12 +3689,14 @@ function render() {
 // AirPlay (22 Dec): the iPhone app puts this page on the TV and keeps the phone for playing. The page tells the app which
 // room it is, and the app's on-screen remote presses keys here (there is no touch or remote on that screen).
 const tellApp = m => { try { window.webkit?.messageHandlers?.ccTv?.postMessage(m); } catch { /* not in the app */ } };
+// Older browsers (iPads before Safari 16) have no requestSubmit; our forms all listen for 'submit'.
+const submitForm = f => (f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 window.ccKey = key => {
   if (key === 'Back') { window.partyBack(); return; }
   const at = document.activeElement || document.body;
   const free = at.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   // A made-up Enter doesn't press a button by itself, so press it here, unless the page already dealt with it.
-  if (key === 'Enter' && free && at.isConnected && at !== document.body) { if (at.tagName === 'INPUT' && at.form && at.type !== 'checkbox') at.form.requestSubmit(); else at.click(); }
+  if (key === 'Enter' && free && at.isConnected && at !== document.body) { if (at.tagName === 'INPUT' && at.form && at.type !== 'checkbox') submitForm(at.form); else at.click(); }
   at.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
 };
 async function connect() {
@@ -4069,7 +4118,7 @@ const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET
 
 setInterval(() => {
   if (!host.state || host.paused || stand.el || openHold) return;   // paused, the standings are up, or the host is still explaining
-  runBots();
+  try { runBots(); } catch (e) { reportFault(e); }
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
@@ -4079,11 +4128,12 @@ setInterval(() => {
   const ck = host.gameId + '|' + wasPhase, dl = host.state.deadline || 0;
   if (fullClock.k !== ck || dl > fullClock.at) fullClock = { k: ck, at: dl };
   const ranOut = expired && dl > fullClock.at - 400;
-  game().tick(host.state, Date.now());
+  try { game().tick(host.state, Date.now()); if (tickFails) { tickFails = 0; if (trouble?.kind === 'tick') { trouble = null; troubleBar(); } } }
+  catch (e) { host.state = JSON.parse(before); reportFault(e); if (++tickFails > 1) gameFault(e, 'tick'); }   // back to how it stood, not half moved on
   if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase) && (!game().TIMESUP_CLIP || game().TIMESUP_CLIP.includes(wasPhase))) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
-  if (viewKey(tvView()) !== lastViewKey) render();
+  if (viewKeyNow() !== lastViewKey) render();
   sendViews();
   // Small countdowns inside a screen (data-until = when they end) tick in place, so the screen isn't redrawn for them.
   app.querySelectorAll('[data-until]').forEach(e => { const t = String(Math.max(0, Math.ceil((+e.dataset.until - Date.now()) / 1000))); if (e.textContent !== t) e.textContent = t; });
