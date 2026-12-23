@@ -939,3 +939,5 @@ body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpgrid:not(.n1,.n2,.
 body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(-n+5),body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(-n+5)~.mdcard{width:210px;font-size:34px;padding:20px 12px}
 body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(-n+5) i.sfmini,body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(-n+5)~.mdcard i.sfmini{width:120px;height:120px}
 body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard:first-child:nth-last-child(-n+4),body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard:first-child:nth-last-child(-n+4)~.brcard{width:186px;font-size:30px}
+body.world.onstage[data-game=crew]:not(.phone) .stage .panel .muted.center{font-size:24px}
+body.world.onstage[data-game=lineup]:not(.phone) .stage .pdmiss{font-size:26px}
