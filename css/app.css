@@ -6905,7 +6905,7 @@ body.phone.ingame[data-g=lineup] .panel.tightest .llthing{font-size:14px;line-he
 body.phone.ingame[data-g=lineup] .panel.tightest .llhow{display:none}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn{min-height:30px}body.phone.ingame[data-g=lineup] .panel.tightest .llitem{margin:0;font-size:24px}body.phone.ingame[data-g=lineup] .panel.tightest .tq{margin:0}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn.on span{padding:4px 8px}
 /* Up to six gaps have room for taller buttons (23 Dec). */
 body.phone.ingame[data-g=lineup] .panel.tightest .llphone:not(:has(.llbtn:nth-of-type(7))) .llbtn{min-height:38px}
-body.phone.ingame .panel.tightest .twused{margin-bottom:6px;padding:7px 12px;font-size:14px;line-height:1.2}
+body.phone.ingame[data-g=lineup] .panel.tightest:has(.twused) .muted:has(+.tq){display:none}   /* a doubled-down note needs the round line's room */
 body.phone #twdone{min-height:44px;padding-inline:16px}
 /* 22 Dec: a game with no title clip yet: its own box picture on a plain dark card, no moon or village behind */
 .tcard.own{background:#05071a}
