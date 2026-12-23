@@ -107,9 +107,10 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'shift') {
-    for (const [pid, o] of Object.entries(s.orders)) if (now >= o.at + o.ms) {
-      const gone = quiet(s, pid); (s.missed ||= {})[o.owner] = (s.missed[o.owner] || 0) + 1;
-      if (gone) { newOrder(s, pid, now, rnd); continue; }
+    const late = Object.entries(s.orders).filter(([, o]) => now >= o.at + o.ms), gone = new Set(s.players.map(p => p.pid).filter(p => quiet(s, p)));
+    for (const owner of new Set(late.map(([, o]) => o.owner))) (s.missed ||= {})[owner] = (s.missed[owner] || 0) + 1;   // orders that run out together are one miss
+    for (const [pid, o] of late) {
+      if (gone.has(pid)) { newOrder(s, pid, now, rnd); continue; }
       s.hull--; s.shiftFail++; s.total.fail++; s.log = { done: s.log.done, fail: s.log.fail + 1, last: 'fail' };
       (s.bloopers ||= []).push({ text: o.text, caller: nameOf(s, pid), owner: nameOf(s, o.owner), sh: s.sh });
       newOrder(s, pid, now, rnd);
