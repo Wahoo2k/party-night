@@ -1736,7 +1736,8 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
 const shots = []; let shooting = false; const twSeen = new Set(), twCalls = new Map();
-function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
+function shot(x) { if (document.querySelector('.ceremony')) return;   // the game is over: a twist is no longer news
+  shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
   // A twist being played is news only until its round is scored: one still waiting by then is dropped, not shown over the results.
   let x = shots.shift(); while (x?.play !== undefined && (host.state?.tw?.n !== x.play || twSeen.has('e' + x.play))) x = shots.shift();
@@ -2310,7 +2311,7 @@ function coopCeremony() {
   host.players.forEach(p => { const r = (t.by[p.name] ||= { wins: 0, podiums: 0, games: 0, last: 0 }); r.games++; if (win) { r.pts = (r.pts || 0) + 2; r.tickets = (r.tickets || 0) + 2; } });
   t.games.push({ game: game().meta.name + ' (team)', winners: [win ? 'Everyone' : 'The TV'] });
   coopRecord(total); save();
-  document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the ending
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the ending
   const el = document.createElement('div'); el.className = 'ceremony coopend';
   el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
   // The set itself gives up, or gloats (23 Dec, admin TVs, on trial; tools/clips/coop.py): it stands at the left, the score beside it.
