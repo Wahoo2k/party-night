@@ -374,8 +374,10 @@ function finalCount() {
   // A full room doesn't fit in one column (play-through, 6 Dec: ten players ran off the top and bottom): two or three columns, read downwards.
   const cols = rows.length > 12 ? 3 : rows.length > 6 ? 2 : 1;
   const el = document.createElement('div'); el.className = 'finalcount' + (cols > 1 ? ' many' : ''); el.style.setProperty('--fcn', Math.ceil(rows.length / cols)); el.style.setProperty('--fcc', cols);
+  if (worldOn()) { el.classList.add('inplace'); el.style.background = `linear-gradient(#05071ab8,#05071a99 45%,#05071ae0),url(${worldArt()}) center/cover`; }
   // In a lowest-wins game (Hearts) points gained are bad news: red and a sad face (review 7 Dec: "+24" showed teal and happy).
   el.innerHTML = `<h2>Final scores</h2><div class="fcrows">${rows.map(r => { const f = faceOf(r.name), d = r.score - r.from, good = lowWins() ? d < 0 : d > 0; return `<div class="fcrow ${d ? 'moved' : ''}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', d ? (good ? 'wow' : 'sad') : 'happy')}</i><b>${esc(r.name)}</b><span data-from="${r.from}" data-to="${r.score}">${r.from.toLocaleString()}</span>${d ? `<em class="${good ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()}</em>` : ''}</div>`; }).join('')}</div>`;
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // nor does a late twist announcement (23 Dec)
   document.body.append(el); coverUp(el);   // the game underneath isn't drawn while the count is up (16 Dec)
   const t0 = performance.now() + 500, dur = 1600;
   const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
@@ -444,7 +446,7 @@ function afterParty() {
   runEnded();
   openVote();
   const html = afterHtml();
-  if (html.startsWith('<div class="after full"')) showEnd(html); else app.insertAdjacentHTML('beforeend', html);
+  if (html.startsWith('<div class="after full')) showEnd(html); else app.insertAdjacentHTML('beforeend', html);
   focusAfter();
 }
 // The full end screen sits on the page itself, over everything, not inside the game area (which is scaled to fit).
@@ -505,7 +507,7 @@ function afterHtml() {
     void moms;
     const extra = `${recapBtn ? '<button class="btn ghost small" data-host="recap">🎬 Recap of the night</button>' : ''}${canCrank ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}`;
     const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Browse</small><b>All games</b></span></button>`;
-    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: ${solo ? 'your score' : 'final results'}</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
+    return `<div class="after full${worldOn() ? ' inplace' : ''}"${worldOn() ? ` style="background:linear-gradient(#05071acc,#05071a99 45%,#05071ae0),url('${worldArt()}') center/cover"` : ''}><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: ${solo ? 'your score' : 'final results'}</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
   }
   return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
@@ -1366,7 +1368,7 @@ let thirtySaid = 0;
 let sixSeven = {};   // who has had the six-seven moment this game
 // A game's own "you came Nth" uses its list order; at the end, tied players get the same place as on the TV.
 const placeFix = (v, pid) => { if (v?.phase !== 'over' || !places[pid]?.n) return v; const o = { ...v }; if (typeof v.place === 'number') o.place = places[pid].n; if (typeof v.rank === 'number') o.rank = places[pid].n; return o; };
-let gains = {}, flats = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
+let gains = {}, flats = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false, marquee = false;   // marquee: the final round's sign has been up; later cards in that round are the game's own sign (23 Dec: Who Said That? showed it before every player)
 function scoreList() {
   const v = game().tvView(host.state, Date.now());
   return Array.isArray(v.scores) && v.scores[0]?.name && typeof v.scores[0].score === 'number' ? v.scores : null;
@@ -1477,7 +1479,7 @@ function checkFinal() {
   document.body.classList.toggle('finalround', finalRound);
   document.body.classList.toggle('finaldouble', finalRound && game().FINAL === 2);
   if (host.state && /^final/.test(host.state.phase) && ['funny', 'trivia', 'spin'].includes(host.gameId) && !host.comeback && !finalSaid) { finalSaid = true; setTimeout(offerComeback, 3000); }   // games with their own final (Fill in the Funny, Trivia, Spin & Solve)
-  if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); momentClip('showcard', `<small>${esc(game().meta.name)}</small><b>Final round!</b>${game().FINAL ? `<span>×${game().FINAL} points</span>` : ''}`, holdFor); }
+  if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); marquee = momentClip('showcard', `<small>${esc(game().meta.name)}</small><b>Final round!</b>${game().FINAL ? `<span>×${game().FINAL} points</span>` : ''}`, holdFor); }
 }
 
 // Extra buttons beside Pause: End game (press twice), and Hide drawing in the drawing games.
@@ -1918,9 +1920,11 @@ function announce() {
   // One player alone (6 Dec): nobody "wins", so the card and the end screen show the score instead.
   const solo1 = s.phase === 'over' && host.players.length === 1 && /wins!?$/.test(c?.sub || '') ? (() => { const r = endList()?.[0]; return r ? `${r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '')} points`.trim() : 'Nice game!'; })() : null;
   // A round's title card is the rendered round intro on trial screens (momentClip), the drawn card if that can't play.
-  const card = () => titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : '');
+  // On admin TVs the drawn card (a clip that wasn't ready in time) is the game's own dark place too (23 Dec).
+  const card = () => { titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); const k = worldOn() && document.querySelector('.tcard'); if (k) { k.classList.add('inplace'); k.style.background = `linear-gradient(#05071a99,#05071a66 45%,#05071acc),url(${worldArt()}) center/cover`; } };
   // The final round's card is the marquee (also started by checkFinal; whichever comes first plays).
   if (c?.title) checkFinal();
+  const lastSign = finalRound && !(marquee && ROUND_CLIP[host.gameId]);
   const cardLive = `<b class="momtitle">${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}`;
   const gameLive = `<div class="momgt"><b>${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}</div>`;
   // Bracket Battle (16 Dec, on trial): every match opens with the versus slam, the two answers drawn on its panels
@@ -1932,7 +1936,9 @@ function announce() {
   const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
   if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card, TITLE_HOLD)) card(); else if (!openHold && s.deadline > Date.now()) shiftTimes(s, TITLE_HOLD); }
-  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card, finalRound ? 0 : readHold(c), undefined, true)))) card(); if (c?.title) introArt = false;
+  // The last card before the podium ("Final scores") is the game's round sign on admin TVs (23 Dec), as every round's card is.
+  else if (c?.title && !introArt && s.phase === 'over' && worldOn() && ROUND_CLIP[host.gameId] && momentClip(ROUND_CLIP[host.gameId], `<b class="momtitle">${esc(c.title)}</b>${solo1 ?? c.sub ? `<span>${esc(solo1 ?? c.sub)}</span>` : ''}`, null, card, 0, undefined, true)) {}
+  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (lastSign ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, () => { if (lastSign) marquee = true; }, card, lastSign ? 0 : readHold(c), undefined, true)))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over') roundWipe();
   // A drawn round card sweeps in over 0.45 s: the old screen stays under it until it covers, so the new screen isn't
   // seen first and then again (Tom, 20 Dec, Nice Try's answer cards).
@@ -2515,7 +2521,7 @@ const TITLE_CLIPS = ['knockout', 'debate', 'monster', 'describe', 'dares', 'word
 // New-style titles (19 Dec, Tom: "Let's go with your recs"): a scene that acts out the game and ends on its name, built
 // into the picture (tools/clips/titles.py), so no words are drawn over it.
 const TITLE_OWN = new Set(['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'control', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'rebus', 'clock', 'bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib', 'agents', 'auction', 'crew', 'deepcut', 'estimate', 'letters', 'lineup', 'meld', 'pindrop', 'split', 'tower', 'alibi', 'fairpoint', 'story', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway']), TITLE_NEW = new Set(['spin', 'alibi', 'fairpoint', 'story', 'copycat', 'ducks', 'freeze', 'hide', 'hunt', 'memory', 'rps', 'sound', 'thinice', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway']);   // TITLE_NEW: rendered again since v 6
-const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800, v: 2 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000, v: 2 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
+const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500, v: 2 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800, v: 2 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500, v: 2 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800, v: 3 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500, v: 2 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000, v: 2 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
 RB_SIGN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}-sign.mp4`, ms: 2600, at: [50, RB_LOW.has(id) ? 75 : 24.1, 1] }));
@@ -3037,7 +3043,7 @@ function startGame(again) {
   host.coop = coopOn() ? { target: coopTarget() } : null;
   announceRivalry();
   { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => { flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`); momentClip('twist', `<small>Tonight's twist</small><b>${e} ${esc(n)}</b><span>${esc(d)}</span>`, holdFor); }, 1500); } }
-  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; flats = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
+  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; flats = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false; marquee = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;
