@@ -3,6 +3,7 @@
 // make you safe. 8 Dec (Tom, C054): our own finds and numbers, a gold pan instead of three chests. C157: whoever got it
 // wrong makes a side bet on who comes out of the pan richest (+50 if right), so nobody waits with nothing to do.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { pageOf } from '../reveal.js';
 import { EASY, MEDIUM, usOk, askedLast } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
@@ -105,6 +106,8 @@ function resolve(s, now, rnd) {
     right.forEach(pid => (s.scores[pid] += BET));
     events.push({ pid: rich[0], kind: 'bet', rich, right, amount: right.length ? BET : 0 });
   }
+  for (const e of events) if (e.amount > 0 && !e.consolation && ['lode', 'nugget', 'fools', 'jump'].includes(e.kind)) (s.reel ||= []).push({ kind: e.kind, pid: e.pid, to: e.target || null, n: e.amount });   // for the highlight reel
+  if (s.reel) s.reel = [['fools'], ['jump'], ['lode', 'nugget']].flatMap(k => s.reel.filter(x => k.includes(x.kind)).sort((a, b) => b.n - a.n).slice(0, 1));   // only the biggest of each is kept
   s.events = events; s.result = { before };
   s.settled = false; s.settleAt = now + TIMES.settle + Math.max(1, events.length) * TIMES.perEvent;
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -331,3 +334,12 @@ const L4 = ['A', 'B', 'C', 'D'];
 export function audienceView(s, pid) { return s.q && ['ask', 'pan', 'reveal', 'stake', 'drop'].includes(s.phase) ? audQuiz(s, 'g' + s.n, pid, s.q.q, s.q.options.map((o, i) => `${L4[i]} ${o}`), s.phase === 'ask' || s.phase === 'stake') : null; }
 export function audienceAct(s, pid, a) { if ((s.phase === 'ask' || s.phase === 'stake') && a?.type === 'aud' && s.q?.options[Number(a.pick)] !== undefined) audPick(s, 'g' + s.n, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'g' + s.n) ? ` (${audCount(s, 'g' + s.n)} in)` : ''}` : s.phase === 'pan' || s.phase === 'reveal' ? audQuizLine(s, 'g' + s.n) : ''; }
+
+// The highlight reel (js/reel.js): the most lost to fool's gold, the biggest claim jump, and the biggest find.
+export function reelPicks(s) { return s.reel || []; }
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'fools' ? quote({ kick: 'All that glitters', text: `Lost ${x.n.toLocaleString()} gold`, by: [N(x.pid)], byLine: 'Fool’s gold for', foot: 'It was so shiny' })
+    : x.kind === 'jump' ? quote({ kick: 'The claim jumper', text: `Took ${x.n.toLocaleString()} gold`, by: [N(x.pid)], byLine: 'Grabbed by', crowd: x.to ? [N(x.to)] : [], mood: 'sad', foot: x.to ? `Right out of ${N(x.to)}’s pan` : '' })
+    : quote({ kick: x.kind === 'lode' ? 'The mother lode' : 'The biggest nugget', text: `${x.n.toLocaleString()} gold`, by: [N(x.pid)], byLine: 'Found by', end: 'cheer' }));
+}

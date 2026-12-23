@@ -3,6 +3,7 @@
 // are caught score nothing and pay the callers; honest players who are called wrongly get paid by the callers.
 // Every phase is played by everyone at once (nobody waits for a turn).
 import { esc, payCard } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
 import { SLANG } from '../slang.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
@@ -98,6 +99,7 @@ function reveal(s, now) {
   const r = settle(s), before = { ...s.scores };
   for (const [pid, g] of Object.entries(r.gain)) s.scores[pid] = Math.max(0, s.scores[pid] + g);
   s.result = { ...r, before };
+  for (const x of r.rows) if (!x.wild && (x.lied || x.callers.length)) (s.reel ||= []).push({ pid: x.pid, card: x.card, claim: x.claim, lied: x.lied, callers: x.callers.slice() });   // for the highlight reel
   { const liars = r.rows.filter(x => x.lied).map(x => x.pid); const fav = s.aud?.key === 'sf' + s.i ? Object.entries(s.aud.picks) : []; s.audRight = s.audRight || {}; for (const [ap, v] of fav) if (v === 'none' ? !liars.length : liars.includes(v)) s.audRight[ap] = (s.audRight[ap] || 0) + 1; if (s.aud?.key === 'sf' + s.i) s.aud.done = true; }
   // 2 Dec (Tom): one player at a time: the claim, who called it, the real card turning over, then LIAR or HONEST.
   // Smallest claim first so the boldest one comes last.
@@ -290,3 +292,14 @@ export function audienceView(s, pid) {
 }
 export function audienceAct(s, pid, a) { if (s.phase === 'call' && a?.type === 'aud' && (a.pick === 'none' || s.players.some(p => p.pid === a.pick))) audPick(s, 'sf' + s.i, pid, a.pick); }
 export function audienceTv(s) { const n = audCount(s, 'sf' + s.i); return s.phase === 'call' ? `Audience: call a bluff on your phones${n ? ` (${n} in)` : ''}` : ''; }
+
+// The highlight reel (js/reel.js): the honest player nobody believed, the liar the room caught, and the biggest lie that worked, last.
+export function reelPicks(s) {
+  const all = s.reel || [], far = x => Math.abs(x.claim - x.card), top = (f, by) => all.filter(f).sort(by)[0], most = (a, b) => b.callers.length - a.callers.length || far(b) - far(a);
+  return [['true', top(x => !x.lied && x.callers.length > 1, most)], ['caught', top(x => x.lied && x.callers.length, most)], ['free', top(x => x.lied && !x.callers.length && far(x) > 1, (a, b) => far(b) - far(a))]].filter(([, x]) => x).map(([kind, x]) => ({ kind, ...x }));
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => quote({ kick: x.kind === 'free' ? 'The biggest lie of the game' : x.kind === 'caught' ? 'Not fooling anyone' : x.callers.length >= s.players.length - 1 ? `Nobody believed ${N(x.pid)}` : `The room was wrong about ${N(x.pid)}`, ask: `“I have a ${x.claim}”`, text: x.lied ? `It was a ${x.card}` : `It really was a ${x.card}`, by: [N(x.pid)], byLine: 'Said by', crowd: x.callers.map(N), mood: x.lied ? 'happy' : 'wow',
+    foot: x.kind === 'free' ? 'Nobody said a word' : x.callers.length === 1 ? 'One player called it' : `${x.callers.length} players called ${x.lied ? 'it' : 'liar'}`, end: x.kind === 'caught' ? 'cheer' : 'laugh' }));
+}
