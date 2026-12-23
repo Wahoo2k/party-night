@@ -92,7 +92,7 @@ function toReveal(s, now, rnd = Math.random) {
     for (let i = units.length - 1; i >= 0 && k > 0; i--) for (const p of worstFirst(units[i])) if (k > 0) { r.knocked.push(p); k--; }
     r.knocked.reverse();   // best of them first: the reveal ends on the very bottom
     for (const p of s.alive) if (!r.knocked.includes(p)) gains[p] += PTS.safe;
-    for (const p of units[0].m) if (!r.knocked.includes(p)) gains[p] += PTS.top;
+    for (const p of units[0].m) if (!r.knocked.includes(p) && s.res[p]) gains[p] += PTS.top;   // nobody had a go: nobody was best (23 Dec)
     for (const u of units) if (u.mutual) for (const p of u.m) gains[p] += PTS.mutual;
     for (const h of s.out) if (r.knocked.includes(s.bets[h])) { gains[h] += PTS.bet; r.called.push(h); }
     s.jar += PTS.jarStep;

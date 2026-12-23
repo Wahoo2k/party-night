@@ -483,7 +483,7 @@ body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkhe
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkheck em{position:absolute;left:50%;top:64px;transform:translateX(-50%);font-size:22px;text-shadow:0 2px 3px #000}
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkcalled,body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks>small{padding:3px 14px;border-radius:10px;background:#3a060b}
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .roster{display:none}
-body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knknext{position:absolute;right:0;top:56px;margin:0}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knknext{position:absolute;right:0;top:118px;margin:0}
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .guide{margin:752px 0 0}
 
 /* ---- the games with a live scene of their own (23 Dec): the place around the picture, a rendered frame, players on plates down the side ---- */
@@ -949,3 +949,4 @@ body.world.onstage[data-game=lineup]:not(.phone) .stage .llrow{font-size:27px}
 /* Closest Wins: the answer was smaller than the question on its own reveal (23 Dec). */
 body.world.onstage[data-game=estimate]:not(.phone) .stage .panel>h2.win:not(:has(+.crowd)){margin:0;font-size:80px;line-height:1.05}
 body.world.onstage[data-game=estimate]:not(.phone) .stage .panel :is(.shres>.muted,.muted.center){font-size:26px}
+body.world.onstage[data-game=knockout]:not(.phone) .stage .panel .cat{font-size:24px}body.world.onstage[data-game=knockout]:not(.phone) .stage .knkjar small{font-size:22px}
