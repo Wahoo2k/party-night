@@ -145,7 +145,7 @@ export const QUESTIONS = [
   { q: 'What\'s the best topping for pancakes?', s: ['Maple syrup', 'Chocolate chips', 'Blueberries', 'Whipped cream'] },
   { q: 'What\'s your favorite outdoor game?', s: ['Capture the flag', 'Frisbee', 'Tag', 'Hopscotch'] },
   { q: 'If you had a magic wand, what\'s the first thing you\'d do?', s: ['Clean my room', 'Make a pizza appear', 'Fly', 'Turn my sister into a frog'] },
-  { q: 'What would you do in a snow day with no power?', s: ['Snowball fight', 'Board games', 'Build a snowman', 'Sleep'] },
+  { q: 'What would you do on a snow day with no power?', s: ['Snowball fight', 'Board games', 'Build a snowman', 'Sleep'] },
   { q: 'What\'s the weirdest food combo you like?', s: ['Fries in a milkshake', 'Pickles and peanut butter', 'Apples and cheese', 'Cereal with juice'] },
   { q: 'What\'s your favorite thing in your fridge right now?', s: ['Leftover pizza', 'Cheese', 'Juice', 'Chocolate pudding'] },
   { q: 'Which would you rather explore: a jungle, the ocean or a cave?', s: ['Jungle', 'Ocean', 'Cave', 'None, I\'m staying home'] },

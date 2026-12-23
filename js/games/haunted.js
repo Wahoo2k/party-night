@@ -100,7 +100,6 @@ export const QUESTIONS = [
   ['How many cents are in a U.S. dollar?', ['100', '10', '50', '1,000']],
   ['How many eggs are in a dozen?', ['12', '10', '6', '20']],
   ['How many legs does a cow have?', ['4', '2', '6', '8']],
-  ['What is the closest planet to Earth\'s orbit that you can see red in the night sky?', ['Mars', 'Pluto', 'Saturn', 'Neptune']],
   ['What is the Moon mostly made of?', ['Rock', 'Cheese', 'Ice', 'Metal']],
   ['Which planet do we live on?', ['Earth', 'Mars', 'Venus', 'Jupiter']],
   ['How many planets are in our solar system?', ['8', '9', '7', '10']],

@@ -238,9 +238,9 @@ function claimTv(v) {
   const el0 = Date.now() - claimAt, wrong = [0, 1, 2, 3].filter(i => i !== v.answer);
   const at = i => (i === v.answer ? TIMES.settle + 3 * TIMES.step : TIMES.settle + wrong.indexOf(i) * TIMES.step) - el0;
   const opts = `<div class="loopts rev">${v.options.map((o, i) => `<div class="loopt gcl ${i === v.answer ? 'gcright' : 'gcwrong'}" style="--gd:${at(i)}ms"><b>${L[i]}</b><span>${esc(o)}</span><em class="gccoins">🪙 ${v.totals[i]}</em></div>`).join('')}</div>`;
-  const ev = (e, k) => `<div class="grev ${e.amount ? 'lode' : 'fools'}" style="animation-delay:${TIMES.settle + 3 * TIMES.step + 600 + k * 250 - el0}ms"><i>${e.amount ? (e.all ? '⛰️' : '🪙') : '🪨'}</i><i class="tface" data-face="${esc(e.name)}"></i><span>${e.none ? `<b>${esc(e.name)}</b> placed no coins` : `<b>${esc(e.name)}</b> had ${e.on} coin${e.on === 1 ? '' : 's'} on it${e.all && e.amount ? ', all in' : ''} <em>${e.amount ? '+' + e.amount : '0'}</em>`}</span></div>`;
+  const ev = (e, k) => `<div class="grev ${e.amount ? 'lode' : 'fools'}" style="animation-delay:${TIMES.settle + 3 * TIMES.step + 600 + k * 250 - el0}ms"><i>${e.amount ? (e.all ? '⛰️' : '🪙') : '🪨'}</i><i class="tface" data-face="${esc(e.name)}"></i><span>${e.none ? `<b>${esc(e.name)}</b> ${v.events.length > 6 ? 'no coins' : 'placed no coins'}` : `<b>${esc(e.name)}</b> ${v.events.length > 6 ? `${e.on} coin${e.on === 1 ? '' : 's'}` : `had ${e.on} coin${e.on === 1 ? '' : 's'} on it`}${e.all && e.amount && v.events.length < 7 ? ', all in' : ''} <em>${e.amount ? '+' + e.amount : '0'}</em>`}</span></div>`;
   const list = v.events.slice(0, 12);
-  return `${head}<div data-owntime>${opts}<div class="grevents">${list.map(ev).join('')}</div></div><button class="btn ghost" data-host="next">Finish</button>`;
+  return `${head}<div data-owntime>${opts}<div class="grevents ${list.length > 6 ? 'many' : ''}">${list.map(ev).join('')}</div></div><button class="btn ghost" data-host="next">Finish</button>`;
 }
 // The gold pan, drawn (C054): a dark rim, river gravel, and flecks of gold that catch the light.
 const PAN = '<div class="grpan" aria-hidden="true"><i class="grgravel"></i><i class="grfleck f1"></i><i class="grfleck f2"></i><i class="grfleck f3"></i><i class="grfleck f4"></i></div>';
