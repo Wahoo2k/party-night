@@ -7,5 +7,12 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.css'))) {
   const css = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, sel] of css.matchAll(/([^{}]+)\{/g)) if (/(^|[\s>+~,]|\*)(html[^\s>+~,]*|body(?!\.phone)[^\s>+~,]*)?:has\(/.test(sel.trim())) bad.push(f + ': ' + sel.trim().slice(0, 120));
 }
+// Nor on the frame of the TV screen (.panel, .stage, .scores): then the clock's text, once a second, restyles everything
+// in it (found 23 Dec). Give the box a class in the game's HTML instead (.panel.hasfinal, .stage.tipped).
+// Rules for body.phone are skipped by the TV and stay.
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.css'))) {
+  const css = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, sel] of css.matchAll(/([^{}]+)\{/g)) if (sel.split(/,(?![^(]*\))/).some(s => !/body\.phone/.test(s) && /\.(panel|stage|scores)(?![\w-])[^\s>+~,]*:has\(/.test(s))) bad.push(f + ': ' + sel.trim().slice(0, 120));
+}
 assert.deepEqual(bad, [], 'a bare or page-wide :has() slows every screen');
 console.log('hasrule ok');

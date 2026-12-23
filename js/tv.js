@@ -35,6 +35,7 @@ import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
+import { remember, redraw, swapNodes } from './keepdom.js';
 import { loadBots, botView } from './games/bot-brain.js';
 import { absentWait } from './absent.js';
 import { takeFx } from './fxgate.js';
@@ -116,7 +117,7 @@ const RB_AT = { straight: [50, 82, .85], charades: [29.2, 25.9, .85], tower: [29
 RB_OWN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Signs between rounds (19 Dec, Tom: "Just do them all"): a sign in the game's own material drops into the game's place, or
 // comes up from below where the top of the scene is the good part (RB_LOW, the same list as LOW in tools/clips/podium.py).
-const RB_SIGN = ['agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt'], RB_LOW = new Set('werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
+const RB_SIGN = ['medals', 'bumpoff', 'lob', 'groan', 'bridge', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt'], RB_LOW = new Set('lob bridge werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
 RB_SIGN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
@@ -492,7 +493,7 @@ function afterHtml() {
   // shown): this game's top three, tonight's standings for everyone, and what's next.
   if (pod) {
     countNight();
-    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 16) : [];   // everyone up to 16, in two columns past 8 (review 8 Dec: 16 players showed 8)
+    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 20) : [];   // everyone, in two columns past 8 (review 8 Dec: 16 players showed 8)
     // In two columns the list reads down the left column, then down the right one (the grid fills row by row).
     const half = Math.ceil(tn.length / 2), tnOrder = tn.length > 8 ? Array.from({ length: tn.length }, (_, j) => (j % 2 ? half + (j - 1) / 2 : j / 2)).filter(i => i < tn.length) : tn.map((_, i) => i);
     const tnr = i => tn.findIndex(([, r]) => (r.pts || 0) === (tn[i][1].pts || 0) && (r.wins || 0) === (tn[i][1].wins || 0)) + 1;   // level players share a place
@@ -613,7 +614,8 @@ function runBeats() {
   beats.last = dueOf(top);
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.dataset.beatSnd && sfx.on) { const [snd, at] = el.dataset.beatSnd.split('@'); setTimeout(() => { if (el.isConnected) play(snd); }, +at || 0); }   /* a sound of its own, that many ms into the beat (Bracket Battle's punch) */ if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.dataset.beatSnd && sfx.on) { const [snd, at] = el.dataset.beatSnd.split('@'); setTimeout(() => { if (el.isConnected) play(snd); }, +at || 0); }   /* a sound of its own, that many ms into the beat (Bracket Battle's punch) */ if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el));
+      if (!cls && fresh) el.querySelectorAll('[data-gain]:not([data-beat])').forEach(gainFx); };   // points inside a hidden part rise when it shows, not before
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
@@ -966,7 +968,7 @@ function oddSock() {
       lastSent = {};
     }
   }
-  app.querySelectorAll('[data-who]').forEach(e => e.classList.toggle('oddsock', !!host.sock && e.dataset.who === host.sock && !e.closest('.ipstage')));
+  app.querySelectorAll('[data-who]').forEach(e => { if (!e.__tv) e.classList.toggle('oddsock', !!host.sock && e.dataset.who === host.sock && !e.closest('.ipstage')); });   // not on the score chips (__tv: decorate() put it there)
 }
 // Spotlight (5 Dec): during a tense pick the TV dims and a soft spotlight falls on the player on the spot (a game says
 // who with spotlight(state)). One fade in and out; nothing moves while it's up.
@@ -1024,26 +1026,42 @@ document.addEventListener('cc-redraw', () => { if (host.state && !host.paused &&
 // after that, instead of parsed again for every card (16 Dec: the onn box stalled as each batch of cards landed).
 const faceTpl = new Map();
 document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', el.dataset.mood || 'sad'); let t = faceTpl.get(html); if (!t) { if (faceTpl.size > 60) faceTpl.clear(); t = document.createElement('template'); t.innerHTML = html; faceTpl.set(html, t); } el.replaceChildren(t.content.cloneNode(true)); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
+// Does this box already show this character with this feeling? feel() may have changed its picture since it was drawn.
+const sameFace = (el, html) => { const im = el.firstElementChild; return !!im && el.__face !== undefined && (im.matches('img.av') ? html.includes(`src="${im.getAttribute('src')}"`) : el.__face === html); };
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
-  app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
+  // One kept from the last draw (js/keepdom.js) already has its character: only a new look or feeling is drawn.
+  app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', moodOf(p.name)); if (!sameFace(el, html)) { el.innerHTML = html; el.__face = html; } if (el.dataset.who !== p.name) el.dataset.who = p.name; const pc = p.face?.[1] || '#232a5c'; if (el.style.getPropertyValue('--pc') !== pc) el.style.setProperty('--pc', pc); });
   holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages(); spotDim(); oddSock();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
   const sc = app.querySelector('.stage > .scores');
+  const mark = new Map();   // score chip -> 'sdone' or 'swait'
   if (sc && host.state) app.querySelectorAll('.stage .roster, .stage .pickrow').forEach(r => {
+    if (r.__badge) { r.__badge = false; r.classList.remove('asbadge'); }
     const chips = [...r.querySelectorAll('.chip')], nm = el => el.textContent.replace(/[✓🔒]|✏️?/gu, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
     if (!chips.length || r.closest('.mwwin')) return;
     const info = chips.map(c => { const t = c.textContent, done = /[✓🔒]/u.test(t) || c.classList.contains('skdone') || c.classList.contains('locked'); return { name: nm(c), done, mark: done || /✏/u.test(t) || c.classList.contains('waiting') }; });
     const rows = [...sc.querySelectorAll('.srow')], find = n => rows.find(x => nm(x.querySelector('span') || x) === n);
     if (!info.some(x => x.mark) || !info.every(x => find(x.name))) return;
     const dk = scoreKeyOf(host.state); if (doneSeen.key !== dk) doneSeen = { key: dk, names: new Set() };
-    info.forEach(x => { find(x.name).classList.add(x.done ? 'sdone' : 'swait'); if (x.done && !doneSeen.names.has(x.name)) { doneSeen.names.add(x.name); if (!(moods[x.name]?.until > Date.now())) feel(x.name, 'happy', 1300); } });
-    r.classList.add('asbadge');
+    info.forEach(x => { mark.set(find(x.name), x.done ? 'sdone' : 'swait'); if (x.done && !doneSeen.names.has(x.name)) { doneSeen.names.add(x.name); if (!(moods[x.name]?.until > Date.now())) feel(x.name, 'happy', 1300); } });
+    r.classList.add('asbadge'); r.__badge = true;
   });
+  // Set and cleared together: a chip kept from the last draw still carries its old mark.
+  if (sc) sc.querySelectorAll('.srow').forEach(r => { const m = mark.get(r); r.classList.toggle('sdone', m === 'sdone'); r.classList.toggle('swait', m === 'swait'); });
   app.querySelectorAll('.srow > span:first-child, .pod > b, .roster .chip, .ccseat > b, .gfseat > b, .hseat > b, .bjseat > b, .mmcast b, .ccplayers b, .rpnames span:not(.none)').forEach(el => {
-    if (el.querySelector('.pface')) return;
+    const had = el.querySelector('.pface');
+    if (had) {
+      // Kept from the last draw: same character, brought up to date.
+      const p = had.__tv && host.players.find(x => x.name === had.dataset.who); if (!p?.face) return;
+      el.classList.toggle('away', !!(p.away && host.state));
+      const hat = hatOf(p.name); if (hat !== had.__hat) { had.classList.remove(...had.__hat.split(' ').filter(Boolean)); had.classList.add(...hat.split(' ').filter(Boolean)); had.__hat = hat; }
+      const pod = el.parentElement?.classList.contains('pod'), html = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); if (!sameFace(had, html)) { had.innerHTML = html; had.__face = html; had.style.setProperty('--pc', p.face[1]); }
+      if (!pod && avNum(p.face) !== null) had.classList.toggle('avturn', !(moods[p.name]?.until > Date.now()) && !!host.state && turnSeen.game === host.gameId && turnSeen.who === p.name && turnShown);
+      return;
+    }
     const text = el.textContent.replace(/^[^\p{L}\p{N}]+/u, '');
     const p = list.find(x => text === x.name || text.startsWith(x.name + ' ') || text.startsWith(x.name));
     if (!p?.face) return;
@@ -1051,7 +1069,7 @@ function decorate() {
     const i = document.createElement('i');
     // On the podium the winners beam and the champion keeps bouncing; whoever's turn it is stands a little taller.
     const pod = el.parentElement?.classList.contains('pod') ? el.parentElement : null, live = moods[p.name]?.until > Date.now();
-    i.className = 'pface' + hatOf(p.name); i.dataset.who = p.name; i.innerHTML = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); i.style.setProperty('--pc', p.face[1]);
+    i.className = 'pface' + hatOf(p.name); i.dataset.who = p.name; i.innerHTML = i.__face = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); i.style.setProperty('--pc', p.face[1]); i.__tv = true; i.__hat = hatOf(p.name);
     if (avNum(p.face) !== null) {
       if (pod) i.classList.add(pod.classList.contains('p1') ? 'avwin' : 'avcheer');
       else if (live) { i.classList.add(moods[p.name].how || 'avpop'); i.style.animationDelay = `-${Date.now() - moods[p.name].at}ms`; }
@@ -1816,7 +1834,7 @@ function twWatch() {
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
-  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
+  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: ${t.jamCfg || t.sharp ? 'one more of each twist' : 'an extra Double down'}!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
   if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot(downShot(e)), t.each); });
   const ek = 'e' + t.n;
@@ -2215,14 +2233,17 @@ function gainFly(el) {
   replayClass(el, 'gainbump');
   if (sfx.on && Date.now() - lastGainSnd > 150) { lastGainSnd = Date.now(); play(el.dataset.gainSnd || (tone === 'up' ? 'points' : 'thud')); }
 }
-const seatGains = () => app.querySelectorAll('.stage [data-gain]:not([data-beat])').forEach(gainFx);
+const seatGains = () => app.querySelectorAll('.stage [data-gain]:not([data-beat])').forEach(el => { if (!el.closest('.beat-off')) gainFx(el); });   // Fair Point's +500 rose before its winner was up (23 Dec)
 
 // A first-game coach: the first time a room plays one of the trickier games, a tip sits on screen for each step.
 function guideTip() {
   const g = game();
   if (!g.guide || !host.settings.howto || (host.played?.[host.gameId] || 0) > 1) return;
   const tip = g.guide(host.state);
-  if (tip) app.querySelector('.panel')?.insertAdjacentHTML('beforeend', `<div class="guide"><b>💡 First game</b> ${esc(tip)}</div>`);
+  const p = app.querySelector('.panel'), html = `<b>💡 First game</b> ${esc(tip || '')}`, old = p?.querySelector(':scope > .guide');
+  if (tip && old && old === p.lastElementChild && old.__tip === html) return;   // kept from the last draw
+  old?.remove(); p?.closest('.stage')?.classList.toggle('tipped', !!tip); if (!tip || !p) return;
+  p.insertAdjacentHTML('beforeend', `<div class="guide">${html}</div>`); p.lastElementChild.__tip = html;
 }
 
 // Card games: when a pile or hand on the TV gains cards mid-phase (a hit, a draw, a card played), the new ones fly in.
@@ -2280,6 +2301,7 @@ function coopBar() {
   b.classList.toggle('beat', tgt > 0 && total > tgt);
 }
 setInterval(coopBar, 1000);
+const COOP_SCENE = false;   // on once art/celeb/scene/coop-*.mp4 are rendered
 function coopCeremony() {
   const total = coopTotal(), tgt = host.coop?.target || 0, win = !tgt || total > tgt;
   host.counted = true;
@@ -2290,9 +2312,18 @@ function coopCeremony() {
   coopRecord(total); save();
   const el = document.createElement('div'); el.className = 'ceremony coopend';
   el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
+  // The set itself gives up, or gloats (23 Dec, admin TVs, on trial; tools/clips/coop.py): it stands at the left, the score beside it.
+  const base = `art/celeb/scene/coop-${win ? 'win' : 'lose'}`, scene = COOP_SCENE && (owned().admin || tq.has('celeb')) && !tq.has('noceleb') && !document.body.classList.contains('lite');
+  let vid = null;
+  if (scene) {
+    el.classList.add('cscene'); el.style.backgroundImage = `url(${base}.jpg?v=1)`; const box = document.createElement('div'); box.className = 'cwords'; box.append(...el.childNodes); el.append(box);
+    vid = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: `${base}.mp4?v=1` }); vid.setAttribute('muted', ''); el.prepend(vid);
+    vid.onerror = () => { vid.remove(); el.style.backgroundImage = `url(${base}-end.jpg?v=1)`; }; vid.onplaying = () => vid.classList.add('on'); setTimeout(() => vid.play().catch(() => vid.onerror()), 500);
+  }
   document.body.append(el); coverUp(el);
-  if (win) { setTimeout(() => { fireworks(fxPlay, 6); if (sfx.on) { play('fanfare'); play('cheer'); } }, 400); } else if (sfx.on) play('lose');
-  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const highlights = reelOf();   // a team's evening has its moments too
+  if (win) { setTimeout(() => { if (!scene) fireworks(fxPlay, 6); if (sfx.on) { play('fanfare'); play('cheer'); } }, 400); } else if (sfx.on) play('lose');
+  const close = () => { if (el.classList.contains('out') || !el.isConnected) return; const more = highlights && host.state?.phase === 'over'; if (!more) uncover(); el.classList.add('out'); setTimeout(() => { if (vid) freeVideo(vid); el.remove(); }, 500); removeEventListener('keydown', key, true); if (more) playReel(highlights); else focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 9000);
   return true;
@@ -2322,7 +2353,8 @@ function teamCeremony(v) {
   const clip = winClip(el, tie || pods.length !== 2);   // 19 Dec: team games never played their winner scene
   if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('fanfare'); play('cheer'); } }, 1400); if (host.settings.music) setTimeout(() => play('music-win'), 2600); }
   setTimeout(() => { if (el.isConnected && !clip?.play(() => fireworks(fxPlay, 5))) fireworks(fxPlay, 5); }, 1300);
-  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const highlights = reelOf();   // team games have a highlight reel too (23 Dec)
+  const close = () => { if (el.classList.contains('out') || !el.isConnected) return; const more = highlights && host.state?.phase === 'over'; if (!more) uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true); if (more) playReel(highlights); else focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 8000);
   return true;
@@ -2336,7 +2368,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
-const WIN_SCENE = new Set(['bumpoff', 'bridge', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
+const WIN_SCENE = new Set(['bumpoff', 'bridge', 'getaway', 'medals', 'groan', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
@@ -2457,7 +2489,7 @@ RB_SIGN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}-sig
 const HOLD_AT = c => (c.title ? 2.85 : c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
 // How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
 const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
-const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: TITLE_NEW.has(id.slice(6)) ? 7 : 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
+const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: id === 'title:thinice' ? 8 : TITLE_NEW.has(id.slice(6)) ? 7 : 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
 // The chosen game's title and round card are fetched while the room gathers, so they are there when it starts (19 Dec,
 // Tom: no new title in Nice Try on a TV playing it for the first time: it was still downloading, so the drawn card showed).
 // 20 Dec (Tom: Nice Try "jumped right into gameplay", no clip): on the onn the clip took longer than its 1.5 s to get going,
@@ -3602,9 +3634,10 @@ function renderLobby() {
 let screenRoom = null, lastScreen = '', screenTimer = null, screenSeq = 0;
 // A game that gives the audience something to do can say one line about it under its panel.
 function audLine() {
-  if (!host.audience.length || !host.state || !game().audienceTv) return;
+  if (!host.audience.length || !host.state || !game().audienceTv) return app.querySelector('.panel > .audline')?.remove();
   let t = ''; try { t = game().audienceTv(host.state) || ''; } catch { t = ''; }
-  const p = app.querySelector('.stage .panel'); if (!t || !p) return;
+  const p = app.querySelector('.stage .panel'); if (!t || !p) return p?.querySelector(':scope > .audline')?.remove();
+  const old = p.querySelector(':scope > .audline'); if (old && old === p.lastElementChild) { if (old.textContent !== '👥 ' + t) old.textContent = '👥 ' + t; return; } old?.remove();
   const el = document.createElement('p'); el.className = 'audline'; el.textContent = '👥 ' + t; p.append(el);
 }
 const watchers = {};
@@ -3676,22 +3709,25 @@ const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textConte
 // have a delay and used to replay). Reveals that work out their own delay from the time already passed are left alone.
 // The running entrances are read in one call for the whole screen (10 Dec, frame-rate log: asking each of a few hundred
 // elements for its own was a large part of every redraw during reveals on the onn box).
-function sigsOf(root) {
+function sigsOf(root, parts) {
   const m = new Map(), own = new Map();
+  if (parts && !parts.length) return m;
   try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target; if (!t || a.effect.pseudoElement || own.has(t) || a.effect.getTiming?.()?.iterations === Infinity) continue; own.set(t, a); } } catch {}
-  for (const e of root.querySelectorAll('*')) {
+  for (const e of parts ? parts.flatMap(x => x.nodeType === 1 ? [x, ...x.querySelectorAll('*')] : []) : root.querySelectorAll('*')) {
     const k = sigOf(e); let st = null;
     try { const a = own.get(e); if (a) st = { t: a.currentTime, d: a.effect.getTiming().delay || 0, name: a.animationName || '' }; } catch {}
     if (!m.has(k)) m.set(k, []); m.get(k).push(st);
   }
   return m;
 }
-function settleRedraw(seen) {
+function settleRedraw(seen, parts) {
+  if (parts && !parts.length) return;
   try {
     const left = new Map([...seen].map(([k, v]) => [k, [...v]]));
     for (const a of app.getAnimations({ subtree: true })) {
       const t = a.effect?.target, tm = a.effect?.getTiming?.();
       if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity) continue;
+      if (parts && !parts.some(x => x.contains(t))) continue;   // kept from the last draw: it carries on by itself
       if (t.closest('[data-owntime]')) continue;   // keeps its own time across redraws (Flicker Phrase's reveal)
       const list = left.get(sigOf(t)); if (!list || !list.length) continue;
       const old = list.shift(), d = tm.delay || 0;
@@ -3705,6 +3741,25 @@ function settleRedraw(seen) {
 // as the same element, so the TV does not draw it all over again each time someone locks in (3 Dec smoothness check).
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
+// The last game screen as the game wrote it, for js/keepdom.js: a redraw inside a step replaces only what differs.
+// `added`: what the last redraw built new (null: everything). ?nokeep draws the old way, to compare.
+let drawn = null, added = null;
+const keepOn = () => !tq.has('nokeep');
+const HTML = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+function writing(keep, draw) {
+  Object.defineProperty(app, 'innerHTML', { configurable: true, get() { return HTML.get.call(app); }, set(html) {
+    html = String(html);
+    let seen = null, heavy = null, out = null;
+    if (keep) try {
+      out = redraw(app, html, drawn?.rec, gone => { seen = sigsOf(app, gone); heavy = new Map(); for (const g of gone) if (g.nodeType === 1) for (const e of [...(g.matches('[data-keep]') ? [g] : []), ...g.querySelectorAll('[data-keep]')]) heavy.set(e.outerHTML, e); });
+    } catch (e) { console.warn('keepdom', e); out = null; }
+    if (!out) { const s = keep && !seen ? sigsOf(app) : null, k = keep && !heavy ? keepHeavy() : null; HTML.set.call(app, html); added = null; if (k) putBackHeavy(k); drawn = keepOn() ? { rec: remember(app, html), at: stepKey() } : null; if (s) settleRedraw(s); return; }
+    drawn.rec = out.rec; added = [...(added || []), ...out.added, ...out.touched];
+    if (heavy?.size) for (const g of out.added) for (const n of [...(g.matches('[data-keep]') ? [g] : []), ...g.querySelectorAll('[data-keep]')]) { const o = heavy.get(n.outerHTML); if (o) { swapNodes(out.rec, n, o); n.replaceWith(o); if (n === g) added[added.indexOf(g)] = o; } }
+    settleRedraw(seen, out.added);
+  } });
+  try { draw(); } finally { delete app.innerHTML; }
+}
 function render() {
   try { render0(); } catch (e) { if (!host.state) throw e; gameFault(e, 'draw'); }
   troubleBar();
@@ -3715,11 +3770,21 @@ function drawGame() {
   try { v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); return; } /* the game patched its own screen (bluff's reveal) */ }
   catch (e) { if (!v) lastViewKey = 'fault'; return plainStage(e); }
   app.classList.toggle('redraw', !fresh);
-  const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy();
-  try { game().renderTV(v, app); } catch (e) { return plainStage(e); }
-  if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
+  const keep = keepOn() && !fresh && v.phase !== 'over' && drawn?.at === stepKey();
+  const seen = fresh || keep ? null : sigsOf(app), kept = fresh || keep ? null : keepHeavy();
+  added = null;
+  try { writing(keep, () => game().renderTV(v, app)); } catch (e) { drawn = null; return plainStage(e); }
+  railScores();
+  if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app, added); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
 }
 function plainStage(e) { gameFault(e, 'draw'); app.innerHTML = `<div class="stage"><div class="panel"><h1>${esc(game().meta.name)}</h1><p>Keep playing on your phones.</p></div></div>`; }
+// Scores sit along the bottom as a row of players when the game has a plain score list beside its panel. Done as soon as a
+// game has drawn, before anything is measured: added later, it made the TV lay the whole screen out a second time.
+function railScores() {
+  const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
+  if (sc) { stg.classList.add('railed'); const n = sc.querySelectorAll('.srow').length; sc.classList.toggle('many', n > 8); sc.classList.toggle('many15', n > 14); }
+  return sc;
+}
 function render0() {
   if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (roundWipe)
   sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
@@ -3766,7 +3831,6 @@ function render0() {
   document.body.classList.toggle('nohow', !host.settings.howto || (host.played?.[host.gameId] || 0) > 1);
   const badge = document.getElementById('aud') || Object.assign(document.createElement('div'), { id: 'aud' });
   if (!badge.isConnected) document.body.append(badge);
-  badge.hidden = !host.audience.length && !watching();
   badge.textContent = [host.audience.length ? `👥 ${host.audience.length} watching` : '', watching() ? `📺 ${watching()} remote screen${watching() === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
   // The join code stays on screen all game, so anyone can join late or get back in after a dropped connection.
   let jq = document.getElementById('joinqr');
@@ -3776,6 +3840,11 @@ function render0() {
   // full screen"). Full size again at the end, when people come and go.
   jq.classList.toggle('mini', !!host.state && host.state.phase !== 'over');
   if (!jq.hidden && jq.dataset.code !== host.code) { jq.dataset.code = host.code; jq.innerHTML = `<div class="qr">${qr(joinUrl())}</div><span>Join or rejoin<b>${host.code}</b></span>`; }
+  // Who is watching goes under the join code during a game: on its own at the top right it covered the clock and the last
+  // player's points (GOAT Toss, play-test 23 Dec).
+  let wn = jq.querySelector('.jwatch'); if (!wn) { wn = Object.assign(document.createElement('small'), { className: 'jwatch' }); jq.querySelector('span')?.append(wn); }
+  if (wn.textContent !== badge.textContent) wn.textContent = badge.textContent;
+  badge.hidden = !badge.textContent || (!!host.state && !jq.hidden);
   let vb = document.getElementById('vetobar');
   if (!vb) { vb = Object.assign(document.createElement('div'), { id: 'vetobar' }); document.body.append(vb); }
   vb.hidden = !host.state;
@@ -3796,11 +3865,9 @@ function render0() {
   app.querySelectorAll('button[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
   if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent && !b.matches('.ghost[data-host=next]')); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
-  // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.
-  const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
-  if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
+  const sc = onStage ? railScores() : null;
   stageFit(app, !!onStage, `${host.gameId}|${host.state?.phase ?? host.screen}|${host.state?.round ?? ''}`);
-  if (sc && onStage) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
+  if (sc) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.
   clearTimeout(refitA); clearTimeout(refitB);
   if (onStage) { refitA = setTimeout(() => stageFit(app, true), 700); refitB = setTimeout(() => stageFit(app, true), 3600); }

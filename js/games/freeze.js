@@ -1,6 +1,7 @@
 // Freeze Dance: music plays on the TV and everyone dances. When it stops, FREEZE and tap your phone!
 // Fastest freezers score. Tap while the music is still playing and you miss the round.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { slowmoHtml } from '../reveal.js';
 import { line, winnerLine, topNames } from './say.js';
 
@@ -53,6 +54,8 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
     s.taps.forEach((pid, i) => (s.scores[pid] += PTS[i] || 1));
     // For the statue award (review 19 Dec): early taps and freeze times, every round.
     s.stat = s.stat || {}; s.players.forEach(p => { const st = (s.stat[p.pid] = s.stat[p.pid] || { early: 0, n: 0, ms: 0 }); if (s.early.includes(p.pid)) st.early++; else if (s.taps.includes(p.pid)) { st.n++; st.ms += s.tapMs?.[p.pid] ?? 0; } });
+    if (s.taps.length) (s.reel ||= []).push({ kind: 'fast', pid: s.taps[0], ms: s.tapMs?.[s.taps[0]] ?? 0 });   // for the highlight reel
+    if (s.early.length) (s.reel ||= []).push({ kind: 'early', who: [...s.early] });
     s.phase = 'result'; s.round++; s.deadline = now + TIMES.result + (close(s) ? TIMES.replay : 0);
   }
   else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now); }
@@ -149,3 +152,14 @@ export function renderPhone(v, el, send) {
 
 // A latecomer can take a seat mid-game, starting from zero.
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; }
+
+// The highlight reel (js/reel.js): the round with the most false stops, then the fastest freeze of the game.
+export function reelPicks(s) {
+  const all = s.reel || [];
+  return [all.filter(x => x.kind === 'early').sort((a, b) => b.who.length - a.who.length)[0], all.filter(x => x.kind === 'fast' && x.ms > 0).sort((a, b) => a.ms - b.ms)[0]].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'early' ? quote({ kick: 'The music was still playing', text: x.who.length === 1 ? `${N(x.who[0])} froze anyway` : `${x.who.length} players froze anyway`, crowd: x.who.map(N), mood: 'sad', foot: 'Nerves of jelly' })
+    : quote({ kick: 'The fastest freeze of the game', text: `${(x.ms / 1000).toFixed(2)} seconds`, by: [N(x.pid)], byLine: 'Frozen by', foot: 'Like a statue', end: 'cheer' }));
+}

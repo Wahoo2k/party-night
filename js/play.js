@@ -177,7 +177,7 @@ let lastPhaseSeen = '';
 // Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
 let faceOpen = false;
 // The game's own materials on the phone (css/phone-plates.css, 22 Dec): only when the TV shows the game's rendered place.
-const PLATES_V = 2, PHONE_PLATES_V = 3;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
+const PLATES_V = 2, PHONE_PLATES_V = 4;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
 // Games without a rendered place of their own yet borrow the nearest materials (all of them are on admin-linked TVs only).
 const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', groan: 'haunted', bridge: 'control', getaway: 'auction' };
 let platesFor = '';
@@ -225,7 +225,7 @@ function render0(v) {
     // One screen, no scrolling (23 Dec: 141 to 557 px hung below a small phone): the vote first, then cheering; who you are
     // rooting for folds to one line, and the screen tightens like the lobby does (fitLobby).
     app.innerHTML = `<div class="panel audpanel"><h2>You're in the audience</h2><p class="say">${v.over ? `${esc(v.game)} just finished.` : v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
-      ${v.ask ? `<div class="audask ${v.ask.options.length >= 6 && v.ask.options.every(o => String(o.label).length <= 16) ? 'pairs' : ''}"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
+      ${v.ask ? `<div class="audask ${v.ask.options.length >= 6 && v.ask.options.filter(o => String(o.label).length <= 16).length > v.ask.options.length / 2 ? 'pairs' : ''}"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${String(o.label).length > 16 ? 'wide' : ''} ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
       ${v.players.length ? `<details class="lfold" id="audfold" ${foldOpen.audfold ? 'open' : ''}><summary>${v.fan ? `💖 Rooting for ${esc(v.fan)}` : '💖 Who are you rooting for?'}</summary><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div></details>` : ''}
       <p class="muted audcheer">Cheer! Your reactions float across the TV${v.fan ? ` from ${esc(v.fan)}` : ''}.</p>
       <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${reactPic(e)}</button>`).join('')}</div>
@@ -515,7 +515,7 @@ function polish(v, wrap, isNew) {
     if (now) { const mine = words(now); for (const e of wrap.querySelectorAll(':scope > h2, :scope > p, :scope > .say')) { const w = words(e.textContent); let n = 0; mine.forEach(x => { if (w.has(x)) n++; }); if (mine.size && n >= 3 && n / mine.size >= 0.4) { now = ''; break; } } }
     const soft = go && /^\s*watch the tv/i.test(wrap.querySelector(':scope > h2')?.textContent || '');
     bar.className = 'actbar ' + (go && !soft ? 'go' : 'wait');
-    bar.innerHTML = `<b>${go && !soft ? '👉 Your move' : '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
+    bar.innerHTML = `<b>${go && !soft ? '👉 Your move' : help?.bar || '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
     // The card's own heading saying only "Watch the TV" / "Look at the TV!" under the same bar is the message twice.
     if (!(go && !soft)) { const h = wrap.querySelector(':scope > h2'); if (h && /^\W*(watch|look at) the tv\W*$/i.test(h.textContent.replace(/\s+/g, ' ').trim())) h.remove(); }
     wrap.prepend(bar);

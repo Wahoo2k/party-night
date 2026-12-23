@@ -2,6 +2,7 @@
 // The host owns the state. Phones only send actions and render the view they are sent.
 import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 
 // Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
 export const REV = 3;
@@ -108,6 +109,7 @@ function resolveNight(s, now, rnd) {
     s.died = true;
     s.reveal = { name: v.name, role: v.role };
   } else {
+    if (victim) (s.reel ||= []).push({ saved: victim, doc: doc.pid });   // for the highlight reel
     s.morning = victim ? 'Howls echoed through the night, but the Doctor got there first. Everyone survived!' : 'Everyone survived!';   // recorded ("A quiet night." had no clip)
     s.died = false;
     s.reveal = null;
@@ -140,6 +142,7 @@ function resolveVote(s, now) {
   }
   s.log.push(`Day ${s.round}: ${text}`);
   s.verdict = { text, tally, role: out ? out.role : null, name: out ? out.name : null, pid: out ? out.pid : null };
+  if (out) (s.reel ||= []).push({ pid: out.pid, role: out.role, got: Object.keys(s.votes).filter(p => s.votes[p] === out.pid) });   // for the highlight reel
   s.winner = winner(s);
   s.phase = 'verdict';
   s.deadline = now + TIMES.verdict;
@@ -357,7 +360,8 @@ export function renderTV(v, el) {
   if (v.phase === 'verdict') h = `<h2>The verdict</h2><div class="tally" data-beat="1">${v.verdict.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('') || '<div>No votes</div>'}</div><p class="say" data-beat="3">${esc(v.verdict.text)}</p><button class="btn" data-host="next">Continue</button>`;
   if (v.phase === 'over') h = `${revealStageQ(v.players.filter(p => p.role === 'W').map(p => p.name), v.winner === 'V' ? 'Caught' : 'Got away', v.winner === 'V', '<span class="ipemoji">🐺</span>', 'were the werewolves')}<img class="endscene" src="art/werewolf-${v.winner === 'V' ? 'village' : 'wolves'}.jpg" alt="" onerror="this.remove()"><h2 class="${v.winner === 'V' ? 'win' : 'lose'}">${v.winner === 'V' ? 'The village wins' : 'The werewolves win'}</h2>${v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : ''}${story(v.log)}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const reveal = v.reveal ? `<div class="reveal-card ${v.fresh ? 'flip' : 'shown'}" style="--rc:${ROLES[v.reveal.role].color}"><div class="rc-inner"><div class="rc-back"></div><div class="rc-front"><svg viewBox="0 0 100 100">${roleIcon(v.reveal.role)}</svg><b>${esc(v.reveal.name)}</b><span>${ROLES[v.reveal.role].name}</span></div></div><span class="kostamp rcko">Out</span></div>` : '';
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'night' ? 'dim' : ''}">${reveal}${h}</div>${roster}</div>`;
+  const story = h.includes('class="wwstory ');
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''} ${story ? 'hasstory' : ''}"><div class="panel ${v.phase === 'night' ? 'dim' : ''} ${story ? 'hasstory' : ''} ${h.includes('class="wwstory two"') ? 'hastwo' : ''} ${reveal ? 'hascard' : ''}">${reveal}${h}</div>${roster}</div>`;
 }
 
 // Who is in this game (review 19 Dec): the roles dealt and what each one does, so nobody has to ask mid-argument.
@@ -427,3 +431,15 @@ export function phoneHelp(v) {
 export const readyWho = s => s.players.filter(p => p.alive).map(p => p.pid);
 
 const revealStageQ = (n, st, g, art, sub) => revealStage(n, st, g, art, sub, 'Who were the wolves?');
+
+// The highlight reel (js/reel.js): the innocent the village voted out, the night the Doctor got there first, and the wolf they caught.
+export function reelPicks(s) {
+  const all = s.reel || [], most = f => all.filter(f).sort((a, b) => b.got.length - a.got.length)[0];
+  return [most(x => x.got && x.role !== 'W'), all.find(x => x.saved), most(x => x.got && x.role === 'W')].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.saved ? quote({ kick: 'Just in time', text: x.saved === x.doc ? 'Saved themselves' : `Saved ${N(x.saved)}`, by: [N(x.doc)], byLine: 'The Doctor was', foot: 'The wolves went hungry', end: 'cheer' })
+    : x.role === 'W' ? quote({ kick: 'The village got one', text: 'It was a werewolf', by: [N(x.pid)], byLine: 'Voted out:', crowd: x.got.map(N), foot: x.got.length === 1 ? 'One vote did it' : `${x.got.length} votes`, end: 'cheer' })
+    : quote({ kick: 'The village got it very wrong', text: x.role === 'S' || x.role === 'D' ? `They were the ${ROLES[x.role].name}` : `Just a ${ROLES[x.role].name}`, by: [N(x.pid)], byLine: 'Voted out:', crowd: x.got.map(N), mood: 'wow', foot: x.got.length === 1 ? 'One vote did it' : `${x.got.length} votes` }));
+}

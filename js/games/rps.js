@@ -1,6 +1,7 @@
 // Rock Paper Showdown: everyone throws at once. You score for every player your throw beats, and a throw that beats
 // nobody scores nothing, so the trick is guessing what the whole room is about to do. The last round pays double.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames } from './say.js';
 export const REV = '2026-12-07-tie';   // the phone's end screen reads winLine / tied
 
@@ -35,6 +36,9 @@ function result(s, now) {
   const before = { ...s.scores }, count = { rock: 0, paper: 0, scissors: 0 }, got = {};
   s.players.forEach(p => { if (s.picks[p.pid]) count[s.picks[p.pid]]++; });
   s.players.forEach(({ pid }) => { const t = s.picks[pid]; got[pid] = t ? count[THROWS[t][2]] * EACH * (last(s) ? 2 : 1) : 0; s.scores[pid] += got[pid]; });
+  { const top = Math.max(...Object.values(got)), who = s.players.filter(p => got[p.pid] === top).map(p => p.pid), used = Object.keys(count).filter(k => count[k]);   // for the highlight reel
+    if (s.players.length > 2 && used.length === 1) (s.reel ||= []).push({ kind: 'same', t: used[0], who: s.players.filter(p => s.picks[p.pid]).map(p => p.pid) });
+    if (top > 0 && who.length < s.players.length) (s.reel ||= []).push({ kind: 'win', t: s.picks[who[0]], who, beat: count[THROWS[s.picks[who[0]]][2]], pts: top }); }
   s.result = { before, count, got, picks: { ...s.picks } }; s.history.push(count);
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -155,4 +159,15 @@ export function renderPhone(v, el, send) {
   }
   if (!v.settled) { el.innerHTML = `${v.pick ? `<div class="rpmine">${ART[v.pick]}</div>` : ''}<h2>Watch the TV…</h2>`; return; }
   el.innerHTML = `<h2 class="${v.got ? 'win' : 'lose'}">${!v.pick ? 'Too slow!' : v.got ? `You beat ${v.beat}! +${v.got}` : 'You beat nobody'}</h2><p class="say">${v.pick ? `${THROWS[v.pick][1]}. ${v.lostTo ? `${v.lostTo} beat you.` : 'Nobody beat you.'}` : 'No throw, no points.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
+}
+
+// The highlight reel (js/reel.js): everybody throwing the same thing, then the throw that beat the most players.
+export function reelPicks(s) {
+  const all = s.reel || [];
+  return [all.find(x => x.kind === 'same'), all.filter(x => x.kind === 'win').sort((a, b) => b.beat / b.who.length - a.beat / a.who.length || b.beat - a.beat)[0]].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => (s.players.find(x => x.pid === p) || {}).name || 'Someone';
+  return reelPicks(s).map(x => x.kind === 'same' ? quote({ kick: 'Great minds', text: `Everybody threw ${THROWS[x.t][1].toLowerCase()}`, crowd: x.who.map(N), foot: 'And nobody scored a thing' })
+    : quote({ kick: 'The throw of the game', text: `${THROWS[x.t][0]} ${THROWS[x.t][1]}`, by: x.who.length === 1 ? [N(x.who[0])] : [], byLine: 'Thrown by', crowd: x.who.length > 1 ? x.who.map(N) : [], foot: `Beat ${x.beat} ${x.beat === 1 ? 'player' : 'players'} at once`, end: 'cheer' }));
 }

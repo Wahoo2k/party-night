@@ -61,8 +61,9 @@ body[data-game=fairpoint]:not(.phone),.pvbox[data-game=fairpoint],.ring[data-gam
 .fpcard p{margin:0}
 .fpcard.res b{font:800 clamp(13px,calc(1.3*var(--vw,1vw)),22px)/1 Outfit,sans-serif;color:#c8372d}
 .fpcard.res em{font:900 clamp(16px,calc(1.8*var(--vw,1vw)),32px)/1 Rubik,Outfit,sans-serif;font-style:normal;color:#1d7a4a}
-.fpgrid.fold{display:none}
-.fpfinal{position:relative;width:100%;display:grid;justify-items:center}
+/* The other cases and the winner share one spot, so in a small room the board keeps one size when the winner takes over. */
+.fpfinal{position:relative;width:100%;display:grid;place-items:center}.fpfinal>*{grid-area:1/1}
+.fpgrid.fold{display:none}.fpgrid.fold:is(.n1,.n2,.n3,.n4){display:grid;visibility:hidden}.fpgrid.fold *{visibility:hidden!important}
 .fpwin{position:relative;display:grid;gap:10px;justify-items:center;width:min(100%,calc(80*var(--vw,1vw)));padding:clamp(14px,calc(2*var(--vw,1vw)),36px);background:#1d2747;border:4px solid var(--moon);border-radius:14px;box-shadow:0 0 50px #ffcf4a40}
 .fpwin>small{font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px)/1 Outfit,sans-serif;letter-spacing:.25em;text-transform:uppercase;color:var(--moon)}
 .fpwinrow{display:grid;gap:8px;justify-items:center}

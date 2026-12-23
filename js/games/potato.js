@@ -7,6 +7,7 @@
 // Typed on phones, so remote players can play. The look is a late-night game show: dark stage, one spotlight, a
 // lit fuse, a clock that ticks faster.
 import { esc, resultBeat } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine } from './say.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
@@ -261,6 +262,7 @@ function settle(s, L, now) {
   if (c.no.length > c.yes.length) {
     // Struck: no points, and the bomb goes off in their hands. The next player takes the same letter.
     L.words.push({ name: c.name, pid: c.pid, i: L.words.length, text: c.text, L: c.L, pts: 0, struck: true, voted: true });
+    (s.reel ||= []).push({ kind: 'no', c: s.cats[s.r], L: c.L, text: c.text, pid: c.pid, got: c.no.slice() });   // for the highlight reel
     boom(s, L, now); L.out.word = c.text;
   } else accept(s, L, c.pid, c.text, c.pts, now, { voted: true });
 }
@@ -290,6 +292,9 @@ function laneEnd(s, L, now) {
   if (s.lanes.every(M => M.phase === 'done')) endRound(s, now); else event(s, L, 'tabledone');
 }
 function endRound(s, now) {
+  for (const L of lanesOf(s)) { const w = L.words.filter(x => !x.struck), n = L.survivor ? w.filter(x => x.pid === L.survivor).length : 0, top = [...w].sort((a, b) => b.pts - a.pts)[0];   // for the highlight reel
+    if (top) (s.reel ||= []).push({ kind: 'word', c: s.cats[s.r], L: top.L, text: top.text, pid: top.pid, pts: top.pts });
+    if (L.survivor) (s.reel ||= []).push({ kind: 'last', c: s.cats[s.r], pid: L.survivor, n, out: L.order.filter(p => p !== L.survivor) }); }
   s.survivors = lanesOf(s).map(L => L.survivor).filter(Boolean);
   s.survivor = s.lanes ? s.survivors[0] || null : s.survivor;
   s.phase = 'roundEnd'; s.round++; s.deadline = now + TIMES.roundEnd;
@@ -547,7 +552,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'live' && v.holding) {
     if (typedFor !== v.round) { typedFor = v.round; typed = ''; turnGot = Date.now(); }
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
-      <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Hand it on ▶</button></form>
+      <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Starts with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Hand it on ▶</button></form>
       ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.liveLeft - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has ${v.two ? `bomb ${v.k + 1}` : 'the bomb'}</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : `<p class="say">You're out this round.${v.two ? ' You judge the words put to the room.' : ''}</p>${ocHtml(v.oc)}`}`;
@@ -598,4 +603,16 @@ export function onTv(s, ctx) {
       if (words.length) ctx.wordsFn({ action: 'add', cat: doneCat, words }).catch(() => {});
     }
   }
+}
+
+// The highlight reel (js/reel.js): the word the room threw out, the best word, and the last one standing.
+export function reelPicks(s) {
+  const all = s.reel || [], top = (k, by) => all.filter(x => x.kind === k).sort(by)[0];
+  return [top('no', (a, b) => b.got.length - a.got.length), top('word', (a, b) => b.pts - a.pts), top('last', (a, b) => b.n - a.n || b.out.length - a.out.length)].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => { const ask = CATEGORIES[x.c]; return x.kind === 'no' ? quote({ kick: 'The room was not having it', ask: `${ask}, letter ${x.L}`, text: x.text, by: [N(x.pid)], byLine: 'Tried by', crowd: x.got.map(N), mood: 'neutral', foot: 'Boom!' })
+    : x.kind === 'word' ? quote({ kick: 'The best word of the game', ask: `${ask}, letter ${x.L}`, text: x.text[0].toUpperCase() + x.text.slice(1), by: [N(x.pid)], byLine: 'Called out by', foot: `${x.pts} points`, end: 'cheer' })
+    : quote({ kick: 'Last one standing', ask, text: x.n ? `${x.n} word${x.n === 1 ? '' : 's'}, no boom` : 'Not a scratch', by: [N(x.pid)], byLine: 'Survived by', crowd: x.out.map(N), mood: 'sad', foot: 'Everyone else went boom', end: 'cheer' }); });
 }

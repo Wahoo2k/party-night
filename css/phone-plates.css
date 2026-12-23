@@ -52,7 +52,7 @@ body.phone.plated .twb:not(.on){background:#0009;border-color:color-mix(in srgb,
 body.phone.plated .huntbig:not([style*=background]){background:none;border:0 solid #0000;border-image:var(--chip) 54 fill/26px;text-shadow:0 2px 4px #000a}
 body.phone.plated .turnbar div,body.phone.plated .gonow,body.phone.plated .stmission{background:none;border:0 solid #0000;border-image:var(--darkp) 34 fill/13px}
 body.phone.plated .twlist.ocall{background:#0007;border:1.5px solid color-mix(in srgb,var(--line) 60%,#0000)}
-body.phone.plated .twlist .twt:not(.go){background:#0008;border-color:color-mix(in srgb,var(--line) 70%,#0000)}
+body.phone.plated .twlist .twt:not(.go,.on){background:#0008;border-color:color-mix(in srgb,var(--line) 70%,#0000)}
 body.phone.plated .actbar,body.phone.plated .listenbar{text-shadow:none}
 /* giving way before scrolling (DESIGN.md rule 17) */
 body.phone.plated .panel.tight :is(.tq,.qcard){margin:2px -4px 6px;padding:9px 14px 10px;border-image-width:14px}

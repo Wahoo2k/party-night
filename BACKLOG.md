@@ -7913,6 +7913,25 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
 - Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
   ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
+
+## 23 Dec: highlight reels, six more (admin TVs only)
+Hue Knew?: the picture in the color that was furthest off, then the best match. Going Once: the lot with a catch, the longest bidding war. Inner Clock:
+the worst and the closest stop. Crowded Floe: alone on a floe, the biggest splash. The Cookie Jar: caught, and got away with it. Pull It Off: the hardest
+missions, and one the room would not allow.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+- Slow Getaway has its own rendered winner scene: the alarm lasers go dark when the winner lands. shade-e2e.mjs now uses the color wheel (it pressed buttons of the old screen and only passed by waiting).
+## 23 Dec 2026: TV redraws keep what didn't change
+- Cause of most freezes measured on the onn 4K Pro: every vote, answer or lock-in rebuilt the whole TV screen (100–250 ms).
+  `js/keepdom.js` now compares the new HTML with the last HTML the game wrote and replaces only the parts that differ, for
+  redraws inside a step. A new step is still drawn from nothing. `tv.html?nokeep` turns it off, for before/after numbers.
+- `fitWords` measures every box first and writes afterwards. Bridge Out's canvas goes into a kept box without doubling.
+- Checked: kept against full redraw for all 63 games (same picture); `test/keepdom-e2e.mjs` (3,000 random screens); all unit
+  tests; browser tests spin, crowd, trivia (one timeout with three browsers at once, then two clean runs), survey, rps,
+  letters. `pie-e2e` and `bridge-e2e` fail, and fail the same way without this change.
+- Slowed computer (20×), Crowd Says: redraw time 1,834 → 958 ms in 25 s. Flicker Phrase: no gain; its slow moments are new
+  steps. Not yet measured on the onn. On the onn, removing 97% of the CSS rules did not make a redraw faster, so
+  splitting app.css would not help there.
+
 ## 23 Dec: play-test of the customer games, batch 3
 - The final results (with the next-game vote) flashed for about half a second between the final count and "And the winner is…".
   The end screen now stays hidden until the podium has faded in (`endUnwait` and `finalCount` in js/tv.js).
@@ -7923,6 +7942,104 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - `test/reel.test.js` failed about one run in six (a stock alibi starts with "Someone stole my identity"), which can stop a release; fixed.
 - Checked: unit tests, frame-by-frame at the end of GOAT Toss, Real or Rubbish, Werewolf and four others, pictures at 960x540.
   Not checked on the real TV.
+- Phones in rooms of 13 to 20 at 375×667: Closest Wins' betting step scrolled 17 px (now three columns, "no bets" left out) and House Divided's vote
+  8 px. `tools/phoneall.mjs` now has 20 names, so NP=20 checks full rooms; at 390×844 with 10 players no unreleased game scrolls.
+
+## 23 Dec: highlight reels, six more, and Medal Rush's winner scene (admin TVs only)
+Stone Face: the honest player nobody believed, the worst liar, the biggest lie that worked. Bracket Battle: the upset, the champions. Noise Complaint:
+the sounds nobody got and the ones everybody did. Letter Lists: the answer most people had, the one that just survived, the one thrown out. Nugget Hunt:
+fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest off, the one hardly anyone got perfect.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+- Medal Rush: rendered winner scene with gold, silver and bronze numbers (a tie for a place keeps the plain podium, as in every game).
+- Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
+  (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
+
+## 23 Dec: highlight reels, six more (admin TVs only)
+Deep Cut: the answer most players shared, the deepest finds. Fair Point: the best case and the best comeback. Trivia Board: a confident wrong answer, the
+most valuable right one. Brain Teasers: the one nobody cracked, the one the fewest did. A to Boom: the word the room threw out, the best word, the last one
+standing. Flicker Phrase: a solve that was not, the most one letter earned.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+
+## 23 Dec: highlight reels, six more, team games included, and Groan Town's new winner scene (admin TVs only)
+Bump Off, Lob Squad, Name Jar, Picture Charades, Bridge Out and Werewolf. A team win (`teamCeremony` in js/tv.js) now hands over to the reel like a player's
+win does. Groan Town: a roadside DINER sign stands at the left and nothing sits behind the winner's face any more.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: play-test of the customer games, batch 4
+- Silly Story: a player's word that opens a sentence gets a capital; the phone keyboard no longer capitalizes words that land mid-sentence.
+- Fill in the Funny (partner prompts): same for a blank in the middle ("we got Interpretive dance"). Name Jar: the keyboard capitalizes each word of a name.
+- Hands Up showed 12 of 20 players' scores, and tonight's table 16 of 20; both show everyone now.
+- Checked: unit tests, pictures at 960x540 with 20 players. Not checked: a real phone's keyboard.
+- Out You Go: the bar at the top of the phone said "Watch the TV" while the player was in the middle of a challenge (nothing to tap during 3-2-1, and the
+  screen isn't redrawn after it); it says "Your move" now. The Moon Diamond: the same bar says "Your secret card" and "Talk it out" (new `bar` in a
+  game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
+  "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.
+
+## 23 Dec: highlight reels, seven more (admin TVs only), and a Tile Trail fix for everyone
+Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz and Top of the List.
+- Fixed for everyone: Tile Trail's Word Wall threw an error on a redraw, because the new "keep what has not changed" drawing (js/keepdom.js) leaves the wall in
+  place and its empty spot is gone.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: play-test of the customer games, batch 5
+- Tile Trail: the letters are a third bigger on the TV while the clock runs.
+- Title cards of the team games: the title is white (Name Jar's was peach on orange).
+- Name Jar: "(2 in)" no longer splits over two lines.
+- Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.
+- Face Down with 7 or 8: four seats a row with the name beside the face; names went from about 9 to 14 px at 960×540 and the card backs are bigger.
+
+## 23 Dec: highlight reels, seven more (admin TVs only)
+The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissors, the freeze game, the clue-and-dial game and the card bluffing game
+(`hunt`, `ducks`, `copycat`, `rps`, `freeze`, `meld`, `bluffcards`).
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+- 23 Dec, small rooms on admin-linked TVs (batch 10 of the unreleased-games play-test): bigger cards and text in The Cookie Jar and Face Down with few players, bigger copies in Draw What I Say when there are one or two, its "Picture 1 of 6" line moved off the board's top rail, bigger names in Mix-Up Monster with up to five monsters, and Category Crasher's face no longer touches the line under it. Checked in pictures at 960×540; the one-or-two-copies size was not seen with real drawings, and no real TV was used.
+
+## 23 Dec: play-test of the customer games, batch 6
+- Who Said That?, Two Truths and a Lie: the TRUE stamp hung out of the bottom of its card; it is centered and tilted like the LIE stamp.
+- GOAT Toss: a player who had walked away still got a free first toss every round and won a test game. After one whole round without a
+  choice they sit out ("Sitting out" on their pen) until they toss again. `s.idle` in js/games/ducks.js.
+- "1 watching" sat at the top right over the clock and the last player's points; during a game it is a line in the join badge.
+- Read the Room, Head to Head: the two faces on the seesaw sat on top of the question.
+- The TV's "Underdog boost" promised an extra Steal in every game whose twist is Double down only; no game has a Steal since 19 Dec. It
+  says what they get (test/twists.test.js).
+
+## 23 Dec 2026: the TV clock no longer restyles the panel; one layout less at each new step
+- `:has()` rules on `.panel`, `.stage` and `.scores` made any text change inside them (the clock, once a second) restyle the
+  whole box. They are classes now: `hasfinal` (spin), `hasstory`/`hastwo`/`hascard` (werewolf), `haspens` (ducks), `tipped`
+  (first-game tip) and `many15` (15+ score chips), the last two set in `js/tv.js`. `test/hasrule.test.js` fails a new one.
+- The score row's `railed` class goes on right after the game draws (`railScores`), before anything is measured; it used to
+  go on later and the whole screen was laid out twice.
+- Computer slowed 10×, Flicker Phrase: styling and layout per new step about 170-200 → 45-60 ms; once-a-second panel passes gone.
+- Checked: text size and place on 247 screens of all 63 games, old against new, in Smooth mode (242 the same; 5 with small
+  moves in the middle of an animation), 42 screens with the admin look or 16 players (the same); all unit tests; spin and
+  letters browser tests. Werewolf's end screen was not compared. Not yet measured on the onn.
+- onn, Crowd Says demo, 50 s twice each, for the earlier change (keepdom) on against off: blocked time 478/805 against
+  1286/1057 ms, frames over 50 ms 24/35 against 56/38; average frame rate the same (54).
+
+## 23 Dec: highlight reels for Word Turf, Match Mates and the word hunt; the room against the TV; five new round signs (admin TVs only)
+- Reels: `agents`, `memory`, `wordhunt`.
+- A game played as one team against the TV (`coopCeremony`) ends on a rendered scene (tools/clips/coop.py): an old wooden TV cracks, droops and waves a
+  white flag when the room wins, or grins and gets a crown when it wins; then the game's highlight reel. Everyone else keeps the plain ending. The scene is off (`COOP_SCENE`) until its
+  videos are rendered; the reel after it is on.
+- Round signs: Medal Rush, Bump Off, Lob Squad, Groan Town and Bridge Out. Pictures of a sign in the real game: `tools/signshots.mjs`.
+## 23 Dec 2026: fitting a step to the TV takes fewer layouts
+- `stageFit` tried three design widths at a game's first visit to each step, a full layout each. It now stops when a wider
+  one can't be drawn bigger than the best so far, so the result is the same. Nice Try, Trivia Board and Tile Trail did
+  three tries and now mostly do none extra. Checked: same size on 247 screens of all 63 games, unit tests. `fit-e2e` covers `fitScreen`, not this, and was not finished.
+
+- 23 Dec, points no longer give away a reveal (js/tv.js, every TV): a "+500" inside a part of the screen that had not come up yet rose early (Fair Point's final showed the winner's points before the winner; Sketchy Alibi's artist points had the same fault). It now rises when its part appears. Fair Point's final: the winner's name is readable on its card, and the board keeps its size in a small room and is three columns wide in a big one. Checked with 4 and 10 made-up final rounds and the Fair Point and Trivia browser tests.
+- 23 Dec, batch 12 of the unreleased-games play-test: Control Room's numbered phone buttons are 44 px tall (were 38; nothing scrolls with 10 players at 375×667), and on admin-linked TVs Medal Rush's and Bridge Out's waiting cards are bigger with few players.
+- 23 Dec, House Divided in small rooms: the target is one the room can really reach. With three players only two people vote, so "about a quarter say YES (1 of 2)" was really half; now two voters always get half, three get a third or two thirds, and so on up (`targetsFor` in js/games/split.js, tested for 2 to 15 voters).
+
+## 23 Dec: play-test of the customer games, batch 7 (somebody watching)
+- A spectator's vote ran off a small phone when one answer was long (Silly Story, 11 words) or was a whole sentence (Fill in the
+  Funny's two-blank round, which now lists only the two halves). `AUD=1 node tools/phoneall.mjs` checks a spectator's phone: all 30
+  customer games at 5 and 12 players, 375x667, nothing scrolls.
+- 23 Dec, batch 14 of the unreleased-games play-test: on admin-linked TVs the rungs of Top of the List and the lines of Sort It Out's final are bigger, and its round line is off the board's frame. Phones: taller "Here" gaps in Sort It Out's final (38 px, were 30, with up to six gaps; 30 with seven or more), "I'm out of ideas" is a 44 px target, and a doubled-down note no longer makes Sort It Out scroll by 12 px. Checked at 375×667, 4 players; no real phone.
+- Hints cut off inside the answer box on a 390 px phone (Nice Try "Match the style: a number for a nu", A to Boom "Something starting
+  with M"): shorter. `tools/phoneall.mjs` now reports any; checked for every game. Nice Try's full stop stays with its blank.
+- A to Boom, admin look: the name you picked in "Call it" was dark on dark; it is yellow again (css/phone-plates.css).
+- 23 Dec, Closest Wins on admin-linked TVs: the answer is now the biggest thing on its reveal (it was smaller than the question).
+- 23 Dec, Word Turf ends by itself after six turns in a row without a guess (with four players and one gone from each team it never ended); the team with more words found wins. Tested in the unit tests. Its new end line has no recording, so the host is silent there.
+- 23 Dec, Face Down with five or six players on admin-linked TVs: three seats a row, so names went from about 8 to 14 px at 960×540.
 ## 23 Dec: a lighter site package, and the release that failed at 12:02 PM Eastern
 - The package was near GitHub's 1 GB limit (1,073,741,824 bytes; GitHub's publish step only warns above it). It now leaves out about 22 MB the site never
   serves: `tools/site-exclude.txt` (tests, tools, app sources, server code, recording lists, old voice tryouts). All of it stays in the repo.

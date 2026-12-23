@@ -15,6 +15,7 @@
 // Closeness: going to a shared pot one at a time and seeing only what is left is also a challenge in a TV show; it is on
 // the attorney list. Never mention the show anywhere, and never a two-player "share or take" ending (three players at least).
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { nth, winnerLine } from './say.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { knock } from '../knock.js';
@@ -131,6 +132,7 @@ function toResult(s, now) {
     s.sneaked[pid] += extra(pid); s.scores[pid] += gain[pid] + bonus[pid] - lost[pid];
   }
   const guilty = s.thief ? stole(s, s.thief) : null; if (guilty) s.caught++;
+  { const V = Object.entries(s.votes); for (const { pid } of s.players) if (stole(s, pid)) (s.reel ||= []).push({ who: pid, took: s.takes[pid], caught: s.thief === pid, on: V.filter(([, x]) => x === pid).map(([p]) => p), off: V.filter(([p, x]) => p !== pid && x !== pid).map(([p]) => p) }); }   // for the highlight reel
   s.result = { gain, bonus, lost, before, guilty, clean: !s.players.some(p => stole(s, p.pid)) };
   audMark(s, 'j' + s.n, guilty ? 0 : 1);
   s.step = s.order.length; s.stage = 'verdict'; s.phase = 'result'; s.round++; s.stepAt = 0; s.deadline = now + TIMES.result;
@@ -432,4 +434,13 @@ export function endAwards(s) {
   const best = o => { const top = Math.max(0, ...Object.values(o)), who = Object.keys(o).filter(p => o[p] === top); return top >= 2 && who.length === 1 ? [nameOf(s, who[0]), top] : null; };
   const m = best(s.sneaked), d = best(s.spotted);
   return [...(m ? [['🍪 Biggest cookie monster', m[0], `${plural(m[1])} sneaked`]] : []), ...(d ? [['🔎 Best detective', d[0], `${d[1]} right accusations`]] : [])];
+}
+
+// The highlight reel (js/reel.js): the biggest theft the room caught, then the biggest one it did not.
+export function reelPicks(s) {
+  const all = s.reel || [], big = (a, b) => b.took - a.took || b.off.length - a.off.length, got = all.filter(x => x.caught && x.on.length).sort(big)[0], free = all.filter(x => !x.caught && x.off.length).sort(big)[0];
+  return [got && { kind: 'got', ...got }, free && { kind: 'free', ...free }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => quote({ kick: x.kind === 'got' ? 'Caught with a hand in the jar' : x.on.length ? 'Got away with it' : `Nobody suspected ${nameOf(s, x.who)}`, ask: `A fair share is ${SHARE} cookies`, text: `Took ${x.took} cookies`, by: [nameOf(s, x.who)], byLine: 'It was', crowd: (x.kind === 'got' ? x.on : x.off).map(p => nameOf(s, p)), mood: x.kind === 'got' ? 'happy' : 'wow', foot: x.kind === 'got' ? (x.on.length === 1 ? 'One player knew' : `${x.on.length} players knew`) : (x.off.length === 1 ? 'One player blamed someone else' : `${x.off.length} players blamed someone else`), end: x.kind === 'got' ? 'cheer' : 'laugh' }));
 }

@@ -1,6 +1,7 @@
 // Name Jar (was Salad Bowl; renamed 11 Dec): everyone secretly adds names to the bowl. Two teams play three rounds with the same names:
 // 1) describe it, 2) one word only, 3) act it out. (The old parlour game.)
 import { esc, resultBeat, payCard } from '../ui.js';
+import { quote } from '../reel.js';
 import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
 import { isRude } from '../names.js';
 import { freshFirst, remember, nextOf } from './cards.js';
@@ -136,6 +137,7 @@ function endTurn(s, now) {
   if (call.right) { s.teamScore[other]++; (s.callPts ||= [0, 0])[other]++; (s.roundPts ||= [0, 0])[other]++; }
   (s.hist ||= []).push(got); s.calls = {}; s.typed = [];
   (s.turnLog ||= []).push({ round: s.round, giver: nameOf(s, giver(s)), team: playing(s), got });   // for the round's best turn
+  if (got > 1) (s.reel ||= []).push({ pid: giver(s), t: playing(s), r: s.round, n: got, names: s.log.filter(l => l.result === 'got').map(l => l.name).slice(0, 2) });   // for the highlight reel
   s.lastTurn = { team: playing(s), giver: nameOf(s, giver(s)), giverPid: giver(s), log: s.log, round: s.round, call, roundPts: [...(s.roundPts || [0, 0])], id: (s.hist || []).length };
   s.giverIdx[playing(s)]++;
   s.card = null; s.fog = false;
@@ -338,17 +340,19 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'submit') h = `<h2>Fill the jar</h2><p class="say">Everyone secretly adds ${PER_PLAYER} names on their phone: famous people, characters, anyone your group knows. We'll top it up if you're short.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="roster">${v.done.map(n => `<div class="chip skdone" data-pop="in-${esc(n)}">✓ ${esc(n)}</div>`).join('')}${v.waiting.map(n => `<div class="chip">✏️ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Start with what we have</button>
     <div class="how"><h3>How to play</h3><ol><li>Everyone adds names to the jar.</li><li>Teams take turns. The clue-giver gets names one at a time and their team guesses as many as they can.</li><li>Round 1: describe it. Round 2: one word only. Round 3: act it out, no talking.</li><li>It's the same names every round, so pay attention!</li></ol></div>`;
-  if (v.phase === 'ready') h = `${roundPills(v.round)}<p class="cat">${esc(v.rounds[v.round].rule)}</p><h2><span class="tc${v.playing}">${esc(v.teams[v.playing].name)}</span>: <i class="bface" data-face="${esc(v.giver)}"></i>${esc(v.giver)} is up</h2>${bowl}<p class="say center">📣 ${esc(v.teams[1 - v.playing].name)}: call Over or Under ${Math.floor(v.callLine)}½ on your phones${v.callsIn ? ` (${v.callsIn} in)` : ''}</p><p class="muted">${v.startOk ? `Waiting for ${esc(v.giver)} to press Start…` : 'Calls first, then the clue-giver can start.'}</p><button class="btn ghost" data-host="next">Start now</button>`;
+  if (v.phase === 'ready') h = `${roundPills(v.round)}<p class="cat">${esc(v.rounds[v.round].rule)}</p><h2><span class="tc${v.playing}">${esc(v.teams[v.playing].name)}</span>: <i class="bface" data-face="${esc(v.giver)}"></i>${esc(v.giver)} is up</h2>${bowl}<p class="say center">📣 ${esc(v.teams[1 - v.playing].name)}: call Over or Under ${Math.floor(v.callLine)}½ on your phones${v.callsIn ? ` (${v.callsIn}\u00a0in)` : ''}</p><p class="muted">${v.startOk ? `Waiting for ${esc(v.giver)} to press Start…` : 'Calls first, then the clue-giver can start.'}</p><button class="btn ghost" data-host="next">Start now</button>`;
   if (v.phase === 'turn') h = `${roundPills(v.round)}<h2><i class="bface" data-face="${esc(v.giver)}"></i>${esc(v.giver)}: ${esc(v.rounds[v.round].name)}</h2>${v.fog ? `<p class="bfog">🌫️ Foggy turn! Some letters are hidden on ${esc(v.giver)}'s phone.</p>` : ''}<div class="row center"><div class="ringclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${bowl}</div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>Got it!</small><b>${esc(v.lastGot.name)}</b></div>` : ''}<p class="say center">Got so far: <b class="win">${v.got}</b>${v.got >= 3 ? ` <span class="onfire" data-pop="fire${v.round}-${v.giver}-${v.got}" data-snd="none">🔥 on fire!</span>` : ''}</p><p class="muted center">${esc(v.rounds[v.round].rule)} Shout your guesses out loud.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
   if (v.phase === 'turnEnd' || v.phase === 'roundEnd') {
     // The turn's result in beats (review 7 Dec, rule 1): the names (got first, then skips), the Over/Under call, then the
     // clue-giver large with the count and a big +N. At the end of a round, each team's tally for the round.
-    const names = [...lt.log.filter(l => l.result === 'got'), ...lt.log.filter(l => l.result !== 'got')];
+    // Each name once (a skipped one comes round again), and at most 16, so the rest of the result keeps its size (play-test, 23 Dec).
+    const won = lt.log.filter(l => l.result === 'got'), once = new Set(won.map(l => l.name));
+    const all = [...won, ...lt.log.filter(l => l.result !== 'got' && !once.has(l.name) && once.add(l.name))], names = all.length > 16 ? all.slice(0, 15) : all;
     const call = callResultHtml(lt.call, v.teams[1 - lt.team].name), at = callBeat || 1, end = at + 2 + (gotN ? 1 : 0);
     const tally = v.phase === 'roundEnd' ? `<p class="say btally" data-beat="${end + 1}">Round ${lt.round + 1}: ${v.teams.map((t, i) => `<span class="tc${i}">${esc(t.name)}</span> ${(lt.roundPts || [0, 0])[i]}`).join(' · ')}</p>${v.round + 1 < v.rounds.length ? `<p class="say" data-beat="${end + 1}">Next round: <b>${esc(v.rounds[v.round + 1].name)}</b>. ${esc(v.rounds[v.round + 1].rule)}</p>` : ''}` : '';
     const best = v.bestTurn ? `<div class="bbest" data-beat="${end + 1}"><p class="cat">Turn of the round</p><p class="say"><i class="bface" data-face="${esc(v.bestTurn.giver)}"></i><b>${esc(v.bestTurn.giver)}</b> got <b class="win">${v.bestTurn.got}</b> for <span class="tc${v.bestTurn.team}">${esc(v.teams[v.bestTurn.team].name)}</span></p></div>` : '';
     const tough = v.tough?.length ? `<div class="btough" data-beat="${end + 2}"><p class="cat">Toughest names tonight</p><div class="leftover">${v.tough.map((x, i) => `<div class="locardf" style="--i:${i}"><b>${esc(x.name)}</b><small>skipped ${x.n === 1 ? 'once' : x.n === 2 ? 'twice' : x.n + ' times'}</small></div>`).join('')}</div></div>` : '';
-    h = `${roundPills(v.round)}<h2>${v.phase === 'roundEnd' ? 'The jar is empty!' : 'Time!'}</h2><div class="history bnames" data-beat="1">${names.map((l, i) => `<span class="${l.result === 'got' ? 'win' : 'muted'}" style="--i:${i}">${esc(l.name)}${l.result === 'got' ? ' ✓' : ' (skip)'}</span>`).join('') || '<span>No names this turn</span>'}</div>${call && callBeat ? `<div data-beat="${callBeat}">${call}</div>` : ''}${resultBeat({ at, who: [lt.giver], line: `${v.teams[lt.team].name} got ${gotN}`, pts: gotN })}${tally}${best}${tough}<button class="btn" data-host="next">Next</button>`;
+    h = `${roundPills(v.round)}<h2>${v.phase === 'roundEnd' ? 'The jar is empty!' : 'Time!'}</h2><div class="history bnames" data-beat="1">${names.map((l, i) => `<span class="${l.result === 'got' ? 'win' : 'muted'}" style="--i:${i}">${esc(l.name)}${l.result === 'got' ? ' ✓' : ' (skip)'}</span>`).join('') || '<span>No names this turn</span>'}${all.length > names.length ? `<span style="--i:15">and ${all.length - names.length} more</span>` : ''}</div>${call && callBeat ? `<div data-beat="${callBeat}">${call}</div>` : ''}${resultBeat({ at, who: [lt.giver], line: `${v.teams[lt.team].name} got ${gotN}`, pts: gotN })}${tally}${best}${tough}<button class="btn" data-host="next">Next</button>`;
   }
   if (v.phase === 'over') h = (h || '') + `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
@@ -363,7 +367,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'submit') {
     if (v.submitted) { el.innerHTML = `${head}<h2>In the jar!</h2><p class="muted">${v.mine.length ? `Yours: ${v.mine.map(esc).join(', ')}` : 'The TV picks names for you.'}</p><p class="say">Shh, keep them secret.</p>`; return; }
     if (draft.key !== 'submit') draft = { key: 'submit', list: ['', '', ''] };
-    el.innerHTML = `${head}<h2>Add ${PER_PLAYER} names</h2><p class="muted">Famous people, characters, anyone your group would know. Keep them secret!</p><form id="bf">${draft.list.map((t, i) => `<input id="b${i}" maxlength="40" autocomplete="off" value="${esc(t)}" placeholder="Name ${i + 1}">`).join('')}<p class="lose" id="err"></p><div class="row"><button class="btn ghost" type="button" id="help">🎲 Help me</button><button class="btn" type="submit">Into the bowl</button></div><button class="btn ghost" type="button" id="skipn">Skip, let the TV pick</button></form>`;
+    el.innerHTML = `${head}<h2>Add ${PER_PLAYER} names</h2><p class="muted">Famous people, characters, anyone your group would know. Keep them secret!</p><form id="bf">${draft.list.map((t, i) => `<input id="b${i}" maxlength="40" autocomplete="off" autocapitalize="words" value="${esc(t)}" placeholder="Name ${i + 1}">`).join('')}<p class="lose" id="err"></p><div class="row"><button class="btn ghost" type="button" id="help">🎲 Help me</button><button class="btn" type="submit">Into the bowl</button></div><button class="btn ghost" type="button" id="skipn">Skip, let the TV pick</button></form>`;
     const f = el.querySelector('#bf'), ins = [...f.querySelectorAll('input')];
     ins.forEach((inp, i) => (inp.oninput = () => (draft.list[i] = inp.value)));
     f.querySelector('#skipn').onclick = e => { e.target.disabled = true; send({ type: 'names', names: [], skip: true }); };
@@ -395,4 +399,14 @@ export function renderPhone(v, el, send) {
   if (snf) { const inp = snf.querySelector('#sni'); inp.value = snipeDraft; inp.oninput = () => (snipeDraft = inp.value); snf.onsubmit = e => { e.preventDefault(); const x = inp.value.trim(); if (!x) return; snipeDraft = ''; inp.value = ''; send({ type: 'snipe', text: x }); }; }
   el.querySelector('[data-got]')?.addEventListener('click', e => { e.target.disabled = true; try { navigator.vibrate?.(30); } catch {} send({ type: 'got', card: v.cardId }); });
   el.querySelector('[data-skip]')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'skip', card: v.cardId }); });
+}
+
+// The highlight reel (js/reel.js): the best turns of the game, one per player while there is a choice, best last.
+export function reelPicks(s) {
+  const out = []; for (const x of [...(s.reel || [])].sort((a, b) => b.n - a.n || b.r - a.r)) if (out.length < 2 && !out.some(o => o.pid === x.pid)) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => quote({ kick: i === k.length - 1 ? 'The turn of the game' : 'On a roll', ask: ROUNDS[x.r].name, text: `${x.n} names in one turn`, by: [nameOf(s, x.pid)], byLine: 'Clues by', crowd: s.players.filter(p => s.teamOf[p.pid] === x.t && p.pid !== x.pid).map(p => p.name), foot: `${x.names.join(', ')}${x.n > x.names.length ? '…' : ''}`, end: 'cheer' }));
 }

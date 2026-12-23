@@ -2,7 +2,7 @@
    charges and alibis are typed (Special Elite), verdicts are rubber stamps. Nothing moves while the room plays except the
    evidence replaying once and the stamp landing. */
 .panel.al{--al-paper:#efe1bf;--al-ink:#2a2018;--al-red:#c8322b;--al-green:#2c8a55;--al-brass:#e3b45e}
-.alcat{letter-spacing:.08em;text-transform:uppercase}
+body.onstage .stage .panel .cat.alcat{font-size:24px}.alcat{letter-spacing:.08em;text-transform:uppercase}
 .alprep{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(2*var(--vw,1vw));margin:calc(3*var(--vw,1vw)) 0 calc(1.4*var(--vw,1vw))}
 .alfile{position:relative;padding:calc(2.2*var(--vw,1vw)) calc(2.4*var(--vw,1vw)) calc(1.6*var(--vw,1vw));border-radius:6px 18px 18px 18px;background:var(--al-paper);color:var(--al-ink);box-shadow:0 10px 26px #0008}
 .alfile h2{margin:0 0 .25em;color:var(--al-ink);font:900 clamp(30px,calc(4.2*var(--vw,1vw)),76px)/1.05 Outfit,sans-serif}
@@ -24,7 +24,7 @@
 .alcharge{padding:calc(1.4*var(--vw,1vw)) calc(1.8*var(--vw,1vw));border-radius:10px;background:var(--al-paper);color:var(--al-ink);box-shadow:0 8px 22px #0007}
 .alcharge p{margin:0}
 .alvs,.alwith{font:800 clamp(13px,calc(1.35*var(--vw,1vw)),24px)/1.2 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8a6a3f}
-.alwho{display:flex;align-items:center;gap:.4em;margin:.15em 0 .35em!important;font:900 clamp(26px,calc(3.4*var(--vw,1vw)),60px)/1.05 Outfit,sans-serif}
+.alwho{display:flex;align-items:center;gap:.4em;margin:.45em 0 .35em!important;font:900 clamp(26px,calc(3.4*var(--vw,1vw)),60px)/1.05 Outfit,sans-serif}
 .alwho .tface{width:calc(4.2*var(--vw,1vw));height:calc(4.2*var(--vw,1vw));margin:0}
 .altext{font:700 clamp(24px,calc(3*var(--vw,1vw)),54px)/1.2 'Special Elite','Courier New',monospace;color:var(--al-ink)}
 .alcharge.small{padding:calc(.9*var(--vw,1vw)) calc(1.4*var(--vw,1vw))}

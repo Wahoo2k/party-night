@@ -442,6 +442,9 @@ export function stageFit(app, on, key) {
   // more there, three times at every step change. The same step in a later round takes the width it got the first time.
   const memoKey = fitKey.replace(/\|[^|]*$/, ''), lite = document.body.classList.contains('lite'), memo = lite && !same && !want ? widthMemo.get(memoKey) : 0;
   for (const w of want ? [want] : same ? [stageLast.w] : memo ? [memo] : [1040, 1260, 1500]) {
+    // A wider layout can't be drawn larger than the screen's width allows. When even that wouldn't beat the best so far, it is
+    // not tried: each try restyles and lays out the whole screen (23 Dec).
+    if (best && availW / w <= best.z * 1.04) break;
     setUnits(w); st.width = w + 'px';
     // Layout height, not scroll height: something flying or popping in (a scaled-up stamp, a score chip changing places)
     // sticks out for a moment and must not make the whole stage shrink and jump for a frame.

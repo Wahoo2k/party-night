@@ -133,6 +133,8 @@ export const PAIR_AT = 8;
 export const TARGETS = [25, 33, 50, 67, 75];
 export const TARGET_WORDS = { 25: 'about a quarter', 33: 'about a third', 50: 'half', 67: 'about two thirds', 75: 'about three quarters' };
 export const targetCount = (pct, n) => Math.round((pct * n) / 100);
+// Only the targets a room this size can come close to: with two people voting, "about a quarter" was really one of two (23 Dec).
+export const targetsFor = n => { const f = TARGETS.filter(t => Math.abs(targetCount(t, n) / n - t / 100) < 0.075); return f.length ? f : [50]; };
 // 1,000 for landing on the target count, down to nothing when the vote is half the room away from it.
 export const hitScore = (yes, no, pct) => { const n = yes + no; return n ? Math.round(Math.max(0, 1000 * (1 - (2 * Math.abs(yes - targetCount(pct, n))) / n))) : 0; };
 const voters = s => s.players.filter(p => p.pid !== item(s).pid).map(p => p.pid);
@@ -165,7 +167,7 @@ function startRound(s, now, rnd) {
     const order = shuffle(s.players.map(p => p.pid), rnd);
     s.items = []; for (let i = 0; i < order.length; i += 2) { const prompt = draw(), g = i / 2; order.slice(i, i + 2).forEach(pid => s.items.push({ pid, prompt, fill: null, g })); }
   } else s.items = s.players.map(p => ({ pid: p.pid, prompt: draw(), fill: null }));
-  const pool = TARGETS.filter(t => t !== s.target);
+  const fair = targetsFor(s.players.length - 1), other = fair.filter(t => t !== s.target), pool = other.length ? other : fair;
   s.target = pool[Math.floor(rnd() * pool.length)];
   s.k = 0; s.votes = {}; s.result = null;
   s.phase = 'write'; s.round++; s.deadline = now + TIMES.write;

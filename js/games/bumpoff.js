@@ -11,6 +11,7 @@
 // The TV works the whole crash out in one go (bumpoff-sim.js) and then plays it, so phone delay never matters.
 // Art: Blender stills from tools/clips/pool.py, drawn on one <canvas> that is kept across redraws.
 import { esc, payCard, nameList } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE, SPLASH_R } from './bumpoff-sim.js';
@@ -96,6 +97,7 @@ function score(s, now) {
     r.got = (r.in.length * KNOCK + r.spl.length * SPLASH + (r.last ? LAST : 0)) * x; s.scores[r.pid] += r.got;
     const st = s.stat[r.pid]; if (st) { st.in += r.in.length; st.spl += r.spl.length; if (r.last) st.last++; if (r.wet) { st.wet++; if (!r.by) st.own++; } if (r.brace) st.wall += r.in.length; }
   }
+  for (const r of Object.values(rows)) { if (r.in.length + r.spl.length > 1) (s.reel ||= []).push({ kind: 'sweep', pid: r.pid, who: [...r.in, ...r.spl] }); if (r.wet && !r.by && !r.splashed) (s.reel ||= []).push({ kind: 'own', pid: r.pid, hole: !!r.hole }); if (r.brace && r.in.length) (s.reel ||= []).push({ kind: 'wall', pid: r.pid, who: r.in }); }   // for the highlight reel
   s.res = Object.values(rows); s.phase = 'result'; s.round++; s.deadline = now + (win ? TIMES.won : TIMES.result);
 }
 function nextTurn(s, now) {
@@ -681,4 +683,16 @@ export function addPlayer(s, p) {
   if (s.end) s.end[p.pid] = s.pos[p.pid];
   if (s.go) { const q = s.pos[p.pid].map(z => Math.round(z * 100)); s.go.pts[p.pid] = q; s.go.mv[p.pid] = null; }
   if (s.res) s.res.push({ pid: p.pid, in: [], spl: [], wet: false, out: true, by: null, brace: false, moved: false, threw: false, last: false, got: 0 });
+}
+
+// The highlight reel (js/reel.js): somebody who needed no help going in, the best wall, and the most players sent swimming at once.
+export function reelPicks(s) {
+  const all = s.reel || [], top = k => all.filter(x => x.kind === k).sort((a, b) => (b.who || []).length - (a.who || []).length)[0];
+  return [top('own'), top('wall'), top('sweep')].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'own' ? quote({ kick: 'Nobody touched them', text: x.hole ? 'Straight down the hole' : 'Straight over the edge', by: [N(x.pid)], byLine: 'All by themselves:', foot: 'Splash!' })
+    : x.kind === 'wall' ? quote({ kick: 'Like hitting a wall', text: 'Held their ground', by: [N(x.pid)], byLine: 'The wall was', crowd: x.who.map(N), mood: 'sad', foot: x.who.length === 1 ? 'One player bounced right off' : `${x.who.length} players bounced right off`, end: 'cheer' })
+    : quote({ kick: 'The biggest bump of the game', text: `${x.who.length} in the water at once`, by: [N(x.pid)], byLine: 'Sent swimming by', crowd: x.who.map(N), mood: 'sad', foot: 'Splash!', end: 'cheer' }));
 }

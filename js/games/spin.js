@@ -5,6 +5,7 @@
 // picks) a neon-sign board on a brick wall, points instead of money, our own category names, the Daredevil tile.
 import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { own, misread } from './bot-brain.js';
@@ -227,6 +228,7 @@ export function settle(s, now = Date.now()) {
     rows.push(row);
   }
   for (const r of rows) if ((r.type === 'letter' || r.type === 'vowel') && r.letter && !s.guessed.includes(r.letter)) s.guessed.push(r.letter);
+  for (const r of rows) if ((r.type === 'letter' || r.type === 'vowel') && r.gain > 0) (s.reel ||= []).push({ kind: 'haul', cat: pz.cat, pid: r.pid, L: r.letter, n: r.n, gain: r.gain }); else if (r.type === 'solve' && !r.right && r.text) (s.reel ||= []).push({ kind: 'wrong', cat: pz.cat, a: pz.a, pid: r.pid, text: r.text });   // for the highlight reel
   s.result = { rows, solved: solvers.length > 0, before }; s.missed = null;
   if (solvers.length) { solvers.forEach(pid => (s.cash[pid] += SOLVE_BONUS)); s.solvedBy = solvers; event(s, 'solved'); }
   else event(s, rows.some(r => r.n > 0) ? 'hit' : 'miss');
@@ -320,6 +322,7 @@ function finishSolve(s, text, now, timeUp = false) {
   s.cash[pid] = Math.max(0, s.cash[pid] - WRONG_SOLVE);
   s.noSolve[pid] = true;
   s.missed = { pid, text: t, out: timeUp || !t };
+  if (t) (s.reel ||= []).push({ kind: 'wrong', cat: pz.cat, a: pz.a, pid, text: t });   // for the highlight reel
   event(s, 'solvemiss');
   // Back to where the turn stopped, with at least a few seconds on the clock.
   const r = s.resume || { phase: 'call', ms: TIMES.call }; s.resume = null;
@@ -648,7 +651,7 @@ export function renderTV(v, el) {
   else if (v.phase === 'solving') h += `<div class="solvebox ${v.fresh ? 'pop' : ''}"><p class="solvewho"><span>💡</span> <b>${esc(v.solver)}</b> is solving!</p><div class="solvetext">${esc(v.solveText)}<i class="caret"></i></div><p class="say">Everybody else: hands off. ${tvClock(v)}</p><button class="btn ghost" data-host="next">Time's up</button></div>`;
   else if (v.phase !== 'over') h += `<div class="spinrow">${wheel}<div>${side}${v.phase === 'call' || v.phase === 'spin' ? used : ''}</div></div>`;
   else h += `<h2 class="win">${esc(v.winner)}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${h.includes('class="finalbox"') ? 'hasfinal' : ''}">${h}</div>${scores}</div>`;
 }
 
 // The smart bet (Tom, 30 Nov): the leader can cover second place's all-in by a point; anyone behind can bet just
@@ -780,3 +783,13 @@ if (SLANG) PUZZLES.push(...SLANG_PUZZLES);   // added at the end, so saved games
 
 // The TV dims to a spotlight on whoever is on the spot (5 Dec): the player solving.
 export const spotlight = s => (s.phase === 'solving' && s.solver ? nameOf(s, s.solver) : null);
+
+// The highlight reel (js/reel.js): a solve that was not, then the most one letter earned.
+export function reelPicks(s) {
+  const all = s.reel || [], off = x => Math.abs(x.text.length - x.a.length);
+  return [all.filter(x => x.kind === 'wrong').sort((a, b) => off(a) - off(b))[0], all.filter(x => x.kind === 'haul').sort((a, b) => b.gain - a.gain)[0]].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'wrong' ? quote({ kick: 'So close', ask: x.cat, text: `“${x.text}”`, by: [nameOf(s, x.pid)], byLine: 'Guessed by', foot: `It was “${x.a}”` })
+    : quote({ kick: 'The biggest letter of the game', ask: x.n === 1 ? `The letter ${x.L}` : `${x.L} came up ${x.n} times`, text: `+${x.gain.toLocaleString()}`, by: [nameOf(s, x.pid)], byLine: 'Picked by', end: 'cheer' }));
+}

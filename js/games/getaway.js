@@ -8,6 +8,7 @@
 // Rules, board and bots are in getaway-rules.js (tuned with bots: a race is 12 to 15 turns at every size).
 // Art: Blender stills from tools/clips/museum.py, drawn on one <canvas> that is kept across redraws.
 import { esc, payCard, nameList } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, nth } from './say.js';
 import { SPOTS, VENTS, LAST, HAND, BACK, kindOf, resolve, think } from './getaway-rules.js';
 export const REV = '2026-12-22-getaway';
@@ -64,6 +65,8 @@ function land(s) {
     g.steps.filter(q => q.t === 'swap' && q.with === id).forEach(q => out.push(`${nameOf(s, q.pid)} traded places with you.`));
     s.last[id] = (g.auto.includes(id) ? `Time ran out, so your ${card} went. ` : '') + (out.slice(-2).join(' ') || `You moved to ${g.end.pos[id]}.`);
   });
+  { const by = {}; g.steps.filter(q => q.t === 'bump').forEach(q => (by[q.by] ||= new Set()).add(q.pid)); for (const [pid, who] of Object.entries(by)) (s.reel ||= []).push({ kind: 'bump', pid, who: [...who] });   // for the highlight reel
+    g.steps.filter(q => q.t === 'swap').forEach(q => (s.reel ||= []).push({ kind: 'swap', pid: q.pid, with: q.with, by: (s.pos[q.with] || 0) - (s.pos[q.pid] || 0) })); }
   Object.assign(s, { pos: g.end.pos, wax: g.end.wax, keys: g.end.keys, shut: g.end.shut });
   s.players.forEach(p => { s.scores[p.pid] = s.pos[p.pid]; });
 }
@@ -404,4 +407,15 @@ export function addPlayer(s, p) {
   const pos = s.go ? s.go.end.pos : s.pos, low = Math.max(0, Math.min(...s.players.map(q => Math.min(pos[q.pid], s.pos[q.pid]))) - 1);
   s.players.push({ pid: p.pid, name: p.name }); s.pos[p.pid] = low; s.scores[p.pid] = low; s.hands[p.pid] = [...HAND]; s.stat[p.pid] = stat0(); s.last[p.pid] = 'You dropped in at the back.';
   if (s.go) { s.go.end.pos[p.pid] = low; s.go.plays[p.pid] ??= 1; s.go.late = [...(s.go.late || []), p.pid]; }
+}
+
+// The highlight reel (js/reel.js): the best swap of the escape, the biggest bump, and who got out.
+export function reelPicks(s) {
+  const all = s.reel || [];
+  return [all.filter(x => x.kind === 'swap' && x.by > 1).sort((a, b) => b.by - a.by)[0], all.filter(x => x.kind === 'bump').sort((a, b) => b.who.length - a.who.length)[0]].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'swap' ? quote({ kick: 'Now you see me', text: `Swapped ${x.by} spaces ahead`, by: [N(x.pid)], byLine: 'Slick move by', crowd: [N(x.with)], mood: 'sad', foot: `${N(x.with)} was right there a second ago` })
+    : quote({ kick: 'Coming through!', text: x.who.length === 1 ? `Bumped ${N(x.who[0])}` : `Bumped ${x.who.length} players at once`, by: [N(x.pid)], byLine: 'That was', crowd: x.who.map(N), mood: 'sad', foot: 'So much for a quiet escape', end: 'cheer' }));
 }

@@ -4,6 +4,7 @@
 // your team its next turn (5 Dec, Tom; it used to lose the game).
 // Word association with a captain, in our own look.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { own, skill, linked, captainClue } from './bot-brain.js';
@@ -128,8 +129,13 @@ function nextCaptain(s, t) {
   const i = pool.indexOf(s.captain[t]); s.captain[t] = pool[(i + 1) % pool.length];
 }
 
+// Six turns in a row without a single guess: nobody is left to play it (one person gone from each team of two, 23 Dec).
+// The team that has found more words wins, instead of the clocks running for ever.
+const QUIET = 6;
 function endTurn(s, now) {
   settleCall(s);
+  s.quiet = s.history.length === (s.seen || 0) ? (s.quiet || 0) + 1 : 0; s.seen = s.history.length;
+  if (s.quiet >= QUIET) { const got = [0, 1].map(t => s.key.filter((k, i) => k === t && s.revealed[i]).length); return win(s, got[0] === got[1] ? (left(s, 0) < left(s, 1) ? 0 : 1) : got[0] > got[1] ? 0 : 1, 'quiet'); }
   nextCaptain(s, s.turn);   // also when no clue came (23 Dec): a captain who had left kept the job, and that team never got another turn
   s.marks = {};
   s.turn = 1 - s.turn;
@@ -147,7 +153,7 @@ function reveal(s, i, now) {
   s.votes = {};
   const k = s.key[i];
   s.last = { i, word: s.words[i], key: k };
-  s.history.push({ team: s.turn, word: s.words[i], key: k });
+  s.history.push({ team: s.turn, word: s.words[i], key: k }); { const r = s.reel?.at(-1); if (r) { if (k === s.turn) r.hits.push(s.words[i]); if (k === 'x') r.trap = s.words[i]; } }
   if (k === s.turn) s.turnHits = (s.turnHits || 0) + 1;
   event(s, k === s.turn ? 'hit' : k === 'x' ? 'trap' : 'miss');
   if (k === 'x') { s.skip = s.turn; return endTurn(s, now); }   // 5 Dec (Tom): the trap costs a turn, not the game
@@ -188,7 +194,7 @@ export function act(s, pid, a, now = Date.now()) {
     const c = cleanClue(a.word, s.words.filter((_, i) => !s.revealed[i]));
     const n = Math.max(1, Math.min(9, Math.round(Number(a.n) || 1)));
     if (!c.ok) return s;
-    s.clue = { word: c.word, n };
+    s.clue = { word: c.word, n }; (s.reel ||= []).push({ pid, clue: c.word, n, hits: [], trap: '' });   // for the highlight reel
     const extra = s.bonus?.[s.turn] || 0;
     s.guessesLeft = n + 1 + extra; s.bonusNow = extra;
     if (s.bonus) s.bonus[s.turn] = 0;
@@ -224,14 +230,14 @@ const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 export function narration(s) {
   if (s.phase === 'clue') return s.history.length === 0 && !s.clue ? `Welcome to Word Turf! ${T(s)[s.turn]} goes first. Captains, check your phones for the secret key.` : `${s.lastEvent === 'trap' ? 'Oh no, the trap! ' : ''}${T(s)[s.turn]}, your captain is thinking.`;
   if (s.phase === 'guess' && s.lastEvent === 'clue') { const w = String(s.clue.word || '').trim().toLowerCase(); return SAY_CLUE.has(w) ? `${w[0].toUpperCase()}${w.slice(1)}.` : ''; }
-  if (s.phase === 'over') return s.why === 'trap' ? `Oh no, the trap! ${T(s)[s.winner]} wins!` : `${T(s)[s.winner]} found all their words and wins!`;
+  if (s.phase === 'over') return s.why === 'trap' ? `Oh no, the trap! ${T(s)[s.winner]} wins!` : s.why === 'quiet' ? `${T(s)[s.winner]} found the most words and wins!` : `${T(s)[s.winner]} found all their words and wins!`;
   return '';
 }
 
 export function cue(s) {
   if (s.phase === 'clue') return { sound: 'join', wait: 700, title: T(s)[s.turn], sub: 'Captain, give a clue' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
-  if (s.phase === 'over') return { sound: s.why === 'trap' ? 'lose' : 'win', wait: 1500, title: `${T(s)[s.winner]} Wins!`, sub: s.why === 'trap' ? 'The other team hit the trap' : 'All words found', tone: s.why === 'trap' ? 'blood' : 'dawn', fx: s.why === 'trap' ? 'claws' : 'confetti' };
+  if (s.phase === 'over') return { sound: s.why === 'trap' ? 'lose' : 'win', wait: 1500, title: `${T(s)[s.winner]} Wins!`, sub: s.why === 'trap' ? 'The other team hit the trap' : s.why === 'quiet' ? 'Most words found' : 'All words found', tone: s.why === 'trap' ? 'blood' : 'dawn', fx: s.why === 'trap' ? 'claws' : 'confetti' };
   return null;
 }
 
@@ -328,7 +334,7 @@ export function renderTV(v, el) {
   if (v.phase === 'clue' && v.callNote) status += `<p class="say callnote">🎯 <b class="tc${v.callNote.team}">${esc(v.teams[v.callNote.team].name)}</b> ${v.callNote.right ? 'read the clue better: a bonus guess on their next turn' : 'didn\'t read it better'} (their marks hit ${v.callNote.read}, the guessers found ${v.callNote.got}).</p>`;
   if (v.phase === 'clue') status += `<p class="say"><b class="tc${v.turn}">${esc(v.teams[v.turn].name)}</b>: ${esc(v.teams[v.turn].captain)} is thinking of a clue…</p><p class="muted center">The captain sees which words belong to the team and types one word that links some of them.</p>`;
   if (v.phase === 'guess') status = `<div class="clueline"><span class="tc${v.turn}">${esc(v.teams[v.turn].name)}</span><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i><small>${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left${v.bonusNow ? ' (bonus +1)' : ''}${v.endVotes ? ` · ${v.endVotes} want to stop` : ''}${v.marked ? ` · ${esc(v.teams[1 - v.turn].name)}: ${v.marked} marked their guesses` : ''}</small></div><p class="muted center">${esc(v.teams[v.turn].name)}: on your phones, tap the ${v.clue.n} word${v.clue.n === 1 ? '' : 's'} you think go${v.clue.n === 1 ? 'es' : ''} with “${esc(v.clue.word)}”.</p>`;
-  if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : 'All words found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : v.why === 'quiet' ? 'Most words found!' : 'All words found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const ctl = v.phase === 'over' ? '' : `<button class="btn ghost" data-host="next">End ${esc(v.teams[v.turn].name)}'s turn</button>`;
   // The card just turned shows big for a moment (3 Dec, like Salad Bowl's guessed name)
   const lk = v.last ? `${v.last.i}` : ''; if (lk && lk !== bigSeen.k) bigSeen = { k: lk, at: Date.now() };
@@ -383,4 +389,14 @@ export function moments(v) {
   if (v.phase === 'clue' && v.callNote) return team(v.callNote.team).map((n, i) => [n, 'happy', i ? 0 : 1]);
   if (v.phase === 'guess' && v.last && v.last.key === v.turn) return team(v.turn).map(n => [n, 'happy', 0]);
   return [];
+}
+
+// The highlight reel (js/reel.js): the clue that led straight into the trap, then the clue that found the most words.
+export function reelPicks(s) {
+  const all = s.reel || [], trap = all.filter(x => x.trap).at(-1), best = all.filter(x => x.hits.length > 1 && x !== trap).sort((a, b) => b.hits.length - a.hits.length)[0];
+  return [trap && { kind: 'trap', ...trap }, best && { kind: 'best', ...best }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'trap' ? quote({ kick: 'Straight into the trap', text: x.trap, tone: 'false', by: [nameOf(s, x.pid)], byLine: `The clue was ${x.clue}, from`, mood: 'sad', foot: 'Not that one!' })
+    : quote({ kick: 'The clue of the game', text: x.clue, by: [nameOf(s, x.pid)], byLine: 'Clue by', mid: `${x.hits.length} words found`, foot: x.hits.slice(0, 4).join(', ') + (x.hits.length > 4 ? '…' : ''), end: 'cheer' }));
 }

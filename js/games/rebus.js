@@ -3,6 +3,7 @@
 // clear. Everyone types the answer. Faster is worth more. A hint appears halfway through.
 export const REV = '2026-12-19-out';   // three wrong guesses, full points in 10 s (phones show "out")
 import { esc, burnPts } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
@@ -197,6 +198,7 @@ function reveal(s, now) {
   // The puzzle's own points went in as each player solved it; the twists are settled on top of those here.
   const extra = twSettle(s, Object.fromEntries(s.players.map(p => [p.pid, { right: s.solved.includes(p.pid), pts: s.gained[p.pid] || 0 }])));
   s.players.forEach(p => { if (extra[p.pid]) s.gained[p.pid] = (s.gained[p.pid] || 0) + extra[p.pid]; });
+  (s.reel ||= []).push({ p: s.list[Math.min(s.r, s.list.length - 1)], got: s.solved.slice(), of: s.players.length, miss: Object.keys(s.wrong || {}).filter(p => !s.solved.includes(p)) });   // for the highlight reel
   s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
 }
 
@@ -327,3 +329,15 @@ export function phoneHelp(v) {
 }
 meta.options = [{ id: 'kind', name: 'Puzzles', choices: [['mix', 'a bit of everything'], ['pics', 'pictures only (kids)'], ['words', 'word pictures'], ['emoji', 'emoji phrases'], ['anagram', 'anagrams'], ['sound', 'say it out loud']] }];
 EXTRA_LINES.push(...FAST);
+
+// The highlight reel (js/reel.js): the puzzle nobody cracked, then the one the fewest did.
+export function reelPicks(s) {
+  const all = (s.reel || []).filter(x => x.of > 1), one = all.filter(x => x.got.length && x.got.length < x.of).sort((a, b) => a.got.length - b.got.length)[0], none = all.find(x => !x.got.length);
+  return [none && { kind: 'none', ...none }, one && { kind: 'one', ...one }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => { const z = PUZZLES[x.p]; return x.kind === 'none'
+    ? quote({ kick: 'Nobody cracked this one', ask: z.ask, text: z.a, mid: 'It was right there', crowd: x.miss.map(N), mood: 'sad', foot: x.miss.length ? 'They tried' : '' })
+    : quote({ kick: x.got.length === 1 ? `Only ${N(x.got[0])} cracked it` : 'The hardest one anyone cracked', ask: z.ask, text: z.a, mid: 'Solved!', crowd: x.got.map(N), foot: `${x.got.length} of ${x.of} got it`, end: 'cheer' }); });
+}

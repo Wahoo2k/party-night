@@ -1,6 +1,7 @@
 // Bracket Battle: everyone answers one prompt, the answers go into a knockout bracket, and the room votes match by
 // match until one answer is champion. Before the first match, everyone predicts the winner.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { winnerLine, winnerSay, topNames, line } from './say.js';
@@ -151,6 +152,7 @@ function closeVote(s, now, rnd) {
   const lose = m.win === m.a ? m.b : m.a;
   m.under = backers(s, m.win) < backers(s, lose);
   if (m.under) addPts(s, m.win, UNDERDOG);
+  if (m.under && ownerOf(m.win)) (s.reel ||= []).push({ kind: 'under', q: s.prompts[s.r], text: s.answers[m.win], over: s.answers[lose], by: ownerOf(m.win), got: Object.keys(m.votes).filter(p => m.votes[p] === m.win), gap: backers(s, lose) - backers(s, m.win), n: n[m.win] });   // for the highlight reel
   s.slots[s.rd + 1][m.k] = m.win;
   s.live = s.live.filter(p => p !== lose);
   s.settled = false; s.settleAt = now + TIMES.settle;   // phones say how it went once the TV has shown it
@@ -168,6 +170,7 @@ function afterResult(s, now) {
   for (const e of s.entrants) if (ownerOf(e) && reach(e) > 1) (s.cinders ||= []).push({ pid: ownerOf(e), text: s.answers[e], reach: reach(e), backers: backers(s, e) });
   s.right = Object.entries(s.picks).filter(([, v]) => v === s.champ).map(([p]) => p);
   s.right.forEach(p => (s.scores[p] += 1000));
+  (s.reel ||= []).push({ kind: 'champ', q: s.prompts[s.r], text: s.answers[s.champ], by: ownerOf(s.champ), got: s.right.slice() });   // for the highlight reel
   s.phase = 'champ'; s.round++; s.deadline = now + TIMES.champ;
 }
 
@@ -405,3 +408,14 @@ export function phoneHelp(v) {
 export function audienceView(s, pid) { const m = cur(s); if (s.phase !== 'vote' || !m) return null; return { q: 'Which answer wins this matchup?', options: [{ v: 'a', label: s.answers[m.a] }, { v: 'b', label: s.answers[m.b] }], picked: audMine(s, `m${s.round}`, pid) }; }
 export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (a.pick === 'a' || a.pick === 'b')) audPick(s, `m${s.round}`, pid, a.pick); }
 export function audienceTv(s) { const n = audCount(s, `m${s.round}`); return s.phase === 'vote' ? (n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones') : ''; }
+
+// The highlight reel (js/reel.js): the biggest upset, then the champions (the one more people saw coming goes last).
+export function reelPicks(s) {
+  const all = s.reel || [], champs = all.filter(x => x.kind === 'champ' && x.by).sort((a, b) => a.got.length - b.got.length).slice(-2), up = all.filter(x => x.kind === 'under' && !champs.some(c => c.q === x.q && c.by === x.by && c.text === x.text)).sort((a, b) => b.gap - a.gap || b.n - a.n)[0];
+  return [up, ...champs].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'under'
+    ? quote({ kick: 'The upset of the game', ask: PROMPTS[x.q], text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: `It beat “${x.over}”`, end: 'cheer' })
+    : quote({ kick: 'Nothing could beat this', ask: PROMPTS[x.q], text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: x.got.length ? (x.got.length === 1 ? 'One player saw it coming' : `${x.got.length} players saw it coming`) : 'Nobody saw it coming', end: 'cheer' }));
+}

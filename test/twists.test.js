@@ -1,6 +1,6 @@
 // The shared twist kit: one twist per player per round, final and public; double rounds, double down, steal, freeze, side bet.
 import assert from 'node:assert';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSettleOne, twPhone, twTv, twClose, twBot, TW, DOWN_ONLY, ALL_KINDS, twDone } from '../js/twists.js';
+import { twInit, twRound, twAct, twFrozen, twSettle, twSettleOne, twPhone, twTv, twTvHtml, twClose, twBot, TW, DOWN_ONLY, ALL_KINDS, twDone } from '../js/twists.js';
 const mk = (n = 4, opts = {}) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500)); twInit(s, opts, () => 0.99, 8, 100, { bar: 'the right answer', kinds: [...ALL_KINDS, 'revenge'] }); return s; };   // the whole engine, off-by-default parts included
 // res(s, { p0: 100 }): who scored what this round; anything above zero counts as right.
 const res = (s, got) => { const r = Object.fromEntries(s.players.map(p => [p.pid, { right: (got[p.pid] || 0) > 0, pts: got[p.pid] || 0 }])); s.players.forEach(p => (s.scores[p.pid] += r[p.pid].pts)); return r; };
@@ -89,6 +89,9 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
   const u = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: { p0: 0, p1: 100, p2: 100, p3: 100 } };
   twInit(u, {}, () => 0.99, 8, 100, { jam }); twRound(u, 5, 0); assert.equal(u.tw.jam.p0, TW.jams + 1); }
 // a game with no jam of its own gets Double down only
+// ... and its underdog is not promised a Steal nobody has (23 Dec: Read the Room's TV said so)
+{ const u = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: { p0: 0, p1: 100, p2: 100, p3: 100 } };
+  twInit(u, {}, () => 0.99, 8, 100, DOWN_ONLY); twRound(u, 5, 0); const h = twTvHtml(twTv(u, 0)); assert.match(h, /Underdog boost/); assert.doesNotMatch(h, /Steal/); }
 { const s = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; twInit(s, {}, () => 0.99, 8, 100, {}); assert.equal(s.tw.jam.p0, 0); assert.equal(s.tw.steal.p0, 0); }
 console.log('ok twists');
 // 22 Dec (Tom: "very obvious on their phone of how to use them (and how many they have to use/left)"): every button

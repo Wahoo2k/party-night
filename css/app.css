@@ -881,7 +881,7 @@ body.phone[data-g=missions] .panel.tighter>h2{font-size:26px}body.phone[data-g=m
 .spbar{position:relative;overflow:visible}.spbar .yes{border-radius:14px 0 0 14px}.spbar .no{border-radius:0 14px 14px 0}
 .spaim{position:absolute;top:-10px;bottom:-10px;width:0;border-left:4px dashed #ffe66d}.spaim b{position:absolute;top:-30px;left:0;transform:translateX(-50%);white-space:nowrap;font:800 18px/1 Outfit,sans-serif;color:#ffe66d}
 .sptgt{justify-self:center;width:max-content;max-width:100%;margin:10px auto 36px;padding:6px 16px;border-radius:99px;background:#1b1147;color:#ffe66d;font:700 20px Outfit,sans-serif;text-align:center}.sptgt.big{font-size:30px;padding:10px 22px}
-body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}body.phone .sppred .btn{margin:0;min-height:44px}body.phone .sppred:has(:nth-child(13)){grid-template-columns:repeat(6,1fr);gap:5px}body.phone .sppred:has(:nth-child(13)) .btn{padding-inline:2px}   /* a big room: 16 numbers in three rows (play-test, 23 Dec: 40 px of scroll) */
+body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}body.phone .sppred .btn{margin:0;min-height:44px}body.phone .sppred:has(:nth-child(13)){grid-template-columns:repeat(6,1fr);gap:5px}body.phone .sppred:has(:nth-child(13)) .btn{padding-inline:2px}body.phone p:has(+.sppred>:nth-child(13)){margin-block:0 4px}body.phone .opts.ebmany:has(>.opt:nth-child(11)){grid-template-columns:repeat(3,minmax(0,1fr))}   /* a big room: 16 numbers in three rows (play-test, 23 Dec: 40 px of scroll) */
 .spbar>div{white-space:nowrap;min-width:3.4em}   /* "NO 2" broke over two lines when few voted that way */
 /* doodle bluff */
 .dbrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
@@ -2019,11 +2019,11 @@ body.onstage[data-game=werewolf] .stage>.roster .chip .nm{max-width:100%;overflo
 body.onstage[data-game=werewolf] .stage>.roster .chip small{font-size:13px;color:var(--rc,#ffe9b8)}
 /* The end with a big village (review 8 Dec: at 16 players the story and the roles were too small to read): the story
    gets the width of the screen instead of a narrow column, so the whole board shrinks less, and the roles are bigger. */
-body.onstage[data-game=werewolf] .stage .panel:has(.wwstory){max-width:1500px}
+body.onstage[data-game=werewolf] .stage .panel.hasstory{max-width:1500px}
 body.onstage[data-game=werewolf] .stage .panel .wwstory.two{column-gap:40px;text-align:left}
 body.onstage[data-game=werewolf] .stage .panel .wwstory.two p{font-size:24px;margin:4px 0}
-body.onstage[data-game=werewolf] .stage .panel:has(.wwstory.two) .endscene{max-height:calc(14*var(--vh,1vh))}
-body.onstage[data-game=werewolf] .stage:has(.wwstory)>.roster .chip small{font-size:17px;font-weight:700}
+body.onstage[data-game=werewolf] .stage .panel.hasstory.hastwo .endscene{max-height:calc(14*var(--vh,1vh))}
+body.onstage[data-game=werewolf] .stage.hasstory>.roster .chip small{font-size:17px;font-weight:700}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out{background:#1c1a22;color:#8a8794;text-decoration:none}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out::before{background:#2a2630}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out .pface{background:#0b0d18;box-shadow:inset 0 0 0 3px #2a2630;filter:grayscale(1) brightness(.55)}
@@ -3142,7 +3142,7 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 @keyframes gpdrop{0%{transform:translateY(-240%) rotate(-540deg)}45%{transform:translateY(0) rotate(-60deg)}60%{transform:translateY(-38%) rotate(-20deg)}75%{transform:translateY(0) rotate(8deg)}86%{transform:translateY(-10%) rotate(0)}100%{transform:none}}
 @keyframes gpdrop2{0%{transform:translateY(-300%) rotate(620deg)}50%{transform:translateY(0) rotate(50deg)}66%{transform:translateY(-30%) rotate(14deg)}80%{transform:translateY(0) rotate(-6deg)}90%{transform:translateY(-8%) rotate(0)}100%{transform:none}}
 .gpwhat{min-height:1.3em;font:800 clamp(18px,calc(1.8*var(--vw,1vw)),28px)/1.3 'DM Sans',sans-serif;text-align:center}
-.panel:has(.gpens) .ghead{min-height:calc(4.6*var(--vw,1vw))}
+.panel.haspens .ghead{min-height:calc(4.6*var(--vw,1vw))}
 .gpwhat.win{color:#ffe38a}.gpwhat.lose{color:#ffd0d0}
 .gppts{position:absolute;top:6px;right:10px;font:800 clamp(20px,calc(2.3*var(--vw,1vw)),36px)/1 Outfit,sans-serif;color:#ffe38a}
 .gpchip{justify-self:center;margin:2px 0 0;padding:2px 8px;border-radius:99px;background:#0006;font:700 clamp(11px,calc(1.05*var(--vw,1vw)),16px)/1.4 'DM Sans',sans-serif;font-style:normal}.gpchip.ok{background:#ffd60a;color:#221a3a}.gpchip.none{visibility:hidden}
@@ -4570,7 +4570,7 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 .reveal-card.shown .rcko{animation:none}
 /* Werewolf's turned card (review 8 Dec): the OUT stamp lands on the picture, not over the name, and the heading, story
    and clock beside the card keep to their side of it (their boxes ran under the card). */
-.panel:has(> .reveal-card)>:is(h2,.say,.clock){display:flow-root}
+.panel.hascard>:is(h2,.say,.clock){display:flow-root}
 .gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
 .gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}
 /* Smooth mode (slow TVs): loops that repaint every frame stand still. */
@@ -4921,7 +4921,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .crsw{align-self:center;width:80px;height:42px;border-radius:21px;border:0;background:#3a3f5c;position:relative;font:800 13px Outfit,sans-serif;color:#fff;touch-action:manipulation;transition:background .15s}
 .crsw span{position:absolute;inset:4px auto 4px 4px;width:46px;border-radius:17px;background:#fff4e0;color:#14123A;display:grid;place-items:center;transition:transform .15s}
 .crsw.on{background:#2ED3B7}.crsw.on span{transform:translateX(26px)}
-.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:38px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
+.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:44px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
 .crsteps button.on{background:#FFC83D;color:#14123A;border-color:#FFC83D}
 .crsteps.lever button{border-radius:20px}
 /* The chooser's "Waiting for the first player…" pulse made the onn TV restyle the whole menu every frame (8 s idle:
@@ -5166,6 +5166,8 @@ body[data-game=doodle]:not(.phone),.pvbox[data-game=doodle],.ring[data-game=dood
 .tcard.tg-doodle h2{color:#89fade}.ceremony[data-game=doodle] h2,.standings[data-game=doodle] h2{color:#89fade}
 body[data-game=crowd]:not(.phone),.pvbox[data-game=crowd],.ring[data-game=crowd]{--panel:#0f2c2a;--line:#3fc9b8;--moon:#ff9a7e;--dim:#cbe6e2;--pat:linear-gradient(#0a2422b8,#0c2a285c 38%,#081a19e6),url(../art/crowd-box.jpg) center/cover}
 .pvstage[data-game=crowd],body.phone[data-g=crowd]{--panel:#0f2c2a;--line:#3fc9b8;--moon:#ff9a7e;--dim:#cbe6e2}
+/* On the orange and teal team card a game's own pale color disappears (Name Jar in peach on orange, play-test 23 Dec): white. */
+.tcard.th-teams[class*=tg-] h2{color:#fff}
 .tcard.tg-crowd h2{color:#ff9a7e}.ceremony[data-game=crowd] h2,.standings[data-game=crowd] h2{color:#ff9a7e}
 body[data-game=charades]:not(.phone),.pvbox[data-game=charades],.ring[data-game=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb;--pat:linear-gradient(#29210ab8,#31280c5c 38%,#211b08e6),url(../art/charades-art.jpg) center/cover}
 .pvstage[data-game=charades],body.phone[data-g=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb}
@@ -5394,11 +5396,11 @@ body.phone .panel.tighter .ghosthint{display:none}
 .wslier{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.wslier h2{margin:0}
 .wslier .wsface{width:clamp(48px,calc(5*var(--vw,1vw)),84px);aspect-ratio:1;display:block}
 .wsstmts{display:grid;gap:12px;max-width:900px;margin:0 auto 12px}
-.wsst{position:relative;padding:12px 20px;border-radius:16px;background:#fffbe6;color:#1b1147;text-align:left;animation:rise .4s both}
+.wsst{position:relative;box-sizing:border-box;min-height:clamp(64px,calc(5.8*var(--vw,1vw)),96px);padding:12px 20px;border-radius:16px;background:#fffbe6;color:#1b1147;text-align:left;animation:rise .4s both}
 .wsst small{display:block;font:700 clamp(13px,calc(1.1*var(--vw,1vw)),18px) Outfit,sans-serif;opacity:.65}
 .wsst b{display:block;font:800 clamp(20px,calc(2.3*var(--vw,1vw)),38px)/1.2 Outfit,sans-serif}
 .wsst.truth{opacity:.75}.wsst.lie{background:#ffd8d2;box-shadow:0 0 0 4px #e2483d}
-.wsstamp{position:absolute;right:18px;top:50%;transform:translateY(-50%) rotate(-8deg);padding:4px 14px;border:4px solid currentColor;border-radius:10px;font:900 clamp(20px,calc(2.2*var(--vw,1vw)),36px) Outfit,sans-serif;color:#11693a;animation:stampin .45s .9s both}
+.wsstamp{position:absolute;right:18px;top:0;bottom:0;margin-block:auto;height:max-content;rotate:-8deg;padding:4px 14px;border:4px solid currentColor;border-radius:10px;font:900 clamp(20px,calc(2.2*var(--vw,1vw)),36px) Outfit,sans-serif;color:#11693a;animation:stampin .45s .9s both}
 .wsst.lie .wsstamp{color:#b3261e}
 .wsst .fa-voters{display:flex;gap:4px;margin-top:6px;min-height:0}
 label.wslie{color:#ffb4a8}
@@ -5808,8 +5810,8 @@ body.onstage[data-game=spin] .stage .panel>.finalbox h2{font-size:38px}
 body.onstage[data-game=spin] .stage .panel>.finalbox:only-child h2{font-size:54px}
 body.onstage[data-game=spin] .stage .panel>.finalbox .say{font-size:22px}
 body.onstage[data-game=spin] .stage .panel>.finalbox:only-child .say{font-size:28px}
-body.onstage[data-game=spin] .stage .panel>.finalbox~.pboard,body.onstage[data-game=spin] .stage .panel:has(>.finalbox)>.pboard{align-self:center}
-body.onstage[data-game=spin] .stage .panel:has(>.finalbox){min-height:520px;align-content:center}
+body.onstage[data-game=spin] .stage .panel>.finalbox~.pboard,body.onstage[data-game=spin] .stage .panel.hasfinal>.pboard{align-self:center}
+body.onstage[data-game=spin] .stage .panel.hasfinal{min-height:520px;align-content:center}
 body.onstage[data-game=spin] .stage .panel>.finfo{grid-area:info;align-self:start}
 body.onstage[data-game=spin] .stage .panel>.finfo .roster{justify-content:center;margin:0}
 
@@ -6287,7 +6289,8 @@ body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{mar
 /* Tile Trail (8 Dec): the grid gets the room while the clock runs (words found sit on the chips); the Word Wall's
    chips fit a room of 12, and its cards' points and names are readable from the couch. */
 .wsrow.wsplay{grid-template-columns:auto;justify-content:center}
-.wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)),calc(48*var(--vw,1vw)))}
+.wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)*var(--n,4)/var(--r,var(--n,4))),calc(52*var(--vw,1vw)))}
+.wsrow.wsplay .wsgrid i{font-size:clamp(22px,calc(26*var(--vw,1vw)/var(--n,4)),110px)}   /* the letters are the game: a third bigger (play-test, 23 Dec) */
 .srow .wsn{font-style:normal;font-weight:800;color:#ffd60a;font-size:.85em;white-space:nowrap}
 .wwside{grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0}
 .wwchips{max-height:none;min-height:0;align-content:start}
@@ -6432,6 +6435,7 @@ body.lite .grows{-webkit-mask-image:none!important;mask-image:none!important}
 /* During play the join badge is a small corner tag (tv.js), so stageFit keeps less room clear for it. */
 #joinqr.mini{padding:3px 8px 3px 3px;gap:6px;border-radius:10px;background:#0e1230b3;font-size:clamp(9px,calc(.7*var(--vw,1vw)),12px)}
 #joinqr.mini .qr{width:clamp(34px,calc(4.2*var(--vh,1vh)),52px);padding:2px;border-radius:5px}
+#joinqr .jwatch:empty{display:none}#joinqr .jwatch{font-size:1em!important;line-height:1.2;font-weight:600;opacity:.85;white-space:nowrap}
 #joinqr.mini b{font-size:1.4em;letter-spacing:.1em}
 /* Reveal spotlights, bigger and louder (Tom, 10 Dec, Spin a Yarn: "just a pop out of the same screen… not really any
    better for showing a larger avatar/name and slamming down"): the rest of the screen goes dark, the card is larger,
@@ -6899,6 +6903,10 @@ body.phone .llbtn.on span{flex:none;padding:6px 10px;border-radius:8px;backgroun
 body.phone.ingame .panel.tight .llthing{padding-block:0}body.phone.ingame .panel.tighter .llphone{gap:1px}body.phone.ingame .panel.tighter .llbtn{min-height:40px}
 body.phone.ingame[data-g=lineup] .panel.tightest .llthing{font-size:14px;line-height:1.1}
 body.phone.ingame[data-g=lineup] .panel.tightest .llhow{display:none}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn{min-height:30px}body.phone.ingame[data-g=lineup] .panel.tightest .llitem{margin:0;font-size:24px}body.phone.ingame[data-g=lineup] .panel.tightest .tq{margin:0}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn.on span{padding:4px 8px}
+/* Up to six gaps have room for taller buttons (23 Dec). */
+body.phone.ingame[data-g=lineup] .panel.tightest .llphone:not(:has(.llbtn:nth-of-type(7))) .llbtn{min-height:38px}
+body.phone.ingame[data-g=lineup] .panel.tightest:has(.twused) .muted:has(+.tq){display:none}   /* a doubled-down note needs the round line's room */
+body.phone #twdone{min-height:44px;padding-inline:16px}
 /* 22 Dec: a game with no title clip yet: its own box picture on a plain dark card, no moon or village behind */
 .tcard.own{background:#05071a}
 .tcard.own h2{display:none}
@@ -6990,7 +6998,7 @@ body.onstage .stage.railed>.scores .srow .sgain{right:auto;left:50%;top:auto;bot
 @keyframes avdroop{0%{transform:none}14%{transform:scale(1.7)}34%{transform:scale(1.8,1.4) rotate(-9deg)}52%{transform:scale(1.75,1.45) rotate(7deg)}66%,86%{transform:scale(1.7,1.5) rotate(-4deg)}100%{transform:none}}
 /* a side list (board games) or a first-game tip above the row leaves no room to leap: a small bounce on the spot */
 :is(.gtstage,.lqstage,.gwstage,.bostage,.brstage)>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
-.stage.railed:has(.guide)>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
+.stage.railed.tipped>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
 body.onstage :is(.gtstage,.lqstage,.gwstage,.bostage,.brstage).railed>.scores .srow .sgain{left:auto;right:-14px;bottom:auto;top:-9px;animation-name:sgaincorner}
 @keyframes avsmall{0%{transform:none}8%{transform:scale(1.12,.86)}18%{transform:scale(1.22,1.3) rotate(-7deg)}30%{transform:scale(1.28,1.12) rotate(6deg)}42%,86%{transform:scale(1.18)}100%{transform:none}}
 @keyframes avpopbig{0%{transform:none}10%{transform:scale(2.3) rotate(-8deg)}22%{transform:scale(2) rotate(6deg)}84%{transform:scale(2)}100%{transform:none}}
@@ -7088,7 +7096,7 @@ body.phone .audpanel.au1 .audask{margin:6px 0;padding:10px;gap:6px}body.phone .a
 body.phone .audpanel.au1 .audcheer{margin:8px 0 4px}body.phone .audpanel.au1 .lfold{margin-top:6px}body.phone .audpanel.au1 .lfold summary{min-height:44px}body.phone .audpanel.au1 #leave{min-height:44px;padding-block:8px;margin-top:8px}
 body.phone .audpanel.au2>.say,body.phone .audpanel.au2 .audcheer,body.phone .audpanel.au2 .audask>.muted{display:none}body.phone .audpanel.au2 .reacts{margin-top:8px}
 body.phone .audpanel.au3>h2,body.phone .audpanel.au3 .audask>.say{display:none}
-body.phone .audpanel.au3 .audask.pairs{grid-template-columns:1fr 1fr}body.phone .audpanel.au3 .audask.pairs>p{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs .btn{padding-inline:6px;font-size:16px}
+body.phone .audpanel.au3 .audask.pairs{grid-template-columns:1fr 1fr;grid-auto-flow:dense}body.phone .audpanel.au3 .audask.pairs .btn.wide{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs>p{grid-column:1/-1}body.phone .audpanel.au3 .audask.pairs .btn{padding-inline:6px;font-size:16px}
 body.phone .audpanel.au4:has(.audask) .reacts,body.phone .audpanel.au5:has(.audask)>.lfold:not([open]){display:none}
 /* Fill in the Funny's pair-up cards are bright: the two halves were yellow on yellow during the vote (23 Dec). */
 .tcard3:not(.lost) .tt .fhalf,body.day .tcard3:not(.lost) .tt .fhalf{color:#a92f06}.tcard3.lost .tt .fhalf{color:inherit}
@@ -7096,3 +7104,11 @@ body.phone .audpanel.au4:has(.audask) .reacts,body.phone .audpanel.au5:has(.auda
 body.onstage[data-game=crowd] .history .lose{color:#ff9d8f}body.onstage[data-game=crowd] .strikes.nopes span:not(.on){border-color:#6b76c4;color:#6b76c4}
 /* The Last Claim with seven or more players: two columns, so the board stays wide and readable (23 Dec). */
 .grevents.many{grid-template-columns:1fr 1fr;gap:6px 10px;max-width:none}.grevents.many .grev{padding:6px 12px;gap:10px}
+
+/* The end of a game played as one team against the TV (23 Dec, admin TVs): the set at the left (art/celeb/scene/coop-*), the words in the space beside it. */
+.coopend.cscene{--u:max(calc(100*var(--vw,1vw)/1920),calc(100*var(--vh,1vh)/1080));display:block;padding:0;background-color:#000;background-size:cover!important;background-position:center!important}
+.coopend.cscene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.coopend.cscene video.on{opacity:1}
+.coopend.cscene .cwords{position:absolute;left:calc(50% - 40*var(--u));width:calc(920*var(--u));top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(20*var(--u))}
+.coopend.cscene h2{font-size:calc(84*var(--u));line-height:1.1;margin:0;text-shadow:0 3px 14px #000c}
+.coopend.cscene .coopnum{margin:calc(10*var(--u)) 0}.coopend.cscene .coopnum b{font-size:calc(210*var(--u));line-height:1}.coopend.cscene .coopnum span{font-size:calc(48*var(--u))}
+.coopend.cscene p{animation-delay:3.4s;font-size:calc(42*var(--u));margin:0}.coopend.cscene p.muted{font-size:calc(28*var(--u))}

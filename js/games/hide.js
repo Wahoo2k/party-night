@@ -3,6 +3,7 @@
 // once. Finding scores (faster scores more); a critter scores for its owner for every player who missed it.
 // The TV shows the picture, then zooms to each critter in turn, easiest first.
 import { esc, payCard } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth, LINES } from './say.js';
 import { SCENES, W, H, tintAt, sceneOf, sceneImg } from './hide-scenes.js';
 import { KINDS, KIND_IDS, critterSvg } from './hide-art.js';
@@ -87,6 +88,7 @@ function toReveal(s, now) {
   for (const p of s.players) s.scores[p.pid] += gain[p.pid];
   const fooled = Object.fromEntries(s.players.map(p => [p.pid, steps.filter(t => s.crit[t.k].pid === p.pid && !s.crit[t.k].auto).reduce((n, t) => n + t.missed, 0)]));
   s.result = { before, gain, steps, fooled };
+  for (const t of steps) if (others > 1 && !s.crit[t.k].auto) (s.reel ||= []).push({ pid: s.crit[t.k].pid, got: t.finders.map(f => f.pid), of: others });   // for the highlight reel
   s.phase = 'reveal'; s.round++; s.settled = false; s.revealAt = now;
   s.settleAt = now + TIMES.intro + (quickN(steps.length) ? TIMES.grid : 0) + steps.reduce((t, _, i) => t + stepMs(steps.length, i), 0);
   s.deadline = s.settleAt + TIMES.scores;
@@ -266,7 +268,7 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') {
     const done = v.settled;
     const foundLine = t => (t.finders.length === 0 ? 'Nobody found it' : t.missed === 0 ? 'Everybody found it' : `Found by ${t.finders.length} of ${t.others}`);
-    const grid = v.quick ? `<div class="hpscard hpsquick" data-i="q"><small>Easy finds</small><div class="hpsqgrid">${v.steps.slice(0, v.quick).map(t => `<div><span>${critterSvg(t.kind)}</span><b>${esc(t.owner)}</b><small>${foundLine(t)}</small></div>`).join('')}</div></div>` : '';
+    const grid = v.quick ? `<div class="hpscard hpsquick" data-i="q"><small>${v.steps[v.quick - 1].finders.length ? 'Easy finds' : v.steps[0].finders.length ? 'Not easy to find' : 'Too well hidden'}</small><div class="hpsqgrid">${v.steps.slice(0, v.quick).map(t => `<div><span>${critterSvg(t.kind)}</span><b>${esc(t.owner)}</b><small>${foundLine(t)}</small></div>`).join('')}</div></div>` : '';
     const cards = grid + v.steps.map((t, i) => {
       if (i < v.quick) return '';
       const line = t.finders.length === 0 ? (t.others > 1 ? 'Nobody found it!' : 'Never found!') : t.missed === 0 ? (t.others > 1 ? 'Everybody found it' : 'Found!') : `Found by ${t.finders.length} of ${t.others}`;
@@ -398,4 +400,15 @@ export function patchPhone(v, el) {
   if (v.phase === 'hide') return !v.locked;
   if (v.phase === 'search') { if (v.done) return false; el._hpv?.(v); paintSearch(v, el); return true; }
   return false;
+}
+
+// The highlight reel (js/reel.js): the spot everybody saw at once, then the best hiding place of the game.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].sort((a, b) => a.got.length / a.of - b.got.length / b.of), best = all[0], worst = all.at(-1);
+  return [worst && worst !== best && worst.got.length === worst.of && { kind: 'seen', ...worst }, best && best.got.length < best.of && { kind: 'hid', ...best }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'seen' ? quote({ kick: 'Not the best hiding place', text: 'Everybody found it', by: [N(x.pid)], byLine: 'Hidden by', crowd: x.got.map(N), foot: `${x.of} of ${x.of} found it` })
+    : quote({ kick: 'The best hiding place of the game', text: x.got.length ? `Only ${x.got.length} of ${x.of} found it` : 'Nobody found it', by: [N(x.pid)], byLine: 'Hidden by', crowd: x.got.map(N), foot: x.got.length ? 'Sharp eyes' : 'Not a trace', end: 'cheer' }));
 }

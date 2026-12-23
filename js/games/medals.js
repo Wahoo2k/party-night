@@ -6,6 +6,7 @@
 // which Tom tried on the onn 20 Dec (53-57 fps). He asked for skill games instead of luck: every event here is timing
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { FULL, BIG, finish, decide, warp, length, hurdlesCam, skiCam, camOn, overlays, fieldCam } from './medals-cam.js';
 import { EVENTS as EVENTS1, EV as EV1, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
@@ -115,6 +116,7 @@ function award(s, now) {
     s.scores[row.pid] += got; if (m) s.med[row.pid][m - 1]++;
     return { pid: row.pid, sc: row.sc, show: showScore(ev, row.sc), place: row.place, medal: m, got };
   });
+  { const g = s.res.filter(r => r.medal === 1); if (g.length === 1) (s.reel ||= []).push({ ev, pid: g[0].pid, show: g[0].show, next: s.res[1]?.sc > 0 ? s.res[1].pid : null, by: s.res[1] ? (g[0].sc - s.res[1].sc) / Math.max(1, g[0].sc) : 1, nextShow: s.res[1]?.show || '' }); }   // for the highlight reel
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
@@ -815,3 +817,13 @@ function bindCanvas(cv) {
 }
 
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.med[p.pid] = [0, 0, 0]; }
+
+// The highlight reel (js/reel.js): the closest gold of the games, then the most one-sided one.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].sort((a, b) => a.by - b.by), close = all.find(x => x.next), far = all.at(-1);
+  return [close && close !== far && { kind: 'close', ...close }, far && { kind: 'far', ...far }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => quote({ kick: x.kind === 'close' ? 'Gold by a whisker' : 'Gold, and it was not close', ask: EV[x.ev].name, text: x.show, by: [N(x.pid)], byLine: 'Gold for', crowd: x.next ? [N(x.next)] : [], mood: 'sad', foot: x.next ? `${N(x.next)} had ${x.nextShow}` : 'Nobody else scored', end: 'cheer' }));
+}
