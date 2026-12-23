@@ -20,7 +20,7 @@ function play(id) {
   const G = GAMES[id], n = Math.max(INFO[id].min ?? INFO[id][1], Math.min(NP, INFO[id].max ?? INFO[id][2])), rnd = prng(7), players = NAMES.slice(0, n).map((name, i) => ({ pid: 'bot-' + i, name }));
   let t = real(); sim = t; const t0 = t, s = G.setup(players.map(p => ({ ...p })), rnd, null, {}), wait = {}, seq = []; let key = '', keyAt = t, act = t, prev = null, shot = false;
   const kf = () => `${s.phase}|${s.round}|${s.step ?? ''}|${s.turn ?? ''}`;
-  const snap = when => ({ phase: s.phase, when, at: t, dl: s.deadline || 0, v: AUD ? [{ phase: 'audience', me: 'Tom', game: G.meta.name, playing: true, players: players.map(p => p.name), fan: '', reactions: REACTS, ask: JSON.parse(JSON.stringify(G.audienceView?.(s, 'aud-1') || null)) }] : ['bot-0', 'bot-1'].map(pid => { try { return JSON.parse(JSON.stringify(G.phoneView(s, pid, t))); } catch { return null; } }) });
+  const snap = when => ({ phase: s.phase, when, at: t, dl: s.deadline || 0, v: AUD ? [{ phase: 'audience', me: 'Tom', game: G.meta.name, playing: true, soon: !!G.seatNow || undefined, players: players.map(p => p.name), fan: '', reactions: REACTS, ask: JSON.parse(JSON.stringify(G.audienceView?.(s, 'aud-1') || null)) }] : ['bot-0', 'bot-1'].map(pid => { try { return JSON.parse(JSON.stringify(G.phoneView(s, pid, t))); } catch { return null; } }) });
   while (s.phase !== 'over' && t - t0 < 3.6e6) {
     sim = t;
     if (kf() !== key) { if (prev) seq.push(prev); key = kf(); keyAt = t; shot = false; }

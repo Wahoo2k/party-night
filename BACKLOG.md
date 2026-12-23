@@ -8069,3 +8069,12 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
 
 ## 23 Dec: play-test of the unreleased games, batch 22
 - Closest Wins on admin TVs: the guesses are bigger with five or fewer on the board, and a long number shrinks to fit its slot (415,000 and 1,250,000 ran together). Looked at 3, 5 and 16 guesses.
+
+## 23 Dec: people who arrive mid-game get a seat at the next round, in 15 more games
+- Tom's pick on a card: seated at the next round, from zero points. Before, they watched until the game ended. Now also in ducks, clock, grid,
+  shade, pindrop, rps, fib, bluff, trivia, sound, funny, story, whosaid, bracket and copycat (20 of the 30 customer games; `addPlayer` was in 5).
+- How: `js/games/seat.js` (`seat(s, p)` fills the per-player parts), each game's `seatNow(s)` says when it is safe and `addPlayer` seats them; the TV
+  (`canSeat`, `seatLate` in js/tv.js) tries at every step. The phone says "You play as soon as a new round starts, or in
+  the next game". Somebody who arrives once the last round is running waits for the next game.
+- Checked: `test/lateseat.test.js` (all 15 games, simulated), joining-e2e, and whole games in the browser with 5 players and one arriving late.
+  No real phone.
