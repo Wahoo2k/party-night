@@ -7882,3 +7882,10 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Sort It Out: air fryer 2006 (was 2010), France about 69 million, Indonesia almost 290 million, "First rover drives on Mars" (Soviet rovers got
   there in 1971 without driving), emperor penguin about 3.5 feet (was nearly 4), diving falcon "well over 100 mph" (200 is disputed). No order changed.
 - Checked: most of the 23 Dec sets against Wikipedia; everyday sizes, weights and times were judged by reading. Unit tests and Sort It Out in the browser.
+## 23 Dec 2026 (play-test of the unreleased games, batch 3: rooms of 10 to 20)
+- Closest Wins with ten or more different guesses: wider lanes in rows, bettors shown as their characters, the repeated rule hidden. Deep Cut with many
+  answers: the whole answer shows (long ones on two lines) with bigger names. Top of the List with seven or more: the player list is two columns, so
+  the board is no longer tall and tiny. Hint Squad and House Divided: bigger small text; score strip readable at 15 to 20.
+- House Divided phone with 13 or more players: the player buttons go six across, so a small phone no longer scrolls; "NO 2" stays on one line.
+- Checked: all unit tests, crew and estimate e2e, TV pictures at 960×540, real pages with bots. Closest Wins' and Deep Cut's full boards were checked with
+  made-up answers. Not seen on a real TV or phone. Admin TVs only (none of these games is on sale).
