@@ -8056,3 +8056,18 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   Now 0 to 15%. js/games/away.js: nothing tapped for a whole round and nothing yet in this one = away; one tap and they are back.
   Stone Face: their automatic claim pays nothing. Noise Complaint: their noise is skipped. Odd Hand Out: never gets the odd card.
 - 23 Dec, Fair Point on admin-linked TVs: the audience line is readable (it was yellow on newsprint).
+
+## 23 Dec 2026, part 3: Hint Squad's ending, ties in the dark look
+Admin TVs only (`?celeb`, `?clips`):
+- Hint Squad has an ending of its own: no podium, the whole squad on one stage, five flashlights meet on the wall and the score is
+  read in their light (`squadEnd` in js/games/crew.js, `squadCeremony` in js/tv.js, `c_crewend` in tools/clips/coop.py). It has a
+  highlight reel too (59 games now).
+- Ties, and games with three or four teams, used to fall back to the old bright podium. They now stand on dark steps in the game's own
+  place (`placescene` in winClip). The last moment before the podium (`endBeat`: "Most loved drawing" and six more) sits there too.
+- `m_` clips in tools/clips/moments2.py: the shared 3-2-1, Time's up, final round, versus and champion in the dark look (not in the
+  games yet).
+For everyone:
+- Mix-Up Monster's gallery ran off the top and bottom of the TV with eight monsters: now one row.
+- A late twist card can no longer cover that last moment before the podium.
+Tools: `TIE=n` and `BEAT=1` in tools/reelshots.mjs. Looked at on this Mac at 1280x720 with 3, 6 and 10 players; not on a real TV, and
+the sounds were not heard.

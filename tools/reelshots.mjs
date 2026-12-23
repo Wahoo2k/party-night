@@ -1,3 +1,4 @@
+// TIE=<n> makes the first n players finish level (with POD).
 // COOP=win|lose plays the same end as one team against the TV (POD=<ms> pictures that ending).
 // Pictures of the highlight reels on the real TV page: a bot game, stopped one step before its end, played through the podium into the
 // reel, one picture near the end of each moment.  node tools/reelshots.mjs <outdir> <players> <ids...>   (local server)
@@ -16,11 +17,14 @@ async function one(id) {
   const shift = t - real(); Date.now = real;
   const { buildReel } = await import('../js/reel.js'), r = G.reel ? buildReel(G.reel(s)) : null; if (!r && !process.env.POD) return console.log(id, 'no reel this time');
   const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(cx);
+  // TIE=n: the first n players finish level (n: how many), to picture a shared step
+  if (process.env.TIE) await cx.route('**/js/tv.js*', async r => { const res = await r.fetch(), body = await res.text(); await r.fulfill({ response: res, body: body.replace('  list = bestFirst(list);\n', `  list = bestFirst(list); { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof list?.[0]?.[x] === 'number'); if (k) list = list.map((p, i) => i < ${+process.env.TIE} ? { ...p, [k]: list[0][k], label: list[0].label } : p); }\n`) }); });
   // every clock in the state moves to now, so the last step ends a few seconds after the page opens
   const st = JSON.parse(last, (k, v) => (typeof v === 'number' && v > 1.6e12 ? v - shift + 5000 : v));
   await cx.addInitScript(([state, players, gameId, coop]) => { if (window !== top || sessionStorage.x) return; sessionStorage.x = 1; localStorage.setItem('pg-intro', '1'); localStorage.setItem('pg-host', JSON.stringify({ code: 'ABCD', players, gameId, screen: 'game', state, at: Date.now(), ...(coop ? { settings: { coop: true, music: true }, coop: { target: coop === 'win' ? 1 : 9999999 } } : {}) })); }, [st, ps, id, process.env.COOP]);
   const tv = await cx.newPage(), errs = []; tv.on('pageerror', e => errs.push(e.message)); await tv.goto(base + 'tv.html?local=1&nointro=1');
   if (st.phase === 'result' && !st.deadline) await tv.click('[data-host=next]', { timeout: 20000 });   // a game that waits for the room
+  if (process.env.BEAT) { await tv.waitForSelector('.ceremony.endbeat', { timeout: 60000 }); await tv.waitForTimeout(3000); await tv.screenshot({ path: `${out}/${id}-beat.png` }); await tv.waitForSelector('.ceremony.endbeat', { state: 'detached', timeout: 15000 }); }   // BEAT=1: the game's own last moment before the podium
   await tv.waitForSelector('.ceremony:not(.reel)', { timeout: 60000 }).catch(async e => { await tv.screenshot({ path: `${out}/${id}-stuck.png` }); throw new Error('no podium: ' + await tv.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg-host')).state; return s.phase + ' ' + ((s.deadline - Date.now()) | 0) + ' ms left'; }) + ' ' + errs.join(' | ')); }); if (process.env.POD) { await tv.waitForTimeout(+process.env.POD); await tv.screenshot({ path: `${out}/${id}-podium.png` }); } await tv.waitForTimeout(process.env.POD ? 500 : 5500);
   if (!r) { console.log(id, 'podium only', errs.join(' | ')); return cx.close(); }
   await tv.keyboard.press('Enter'); await tv.waitForSelector('.ceremony.reel', { timeout: 15000 });

@@ -4,6 +4,7 @@
 // a rule of our own in place of clues that cancel). While the clues are typed the guesser picks a hint card; while
 // the guesser thinks, everyone else predicts whether they will get it. The whole room shares one score.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 import { nth } from './say.js';   // only wordings with a recording are said
 import { WORDS as TURF_WORDS } from './agents.js';
@@ -95,6 +96,7 @@ function finish(s, now, text) {
   const called = Object.entries(s.predict).filter(([, yes]) => yes === right).map(([pid]) => pid);
   called.forEach(pid => (s.scores[pid] += 1));
   s.result = { guess: text || null, right, gain, called, before };
+  (s.reel ||= []).push({ w: s.words[s.i], guess: text || '', right, by: guesser(s), groups: (s.groups || []).map(g => ({ text: g.text, pids: [...g.pids] })) });   // for the highlight reel
   s.settled = false; s.settleAt = now + 900 + s.groups.length * 420 + 2300;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -303,4 +305,22 @@ export function callouts(v) {
 export function moments(v) {
   if (v.phase !== 'result' || !v.settled) return [];
   return [[v.guesser, v.right ? 'wow' : 'sad', 1], ...(v.called || []).filter(n => n !== v.guesser).map(n => [n, 'happy', 0])];
+}
+
+// The squad's own ending on the TV (js/tv.js squadCeremony): one score for everybody.
+export function squadEnd(v) {
+  const g = teamBest(v);
+  return { title: v.verdict, score: String(v.pts), sub: `${v.pts === 1 ? 'point' : 'points'} · ${v.hits} of ${v.of} words`, note: g.beat ? (g.before ? `New team best! It was ${g.before}` : '') : g.before ? (g.before === v.pts ? 'Tied the team best!' : `Team best: ${g.before}`) : '', good: v.hits / v.of >= 0.5 };
+}
+// The highlight reel (js/reel.js): the clue the most people wrote at once, then the word guessed from the fewest clues.
+export function reelPicks(s) {
+  const all = s.reel || [], echo = all.flatMap(x => x.groups.filter(g => g.pids.length > 1).map(g => ({ w: x.w, ...g }))).sort((a, b) => b.pids.length - a.pids.length)[0];
+  const best = all.filter(x => x.right && x.groups.length).sort((a, b) => a.groups.length - b.groups.length)[0], miss = !best && all.filter(x => !x.right && x.guess).at(-1);
+  return [echo && { kind: 'echo', ...echo }, best && { kind: 'best', ...best }, miss && { kind: 'miss', ...miss }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p), clues = x => x.groups.map(g => g.text).slice(0, 4).join(', ');
+  return reelPicks(s).map(x => x.kind === 'echo' ? quote({ kick: 'Great minds think alike', ask: `The word was ${x.w}`, text: x.text, byLine: '', crowd: x.pids.map(N), foot: `${x.pids.length} people wrote the same clue` })
+    : x.kind === 'best' ? quote({ kick: 'The squad at its best', ask: `The clues: ${clues(x)}`, text: x.w, by: [N(x.by)], byLine: 'Guessed by', foot: 'Got it!', end: 'cheer' })
+      : quote({ kick: 'So close', ask: `The word was ${x.w}`, text: x.guess, tone: 'false', by: [N(x.by)], byLine: 'Guessed by', mood: 'sad', foot: `The clues: ${clues(x)}` }));
 }
