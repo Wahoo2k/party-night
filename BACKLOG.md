@@ -7864,3 +7864,4 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Warmer Colder: the end card says "The Mole was …", also when nobody found the word. Sort It Out: the 6 px scroll at 375×667 with a round note is gone.
 - Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
   with 10 bots of each changed game. Not checked: a real TV or phone.
+- Bump Off has its own rendered winner scene (`tools/clips/podium2.py`; Groan Town, Lob Squad, Bridge Out, Slow Getaway and Medal Rush are rendering).

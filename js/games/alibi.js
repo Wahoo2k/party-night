@@ -489,5 +489,5 @@ export function reelPicks(s) {
 }
 export function reel(s) {
   return reelPicks(s).map(x => { const free = x.verdict === 'innocent';
-    return quote({ kick: free ? 'The alibi that worked' : 'Nobody bought this alibi', ask: `Charged with: ${x.charge}`, art: svgFor(x.strokes), text: x.alibi, by: [nameOf(s, x.accused)], byLine: 'Says', crowd: x.by.map(p => nameOf(s, p)), foot: `${free ? 'Not guilty' : 'Guilty'}, ${x.for} of ${x.of} votes`, tone: free ? 'true' : 'false', end: free ? 'cheer' : 'laugh', ms: 5600 }); });
+    return quote({ kick: free ? 'The alibi that worked' : x.for === x.of ? 'Nobody bought this alibi' : 'The room did not buy it', ask: `Charged with: ${x.charge}`, art: svgFor(x.strokes), text: x.alibi, by: [nameOf(s, x.accused)], byLine: 'Says', crowd: x.by.map(p => nameOf(s, p)), foot: `${free ? 'Not guilty' : 'Guilty'}, ${x.for} of ${x.of} votes`, tone: free ? 'true' : 'false', end: free ? 'cheer' : 'laugh', ms: 5600 }); });
 }
