@@ -3,9 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Couch Commotion</title>
+<title>Couch Commotion: party games on your TV</title>
+<meta name="description" content="Party games for the TV you already own. Everyone plays from their own phone, with nothing to install. Start free.">
+<meta name="theme-color" content="#0e1230">
+<meta property="og:title" content="Couch Commotion: party games on your TV, played from your phones">
+<meta property="og:description" content="One TV, everyone's phone, nothing to install. Start free.">
+<meta property="og:image" content="https://couchcommotion.com/site/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
 <link href="css/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<style>
+  /* A phone in the hand is here to join, or has no TV to use: those come first, and the TV choice last. */
+  #solo{display:none}
+  @media (pointer:coarse) and (max-width:600px){#solo{display:block}#phone{order:-2;border-color:var(--moss)}#solo{order:-1}.choose{gap:12px}.choose .pick{padding:18px 20px}.choose .pick b{font-size:28px}}
+</style>
 </head>
 <body>
 <div class="scene"><svg id="sky" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><h1 class="title brand">Couch <span>Commotion</span></h1></div>
@@ -13,7 +25,8 @@
   <p class="say">Party games on your TV. Everyone plays on their own phone, nothing to install.</p>
   <div class="choose">
     <a class="pick" id="tv" href="tv.html"><b>This is the TV</b><span class="muted">Open this on the TV or the computer connected to it. It shows the room code.</span></a>
-    <a class="pick" id="phone" href="play.html"><b>This is my phone</b><span class="muted">Join with the 4-letter code shown on the TV.</span></a>
+    <a class="pick" id="phone" href="play.html"><b>Join a game</b><span class="muted">On your phone, with the 4-letter code shown on the TV.</span></a>
+    <a class="pick" id="solo" href="play.html?host=1"><b>No shared screen</b><span class="muted">Host from this phone. Everyone plays on theirs.</span></a>
   </div>
   <p class="muted" style="text-align:center;margin-top:18px">New here? <a href="site/" style="color:#FFC83D">See the games and how it works</a></p>
 </main>
@@ -26,8 +39,8 @@ if (new URLSearchParams(q).has('code')) location.replace('play.html' + q);
 // A visitor on a computer with no room code is probably here to find out what this is: show them the website.
 // Phones and TVs stay on this page, where joining and hosting are one tap away.
 else if (!q && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) location.replace('site/');
-if (q) for (const a of document.querySelectorAll('.pick')) a.href += q;
-document.getElementById('tv').focus();
+if (q) for (const a of document.querySelectorAll('.pick')) a.href += a.search ? '&' + q.slice(1) : q;
+if (!matchMedia('(pointer: coarse) and (max-width: 600px)').matches) document.getElementById('tv').focus();   // the remote starts on the TV choice
 </script>
 </body>
 </html>

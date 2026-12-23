@@ -130,7 +130,7 @@ function nextCaptain(s, t) {
 
 function endTurn(s, now) {
   settleCall(s);
-  if (s.clue) nextCaptain(s, s.turn);
+  nextCaptain(s, s.turn);   // also when no clue came (23 Dec): a captain who had left kept the job, and that team never got another turn
   s.marks = {};
   s.turn = 1 - s.turn;
   if (s.skip === s.turn && s.turnSkipped !== s.history.length) { s.turnSkipped = s.history.length; s.skip = null; s.turn = 1 - s.turn; s.skipped = true; } else s.skipped = false;   // the team that hit the trap sits out one turn

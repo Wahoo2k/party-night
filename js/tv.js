@@ -34,6 +34,7 @@ import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './ext
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
 import { loadBots, botView } from './games/bot-brain.js';
+import { absentWait } from './absent.js';
 import { takeFx } from './fxgate.js';
 import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
@@ -657,7 +658,7 @@ function autoNext() {
   const btn = host.state && !host.intro ? app.querySelector('.stage [data-host=next]') : null, s = host.state, G = btn && game();
   const hold = !btn || host.settings.auto === false || host.paused || s.phase === 'over' || s.deadline > Date.now() ||
     (G.meta.hold ? G.meta.hold.includes(s.phase) : HOLD.test(s.phase)) ||
-    host.players.some(p => { try { return G.botAct?.(G.phoneView(s, p.pid, Date.now())); } catch { return false; } });
+    host.players.some(p => { if (p.away) return false; try { return G.botAct?.(G.phoneView(s, p.pid, Date.now())); } catch { return false; } });   // nobody waits for a player who has left
   if (hold) { auto.quiet = 0; if (btn) delete btn.dataset.count; return; }
   const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.show ? JSON.stringify(s.show) : ''].join('|');   // s.show: Sketch Telephone's reveal card (Tom, 10 Dec: the Next count jumped about)
   if (key !== auto.key) { const words = app.querySelector('.stage .panel')?.textContent.length || 0; auto = { key, quiet: 0, at: Date.now() + Math.min(14000, 6500 + Math.max(0, words - 120) * 30) * (host.settings.relaxed ? 1.5 : 1) }; }
@@ -670,6 +671,23 @@ function autoNext() {
   if (left <= 0 && ++auto.quiet >= 2) { auto.key = ''; hostAction('next'); }   // two checks in a row, so one slow phone isn't cut off
 }
 setInterval(() => { if (host.state && !host.paused && !openHold) autoNext(); }, 500);
+// Someone left mid-game (23 Dec, js/absent.js): once only they are left to play, the step ends after a few seconds, the way
+// it does when time runs out, instead of the whole room watching their clock. Sooner for someone who tapped Leave than for
+// a phone that has gone quiet, whose owner may be about to pick it up.
+let gone4 = 0;
+function skipAbsent() {
+  const s = host.state;
+  if (!s || host.intro || host.paused || openHold || stand.el || co.box || document.getElementById('bigreveal') || !host.players.some(p => p.away)) { gone4 = 0; return; }
+  // A talk-it-over step ends when everyone still here has tapped Ready, never by itself.
+  const talk = !!readyStep(), who = talk ? readyWhoNow() : [], talked = talk && readyStep() === readyKey && who.some(x => readySet.has(x)) && who.every(x => readySet.has(x) || String(x).startsWith('bot-'));
+  const w = talk ? (talked ? 'next' : 'none') : absentWait(game(), s, host.players);
+  if (w === 'none') { gone4 = 0; return; }
+  if (++gone4 < (host.players.every(p => !p.away || p.left) ? 4 : 8)) return;
+  gone4 = 0; if (talk) readyKey = '';
+  if (w === 'next') return hostAction('next');
+  s.deadline = stretchedFor = Date.now(); changed();   // the next tick ends the step (Relaxed and no-timers leave this clock alone)
+}
+setInterval(skipAbsent, 1000);
 
 // Answers one at a time (js/callouts.js). The first time a reveal with callouts is drawn, the game's clock (and any
 // held "settle" moment) moves later by the time the cards take, the scores wait for them, and each card's points fly
@@ -1580,7 +1598,7 @@ const wordsFn = body => fetch(PARTY_FN + '-words', { method: 'POST', headers: { 
 // remote's Next had been pressed. A game can say who counts with readyWho(s) (Werewolf: the living).
 let readyKey = '', readySet = new Set();
 function readyStep() { const s = host.state, G = s && game(); return s && G?.meta?.readyPhases?.includes(s.phase) ? `${host.gameId}|${s.phase}|${s.round ?? ''}|${s.day ?? ''}|${s.r ?? ''}|${s.t ?? ''}` : ''; }
-function readyWhoNow() { const s = host.state, G = game(); try { const w = G.readyWho?.(s); if (Array.isArray(w)) return w; } catch {} return host.players.map(p => p.pid); }
+function readyWhoNow() { const s = host.state, G = game(), here = x => !host.players.some(p => p.pid === x && p.away); try { const w = G.readyWho?.(s); if (Array.isArray(w)) return w.filter(here); } catch {} return host.players.map(p => p.pid).filter(here); }   // nobody waits for a Ready from someone who has left
 function readyFor(pid) {
   const k = readyStep(); if (!k) return {};
   if (k !== readyKey) { readyKey = k; readySet = new Set(); }
@@ -1910,6 +1928,7 @@ function endBeat(then) {
 function onMessage(m) {
   if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   lastSeen[m.pid] = Date.now();
+  if (m.t !== 'bye') { const back = host.players.find(p => p.pid === m.pid && p.away); if (back) { back.away = back.left = false; changed(); } }   // back again: at once, not at the next check
   lastHuman = Date.now();   // a real phone spoke (bots never send messages)
   const raw = String(m.name || '').slice(0, 60);
   if (m.t === 'hello') {
@@ -1971,6 +1990,7 @@ function onMessage(m) {
   } else if (m.t === 'bye') {
     host.audience = host.audience.filter(x => x.pid !== m.pid);
     if (!host.state) host.players = host.players.filter(x => x.pid !== m.pid);
+    else { const p = host.players.find(x => x.pid === m.pid); if (p) { p.away = p.left = true; lastSeen[p.pid] = 1; } }   // their seat and score wait for them; the room doesn't
     changed();
   } else if (m.t === 'teamname') {
     // A player names their own team (join screen only). Same family filter as player names.
@@ -3478,7 +3498,7 @@ function renderLobby() {
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
           ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, one payment</span></div>
-          ${LAUNCH_PACKS.some(p => p.id === pack?.id) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : pack?.id === 'anypack' ? `<p class="muted">Free with any pack: buy any pack and this one comes with it.</p><div><b>${money(PRICES.pack)}</b><span>Any pack, and this one comes with it</span></div>` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
+          ${LAUNCH_PACKS.some(p => p.id === pack?.id) && !LAUNCH_PACKS.some(p => own.packs?.includes(p.id)) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : pack?.id === 'anypack' ? `<p class="muted">Free with any pack: buy any pack and this one comes with it.</p><div><b>${money(PRICES.pack)}</b><span>Any pack, and this one comes with it</span></div>` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
           <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
           ${PASS_ON_SALE ? `<div><b>${money(PRICES.passYearFirst)}<small> first year</small></b><span>Party Pass: every game, plus new ones (then ${money(PRICES.passYear)}/year)</span></div>` : ''}
         </div>
