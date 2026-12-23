@@ -23,7 +23,7 @@ export const TIMES = { ready: 3500, firstReady: 7000, freeze: 6000, result: 5600
 export const PTS = [3, 2, 1];   // first, second and third to freeze; everyone else who froze in time gets 1
 // The room's own characters dance on the TV and freeze when the music stops (C092). Ten at most move at once (DESIGN
 // rule 20: not many infinite animations); the rest show as a count.
-const FLOOR = 10;
+const FLOOR = 20;
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'freeze', players: players.map(p => ({ pid: p.pid, name: p.name })), r: 0, rounds: opts.short ? 5 : ROUNDS, round: 0, scores: {}, taps: [], early: [], seed: Math.floor(rnd() * 1000) };
@@ -116,7 +116,7 @@ export function renderTV(v, el) {
   if (v.phase === 'ready') h += '<div class="huntbig ready">🎵<b>Get ready…</b></div>';
   // The room's characters bop on the floor while the music plays and stop dead, frosted, at FREEZE (C092). Someone who
   // tapped early sits down. The same floor both times, so only the motion changes.
-  const floor = () => { const on = v.dancers.slice(0, FLOOR); return `<div class="fzfloor ${v.phase === 'freeze' ? 'frozen' : 'bop'}">${on.map((n, i) => `<i class="fzdancer sfmini ${v.early.includes(n) ? 'out' : ''} ${v.taps.includes(n) ? 'held' : ''}" data-face="${esc(n)}" style="--d:${((i * 37) % 10) * 0.05}s;--k:${i}"></i>`).join('')}${v.dancers.length > FLOOR ? `<small>+${v.dancers.length - FLOOR}</small>` : ''}</div>`; };
+  const floor = () => { const on = v.dancers.slice(0, FLOOR); return `<div class="fzfloor ${on.length > 10 ? 'many' : ''} ${v.phase === 'freeze' ? 'frozen' : 'bop'}">${on.map((n, i) => `<i class="fzdancer sfmini ${v.early.includes(n) ? 'out' : ''} ${v.taps.includes(n) ? 'held' : ''}" data-face="${esc(n)}" style="--d:${((i * 37) % 10) * 0.05}s;--k:${i}"></i>`).join('')}${v.dancers.length > FLOOR ? `<small>+${v.dancers.length - FLOOR}</small>` : ''}</div>`; };
   if (v.phase === 'dance') h += `${floor()}<h2 class="center">DANCE! 🎶</h2>${v.early.length ? `<p class="lose center">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
   // Who has frozen shows as ticks on the score chips (js/tv.js decorate), not a list that grows in the middle.
   if (v.phase === 'freeze') h += `${floor()}<h2 class="center fzcall">🧊 FREEZE!</h2>`;
