@@ -74,7 +74,7 @@ export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 1500, pic:
 // at least TIMES.text/pic first, and moves on by itself after TIMES.wait.
 // A chain's end (flag 161): one heart for your favorite step, and "Did it make it?" (does the end match the start).
 // A chain the room says made it pays everyone who worked on it MADE_PTS. "Where did it go wrong" is gone.
-export const REV = '2026-12-14-madeit';   // was '2026-12-12-pay'
+export const REV = '2026-12-23-readout';   // was '2026-12-14-madeit'
 export const MADE_PTS = 1;
 const MAX_POINTS = 6000;
 const MAX_STROKES = 400;
@@ -276,7 +276,7 @@ export function narration(s) {
   if (s.phase === 'write') return 'Welcome to Sketch Telephone! Pick something to draw.';
   if (s.phase === 'draw') return s.step === 1 ? 'Now draw what you picked. No letters or numbers!' : rot(['Draw it!', 'New words. Draw what they say!', 'Draw what you see on your phone!'], s.step);
   if (s.phase === 'guess') return s.step === 2 ? 'What is that drawing? Describe it in a few words.' : rot(['Guess the drawing!', 'What is that supposed to be? Describe it.', 'Another drawing. What is it?'], s.step);
-  if (s.phase === 'reveal' && opening(s)) return 'Time for the big reveal! Tap Next on your phone to see each step. At the end of each one, heart your favorite.';
+  if (s.phase === 'reveal' && opening(s)) return 'Time for the big reveal! Read them out loud. Tap Next on your phone to see each step.';
   if (s.phase === 'over') { const sc = scores(s), top = sc[0]; return top.score ? winnerSay(sc, p => p.score, 'We have a winner.') : 'What a mess. Great job, everyone!'; }
   return '';
 }
@@ -298,7 +298,8 @@ export function cueEvent(s) {
   if (s.show.verdict) { const m = madeOf(s, s.show.c); return { id: s.eventId, sound: m?.ok ? 'win' : 'groan', say: m?.ok ? rot(['It made it! Points for everyone on that chain.', 'Against all odds, it made it.'], s.show.c) : rot(['Lost along the way.', 'That is not what it started as.', 'Somewhere, it all went wrong.'], s.show.c), delay: 400 }; }
   const e = s.chains[s.show.c][s.whole ? 0 : s.show.k];
   if (s.show.k === 0 || s.whole) return { id: s.eventId, sound: 'join', say: `${rot(['Next one! It started like this.', 'Here is another chain.', 'On to the next. It began like this.'], s.show.c)} ${nameOf(s, e.by)} started with: ${e.text}`, delay: 400 };
-  if (e.kind === 'text') return { id: s.eventId, sound: 'safe', say: `${rot(['And somebody saw this in it.', 'Which turned into this.', 'And the guess was this.', 'Close? You decide.'], s.show.c + s.show.k)} ${nameOf(s, e.by)} guessed: ${e.text}`, delay: 300 };
+  // The host stays quiet between steps: the player who started the chain is reading it out (Tom, 23 Dec).
+  if (e.kind === 'text') return { id: s.eventId, sound: 'safe', say: '' };
   return { id: s.eventId, sound: 'tick', say: '' };
 }
 
@@ -378,7 +379,7 @@ export function phoneView(s, pid) {
     v.c = s.show.c;
     v.owner = nameOf(s, s.chains[s.show.c][0].by);
     v.last = s.show.k === s.steps - 1;
-    v.myChain = s.chains[s.show.c][0].by === pid;   // this phone taps Next
+    v.myChain = s.chains[s.show.c][0].by === pid;   // this player reads the chain out loud (Tom, 23 Dec); anyone taps Next
     if (bot) v._bot = true;   // hearts and "made it" are optional: only a bot's view offers them to botAct, so the TV's auto-Next doesn't wait on people
     v.verdict = !!s.show.verdict; if (v.last) { v.madeIt = s.made?.[s.show.c]?.[pid] ?? null; v.start = s.chains[s.show.c][0]?.text || ''; }
     // Your own result on this chain (check 6): once the room has said whether it made it, your points and hearts.
@@ -435,19 +436,27 @@ export function renderTV(v, el) {
   if (['write', 'draw', 'guess'].includes(v.phase)) {
     h = `<div class="skpad"><p class="cat">Step ${v.step + 1} of ${v.steps}</p><h2>${TV_TITLES[v.phase]}</h2><p class="say">${v.phase === 'write' ? 'Choose one of the ideas on your phone, or write your own. You draw it next.' : v.phase === 'draw' ? 'Check your phone. No letters or numbers in the picture!' : 'Describe the drawing on your phone in a few words.'}</p>${clock(v.left)}</div>
       <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? 'skdone' : ''}">${p.done ? '✓ ' : '✏️ '}${esc(p.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Move on</button>`;
-    h += `<div class="how"><h3>How it works</h3><ol><li>Everyone picks something and draws it.</li><li>The next person guesses what the drawing is.</li><li>The next person draws that guess… and so on.</li><li>At the end, the TV replays each chain. Tap Next on your phone to move along.</li><li>When a chain is done: ❤️ your favorite step, and say if the end matches the start. If it made it, everyone on it scores.</li></ol></div>`;
+    h += `<div class="how"><h3>How it works</h3><ol><li>Everyone picks something and draws it.</li><li>The next person guesses what the drawing is.</li><li>The next person draws that guess… and so on.</li><li>At the end, the TV replays each chain. Whoever started it reads it out loud, and anyone taps Next.</li><li>When a chain is done: ❤️ your favorite step, and say if the end matches the start. If it made it, everyone on it scores.</li></ol></div>`;
   }
   if (v.phase === 'reveal') {
     // The newest card is the big one (C107). At the chain's end the room says whether it made it (flag 161); the verdict
     // gets its own stamp over the chain.
     const vd = v.verdict, stampV = vd ? `<em class="skmade ${vd.ok ? 'ok' : 'lost'}">${vd.ok ? `✅ It made it! +${vd.pts} each` : '❌ Lost along the way'}<small>${vd.yes} said yes · ${vd.no} said no</small></em>` : '';
-    h = `<p class="cat">Chain ${v.c + 1} of ${v.chains} · started by ${esc(v.owner)}</p><div class="chainrow ${vd ? 'verdict' : ''}">${stampV}${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 && !vd ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1, since) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · <span class="skh">❤️ ${e.hearts}</span>` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last && !vd ? 'now' : ''}">${vd ? (vd.ok ? `Everyone on this chain scores ${vd.pts}.` : 'No points for this chain.') : v.last ? `It started as “${esc(v.start)}”. Did it make it? ❤️ your favorite too, on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has answered</small>'}` : 'Watch it change…'}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ Anyone taps <b>Next</b> on their phone</p>`;
+    const pic = !v.last && v.entries[v.entries.length - 1].kind === 'draw';
+    h = `<p class="skread"><i class="lchip" data-face="${esc(v.owner)}"></i><span><b>${esc(v.owner)}</b>${vd ? ' started this one' : pic ? ', tell us what you see!' : ', read it out loud!'}</span><small>Chain ${v.c + 1} of ${v.chains}</small></p><div class="chainrow ${vd ? 'verdict' : ''}">${stampV}${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 && !vd ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1, since) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · <span class="skh">❤️ ${e.hearts}</span>` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last && !vd ? 'now' : ''}">${vd ? (vd.ok ? `Everyone on this chain scores ${vd.pts}.` : 'No points for this chain.') : v.last ? `It started as “${esc(v.start)}”. Did it make it? ❤️ your favorite too, on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has answered</small>'}` : ''}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ Anyone taps <b>Next</b> on their phone</p>`;
   }
   if (v.phase === 'over') {
     h = `<h2 class="win">${v.scores[0].score ? `🏆 ${esc(winnerLine(v.scores, p => p.score, n => `${n} wins with ${v.scores[0].score}!`))}` : 'Nobody scored. What a masterpiece of chaos!'}</h2><p class="muted center">A point for every ❤️, and a point for every chain you worked on that made it.</p>${v.best ? `<div class="skbest">${svgFor(v.best.strokes)}<div><p class="cat">Most loved drawing</p><p class="say">${v.best.from ? `“${esc(v.best.from)}”` : ''}</p><p>by <b>${esc(v.best.name)}</b> · ❤️ ${v.best.hearts}</p></div></div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   }
   const side = v.scores ? `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''} ${side ? '' : 'solo'}"><div class="panel">${h}</div>${side}</div>`;
+}
+
+// The reader's phone: the words of the newest step, big, to read out; for a drawing, what to do with it.
+function readCard(v) {
+  const e = v.entries[v.entries.length - 1], first = v.entries.length === 1;
+  const lead = first ? 'It started as' : e.kind === 'draw' ? `${esc(e.name)} drew this` : `${esc(e.name)} guessed`;
+  return `<h2>${e.kind === 'draw' ? 'Tell everyone what you see!' : 'Read it out loud!'}</h2><p class="muted skrlead">${lead}</p>${e.kind === 'draw' ? '<p class="skrtext pic">It is on the TV.</p>' : `<p class="skrtext">“${esc(e.text)}”</p>`}`;
 }
 
 const LOOK_MS = 7000;
@@ -492,7 +501,7 @@ export function renderPhone(v, el, send) {
     const end = v.last && !v.verdict, hearted = v.entries.some(e => e.hearted);
     const made = end ? `<p class="say">It started as <b>“${esc(v.start)}”</b>. Does the end match?</p><div class="row skmadebtns"><button class="btn ${v.madeIt === true ? '' : 'ghost'}" data-made="1">✅ Made it</button><button class="btn ${v.madeIt === false ? '' : 'ghost'}" data-made="0">❌ Lost it</button></div>` : '';
     const hearts = end ? `<p class="${hearted ? 'muted' : 'say'}">${hearted ? 'Your heart is in. Tap another to move it.' : 'Tap ❤️ for your favorite step.'}</p><div data-multi class="opts">${v.entries.filter(e => e.k > 0).map(e => `<button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `<span class="skthumb">${svgFor(e.strokes)}</span>${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>`).join('')}</div>` : '';
-    el.innerHTML = `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}${end ? '' : '<h2>Watch the TV!</h2>'}${made}${hearts}<button class="btn solvebig" id="sknext">Next ▶</button>`;
+    el.innerHTML = `${v.myChain && !v.last ? '' : `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p>`}${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}${end ? '' : v.myChain && !v.verdict ? readCard(v) : '<h2>Watch the TV!</h2>'}${made}${hearts}<button class="btn solvebig" id="sknext">Next ▶</button>`;
     el.querySelector('#sknext').onclick = e => { e.currentTarget.disabled = true; send({ type: 'next' }); setTimeout(() => { const b = el.querySelector('#sknext'); if (b) b.disabled = false; }, 1500); };
     el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'heart', c: v.c, k: Number(b.dataset.k) })));
     el.querySelectorAll('[data-made]').forEach(b => (b.onclick = () => send({ type: 'made', c: v.c, yes: b.dataset.made === '1' })));

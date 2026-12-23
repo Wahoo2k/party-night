@@ -7767,3 +7767,12 @@ Tom: "Can we re use any of those old clips anywhere else?", then picked "Build r
   triangles a frame. The cloud computer has no graphics chip, so it says nothing about the onn's.
 - Checked: unit tests, `test/shootout-e2e.mjs` (a real game in 3D, then the 3D killed half way: the pictures finish it), pictures of every camera.
   On a Mac with a real graphics chip it draws correctly (one frame about 1 ms). Not checked: any real TV.
+
+## 23 Dec: Sketch Telephone's reveal is read out loud (everyone)
+Tom, after seeing how Big Potato's Scrawl gets its laughs: "Yes do that."
+- Each chain has a reader: the player who started it. The TV names them with their character ("Grandma Jo, read it out loud!", or "tell us what
+  you see!" on a drawing), and their phone shows the words big. Anyone can still tap Next (flag 161), and it still moves on by itself.
+- The host no longer speaks between steps, so he doesn't talk over the reader. He opens with "Read them out loud." (an old recording).
+- "Watch it change…" is gone from the TV; the chain count sits beside the reader's name. Turn order and scoring are unchanged.
+- Checked: unit tests (new ones for the reader), `test/sketch-e2e.mjs`, pictures of the TV (both looks, 1280x720) and phones at 390x844 and
+  375x667 (nothing scrolls). Not checked: a real TV or phone, the clip by ear, nine or more players in pictures.
