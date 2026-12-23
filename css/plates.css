@@ -909,3 +909,9 @@ body.world.onstage[data-game=debate]:not(.phone) .stage .panel{padding-top:112px
 /* Brain Teasers with many solvers: smaller faces, bigger names, tighter, so eight fit in one row each (23 Dec). */
 body.world.onstage[data-game=rebus]:not(.phone) .stage .rborder:has(>:nth-child(7)){gap:6px 12px}body.world.onstage[data-game=rebus]:not(.phone) .stage .rborder:has(>:nth-child(7)) span{flex-direction:row;gap:8px}body.world.onstage[data-game=rebus]:not(.phone) .stage .rborder:has(>:nth-child(7)) .bface{width:40px;height:40px}
 body.world.onstage[data-game=rebus]:not(.phone) .stage .rborder:has(>:nth-child(7)) :is(small,b){font-size:25px}body.world.onstage[data-game=rebus]:not(.phone) .stage .rbworth{font-size:26px}body.world.onstage[data-game=rebus]:not(.phone) .stage .huntfound{font-size:26px}
+/* Rope a Point: the line under the cards, the lines already said and the tap count were 7 to 11 px at 960×540 (23 Dec). */
+body.world.onstage[data-game=debate]:not(.phone) .stage .panel>.cat{font-size:24px}body.world.onstage[data-game=debate]:not(.phone) .stage .panel>.muted{font-size:28px;text-align:center}body.world.onstage[data-game=debate]:not(.phone) .stage .ptsay .muted{font-size:26px}
+body.world.onstage[data-game=debate]:not(.phone) .stage .pthist{font-size:25px;margin:6px 40px}body.world.onstage[data-game=debate]:not(.phone) .stage .ptpull small{font-size:.6em}
+body.world.onstage[data-game=debate]:not(.phone) .stage .panel{padding-top:120px!important}body.world.onstage[data-game=debate]:not(.phone) .stage .ptside{padding-inline:22px}
+/* The host's own button (Skip, Next, Time's up) was 7 to 8 px at 960×540: still quiet, now readable (23 Dec). */
+body.world.onstage:not(.phone) .stage [data-host=next]{font-size:20px;padding:7px 18px}

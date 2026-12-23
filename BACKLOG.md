@@ -7979,3 +7979,8 @@ Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz a
 - Fixed for everyone: Tile Trail's Word Wall threw an error on a redraw, because the new "keep what has not changed" drawing (js/keepdom.js) leaves the wall in
   place and its empty spot is gone.
 - Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: play-test of the customer games, batch 5
+- Tile Trail: the letters are a third bigger on the TV while the clock runs.
+- Title cards of the team games: the title is white (Name Jar's was peach on orange).
+- Name Jar: "(2 in)" no longer splits over two lines.
+- Rope a Point: writing line, earlier lines and tap count bigger. New-look TVs: the host's quiet button (Skip, Next) went from about 8 to 10 px at 960×540.

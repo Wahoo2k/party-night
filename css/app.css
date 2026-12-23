@@ -5166,6 +5166,8 @@ body[data-game=doodle]:not(.phone),.pvbox[data-game=doodle],.ring[data-game=dood
 .tcard.tg-doodle h2{color:#89fade}.ceremony[data-game=doodle] h2,.standings[data-game=doodle] h2{color:#89fade}
 body[data-game=crowd]:not(.phone),.pvbox[data-game=crowd],.ring[data-game=crowd]{--panel:#0f2c2a;--line:#3fc9b8;--moon:#ff9a7e;--dim:#cbe6e2;--pat:linear-gradient(#0a2422b8,#0c2a285c 38%,#081a19e6),url(../art/crowd-box.jpg) center/cover}
 .pvstage[data-game=crowd],body.phone[data-g=crowd]{--panel:#0f2c2a;--line:#3fc9b8;--moon:#ff9a7e;--dim:#cbe6e2}
+/* On the orange and teal team card a game's own pale color disappears (Name Jar in peach on orange, play-test 23 Dec): white. */
+.tcard.th-teams[class*=tg-] h2{color:#fff}
 .tcard.tg-crowd h2{color:#ff9a7e}.ceremony[data-game=crowd] h2,.standings[data-game=crowd] h2{color:#ff9a7e}
 body[data-game=charades]:not(.phone),.pvbox[data-game=charades],.ring[data-game=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb;--pat:linear-gradient(#29210ab8,#31280c5c 38%,#211b08e6),url(../art/charades-art.jpg) center/cover}
 .pvstage[data-game=charades],body.phone[data-g=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb}
@@ -6287,7 +6289,8 @@ body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{mar
 /* Tile Trail (8 Dec): the grid gets the room while the clock runs (words found sit on the chips); the Word Wall's
    chips fit a room of 12, and its cards' points and names are readable from the couch. */
 .wsrow.wsplay{grid-template-columns:auto;justify-content:center}
-.wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)),calc(48*var(--vw,1vw)))}
+.wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)*var(--n,4)/var(--r,var(--n,4))),calc(52*var(--vw,1vw)))}
+.wsrow.wsplay .wsgrid i{font-size:clamp(22px,calc(26*var(--vw,1vw)/var(--n,4)),110px)}   /* the letters are the game: a third bigger (play-test, 23 Dec) */
 .srow .wsn{font-style:normal;font-weight:800;color:#ffd60a;font-size:.85em;white-space:nowrap}
 .wwside{grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0}
 .wwchips{max-height:none;min-height:0;align-content:start}
