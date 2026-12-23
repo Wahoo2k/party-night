@@ -338,6 +338,7 @@ function people(v) {
     if (v.phase === 'vote') foot = `<small class="cjsw ${p.voted ? 'done' : ''}">${p.voted ? 'voted ✓' : 'thinking…'}</small>`;
     if (counting && p.votes) foot = `<small class="cjsw votes">${p.votes} vote${p.votes === 1 ? '' : 's'}</small>`;
     if (res) foot += `<small class="cjgain ${p.gain ? '' : 'zero'}" data-beat="1">${p.gain ? pts(p.gain) : '0'}</small>${p.lost ? `<small class="cjgain lose" data-beat="2">−${p.lost.toLocaleString()}</small>` : ''}${p.bonus ? `<small class="cjgain bonus" data-beat="2">${pts(p.bonus)}</small>` : ''}`;
+    if (many && res) foot = `<span class="cjline">${foot}</span>`;   // a full room: votes and points on one line, so the cards stay big enough to read
     const tot = res || v.phase === 'pass' ? `<small class="cjtot"${res ? ' data-beat="2"' : ''}>${p.score.toLocaleString()}</small>` : '';
     const tag = p.thief ? `<u class="cjcrumb">${v.verdict ? (v.verdict.guilty ? 'thief!' : 'innocent') : 'suspect'}</u>` : '';
     // Where the numbers stop adding up: a mark on the edge between two tiles, or after the last one.
@@ -383,7 +384,7 @@ export function renderTV(v, el) {
   if (v.phase === 'count' && v.verdict?.guilty) side += slamStage(v.thief.name);
   const btn = v.phase === 'pass' ? 'Skip this turn' : v.phase === 'claim' ? 'Move on' : v.phase === 'vote' ? 'Count the votes' : v.phase === 'count' ? 'Skip ahead' : v.n >= v.of ? 'Finish' : 'Next jar';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cj cj-${v.phase}" ${v.phase === 'result' ? 'data-scorewait="1600"' : ''}>${head}
-    <div class="cjrow"><div class="cjjarbox">${jarSvg(v.phase === 'pass' ? 0 : v.size, v.phase === 'pass' ? 0 : v.jarLeft, { mystery: v.phase === 'pass', done: v.phase === 'result' })}</div><div class="cjside">${side}</div></div>
+    <div class="cjrow ${v.players.length > 8 ? 'full' : ''}"><div class="cjjarbox">${jarSvg(v.phase === 'pass' ? 0 : v.size, v.phase === 'pass' ? 0 : v.jarLeft, { mystery: v.phase === 'pass', done: v.phase === 'result' })}</div><div class="cjside">${side}</div></div>
     ${people(v)}<button class="btn ghost" data-host="next">${btn}</button></div>${scores}</div>`;
 }
 

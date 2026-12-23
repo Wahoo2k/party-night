@@ -7819,8 +7819,9 @@ Only four games had a reel before the podium. Four more now play one, in front o
   Deep Cut accepts more fairy tales, songs, drinks and ice creams. Color Fetch and Crowd Pleaser: three lines made kinder or safer.
 - Recorded (361 lines, 12,286 characters, 0 failed): everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
   Top of the List, 38 Closest Wins questions, and the two missing Going Once openings.
-- Still unrecorded, so only on the branch more-content-spoken: 56 Closest Wins questions and 40 Somewhere Between scales. Never
-  merge them without clips. The host reads a year in Closest Wins as a plain number ("one thousand nine hundred..."); fix that before recording the year questions.
+- Second recording the same day (204 lines, none failed): the other 56 Closest Wins questions (204 in all) and 40 Somewhere Between scales (170).
+  Nothing is left waiting on the branch more-content-spoken.
+- The host now says a year in Closest Wins as a year ("nineteen sixty-seven"), not as a plain number; the 24 older year answers were recorded again.
 ## 23 Dec: fact check of the on-screen questions added since 11 December (everyone)
 - Read all of about 1,580 screen-only items plus the 19 Dec batch. Doubtful facts in the host-read ones were looked up; plain ones were judged by reading.
 - Sort It Out: the ant is now smaller than the ladybug on paper too, the Space Station is 17,500 mph everywhere, "The original King Kong" and
@@ -7834,3 +7835,32 @@ Only four games had a reel before the podium. Four more now play one, in front o
   beside the drawing. Draw What I Say: the real picture next to the best copy. Groan Town: the biggest bite, and a sunrise only one or two people saw.
 - `quote()` can show a drawing, and a question above a picture. A late twist announcement no longer covers a reel.
 - Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+## 23 Dec: privacy page names Cloudflare (everyone)
+- Tom approved the line: Cloudflare serves the game's sounds and runs the web address. "Last updated" is 23 December. An attorney has not read the wording.
+
+## 23 Dec: play-test of every game a customer can get, batch 1 (everyone)
+The 30 games on sale or free, played by bots on the real pages as a customer sees them (not admin-linked).
+- Watching from a phone with no seat: the vote now comes first and fits the screen; "Who are you rooting for?" is folded underneath (it had
+  pushed the voting buttons up to 557 px down on a small phone).
+- The game's picture behind the phone header was missing on every phone (its address was read from the css folder). Fixed.
+- TV wording: the "Tonight" points line says the award point too; the end card "Something else" is now "Browse" (the dice sat on the words).
+- Readability on the TV: Trivia Board's clock and hints, Fill in the Funny's pair-up blanks (yellow on yellow), Crowd Pleaser's misses.
+- The host's captions may be wider, so long ones stay on one line and stop covering "Round 2 of 4".
+- After a team game with big teams (Werewolf with 16, Name Jar with 20) the faces stood two across and pushed the next-game cards off the bottom
+  of the TV. They stand up to five across now.
+- Sketch Telephone: the winner's last phone screen scrolled 10 px on a small phone.
+- `tools/playthrough.mjs`: `CUSTOMER=1` plays as someone who owns the packs; `LEAVE=1` has one phone drop and return, one leave, one join late.
+- Checked: unit tests, all 30 in the simulator at three room sizes (no stalls or errors), every phone screen at 375x667, whole games in the browser.
+  Not checked: a real phone, the sound.
+
+## 23 Dec 2026: play-test of the unreleased games, batch 2 (big rooms readable, five clear fixes)
+- Score strip on the new-look TVs with nine or more players: names went from about 7 to 10 px at 960×540 and points from 9 to 12.
+- The Cookie Jar with 9 to 12 players: smaller jar, bigger cards, votes and points on one line, the two people at the jars side by side.
+- Bridge Out with 7 to 12: bigger names on the building cards (a green card means done), result rows a third bigger, the "Bridge 1 of 3" line
+  no longer sits on the board's edge, and the splash picture (a missing file) uses Crowded Floe's.
+- Medal Rush: when places are tied and more than six play, the results are two columns. Before, twelve rows ran under the scores and off the screen.
+- Control Room: "Off the air!" broke into three lines and ran off its screen; one line now. A shift with no orders at all is no longer "perfect".
+- Word Turf: guesses left, words left and the captain's name are readable. Category Crasher: the category line clears the clipboard's clip.
+- Warmer Colder: the end card says "The Mole was …", also when nobody found the word. Sort It Out: the 6 px scroll at 375×667 with a round note is gone.
+- Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
+  with 10 bots of each changed game. Not checked: a real TV or phone.
