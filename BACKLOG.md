@@ -8034,3 +8034,6 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   Funny's two-blank round, which now lists only the two halves). `AUD=1 node tools/phoneall.mjs` checks a spectator's phone: all 30
   customer games at 5 and 12 players, 375x667, nothing scrolls.
 - 23 Dec, batch 14 of the unreleased-games play-test: on admin-linked TVs the rungs of Top of the List and the lines of Sort It Out's final are bigger, and its round line is off the board's frame. Phones: taller "Here" gaps in Sort It Out's final (38 px, were 30, with up to six gaps; 30 with seven or more), "I'm out of ideas" is a 44 px target, and a doubled-down note no longer makes Sort It Out scroll by 12 px. Checked at 375×667, 4 players; no real phone.
+- Hints cut off inside the answer box on a 390 px phone (Nice Try "Match the style: a number for a nu", A to Boom "Something starting
+  with M"): shorter. `tools/phoneall.mjs` now reports any; checked for every game. Nice Try's full stop stays with its blank.
+- A to Boom, admin look: the name you picked in "Call it" was dark on dark; it is yellow again (css/phone-plates.css).
