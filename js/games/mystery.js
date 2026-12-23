@@ -260,8 +260,8 @@ export function renderPhone(v, el, send) {
 
 // The bar at the top of the phone (DESIGN rule 7).
 export function phoneHelp(v) {
-  if (v.phase === 'roles') return { wait: true, now: 'Read your card. Keep it to yourself.' };
-  if (v.phase === 'act') return { wait: true, now: 'Tell the room your clues. Someone is lying.' };   // the same for the thief, so nobody can read it off a neighbour's phone
+  if (v.phase === 'roles') return { wait: true, bar: '🤫 Your secret card', now: 'Read it. Keep it to yourself.' };
+  if (v.phase === 'act') return { wait: true, bar: '🗣️ Talk it out', now: 'Tell the room your clues. Someone is lying.' };   // the same for the thief, so nobody can read it off a neighbour's phone
   if (v.phase === 'accuse') return v.voted ? { wait: true } : { now: 'Pick who, what and when, then tap Accuse.' };
   return v.phase === 'reveal' ? { wait: true } : null;
 }

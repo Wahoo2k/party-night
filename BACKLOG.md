@@ -7959,3 +7959,7 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Fill in the Funny (partner prompts): same for a blank in the middle ("we got Interpretive dance"). Name Jar: the keyboard capitalizes each word of a name.
 - Hands Up showed 12 of 20 players' scores, and tonight's table 16 of 20; both show everyone now.
 - Checked: unit tests, pictures at 960x540 with 20 players. Not checked: a real phone's keyboard.
+- Out You Go: the bar at the top of the phone said "Watch the TV" while the player was in the middle of a challenge (nothing to tap during 3-2-1, and the
+  screen isn't redrawn after it); it says "Your move" now. The Moon Diamond: the same bar says "Your secret card" and "Talk it out" (new `bar` in a
+  game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
+  "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.

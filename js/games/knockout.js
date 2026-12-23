@@ -315,7 +315,7 @@ export function moments(v) {
 let hzPick = { n: 0, kind: '' };   // the hazard a Heckler has chosen but not yet dropped
 export function phoneHelp(v) {
   if (v.phase === 'ready') return v.role === 'heck' ? (v.bet ? { wait: true, now: 'Bet placed. Get ready to play along.' } : { now: v.duel ? 'Bet on who wins this round.' : 'Bet on who goes out next.' }) : v.pickable ? (v.pick ? { wait: true, calm: true } : { now: 'Pick a partner in secret.' }) : { wait: true, calm: true, now: 'Read the challenge. It starts in a moment.' };
-  if (v.phase === 'play') return v.done ? { wait: true } : { calm: true, now: v.how };
+  if (v.phase === 'play') return v.done ? { wait: true } : { must: true, calm: true, now: v.how };   // must: the 3-2-1 has nothing to tap yet, and the challenge is not redrawn after it, so the bar said Watch the TV all through
   if (v.phase === 'reveal') return { wait: true };
   return null;
 }
