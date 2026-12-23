@@ -7672,3 +7672,9 @@ Same ask from Tom. Every game that had only a metal frame round dark glass now h
 - Checked: unit tests; every step with 6 players, main steps with 3 and full rooms; frame rate the same as before; the phone screens that scroll at
   375x667 with 8 players (Stone Face, Mix-Up Monster, Who Said That?) scroll the same on main; customers' screens compared in ten games, no change.
   Not checked: a real TV, sound.
+
+- Checked: all unit tests, `test/iosapp.test.js` (new), `test/iphoneapp-e2e.mjs` (new), airplay, joining, notv and watch browser tests; both
+  editions bundle; the App Store edition compiles (Xcode 27.2) and holds none of the family parts. In the simulator an iPhone, a small iPhone
+  and an iPad opened a link to a real room on the live site, joined as "Tom" and followed the TV to "Ready to play". A link that arrives in the
+  first seconds while the app is still opening can be lost (seen once on a slow machine). Not checked: a real iPhone or iPad, the camera, taps
+  inside the app, vibration, sound, lock and unlock, "Back to room", the family edition's new folder in the simulator.
