@@ -7920,3 +7920,27 @@ the worst and the closest stop. Crowded Floe: alone on a floe, the biggest splas
 missions, and one the room would not allow.
 - Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 - Slow Getaway has its own rendered winner scene: the alarm lasers go dark when the winner lands. shade-e2e.mjs now uses the color wheel (it pressed buttons of the old screen and only passed by waiting).
+## 23 Dec 2026: TV redraws keep what didn't change
+- Cause of most freezes measured on the onn 4K Pro: every vote, answer or lock-in rebuilt the whole TV screen (100–250 ms).
+  `js/keepdom.js` now compares the new HTML with the last HTML the game wrote and replaces only the parts that differ, for
+  redraws inside a step. A new step is still drawn from nothing. `tv.html?nokeep` turns it off, for before/after numbers.
+- `fitWords` measures every box first and writes afterwards. Bridge Out's canvas goes into a kept box without doubling.
+- Checked: kept against full redraw for all 63 games (same picture); `test/keepdom-e2e.mjs` (3,000 random screens); all unit
+  tests; browser tests spin, crowd, trivia (one timeout with three browsers at once, then two clean runs), survey, rps,
+  letters. `pie-e2e` and `bridge-e2e` fail, and fail the same way without this change.
+- Slowed computer (20×), Crowd Says: redraw time 1,834 → 958 ms in 25 s. Flicker Phrase: no gain; its slow moments are new
+  steps. Not yet measured on the onn. On the onn, removing 97% of the CSS rules did not make a redraw faster, so
+  splitting app.css would not help there.
+
+## 23 Dec: play-test of the customer games, batch 3
+- The final results (with the next-game vote) flashed for about half a second between the final count and "And the winner is…".
+  The end screen now stays hidden until the podium has faded in (`endUnwait` and `finalCount` in js/tv.js).
+- Hands Up: a tie on the last "Most likely to" gave two or three players the same award. Each title is now given once.
+- Podium: the first award covered the bottom of the podium for three seconds (the podium shrank too late). It makes room first now.
+- Title cards: a two-line title under a picture ran into the host's words and the buttons (A to Boom, Rock Paper Showdown). It shrinks to fit.
+- Noise Complaint: the four answers are a third larger on the TV.
+- `test/reel.test.js` failed about one run in six (a stock alibi starts with "Someone stole my identity"), which can stop a release; fixed.
+- Checked: unit tests, frame-by-frame at the end of GOAT Toss, Real or Rubbish, Werewolf and four others, pictures at 960x540.
+  Not checked on the real TV.
+- Phones in rooms of 13 to 20 at 375×667: Closest Wins' betting step scrolled 17 px (now three columns, "no bets" left out) and House Divided's vote
+  8 px. `tools/phoneall.mjs` now has 20 names, so NP=20 checks full rooms; at 390×844 with 10 players no unreleased game scrolls.

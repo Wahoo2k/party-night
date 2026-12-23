@@ -14,7 +14,7 @@ const R = new URL('../js/games/', import.meta.url).href, { INFO } = await import
 const ids = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(INFO);
 const real = Date.now.bind(Date); let sim = null; Date.now = () => sim ?? real();
 const prng = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const NAMES = ['Ava', 'Benjamin', 'Cleo', 'Dax', 'Grandma Jo', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kit', 'Lu'];
+const NAMES = ['Ava', 'Benjamin', 'Cleo', 'Dax', 'Grandma Jo', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kit', 'Lu', 'Max', 'Nia', 'Oz', 'Pip', 'Rex', 'Sam', 'Tess', 'Uma'];
 const { REACTIONS: REACTS } = await import('../js/reactions.js'), POSES = [['jump', '🦘', 'Jump'], ['flex', '💪', 'Flex'], ['spin', '🌀', 'Spin'], ['bow', '🎩', 'Bow']];
 function play(id) {
   const G = GAMES[id], n = Math.max(INFO[id].min ?? INFO[id][1], Math.min(NP, INFO[id].max ?? INFO[id][2])), rnd = prng(7), players = NAMES.slice(0, n).map((name, i) => ({ pid: 'bot-' + i, name }));

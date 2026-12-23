@@ -881,7 +881,7 @@ body.phone[data-g=missions] .panel.tighter>h2{font-size:26px}body.phone[data-g=m
 .spbar{position:relative;overflow:visible}.spbar .yes{border-radius:14px 0 0 14px}.spbar .no{border-radius:0 14px 14px 0}
 .spaim{position:absolute;top:-10px;bottom:-10px;width:0;border-left:4px dashed #ffe66d}.spaim b{position:absolute;top:-30px;left:0;transform:translateX(-50%);white-space:nowrap;font:800 18px/1 Outfit,sans-serif;color:#ffe66d}
 .sptgt{justify-self:center;width:max-content;max-width:100%;margin:10px auto 36px;padding:6px 16px;border-radius:99px;background:#1b1147;color:#ffe66d;font:700 20px Outfit,sans-serif;text-align:center}.sptgt.big{font-size:30px;padding:10px 22px}
-body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}body.phone .sppred .btn{margin:0;min-height:44px}body.phone .sppred:has(:nth-child(13)){grid-template-columns:repeat(6,1fr);gap:5px}body.phone .sppred:has(:nth-child(13)) .btn{padding-inline:2px}   /* a big room: 16 numbers in three rows (play-test, 23 Dec: 40 px of scroll) */
+body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}body.phone .sppred .btn{margin:0;min-height:44px}body.phone .sppred:has(:nth-child(13)){grid-template-columns:repeat(6,1fr);gap:5px}body.phone .sppred:has(:nth-child(13)) .btn{padding-inline:2px}body.phone p:has(+.sppred>:nth-child(13)){margin-block:0 4px}body.phone .opts.ebmany:has(>.opt:nth-child(11)){grid-template-columns:repeat(3,minmax(0,1fr))}   /* a big room: 16 numbers in three rows (play-test, 23 Dec: 40 px of scroll) */
 .spbar>div{white-space:nowrap;min-width:3.4em}   /* "NO 2" broke over two lines when few voted that way */
 /* doodle bluff */
 .dbrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
@@ -3284,7 +3284,8 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .caward small{display:block;color:#ffd166;font-weight:800;font-size:clamp(14px,calc(1.35*var(--vw,1vw)),26px)}
 .caward b{display:block;font-size:clamp(18px,calc(1.9*var(--vw,1vw)),36px);line-height:1.1}
 .caward span{display:block;color:#c9cdf0;font-size:clamp(12px,calc(1.1*var(--vw,1vw)),21px)}
-.ceremony.hasawards .cpods{transition:transform .8s 5.4s;transform-origin:50% 0}.ceremony.hasawards.first .cpods{transform:scale(.82)}
+/* counted from the winner stepping up (3.3 s): the podium has shrunk when the first award lands at 6.2 s */
+.ceremony.hasawards .cpods{transition:transform .8s 2.1s;transform-origin:50% 0}.ceremony.hasawards.first .cpods{transform:scale(.82)}
 .ceremony.hasawards p{animation-delay:9s}
 @keyframes awardin{0%{opacity:0;transform:translateY(40px) scale(.7) rotate(-3deg)}100%{opacity:1;transform:none}}
 /* ---------- reactions that rise from the sender's character; tomatoes arc and splat ---------- */
@@ -4975,8 +4976,8 @@ body.onstage[data-game=bluffcards] .stage{--stage-w:1260}
 /* Noise Complaint, guessing version (5 Dec): four situations under the sounds; on the answer, the right one lights up
    and the guessers' characters sit on what they picked. */
 .ncopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px}
-.ncoption{position:relative;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:#1b1850;border:2px solid #3a3680;font:700 clamp(15px,calc(1.5*var(--vw,1vw)),26px)/1.2 Outfit,sans-serif;text-align:left}
-.ncoption em{flex:none;font:900 26px/1 var(--display,Outfit),sans-serif;color:#ffc83d;font-style:normal}
+.ncoption{position:relative;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:#1b1850;border:2px solid #3a3680;font:700 clamp(15px,calc(2*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif;text-align:left}
+.ncoption em{flex:none;font:900 1.3em/1 var(--display,Outfit),sans-serif;color:#ffc83d;font-style:normal}
 .ncoption.right{border-color:#5fd39d;background:#173a2c;box-shadow:0 0 0 4px #5fd39d55;animation:slam .45s both}
 .ncoption.dim{opacity:.5}
 .ncoption .vslam{position:absolute;right:8px;bottom:-14px}
