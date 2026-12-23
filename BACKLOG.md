@@ -7872,5 +7872,6 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Freeze Dance: all 20 dancers are on the floor (it showed 10 and "+10"), and the panel sits in the middle above a wide score row.
 - Twists in a big room: the first two players of a round get the full announcement, the rest share one short line. With 20 players eleven
   "doubles down!" in a row stopped the clock for a minute, and the last ones covered the results. One still waiting when the round is scored is dropped.
+- Silly Story: the stock word "whoever is holding the remote" was longer than the 24 letters allowed and showed cut off.
 - End screen: a long winner's name wraps instead of ending in "...".
 - Checked: unit tests; pictures of the TV at 960x540 with 4 to 20 players. Not checked: a real TV.
