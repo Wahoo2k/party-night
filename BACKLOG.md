@@ -7888,3 +7888,4 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - Sort It Out: air fryer 2006 (was 2010), France about 69 million, Indonesia almost 290 million, "First rover drives on Mars" (Soviet rovers got
   there in 1971 without driving), emperor penguin about 3.5 feet (was nearly 4), diving falcon "well over 100 mph" (200 is disputed). No order changed.
 - Checked: most of the 23 Dec sets against Wikipedia; everyday sizes, weights and times were judged by reading. Unit tests and Sort It Out in the browser.
+- Bridge Out has its own rendered winner scene: the bridge holds and the truck drives across.
