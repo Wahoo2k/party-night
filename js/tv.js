@@ -361,6 +361,11 @@ const endList = () => {
 let preOver = {};
 // "Final scores": everyone's score counts up from where it stood before the last move to where it ended. Returns how
 // long it runs (0 when nothing changed at the very end).
+// The end screen comes back (under the ceremony) once the last moment and the final count have both left the TV.
+function endUnwait() {
+  if (host.state?.phase === 'over' && document.querySelector('.finalcount, .ceremony.endbeat')) return setTimeout(endUnwait, 150);
+  setTimeout(() => document.body.classList.remove('endwait'), host.state?.phase === 'over' ? 300 : 0);
+}
 function finalCount() {
   const list = ownEnd() ? null : sortedStand(); if (!list || list.length < 2) return 0;
   const rows = list.slice(0, 21).map(r => ({ ...r, from: preOver[r.name] ?? r.score }));   // three columns of seven is what fits
@@ -378,7 +383,9 @@ function finalCount() {
     if (k < 1 && el.isConnected) requestAnimationFrame(step); else if (sfx.on) play('ding'); };
   requestAnimationFrame(step);
   if (sfx.on) play('drumroll');
-  setTimeout(() => { el.remove(); if (!document.querySelector('.ceremony')) uncover(); }, 3900);
+  // The count stays under the ceremony until that has faded in, and the end screen stays hidden (endwait) until then:
+  // it flashed between the two for half a second (play-test, 23 Dec).
+  setTimeout(() => { if (document.querySelector('.ceremony')) { el.style.zIndex = 44; setTimeout(() => el.remove(), 600); } else { el.remove(); uncover(); } }, 3820);
   return 3800;
 }
 function standList() {
@@ -1889,7 +1896,7 @@ function announce() {
     // else covers it (8 Dec, Tom: decision C143). It waits for the hold, then for the card to leave; 25 s at most.
     // The end screen (drawn under it all) stays hidden until the next overlay has faded in, or it would show in the gap.
     const t0 = Date.now(); document.body.classList.add('endwait');
-    const afterCard = () => { if (host.state?.phase !== 'over') return document.body.classList.remove('endwait'); if ((revealHold || document.getElementById('bigreveal')) && Date.now() - t0 < 25000) return setTimeout(afterCard, 300); if (!endBeat(counted)) counted(); setTimeout(() => document.body.classList.remove('endwait'), 700); };
+    const afterCard = () => { if (host.state?.phase !== 'over') return document.body.classList.remove('endwait'); if ((revealHold || document.getElementById('bigreveal')) && Date.now() - t0 < 25000) return setTimeout(afterCard, 300); if (!endBeat(counted)) counted(); setTimeout(endUnwait, 700); };
     setTimeout(afterCard, 80);   // the card is hoisted by the render that follows this announcement
     return;
   }
