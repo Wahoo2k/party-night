@@ -1,18 +1,23 @@
-# Compiles the iPhone app for the simulator and opens it with a stand-in TV (iosapp/modules/tv-screen, "-fakeTv"), so a
-# change to the app's native parts is checked before Tom makes a real build. No signing, nothing sent to Apple.
+# Compiles the iPhone app for the simulator and opens it, so a change is checked before Tom makes a real build. No signing,
+# nothing sent to Apple. Branches named iphone… check the App Store edition (joins a real room on an iPhone and an iPad);
+# branches named airplay… check the family edition with a stand-in TV ("-fakeTv"). See iosapp/README.md, "Two editions".
 # Pictures go to the branch ios-check-shots.
 name: iPhone app check
 on:
   push:
-    branches: ['airplay**']
-    paths: ['iosapp/**', '.github/workflows/ios-check.yml']
+    branches: ['airplay**', 'iphone**']
+    paths: ['iosapp/**', 'tools/apptv.mjs', '.github/workflows/ios-check.yml']
   workflow_dispatch:
+    inputs:
+      edition: { type: choice, options: [store, family], default: store }
 permissions:
   contents: write
 jobs:
   build:
     runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      EDITION: ${{ inputs.edition || (startsWith(github.ref_name, 'airplay') && 'family' || 'store') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +32,7 @@ jobs:
         working-directory: iosapp
         run: |
           npm ci
+          node edition.js $EDITION
           CI=1 npx expo prebuild --platform ios --no-install
           cd ios && pod install
       - name: Compile
@@ -38,9 +44,38 @@ jobs:
             || { grep -E "error:|warning: .*TvScreen" /tmp/build.log | sort -u | head -40; tail -20 /tmp/build.log; exit 1; }
           grep -E "tv-screen.*(warning|error)" /tmp/build.log | sort -u | head -20 || true
           APP=build/Build/Products/Release-iphonesimulator/CouchCommotion.app
-          strings -a $APP/CouchCommotion | grep -iE "registerSceneAccessory|CCTvSceneDelegate" | sort -u
+          if [ $EDITION = family ]; then strings -a $APP/CouchCommotion | grep -iE "registerSceneAccessory|CCTvSceneDelegate" | sort -u
+          else ! grep -rlaiE "CCTvSceneDelegate|TvScreenModule|tv\\.html|start\\.html" $APP || { echo "family parts found in the App Store edition"; exit 1; }; fi
           plutil -p $APP/Info.plist | grep -E "Scene|DTSDKName|DTXcode"
+      - name: Join a real room on an iPhone and an iPad
+        if: env.EDITION == 'store'
+        run: |
+          APP=iosapp/ios/build/Build/Products/Release-iphonesimulator/CouchCommotion.app
+          B=com.toolshedapps.couchcommotion; mkdir -p /tmp/shots /tmp/tv
+          npm i --no-save playwright-core > /dev/null
+          xcrun simctl list devices available | grep -E "^--|iPhone|iPad" | head -60
+          pick() { xcrun simctl list devices available | awk '/^-- iOS [0-9.]+ --$/{on=1;next} /^--/{on=0} on' | grep -E "$1" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
+          for D in phone small ipad; do
+            case $D in phone) P='iPhone (17|18 Pro) \(';; small) P='iPhone (SE|16e|17e)';; ipad) P='iPad \(|iPad mini|iPad Air 11';; esac
+            ID=$(pick "$P") || true; [ -n "$ID" ] || { echo "no $D"; continue; }
+            xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null; xcrun simctl install "$ID" "$APP"
+            shot() { xcrun simctl io "$ID" screenshot /tmp/shots/$D-$1.png > /dev/null 2>&1; }
+            xcrun simctl launch "$ID" $B; sleep 25; shot 1-start; xcrun simctl terminate "$ID" $B
+            if [ $D != small ]; then
+              rm -f /tmp/tv/*; node tools/apptv.mjs /tmp/tv 170 & TV=$!
+              for i in $(seq 60); do [ -s /tmp/tv/code.txt ] && break; sleep 1; done
+              # -name fills the name the app remembers; the link then joins like a scanned code does.
+              xcrun simctl launch "$ID" $B -name Tom; sleep 5; xcrun simctl openurl "$ID" "couchcommotion://join?code=$(cat /tmp/tv/code.txt)"
+              sleep 6; shot 2-joining; sleep 19; shot 3-room; sleep 35; shot 4-game; sleep 30; shot 5-game
+              wait $TV || true; for f in /tmp/tv/*.png; do cp "$f" "/tmp/shots/$D-$(basename $f)"; done
+            fi
+            xcrun simctl spawn "$ID" launchctl list | grep -i couch || echo "$D: NOT RUNNING"
+            xcrun simctl spawn "$ID" log show --last 4m --style compact --predicate 'process == "CouchCommotion" AND (messageType == error OR messageType == fault)' | tail -15 | cut -c1-240 || true
+            xcrun simctl shutdown "$ID"
+          done
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i couch || echo "no crash reports"
       - name: Open it with a stand-in TV
+        if: env.EDITION == 'family'
         working-directory: iosapp/ios
         run: |
           APP=build/Build/Products/Release-iphonesimulator/CouchCommotion.app

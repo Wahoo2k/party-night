@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["C3YYGV7Q8C.com.toolshedapps.couchcommotion"],
+        "components": [
+          { "/": "/play.html", "?": { "host": "*" }, "exclude": true, "comment": "hosting on a phone is a website feature" },
+          { "/": "/play.html", "?": { "code": "????" }, "comment": "the TV's join code" }
+        ]
+      }
+    ]
+  }
+}

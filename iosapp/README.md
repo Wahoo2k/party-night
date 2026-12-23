@@ -1,24 +1,43 @@
 # Couch Commotion for iPhone and iPad
 
-An Expo app that shows couchcommotion.com full screen and adds what a browser on iOS cannot do:
+An Expo app: the phone's half of a game, full screen. The game runs on a TV or a computer.
 
-- no browser bars, and the screen stays awake during a game
-- vibration (the page asks the app; web pages on iOS cannot vibrate)
-- sound even with the ringer switch off
-- a camera button on the join screen to scan the code on the TV
-- links like `couchcommotion://join?code=ABCD` open straight into that room
-- AirPlay: with Screen Mirroring on, the TV shows the game's TV page while this phone joins the room as a player and doubles
-  as the TV remote (details below)
+**Status (23 Dec 2026):** the App Store edition is built from this folder and has run in the simulator only. The build in TestFlight
+(internal group "Family") is older and is the kind Apple would question: never submit it. Nothing goes to Apple's review
+without Tom's OK, and not before the developer account has moved to Toolshed Apps LLC (it is converted in place, same team id).
 
-The game itself stays on the website, so game changes reach the app without a new App Store version. Only changes to
-this folder need a new build.
+## Two editions
 
-**Status: in TestFlight (internal group "Family"). Builds so far were made on Tom's Mac with Xcode.**
+| | App Store edition (default) | Family edition (TestFlight only) |
+|---|---|---|
+| Code | `App.js`, `rules.js` | `family/` |
+| Does | scan or type the code, name, play, rejoin | that, plus be the game screen, host on the phone, AirPlay |
+| Switch on | `node edition.js store` | `node edition.js family` |
 
-## AirPlay to a TV
+- After switching, make the Xcode project again: `npx expo prebuild --platform ios --clean`, then `cd ios && pod install`.
+- The family parts are left out of the App Store build altogether, not hidden (Apple's rule 2.3.1). `test/iosapp.test.js` and the
+  GitHub check both look for them.
+- Both have the same bundle id, so a phone holds one or the other. TestFlight builds stop working after 90 days.
 
-- Pieces: `modules/tv-screen` (Swift: the page shown on the TV), `plugins/tv-screen.js` (tells iOS about the TV and keeps the app
-  to one window), `App.js` (the strip and remote under the page), and on the website `ccTvOn` / `ccTvRoom` (js/play.js,
+## The App Store edition
+
+- The app's own: start screen, scanner with zoom, vibration, sound with the ringer off, "Back to room", screen kept awake in a game.
+- `rules.js` lists what may open: the controller page (`play.html`) and, inside it, the picture of the TV (`watch.html`). The game
+  screen, hosting, the shop and account pages are refused by the app itself, so a website change can't bring them in.
+- The page and the app talk through `window.ccApp` (js/play.js): the app passes the name; the page reports its room (`room`) and hands
+  back when the player leaves (`home`). `test/iphoneapp-e2e.mjs` checks the page's half.
+- **The TV's code opens the app** (Universal Links): `.well-known/apple-app-site-association` on the website, and `CC_LINKS=1` when making
+  the Xcode project. Needs the Associated Domains capability on Apple's Certificates, Identifiers & Profiles page, which is locked
+  until the account move is finished. Without it everything else works.
+- App Store text, reviewer notes and privacy answers: `STORE.md` in this folder.
+
+The controls stay on the website, so game changes reach the app without a new App Store version. Only changes to this folder need a
+new build.
+
+## AirPlay to a TV (family edition)
+
+- Pieces: `family/modules/tv-screen` (Swift: the page shown on the TV), `family/plugins/tv-screen.js` (tells iOS about the TV and keeps the app
+  to one window), `family/App.js` (the strip and remote under the page), and on the website `ccTvOn` / `ccTvRoom` (js/play.js,
   start.html) and `ccKey` / `tellApp` (js/tv.js). `test/airplay-e2e.mjs` checks the website half.
 - The TV page and the phone page share storage, so a game the phone was already hosting carries on when the TV connects.
 - The TV stops when the phone locks or another app is in front: iOS allows nothing else.
@@ -44,7 +63,7 @@ Tom's copy of the repo is `~/couch-commotion` on the Mac mini; the Xcode project
 prebuild, not in git). Xcode must be signed in to the Apple developer account. Paste into Terminal:
 
 ```bash
-cd ~/couch-commotion/iosapp && git pull && npm install && \
+cd ~/couch-commotion/iosapp && git pull && npm install && node edition.js && \
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%y%m%d%H%M)" ios/CouchCommotion/Info.plist && \
 cat > /tmp/export.plist <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -73,12 +92,3 @@ first: `npx expo prebuild --platform ios` then `cd ios && pod install`, and re-c
 
 GitHub → Actions → "iPhone app" → Run workflow. It needs the `EXPO_TOKEN` repository secret (made at
 expo.dev → Account settings → Access tokens). Each run spends an Expo build.
-
-## Before the App Store
-
-- Apple can reject apps that are only a website in a wrapper. What this app adds is listed at the top; say so in the
-  review notes, and mention that an iPad can be the shared screen.
-- Selling inside an iPhone app normally has to go through Apple's own purchase system. Until that is decided the app
-  must not show prices or a buy button. The shop is off everywhere today.
-- Motion games ask for motion permission from a tap; confirm on a real phone.
-- The bundle id is `com.toolshedapps.couchcommotion`. It cannot be changed after the first App Store submission.

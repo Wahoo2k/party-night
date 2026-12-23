@@ -3,6 +3,7 @@
 import { openRoom } from './net.js';
 import { esc, store, uid, cleanCode, drawScene, say, titleCard, confetti, clawMarks, fitScreen, stageFit, keepFitted } from './ui.js';
 import { play, sfx, startBed, stopBed } from './sfx.js';
+import { IN_APP } from './packs.js';
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 const app = document.getElementById('app');
@@ -67,7 +68,8 @@ function onMessage(m) {
   if (m.t !== 'screen' || typeof m.html !== 'string') return;
   got = Date.now(); lastNow = m.now;
   offset = m.now - Date.now();
-  app.innerHTML = clean(m.html);
+  // A TV in a browser shows prices on a locked game. Inside a store app its picture leaves that screen out.
+  app.innerHTML = IN_APP && /class="[^"]*\bunlock\b/.test(m.html) ? '<div class="panel"><h2>The host is choosing a game</h2></div>' : clean(m.html);
   document.body.className = String(m.cls || '').replace(/[^\w -]/g, '').replace(/\btv\b/, baseCls);
   document.body.dataset.theme = String(m.theme || '').replace(/[^a-z]/g, '');
   document.body.dataset.game = gameId = String(m.game || '').replace(/[^a-z]/g, '');

@@ -28,6 +28,16 @@ const tabStore = {
 const store = params.has('local') || params.has('tab') ? tabStore : localStore;   // ?tab: on the live site too, each browser tab is its own player (for testing)
 let code = cleanCode(params.get('code') || store.get('pg-code'));
 let name = store.get('pg-name') || '';
+// The App Store iPhone app is a controller only: it asks for the code and the name on a start screen of its own, hands
+// them over here, and takes over again when the player leaves. No join form, no hosting on the phone. (iosapp/App.js)
+const ccApp = window.ccApp?.controller && window.ReactNativeWebView ? window.ccApp : null;
+let appNote = '';
+if (ccApp) {
+  const n = cleanName(ccApp.name), rude = !!n && isRude(n);
+  if (n && !rude) { name = n; store.set('pg-name', n); }
+  else { name = ''; appNote = rude ? 'Let\'s keep it family-friendly. Try another name.' : 'Add a name with at least one letter or number.'; }
+}
+let appRoom = '';   // the room the app was last told about, for its "Back to room" button
 let pid = null;
 let room = null;
 let lastView = '', autoV = null, autoG = null, autoT = 0;   // autoV/G/T: ?autoplay test phones
@@ -47,7 +57,8 @@ function listenMark(wrap) {
   // A game that fills its card a moment later (Map Dart loads its map first) wipes the notice: put it back.
   if (!wrap._listenWatch) { wrap._listenWatch = new MutationObserver(() => { if (wrap.classList.contains('listening') && !wrap.querySelector('.listenbar')) listenMark(wrap); }); wrap._listenWatch.observe(wrap, { childList: true }); }
 }
-function joinForm(err = '', hosting = params.has('host') && !code) {
+function joinForm(err = '', hosting = params.has('host') && !code, left = false) {
+  if (ccApp) { app.innerHTML = ''; return toApp({ t: 'home', note: err, left }); }
   app.innerHTML = `<form class="panel ${hosting ? 'hosting' : ''}" id="f">
     <h2>${hosting ? 'Host a game on this phone' : 'Join the game'}</h2>
     ${window.ReactNativeWebView && !hosting ? '<button class="btn ghost" id="scan" type="button">📷 Scan the code on the TV</button>' : ''}
@@ -94,6 +105,7 @@ async function send(a) {
   room.send({ t: 'act', pid, a });
 }
 
+const OUTSIDE_ROOM = ['kicked', 'full'];
 function onMessage(m) {
   // The TV moved to a new room and is taking everyone with it.
   if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
@@ -111,6 +123,7 @@ function onMessage(m) {
     return;
   }
   heard = Date.now();
+  if (ccApp && appRoom !== code && !OUTSIDE_ROOM.includes(m.view?.phase)) { appRoom = code; toApp({ t: 'room', code, name }); }
   const s = JSON.stringify(m.view);
   if (s === lastView) return;
   lastView = s;
@@ -217,7 +230,7 @@ function render0(v) {
     app.querySelector('#leave').onclick = leave;
     return;
   }
-  if (v.phase === 'kicked') { clearInterval(hello); room?.close(); room = null; app.innerHTML = `<div class="panel"><h2>You were removed</h2><p class="say">The host removed you from this room.</p></div>`; return; }
+  if (v.phase === 'kicked') { clearInterval(hello); room?.close(); room = null; app.innerHTML = `<div class="panel"><h2>You were removed</h2><p class="say">The host removed you from this room.</p>${ccApp ? '<button class="btn" id="back">Back to the start</button>' : ''}</div>`; if (ccApp) app.querySelector('#back').onclick = leave; return; }
   if (v.phase === 'full') { app.innerHTML = `<div class="panel"><h2>That room is full</h2><button class="btn" id="back">Try another code</button></div>`; app.querySelector('#back').onclick = leave; return; }
   if (v.phase === 'intro') {
     leaveFab();
@@ -936,7 +949,8 @@ function leave() {
   room = null;
   lastView = '';
   statusEl.textContent = ''; delete statusEl.dataset.s;   // the old room's "name · code" chip stayed over the join form
-  joinForm();
+  appRoom = '';
+  joinForm('', undefined, true);
 }
 
 // Keep the phone awake during a game, where the browser allows it.
@@ -1002,7 +1016,8 @@ async function join() {
 }
 
 // A phone that was hosting picks its game back up after a reload (the game itself is saved on this phone).
-if (store.get('pg-phonehost') && name) startHost(false);
+if (ccApp) { store.del('pg-phonehost'); code && name ? join() : joinForm(appNote); }
+else if (store.get('pg-phonehost') && name) startHost(false);
 else if (params.has('host') && !code) joinForm('', true);   // came from "No shared screen": just a name is needed
 else code && name ? join() : joinForm();
 

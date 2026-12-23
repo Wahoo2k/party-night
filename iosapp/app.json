@@ -4,7 +4,7 @@
     "slug": "couch-commotion",
     "owner": "wahoo2k",
     "scheme": "couchcommotion",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -14,15 +14,19 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSMotionUsageDescription": "Some games use shaking or tilting your phone as the controller."
+        "NSMotionUsageDescription": "Some games use shaking or tilting your phone as the controller.",
+        "NSPhotoLibraryAddUsageDescription": "Lets you save a picture from your game night to your photos.",
+        "WKAppBoundDomains": [
+          "couchcommotion.com",
+          "www.couchcommotion.com"
+        ]
       }
     },
     "plugins": [
-      "./plugins/tv-screen",
       [
         "expo-camera",
         {
-          "cameraPermission": "Couch Commotion uses the camera only to scan the join code on the TV.",
+          "cameraPermission": "Couch Commotion uses the camera to scan the join code on the TV, and to take a selfie for your character if you choose to.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

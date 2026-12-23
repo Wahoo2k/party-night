@@ -4,3 +4,5 @@ dist/
 /ios/
 /android/
 *.ipa
+# Present only while the family edition is switched on (node edition.js family)
+/modules/
