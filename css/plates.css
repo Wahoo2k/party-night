@@ -931,3 +931,7 @@ body.world.onstage[data-game=describe]:not(.phone) .stage .dwnum,body.world.onst
 body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot:first-child:nth-last-child(-n+5) b,body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot:first-child:nth-last-child(-n+5)~.mmslot b{font-size:32px}
 body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot:first-child:nth-last-child(-n+5) small,body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot:first-child:nth-last-child(-n+5)~.mmslot small{font-size:24px}
 body.world.onstage[data-game=monster]:not(.phone) .stage .panel>.muted{font-size:26px}
+/* Fair Point's final: the winner's name was dark brown on the navy card; the other cases' names were 8 px (23 Dec). */
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .panel .fpwin .fpwho b{color:#fff!important}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .panel .fpwin .fpwho em{color:#5fe39a!important}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpcard.res b{font-size:24px}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpgrid:not(.n1,.n2,.n3,.n4){grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpgrid:not(.n1,.n2,.n3,.n4) .fpcard{font-size:25px;padding:12px 14px}

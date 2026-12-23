@@ -8013,3 +8013,4 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   letters browser tests. Werewolf's end screen was not compared. Not yet measured on the onn.
 - onn, Crowd Says demo, 50 s twice each, for the earlier change (keepdom) on against off: blocked time 478/805 against
   1286/1057 ms, frames over 50 ms 24/35 against 56/38; average frame rate the same (54).
+- 23 Dec, points no longer give away a reveal (js/tv.js, every TV): a "+500" inside a part of the screen that had not come up yet rose early (Fair Point's final showed the winner's points before the winner; Sketchy Alibi's artist points had the same fault). It now rises when its part appears. Fair Point's final: the winner's name is readable on its card, and the board keeps its size in a small room and is three columns wide in a big one. Checked with 4 and 10 made-up final rounds and the Fair Point and Trivia browser tests.
