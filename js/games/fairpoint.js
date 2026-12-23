@@ -114,7 +114,7 @@ export const OPINIONS = [
   'Shoes should come with a horn.', 'Turtles have the right idea.', 'Every sneaker should have wings painted on it.',
   'The best chair in the house is the one with laundry on it.', 'Bakeries should be open all night.', 'Cars should run on compliments.',
   'Crumbs are just free snacks.', 'Every pool should have a wave button.', 'Horses should be allowed in the drive-through.',
-  'Nobody should have to fold laundry.', 'Moustaches should be handed out at parties.', 'The smallest spoon is the best spoon.',
+  'Nobody should have to fold laundry.', 'Mustaches should be handed out at parties.', 'The smallest spoon is the best spoon.',
   'Homework should be done by the teachers.', 'Elevators need better music.', 'Every backpack should float.', 'Sandals are shoes that quit early.',
   'Peas are the worst-behaved vegetable.', 'Sunday should come twice.', 'Tents should have doorbells.', 'Every lake should have a monster.',
   'Mirrors should give you one compliment a day.', 'The crust is the best part of the bread.', 'Gravity is overrated.',
