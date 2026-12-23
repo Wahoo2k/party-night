@@ -1,5 +1,6 @@
 import { SLANG, SLANG_QUIPS, MORE_QUIPS, SIX_SEVEN_LINES } from './slang.js';
 import { rec, clipId, sentences } from './recorded.js';
+import { forRoom } from './games/say.js';
 // The host's personality: short lines grouped by moment, shared by every game. Dry and teasing, never about a named
 // player, so each one can be recorded once. Three voices: the host, a gentler set for kids' games, and the night narrator.
 export const QUIPS = {
@@ -136,8 +137,9 @@ export function quip(moment, { game = '', kids = false, rnd = Math.random } = {}
   const set = NIGHT_GAMES.includes(game) ? 'night' : kids ? 'kids' : 'host';
   // Once in about thirty lines the host says something nobody asked for, in place of a filler line.
   if (set === 'host' && RAREABLE.includes(moment) && rnd() < 1 / 30) moment = 'rare';
-  const all = QUIPS[set][moment] || QUIPS.host[moment];
-  if (!all) return '';
+  const lines = QUIPS[set][moment] || QUIPS.host[moment];
+  if (!lines) return '';
+  const all = forRoom(lines);
   const got = heard(all, set === 'night' ? 'night' : 'host'), pool = got.length ? got : all;
   const k = set + ':' + moment;
   if (!bags[k]?.length) {

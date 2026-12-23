@@ -3349,8 +3349,8 @@ body:is([data-game=werewolf],[data-game=midnight],[data-game=haunted]) :is(h2,.p
 
 /* Going Once: build for a client */
 .gotitle{font:900 clamp(26px,calc(3.4*var(--vw,1vw)),60px)/1.1 var(--display,Outfit),sans-serif;margin:2px 0 10px;text-align:center}
-.gobrief{display:grid;justify-items:center;gap:6px;margin:8px 0 12px;text-align:center}.gobrief small{font:600 clamp(13px,calc(1.3*var(--vw,1vw)),22px)/1.2 Outfit,sans-serif;opacity:.8}
-.gobrief div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gobrief span{padding:6px 14px;border-radius:99px;background:#ffc83d;color:#2b1e00;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px)/1.2 Outfit,sans-serif}
+.gobrief{display:grid;justify-items:center;gap:6px;margin:8px 0 12px;text-align:center}.gobrief small{font:700 clamp(15px,calc(1.9*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif}
+.gobrief div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gobrief span{padding:6px 14px;border-radius:99px;background:#ffc83d;color:#2b1e00;font:800 clamp(16px,calc(2.1*var(--vw,1vw)),38px)/1.2 Outfit,sans-serif}
 .golot{display:flex;align-items:center;gap:calc(2*var(--vw,1vw));padding:calc(1.6*var(--vw,1vw));border-radius:22px;background:#fff4e0;color:#14123a;margin:6px 0 10px}.golot.core{box-shadow:0 0 0 5px #ff5a4e}
 .golot i{font-style:normal;font-size:clamp(60px,calc(8*var(--vw,1vw)),140px);line-height:1}.golot h2{margin:0 0 8px;font:900 clamp(22px,calc(2.8*var(--vw,1vw)),50px)/1.1 var(--display,Outfit),sans-serif;color:#14123a}
 .golot p,.gotags{display:flex;flex-wrap:wrap;gap:6px;margin:0}.golot p span,.gotags span{padding:4px 10px;border-radius:99px;background:#e6dcc4;font:700 clamp(12px,calc(1.2*var(--vw,1vw)),20px)/1.2 Outfit,sans-serif;color:#4a4670}
@@ -7169,3 +7169,5 @@ body.lit[data-game=bluff] #worldbg>i{opacity:.45}
 body.world.onstage[data-game=bluff] .yb .ybtext{font-size:36px}body.world.onstage[data-game=bluff] .yb .ybtag{font-size:20px}
 body.world.onstage[data-game=bluff] .bestlie{background:#1c0f16e6}
 .finalcount.inplace h2{color:#ffe9a8;text-shadow:0 4px 0 #0009,0 6px 24px #000c}.finalcount.inplace .fcrow{background:#0b0d1cd9;box-shadow:inset 0 0 0 2px #ffffff1f}
+/* Crowd Pleaser with two to four people: the instructions stand beside the board (23 Dec). */
+.side .cwhat{padding:4px 6px;text-align:left}.side .cwhat .say{font-size:27px;line-height:1.2;margin:4px 0 8px}.side .cwhat .muted{font-size:20px;margin:6px 0}

@@ -8151,3 +8151,18 @@ the sounds were not heard.
 - The Cookie Jar: while someone is at your jar, guess whether they play fair (+10) or sneak (+30). Paid with the jar result; a side guess never holds up the room when someone has left (`opt` on a bot action, js/absent.js). A tap in the first 0.6 s at the jar is ignored.
 - Bridge Out: bridge points come in tens.
 - Checked: unit tests, the Cookie Jar browser test, every phone screen of four games at 375x667 with 10 players (nothing scrolls), the parade on the TV page with ten monsters. No real TV or phone.
+## 23 Dec: play-test of the customer games, batch 13 (Tom's picks from the design list)
+Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's place name stays as it is.
+- Two to four people: short TV screens are drawn larger. `stageFit` (js/ui.js) tries design widths 900 and 780 when a screen leaves a
+  fifth of the height empty and `body.few` is on (js/tv.js). Crowd Pleaser puts its instructions beside the board in such a room.
+- Bracket Battle with 16 answers: round one shows the half its match is in, later rounds drop round one's column (`treeNow`); the
+  prediction screen gives the names the width. The same answer from two people ("The Moon!" and "moon") is one entry owned by
+  both (`s.co`): both are paid in full, neither votes on it. If every player wrote one of the two answers, everybody votes.
+- An empty chair: a game may export `turnOf` and `skipTurn`; when everyone whose turn it is has left, the TV calls it after 4 to 8 s
+  (js/tv.js skipAbsent). Picture Charades uses it (the turn moves to the end once, then drops). Sketch Telephone passes the
+  chain's last words or drawing on in place of a blank, and somebody who did nothing no longer shares a chain's point.
+- Podium: third step stays empty at 0 points (`podTop`). A to Boom's face flies off sideways. Going Once's client line is bigger.
+- One person alone: crowd lines ("Nobody saw that coming") are left out of the host's pools (`setAlone` in js/games/say.js).
+  "Two Truths and a Lie" is written with "and".
+- Checked: all unit tests (new: test/bracket-same.test.js), whole games in the browser at the smallest rooms, pictures of the
+  bracket at 16, phones at 375x667. Not checked: a real phone, sound, the onn.

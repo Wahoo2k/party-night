@@ -201,7 +201,7 @@ const pickIn = (a, n) => a[Math.abs(n) % a.length];
 function haulLine(s) {
   const r = s.result, n = s.n, longest = Math.max(0, ...(r.wall || []).map(c => c.w.length)), only = (r.wall || []).filter(c => c.only).length;
   const pts = r.rows.map(x => x.pts).sort((a, b) => b - a), close = pts.length > 1 && pts[0] > 0 && pts[0] - pts[1] <= 200;
-  if (!r.found) return HAUL.none[0];
+  if (!r.found) return s.players.length === 1 ? HAUL.few[0] : HAUL.none[0];
   const main = longest >= 7 ? pickIn(HAUL.long, n) : only >= 4 && s.players.length > 1 ? pickIn(HAUL.only, n) : r.found * 3 < r.total ? pickIn(HAUL.few, n) : pickIn(HAUL.good, n);
   return main + (close && s.players.length > 2 ? ' ' + pickIn(HAUL.close, n) : '');
 }

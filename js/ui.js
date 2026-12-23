@@ -435,13 +435,16 @@ export function stageFit(app, on, key) {
   // Only when they change: a new --vw on the stage restyles everything inside it.
   const setUnits = w => { const vw = w / 93 + 'px', vh = (w / 0.93) * (innerHeight / innerWidth) / 100 + 'px'; if (st.getPropertyValue('--vw') !== vw) st.setProperty('--vw', vw); if (st.getPropertyValue('--vh') !== vh) st.setProperty('--vh', vh); };
   let best = null;
+  const few = document.body.classList.contains('few');
+  // A narrow stage whose content has since grown taller than the screen goes back to the usual widths.
+  const outgrown = w => { if (w >= 1040) return false; setUnits(w); st.width = w + 'px'; return availH / Math.max(app.offsetHeight, 1) < availW / 1040; };
   // A game can ask for one design width (a wide table, say) with --stage-w on its .stage.
   const want = +getComputedStyle(app.firstElementChild || app).getPropertyValue('--stage-w') || 0;
   const same = stageLast && stageLast.key === fitKey && stageLast.iw === innerWidth && stageLast.ih === innerHeight;
   // Smooth mode (16 Dec, traced on the onn 4K Pro): each width tried is a full restyle and layout of the screen, 0.2 s and
   // more there, three times at every step change. The same step in a later round takes the width it got the first time.
   const memoKey = fitKey.replace(/\|[^|]*$/, ''), lite = document.body.classList.contains('lite'), memo = lite && !same && !want ? widthMemo.get(memoKey) : 0;
-  for (const w of want ? [want] : same ? [stageLast.w] : memo ? [memo] : [1040, 1260, 1500]) {
+  for (const w of want ? [want] : same && !outgrown(stageLast.w) ? [stageLast.w] : memo && !outgrown(memo) ? [memo] : [1040, 1260, 1500]) {
     // A wider layout can't be drawn larger than the screen's width allows. When even that wouldn't beat the best so far, it is
     // not tried: each try restyles and lays out the whole screen (23 Dec).
     if (best && availW / w <= best.z * 1.04) break;
@@ -450,6 +453,14 @@ export function stageFit(app, on, key) {
     // sticks out for a moment and must not make the whole stage shrink and jump for a frame.
     const h = Math.max(app.offsetHeight, 1), z = Math.min(availW / w, availH / h, 2.6);
     if (!best || z > best.z * 1.04) best = { w, h, z };   // biggest on screen wins; ties go to the narrower layout
+  }
+  // Two to four people leave many screens a third empty (Tom, 23 Dec: make them bigger). A narrower design width is drawn
+  // larger; it is taken only when everything still fits inside it, across as well as down.
+  if (few && !want && !same && !memo && best.w === 1040 && best.h * best.z < availH * 0.8) for (const w of [900, 780]) {
+    setUnits(w); st.width = w + 'px';
+    const h = Math.max(app.offsetHeight, 1), z = Math.min(availW / w, availH / h, 2.6);
+    if (app.scrollWidth > w + 2 || z <= best.z * 1.04) break;
+    best = { w, h, z };
   }
   setUnits(best.w); st.width = best.w + 'px';
   // Small changes in content height (a line of text more or less) don't re-zoom the stage: it only grows when there

@@ -207,12 +207,13 @@
 @keyframes qsoff{0%{opacity:1;transform:none}16%{transform:none;animation-timing-function:cubic-bezier(.25,.4,.7,.95)}99%{opacity:1}100%{opacity:0;transform:translate(calc(var(--w)*-14*var(--vw,1vw)),calc(-75*var(--vw,1vw)))}}
 @keyframes qsspin{0%,16%{transform:none}100%{transform:rotate(calc(var(--w)*-520deg))}}
 
-/* ---- Alphabet Fuse: the blast throws the player's card at the screen ---- */
+/* ---- Alphabet Fuse: the blast throws the player's card off to the side (23 Dec: thrown
+   at the screen it covered "X is out") ---- */
 .pkout{position:relative;display:grid;justify-items:center;margin:6px auto;width:max-content}
 .pkout .kocard{animation:pkoff 1.45s .1s both}
 .pkout .kostamp{position:absolute;z-index:1;left:50%;top:42%;translate:-50% -50%;rotate:-12deg;padding:4px 14px;border:5px solid #ff3b30;border-radius:10px;color:#ff3b30;background:#1a0608e6;font:900 calc(3.4*var(--vw,1vw))/1 Rubik,Outfit,sans-serif;text-transform:uppercase;animation:knin .25s 1.15s both}
 .pkscorch{position:absolute;left:50%;top:0;width:calc(13*var(--vw,1vw));aspect-ratio:1;margin-left:calc(-6.5*var(--vw,1vw));border-radius:50%;background:radial-gradient(#000 20%,#1a0c06 42%,#5a1f0a66 58%,#0000 70%);animation:knin .3s .2s both}
-@keyframes pkoff{0%{transform:none}14%{transform:scale(.86,1.1);animation-timing-function:cubic-bezier(.4,0,.8,.6)}99%{opacity:1}100%{opacity:0;transform:translate(calc(34*var(--vw,1vw)),calc(26*var(--vw,1vw))) rotate(300deg) scale(5)}}
+@keyframes pkoff{0%{transform:none}14%{transform:scale(.86,1.1);animation-timing-function:cubic-bezier(.4,0,.8,.6)}99%{opacity:1}100%{opacity:0;transform:translate(calc(70*var(--vw,1vw)),calc(-9*var(--vw,1vw))) rotate(420deg) scale(2)}}
 
 /* ---- Warmer Colder: the Mole and the mallet (full screen) ---- */
 .ipstage.mlstage{animation:mlstage 5.2s ease both;background:radial-gradient(circle at 50% 55%,#1c2a18,#050805)}

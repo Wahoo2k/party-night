@@ -229,7 +229,7 @@ export function renderTV(v, el) {
     // Everyone after the top three: a tick on their score chip (js/tv.js decorate).
     const rest = v.found.slice(3);
     h += `${big ? sign(v.hunt) : card(v.hunt)}<div class="hslots">${slot(1)}${slot(0)}${slot(2)}</div>${rest.length ? `<div class="roster">${rest.map(n => `<span class="chip">✓ ${esc(n)}</span>`).join('')}</div>` : ''}`
-      + (done && !v.found.length ? '<h2 class="rbline" data-beat="1">Nobody found one in time!</h2>' : '')
+      + (done && !v.found.length ? '<h2 class="rbline" data-beat="1">' + (v.n === 1 ? 'Out of time!' : 'Nobody found one in time!') + '</h2>' : '')
       + `<div class="row hbtns">${!done ? `<span class="clock">${v.left}</span><button class="btn ghost" data-host="next">Stop</button>` : '<button class="btn" data-host="next">Next hunt</button>'}${v.found.length ? `<button class="btn ghost small" data-host="undo">Didn't count: undo ${esc(v.found[v.found.length - 1])}</button>` : ''}</div>`;
   }
   // The shared end screen draws the podium; this is what sits under it.

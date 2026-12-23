@@ -227,14 +227,27 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   return s;
 }
 
+// Whose turn it is, for the TV: when all of them have left, it calls skipTurn after a few seconds (js/tv.js skipAbsent; Tom,
+// 23 Dec: the room sat through an empty chair's 50 seconds). Their turn moves to the end once, in case they come back.
+export const turnOf = s => (s.phase === 'ready' || s.phase === 'turn' ? group(s) : []);
+export function skipTurn(s, now = Date.now()) {
+  if (s.phase === 'turn' && s.log.some(l => l.by)) { endTurn(s, now); return s; }   // cards were guessed: show them
+  if (s.phase === 'turn' && s.card !== null) { s.deck.unshift(s.card); s.card = null; }
+  const g = group(s), i = s.turn % s.groups.length;
+  if (!s.moved?.includes(g[0]) && s.turn < s.groups.length - 1) { s.groups.splice(i, 1); s.groups.push(g); (s.moved ||= []).push(g[0]); } else s.turn++;
+  return toReady(s, now);
+}
+function toReady(s, now) {
+  if (s.turn >= s.turns) { s.phase = 'over'; s.round++; s.deadline = 0; return s; }
+  s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
+  return s;
+}
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ready') act(s, actor(s), { type: 'start' }, now, rnd);
   else if (s.phase === 'turn') endTurn(s, now);
   else if (s.phase === 'turnEnd') {
-    s.turn++;
-    if (s.turn >= s.turns) { s.phase = 'over'; s.round++; s.deadline = 0; return s; }
-    s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
+    s.turn++; toReady(s, now);
   }
   return s;
 }

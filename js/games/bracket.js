@@ -11,10 +11,10 @@ import { pick2 } from '../pick2.js';
 import { bank, fresh } from './bot-brain.js';
 
 // The game's own stylesheet (css/bracket.css) and rendered pieces (art/bracket/), added once on any page that loads the game.
-const CSS_V = '2026-12-21-ring';
+const CSS_V = '2026-12-23-half';
 if (typeof document !== 'undefined' && !document.getElementById('css-bracket')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-bracket', rel: 'stylesheet', href: new URL('../../css/bracket.css?v=' + CSS_V, import.meta.url).href }));
 
-export const REV = '2026-12-19-two';   // two answers each at 3 to 4 players, house answers (was '2026-12-08-tree')
+export const REV = '2026-12-23-shared';   // the same answer from two people is one entry that pays both (was '2026-12-19-two')
 export const meta = {
   id: 'bracket', name: 'Bracket Battle', min: 3, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
 
@@ -73,10 +73,16 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || (S
 // answers ('house#<k>') fill the tree so nobody gets a bye. An entry's points go to its owner; the house scores nothing.
 export const TWO_UPTO = 4, HOUSE_UPTO = 8;   // house answers only in brackets of up to 8 (a 16-slot bracket filled up ran past 9 minutes)
 const ownerOf = eid => (String(eid).startsWith('house#') ? null : String(eid).split('#')[0]);
+// The same answer from two people goes in once and belongs to both (Tom, 23 Dec): s.co[entry] = the others who wrote it.
+const ownersOf = (s, eid) => (ownerOf(eid) ? [ownerOf(eid), ...(s.co?.[eid] || [])] : []);
+const owns = (s, pid, eid) => ownersOf(s, eid).includes(pid);
+const andList = a => (a.length < 3 ? a.join(' & ') : `${a.slice(0, -1).join(', ')} & ${a[a.length - 1]}`);
+const byOf = (s, eid) => andList(ownerOf(eid) ? ownersOf(s, eid).map(p => nameOf(s, p)) : [nameOf(s, eid)]);
+const sameAs = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(a|an|the) /, '') || String(t).trim();   // "The moon!" is "moon"
 const needOf = s => (s.two ? 2 : 1);
 const mineOf = (s, pid) => [pid, pid + '#2'].slice(0, needOf(s));
 const wrote = (s, pid) => mineOf(s, pid).every(e => s.answers[e]);
-const addPts = (s, eid, n) => { const o = ownerOf(eid); if (o && s.scores[o] !== undefined) s.scores[o] += n; };
+const addPts = (s, eid, n) => ownersOf(s, eid).forEach(o => { if (s.scores[o] !== undefined) s.scores[o] += n; });
 const clean = t => String(t || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>{}\[\]\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 // What bots type (test games and the website demo). 3 Dec (Tom: bots gave the same answers): a much bigger list.
 const FILL = ['A very confused goose', 'Glitter', 'My uncle', 'Soup', 'The moon', 'A tiny hat', 'Regret', 'Seventeen bees',
@@ -95,7 +101,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   startRound(s, Date.now());
   return s;
 }
-function startRound(s, now) { s.two = s.players.length <= TWO_UPTO; s.answers = {}; s.picks = {}; s.slots = null; s.entrants = null; s.m = 0; s.champ = null; s.phase = 'write'; s.round++; s.deadline = now + TIMES.write; }
+function startRound(s, now) { s.two = s.players.length <= TWO_UPTO; s.answers = {}; s.co = {}; s.picks = {}; s.slots = null; s.entrants = null; s.m = 0; s.champ = null; s.phase = 'write'; s.round++; s.deadline = now + TIMES.write; }
 // The bracket is a real tree (C123, C124, 8 Dec): 4, 8 or 16 slots (16 above 8 players, so nobody misses the draw).
 // Empty slots are byes, spread over both halves; the tree's left half and right half meet in the final.
 const spread = h => { let o = [0]; while (o.length < h) o = o.flatMap(x => [x, x + o.length]); return o; };   // 0,2,1,3…
@@ -105,15 +111,16 @@ function build(s, now, rnd) {
   // Only what people wrote is theirs. A blank used to get a stock answer that scored for them, so somebody who had left did
   // better than the people playing (play-test, 23 Dec).
   // House answers fill every empty slot, so there are no byes.
-  const own = s.players.flatMap(p => mineOf(s, p.pid)).filter(e => s.answers[e]), size0 = sizeFor(Math.min(16, own.length)), taken = new Set(own.map(e => String(s.answers[e]).trim().toLowerCase()));
-  const free = l => shuffle(l.filter(t => !taken.has(t.toLowerCase())), rnd);
+  const own = [], firstOf = new Map(); s.co = {};
+  for (const e of s.players.flatMap(p => mineOf(s, p.pid)).filter(e => s.answers[e])) {
+    const k = sameAs(s.answers[e]), first = firstOf.get(k);
+    if (!first) { firstOf.set(k, e); own.push(e); } else if (!owns(s, ownerOf(e), first)) (s.co[first] ||= []).push(ownerOf(e));
+  }
+  const size0 = sizeFor(Math.min(16, own.length)), free = l => shuffle(l.filter(t => !firstOf.has(sameAs(t))), rnd);
   const spare = [...free(bank().BRACKET?.[PROMPTS[s.prompts[s.r]]] || []), ...free(FILL)];   // answers to this very prompt first (22 Dec)
   for (let k = 0; size0 <= HOUSE_UPTO && own.length + k < size0; k++) s.answers['house#' + k] = spare[k % spare.length];
   const all = [...own, ...Object.keys(s.answers).filter(e => e.startsWith('house#'))];
-  // Same answer twice: the copies go last, so they land far apart in the tree (16 players drew "Glitter" twice).
-  const seen = new Set(), mixed = shuffle(all, rnd), key = pid => String(s.answers[pid]).trim().toLowerCase();
-  const first = mixed.filter(pid => !seen.has(key(pid)) && seen.add(key(pid)));
-  const ids = [...first, ...mixed.filter(pid => !first.includes(pid))].slice(0, 16);
+  const ids = shuffle(all, rnd).slice(0, 16);
   const size = sizeFor(ids.length), P = size / 2, h = P / 2;
   // Pairs that get a bye alternate left half / right half, spread out inside each half.
   const L = spread(h), order = L.flatMap((x, i) => [x, P - 1 - L[i]]);
@@ -138,7 +145,8 @@ function nextMatches(s) {
   s.m = 0;
 }
 const cur = s => s.queue?.[s.m];
-const voters = (s, m) => s.players.map(p => p.pid).filter(p => p !== ownerOf(m.a) && p !== ownerOf(m.b));
+// Nobody votes on their own answer. When every player wrote one of the two, everybody votes, or the match would have no votes.
+const voters = (s, m) => { const all = s.players.map(p => p.pid), free = all.filter(p => !owns(s, p, m.a) && !owns(s, p, m.b)); return free.length ? free : all; };
 const backers = (s, pid) => Object.values(s.picks || {}).filter(v => v === pid).length;
 function openVote(s, now) { s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
 function closeVote(s, now, rnd) {
@@ -152,7 +160,7 @@ function closeVote(s, now, rnd) {
   const lose = m.win === m.a ? m.b : m.a;
   m.under = backers(s, m.win) < backers(s, lose);
   if (m.under) addPts(s, m.win, UNDERDOG);
-  if (m.under && ownerOf(m.win)) (s.reel ||= []).push({ kind: 'under', q: s.prompts[s.r], text: s.answers[m.win], over: s.answers[lose], by: ownerOf(m.win), got: Object.keys(m.votes).filter(p => m.votes[p] === m.win), gap: backers(s, lose) - backers(s, m.win), n: n[m.win] });   // for the highlight reel
+  if (m.under && ownerOf(m.win)) (s.reel ||= []).push({ kind: 'under', q: s.prompts[s.r], text: s.answers[m.win], over: s.answers[lose], by: ownerOf(m.win), bys: ownersOf(s, m.win), got: Object.keys(m.votes).filter(p => m.votes[p] === m.win), gap: backers(s, lose) - backers(s, m.win), n: n[m.win] });   // for the highlight reel
   s.slots[s.rd + 1][m.k] = m.win;
   s.live = s.live.filter(p => p !== lose);
   s.settled = false; s.settleAt = now + TIMES.settle;   // phones say how it went once the TV has shown it
@@ -167,10 +175,10 @@ function afterResult(s, now) {
   addPts(s, s.champ, 500);
   // Cinderella (19 Dec review): the player's answer that went furthest while the fewest people backed it to win.
   const reach = e => s.slots.filter(row => row.includes(e)).length;
-  for (const e of s.entrants) if (ownerOf(e) && reach(e) > 1) (s.cinders ||= []).push({ pid: ownerOf(e), text: s.answers[e], reach: reach(e), backers: backers(s, e) });
+  for (const e of s.entrants) if (ownerOf(e) && reach(e) > 1) ownersOf(s, e).forEach(pid => (s.cinders ||= []).push({ pid, text: s.answers[e], reach: reach(e), backers: backers(s, e) }));
   s.right = Object.entries(s.picks).filter(([, v]) => v === s.champ).map(([p]) => p);
   s.right.forEach(p => (s.scores[p] += 1000));
-  (s.reel ||= []).push({ kind: 'champ', q: s.prompts[s.r], text: s.answers[s.champ], by: ownerOf(s.champ), got: s.right.slice() });   // for the highlight reel
+  (s.reel ||= []).push({ kind: 'champ', q: s.prompts[s.r], text: s.answers[s.champ], by: ownerOf(s.champ), bys: ownersOf(s, s.champ), got: s.right.slice() });   // for the highlight reel
   s.phase = 'champ'; s.round++; s.deadline = now + TIMES.champ;
 }
 
@@ -182,9 +190,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     const slot = mineOf(s, pid).find(e => !s.answers[e]); if (!slot) return s;
     s.answers[slot] = t;
     if (s.players.every(p => wrote(s, p.pid))) build(s, now, rnd);
-  } else if (s.phase === 'predict' && a.type === 'pick' && s.entrants.includes(a.pick) && ownerOf(a.pick) !== pid) {
+  } else if (s.phase === 'predict' && a.type === 'pick' && s.entrants.includes(a.pick) && !owns(s, pid, a.pick)) {
     s.picks[pid] = a.pick;
-    if (s.players.every(p => s.picks[p.pid] || s.entrants.every(e => ownerOf(e) === p.pid))) openVote(s, now);
+    if (s.players.every(p => s.picks[p.pid] || s.entrants.every(e => owns(s, p.pid, e)))) openVote(s, now);
   } else if (s.phase === 'vote' && a.type === 'vote') {
     const m = cur(s);
     if (!voters(s, m).includes(pid) || (a.pick !== m.a && a.pick !== m.b)) return s;
@@ -212,7 +220,7 @@ export function narration(s) {
   if (s.phase === 'vote') { const m = cur(s); return `${s.stage}. ${s.answers[m.a]}, or ${s.answers[m.b]}?`; }
   // A recorded line opens each result (review 8 Dec: every match result was silent; the answers are typed, so unvoiced).
   if (s.phase === 'result') { const m = cur(s); return `${line('in')} ${s.answers[m.win]} moves on${m.tie ? ', on a coin flip' : ''}.`; }
-  if (s.phase === 'champ') return `The champion is ${s.answers[s.champ]}, by ${nameOf(s, ownerOf(s.champ) || s.champ)}!${s.right.length ? ` ${s.right.map(p => nameOf(s, p)).join(' and ')} called it.` : ' Nobody saw that coming.'}`;
+  if (s.phase === 'champ') return `The champion is ${s.answers[s.champ]}, by ${byOf(s, s.champ)}!${s.right.length ? ` ${s.right.map(p => nameOf(s, p)).join(' and ')} called it.` : ' Nobody saw that coming.'}`;
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
@@ -249,6 +257,15 @@ function tree(s) {
   while (cols.length <= Math.log2(s.size)) cols.push(Array(s.size >> cols.length).fill({ e: '' }));   // rounds not played yet
   return { size: s.size, cols };
 }
+// Sixteen answers are too small to read across a room when the whole bracket stands under a match (Tom, 23 Dec: show half at
+// a time). Round one shows the half its match is in, drawn as a bracket of eight that ends at the final's door; from the
+// quarter-finals on, round one is over and its column goes. The prediction screen shows everything.
+function treeNow(s) {
+  const t = tree(s);
+  if (t.size !== 16 || s.phase === 'predict') return t;
+  if (s.rd === 0 && cur(s)) { const right = cur(s).k >= 4; return { size: 8, half: right ? 2 : 1, cols: t.cols.slice(0, 4).map(c => (right ? c.slice(c.length / 2) : c.slice(0, c.length / 2))) }; }
+  return { size: 8, late: 1, cols: t.cols.slice(1) };
+}
 export function endAwards(s) {
   const c = (s.cinders || []).filter(x => x.backers === 0).sort((a, b) => b.reach - a.reach)[0];
   return c ? [['👠 Cinderella', nameOf(s, c.pid), `“${c.text}” went far with nobody backing it`]] : [];
@@ -256,28 +273,29 @@ export function endAwards(s) {
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, round: s.round, r: s.r + 1, of: s.prompts.length, prompt: prompt(s), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'write') { v.done = s.players.filter(p => wrote(s, p.pid)).map(p => p.name); v.two = !!s.two; v.total = s.players.length; }
-  if (s.entrants) { v.tree = tree(s); v.stage = s.stage; }
+  if (s.entrants) { v.tree = treeNow(s); v.stage = s.stage; }
   if (s.phase === 'predict') { v.n = Object.keys(s.picks).length; v.total = s.players.length; }
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = cur(s), done = s.phase === 'result';
-    v.match = [m.a, m.b].map(p => ({ text: s.answers[p], name: done ? nameOf(s, ownerOf(p) || p) : null, votes: done ? m.count[p] : null, won: done && m.win === p, house: !ownerOf(p), voters: done ? Object.entries(m.votes).filter(([, x]) => x === p).map(([q]) => nameOf(s, q)) : [] }));   // who voted which way (Tom, 3 Dec)
+    v.match = [m.a, m.b].map(p => ({ text: s.answers[p], name: done ? byOf(s, p) : null, shared: done && ownersOf(s, p).length > 1, votes: done ? m.count[p] : null, won: done && m.win === p, house: !ownerOf(p), voters: done ? Object.entries(m.votes).filter(([, x]) => x === p).map(([q]) => nameOf(s, q)) : [] }));   // who voted which way (Tom, 3 Dec)
     // The favorite is the answer more players picked to win it all (C034); beating it pays the underdog bonus.
     const fa = backers(s, m.a), fb = backers(s, m.b);
     v.match.forEach((x, i) => { x.picks = i ? fb : fa; x.fav = (i ? fb > fa : fa > fb); x.under = done && m.under && m.win === (i ? m.b : m.a); });
     v.tie = done && m.tie; v.n = Object.keys(m.votes).length; v.total = voters(s, m).length; v.mi = s.m + 1; v.mof = s.queue.length;
   }
-  if (s.phase === 'champ' || s.phase === 'over') { v.champ = s.champ ? { text: s.answers[s.champ], name: nameOf(s, ownerOf(s.champ) || s.champ), house: !ownerOf(s.champ) } : null; v.right = (s.right || []).map(p => nameOf(s, p)); }
+  if (s.phase === 'champ' || s.phase === 'over') { v.champ = s.champ ? { text: s.answers[s.champ], name: byOf(s, s.champ), shared: ownersOf(s, s.champ).length > 1, house: !ownerOf(s.champ) } : null; v.right = (s.right || []).map(p => nameOf(s, p)); }
   return v;
 }
+const withOf = (s, pid, eid) => andList(ownersOf(s, eid).filter(p => p !== pid).map(p => nameOf(s, p)));
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, prompt: prompt(s), score: s.scores[pid] };
   if (s.phase === 'write') { v.mine = wrote(s, pid) ? mineOf(s, pid).map(e => s.answers[e]).join(' · ') : null; v.need = needOf(s); v.got = mineOf(s, pid).filter(e => s.answers[e]).length; }
-  if (s.phase === 'predict') { v.options = s.entrants.filter(p => ownerOf(p) !== pid).map(p => ({ id: p, text: s.answers[p] })); v.picked = s.picks[pid] || null; }
+  if (s.phase === 'predict') { v.options = s.entrants.filter(p => !owns(s, pid, p)).map(p => ({ id: p, text: s.answers[p] })); v.picked = s.picks[pid] || null; const sh = s.entrants.find(e => owns(s, pid, e) && ownersOf(s, e).length > 1); if (sh) v.shared = { text: s.answers[sh], with: withOf(s, pid, sh) }; }
   if (s.phase === 'vote') { const m = cur(s); v.canVote = voters(s, m).includes(pid); v.voted = m.votes[pid] || null; v.a = { id: m.a, text: s.answers[m.a] }; v.b = { id: m.b, text: s.answers[m.b] }; }
   // Your own part of what the TV just showed (22 Dec): your answer's votes and points, or whether your vote went through.
-  if (s.phase === 'result' && s.settled) { const m = cur(s), me = [m.a, m.b].find(e => ownerOf(e) === pid), won = me === m.win; if (me) v.mineUp = { text: s.answers[me], votes: m.count[me], won, pts: m.count[me] * 100 + (won && m.under ? UNDERDOG : 0), under: won && m.under }; else if (m.votes[pid]) v.backed = m.votes[pid] === m.win; }
-  if (s.phase === 'champ') { v.called = (s.right || []).includes(pid); v.champMine = ownerOf(s.champ) === pid; v.guess = s.picks[pid] ? s.answers[s.picks[pid]] : null; }
+  if (s.phase === 'result' && s.settled) { const m = cur(s), me = [m.a, m.b].find(e => owns(s, pid, e)), won = me === m.win; if (me) v.mineUp = { text: s.answers[me], votes: m.count[me], won, pts: m.count[me] * 100 + (won && m.under ? UNDERDOG : 0), under: won && m.under, with: withOf(s, pid, me) }; else if (m.votes[pid]) v.backed = m.votes[pid] === m.win; }
+  if (s.phase === 'champ') { v.called = (s.right || []).includes(pid); v.champMine = owns(s, pid, s.champ); v.guess = s.picks[pid] ? s.answers[s.picks[pid]] : null; }
   if (s.phase === 'over') { const r = ranking(s); v.winLine = winnerLine(r); v.first = r[0].score === s.scores[pid]; v.tied = v.first && topNames(r).length > 1; }
   return v;
 }
@@ -303,9 +321,10 @@ const ROW = { 4: [128, 88], 8: [80, 49], 16: [40, 28] };
 // gold behind every winner. Columns hold the rounds from the outside in; the lines are one SVG stretched over the grid.
 function drawTree(t, mini, key) {
   const D = Math.log2(t.size), W = [], cols = [], row = ROW[t.size][mini ? 1 : 0], H = (row * t.size) / 2;
-  for (let r = 0; r < D; r++) { cols.push({ r, side: 'l' }); W.push(r ? (t.size === 16 ? 1.35 : 1.45) : t.size === 16 ? 2.3 : 1.75); }
+  const w0 = t.size === 16 ? 4.2 : t.half || t.late ? 2.3 : 1.75, w1 = t.size === 16 ? 0.7 : t.half || t.late ? 1.3 : 1.45;   // sixteen: only the prediction screen draws them all, so the names get the width
+  for (let r = 0; r < D; r++) { cols.push({ r, side: 'l' }); W.push(r ? w1 : w0); }
   cols.push({ r: D, side: 'c' }); W.push(1.6);
-  for (let r = D - 1; r >= 0; r--) { cols.push({ r, side: 'r' }); W.push(r ? (t.size === 16 ? 1.35 : 1.45) : t.size === 16 ? 2.3 : 1.75); }
+  for (let r = D - 1; r >= 0; r--) { cols.push({ r, side: 'r' }); W.push(r ? w1 : w0); }
   const sum = W.reduce((a, b) => a + b, 0), x0 = []; W.reduce((a, w, i) => ((x0[i] = (100 * a) / sum), a + w), 0);
   const wd = i => (100 * W[i]) / sum, PAD = t.size === 16 ? 0.055 : 0.07;
   const slotsOf = c => { const rw = t.cols[c.r]; if (c.side === 'c') return rw; const h = rw.length / 2; return c.side === 'l' ? rw.slice(0, h) : rw.slice(h); };
@@ -331,12 +350,12 @@ function drawTree(t, mini, key) {
     // Later rounds have more room above and below, so their plates are taller and a long answer still fits.
     const ph = c.side === 'c' ? Math.min(H * 0.36, row * 1.5) : c.r === 0 ? row * 0.88 : Math.min(cell * 0.8, row * (t.size === 4 ? 1.1 : 1.4));
     const inner = [cw * (1 - 2 * PAD) - 22, ph - 9], size = x => `height:${ph.toFixed(1)}u;font-size:${plateFont(x, ...inner, c.side === 'c' ? 27 : mini ? 22 : 27)}u`.replace(/([\d.]+)u/g, (_, n) => (n / 10).toFixed(2) + 'cqw');
-    const cup = c.side === 'c' ? `<em class="bk-cup${o.e === undefined && !o.late ? ' up' : ''}"></em>` : '';
-    const col = c.side === 'c' ? 'gold champ' : c.r === D - 1 && D > 1 ? 'gold' : (c.side === 'r' && slotsOf(c).length === 1 ? 1 : j % 2) ? 'blue' : 'red';
-    if (o.e !== undefined) return o.e === 'bye' ? '' : c.side === 'c' ? cup : `<i class="bk-tbd" style="${size('')}"></i>`;
+    const cup = c.side === 'c' && t.half ? '<small class="bk-door">To the final</small>' : c.side === 'c' ? `<em class="bk-cup${o.e === undefined && !o.late ? ' up' : ''}"></em>` : '';
+    const col = c.side === 'c' ? 'gold champ' : c.r === D - 1 && D > 1 && !t.half ? 'gold' : (c.side === 'r' && slotsOf(c).length === 1 ? 1 : j % 2) ? 'blue' : 'red';
+    if (o.e !== undefined) return o.e === 'bye' ? '' : c.side === 'c' && !t.half ? cup : `${cup}<i class="bk-tbd" style="${size('')}"></i>`;
     // The winner's plate slides in from the slot it just won (dx, dy: where that slot is).
     if (o.late) { const from = c.side === 'c' ? (t.cols[D - 1][0].lose ? 1 : -1) : c.side === 'l' ? -1 : 1, prev = t.cols[c.r - 1], base = c.side === 'r' ? prev.length / 2 : 0, dy = c.side === 'c' ? 0 : (prev[base + j * 2].lose ? 1 : -1) * cell / 4;
-      return `${cup}${c.side === 'c' ? '' : `<i class="bk-tbd" style="${size('')}"></i>`}<b class="bk-new ${col}" data-beat="4" style="${size(o.t)};--dx:${from * 100}%;--dy:${(dy / 10).toFixed(2)}cqw">${esc(o.t)}</b>`; }
+      return `${cup}${c.side === 'c' && !t.half ? '' : `<i class="bk-tbd" style="${size('')}"></i>`}<b class="bk-new ${col}" data-beat="4" style="${size(o.t)};--dx:${from * 100}%;--dy:${(dy / 10).toFixed(2)}cqw">${esc(o.t)}</b>`; }
     return `${cup}<b class="${col}${o.out ? ' out' : ''}${o.now ? ' now' : ''}" style="${size(o.t)}" ${o.lose ? 'data-beat="4" data-beat-class="out"' : ''} data-pop="${key}-${c.side}${c.r}-${j}"><span>${esc(o.t)}</span></b>`;
   };
   const svg = (cls, d, extra = '') => (d ? `<path class="${cls}" d="${d}" ${extra}/>` : '');
@@ -356,7 +375,7 @@ function faceOff(v) {
     const votes = `${a.votes} vote${a.votes === 1 ? '' : 's'}`;
     return `<div class="bkside ${i ? 'blue' : 'red'}">${res && !a.won ? `<div class="bkmount" data-beat="4" data-beat-class="on"><b>${esc(a.text)}</b><span>${esc(a.name)} · ${votes}</span></div>` : ''}
       <div class="bkcard" ${res ? `data-beat="4" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}>${tag}<div class="bk-text" style="--f:${plateFont(a.text, 540, res ? 80 : 96, res ? 46 : 50)}px">${esc(a.text)}</div>
-      ${res ? `<div class="bk-by" data-beat="1">${esc(a.name)}</div><div class="bk-votes" data-beat="2"><span><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</span>${a.votes && !a.house ? `<em>+${(a.votes * 100).toLocaleString()}</em>` : ''}<div class="fa-voters">${(a.voters || []).map((n, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div></div>` : ''}
+      ${res ? `<div class="bk-by" data-beat="1">${esc(a.name)}</div><div class="bk-votes" data-beat="2"><span><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</span>${a.votes && !a.house ? `<em>+${(a.votes * 100).toLocaleString()}${a.shared ? '<small> each</small>' : ''}</em>` : ''}<div class="fa-voters">${(a.voters || []).map((n, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div></div>` : ''}
       ${a.won ? `<div class="bk-adv" data-beat="4"><b>${v.stage === 'Final' ? 'CHAMPION' : 'ADVANCES'}</b>${a.under && !a.house ? `<span>Underdog +${UNDERDOG}</span>` : ''}</div>` : ''}</div></div>`;
   };
   return `<div class="bkface ${v.phase}">${card(v.match[0], 0)}<div class="bkvs">${v.tie ? `<div class="bkcoin ${w ? 'blue' : 'red'}" data-beat="3"><i></i><i></i></div>` : ''}</div>${card(v.match[1], 1)}${res ? `<div class="bkpunch ${w ? 'blue' : 'red'}" data-beat="4" data-beat-class="go" data-beat-snd="noise-punch@430"><i class="glove"></i><i class="hit"></i></div>` : ''}</div>`;
@@ -365,15 +384,15 @@ function faceOff(v) {
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'champ', 'over'].includes(v.phase));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
-  const tree = v.tree ? drawTree(v.tree, v.phase !== 'predict', `bk${v.r}`) : '';
-  let h = `<div class="bkhead"><p class="cat">Bracket ${v.r} of ${v.of}${v.stage && v.phase !== 'write' ? ` · ${esc(v.stage)}` : ''}</p><div class="cq">${esc(v.prompt)}</div></div>`;
+  const tree = v.tree ? drawTree(v.tree, v.phase !== 'predict', `bk${v.r}${v.tree.half || ''}${v.tree.late ? 'l' : ''}`) : '';
+  let h = `<div class="bkhead"><p class="cat">Bracket ${v.r} of ${v.of}${v.stage && v.phase !== 'write' ? ` · ${esc(v.stage)}${v.tree?.half ? `, ${v.tree.half === 1 ? 'first' : 'second'} half` : ''}` : ''}</p><div class="cq">${esc(v.prompt)}</div></div>`;
   const foot = (say, meter, btn) => `<div class="bkfoot"><p class="say">${say}</p>${meter === null ? '' : `<div class="meter"><span style="width:${meter}%"></span></div>`}<button class="btn ghost" data-host="next">${btn}</button></div>`;
   if (v.phase === 'write') h += `<p class="say">${v.two ? 'Type two answers on your phone. Both go into the bracket.' : 'Type your answer on your phone. It goes into the bracket.'}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.done.map(n => `<div class="chip skdone" data-pop="in-${v.r}-${esc(n)}">✓ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Build the bracket</button>
     <div class="how"><h3>How to play</h3><ol><li>Everyone answers the same prompt.</li><li>Predict which answer will win the whole bracket (not your own).</li><li>Answers face off two at a time and the room votes. Winners move on.</li><li>Points for every vote your answer gets, +250 for an underdog that beats the favorite, a bonus for the champion, and a big bonus for predicting it.</li></ol></div>`;
   if (v.phase === 'predict') h += tree + foot(`Which answer wins it all? Predict on your phone. <span class="clock">${v.left}</span>`, (100 * v.n) / v.total, 'Start the matches');
   if (v.phase === 'vote') h += faceOff(v) + tree + foot(`Match ${v.mi} of ${v.mof}: vote on your phone! <span class="clock">${v.left}</span>`, v.total ? (100 * v.n) / v.total : 0, 'Close voting');
   if (v.phase === 'result') h += faceOff(v) + tree + foot(v.tie ? '<span data-beat="3">A tie! A coin flip settles it.</span>' : '', null, 'Next');
-  if (v.phase === 'champ') h += `<div class="bkchamp"><i class="bk-cup"></i><div><small>Champion</small><b style="--f:${plateFont(v.champ.text, 760, 130, 92)}px">${esc(v.champ.text)}</b><span>by ${esc(v.champ.name)}${v.champ.house ? '' : ' <em>+500</em>'}</span></div></div>${tree}${foot(v.right.length ? `🔮 Called it: <b class="win">${v.right.map(esc).join(', ')}</b> (+1,000)` : 'Nobody predicted that one!', null, 'Next')}`;
+  if (v.phase === 'champ') h += `<div class="bkchamp"><i class="bk-cup"></i><div><small>Champion</small><b style="--f:${plateFont(v.champ.text, 760, 130, 92)}px">${esc(v.champ.text)}</b><span>by ${esc(v.champ.name)}${v.champ.house ? '' : ` <em>+500${v.champ.shared ? ' each' : ''}</em>`}</span></div></div>${tree}${foot(v.right.length ? `🔮 Called it: <b class="win">${v.right.map(esc).join(', ')}</b> (+1,000)` : 'Nobody predicted that one!', null, 'Next')}`;
   // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage bkgame ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
@@ -382,10 +401,10 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = v.phase === 'over' ? '' : `<p class="muted">${esc(v.prompt)}</p>`;   // the end screen isn't about the last prompt
   if (v.phase === 'write') h += v.mine ? `<h2>Sent in!</h2><p class="say">“${esc(v.mine)}”</p>` : `${v.need > 1 ? `<p class="say">${v.got ? 'Now your second answer.' : 'Two answers each this time: both go in the bracket.'}</p>` : ''}<form id="bf"><input id="ba" maxlength="40" autocomplete="off" placeholder="${v.need > 1 ? (v.got ? 'Your second answer' : 'Your first answer') : 'Your answer'}" required><button class="btn">Send it in</button></form>`;
-  else if (v.phase === 'predict') h += v.picked ? '<h2>Prediction locked 🔮</h2><p class="say">Answers nobody picked are underdogs: beating a favorite pays +250.</p>' : `<h2>Who wins it all?</h2><div class="bkpicks ${v.options.length > 7 ? 'two' : ''}">${v.options.map(o => `<button class="btn ghost" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>`;
+  else if (v.phase === 'predict') h += v.picked ? `<h2>Prediction locked 🔮</h2><p class="say">Answers nobody picked are underdogs: beating a favorite pays +250.</p>${v.shared ? `<p class="muted">${esc(v.shared.with)} also wrote “${esc(v.shared.text)}”. You each get its points.</p>` : ''}` : `<h2>Who wins it all?</h2><div class="bkpicks ${v.options.length > 7 ? 'two' : ''}">${v.options.map(o => `<button class="btn ghost" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>`;
   else if (v.phase === 'vote') h += !v.canVote ? '<h2>Your answer is up!</h2><p class="say">Fingers crossed.</p>' : v.voted ? '<h2>Voted ✓</h2>' : `<h2>Which is better?</h2>${pick2([{ d: `data-vote="${esc(v.a.id)}"`, pic: 'art/bracket/glove-red.webp', t: esc(v.a.text), tone: 'red' }, { d: `data-vote="${esc(v.b.id)}"`, pic: 'art/bracket/glove-blue.webp', t: esc(v.b.text), tone: 'blue' }])}`;
   else if (v.phase === 'champ') h += `<h2 class="${v.called || v.champMine ? 'win' : ''}">${v.champMine ? 'Your answer is the champion! +500' : v.called ? 'You called it! +1,000' : 'We have a champion'}</h2>${v.champMine && v.called ? '<p class="say">And you called it: +1,000 more.</p>' : !v.called && v.guess ? `<p class="say">You had picked “${esc(v.guess)}”.</p>` : ''}`;
-  else if (v.phase === 'result' && v.mineUp) h += `<h2 class="${v.mineUp.won ? 'win' : ''}">${v.mineUp.won ? 'You go through!' : 'Knocked out'} +${v.mineUp.pts}</h2><p class="say">“${esc(v.mineUp.text)}” got ${v.mineUp.votes} vote${v.mineUp.votes === 1 ? '' : 's'}, 100 points each${v.mineUp.under ? ', plus 250 for beating a favorite' : ''}.</p>`;
+  else if (v.phase === 'result' && v.mineUp) h += `<h2 class="${v.mineUp.won ? 'win' : ''}">${v.mineUp.won ? 'You go through!' : 'Knocked out'} +${v.mineUp.pts}</h2><p class="say">“${esc(v.mineUp.text)}” got ${v.mineUp.votes} vote${v.mineUp.votes === 1 ? '' : 's'}, 100 points each${v.mineUp.under ? ', plus 250 for beating a favorite' : ''}.${v.mineUp.with ? ` ${esc(v.mineUp.with)} wrote it too and gets the same.` : ''}</p>`;
   else if (v.phase === 'result' && v.backed !== undefined) h += `<h2>${v.backed ? 'Your pick goes through' : 'Your pick is out'}</h2><p class="say">Next matchup coming up.</p>`;
   else if (v.phase === 'over') h += `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || '')}</h2>`;
   else h += '<h2>Watch the TV</h2>';
@@ -416,8 +435,8 @@ export function reelPicks(s) {
 }
 export function reel(s) {
   return reelPicks(s).map(x => x.kind === 'under'
-    ? quote({ kick: 'The upset of the game', ask: PROMPTS[x.q], text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: `It beat “${x.over}”`, end: 'cheer' })
-    : quote({ kick: 'Nothing could beat this', ask: PROMPTS[x.q], text: x.text, by: [nameOf(s, x.by)], crowd: x.got.map(p => nameOf(s, p)), foot: x.got.length ? (x.got.length === 1 ? 'One player saw it coming' : `${x.got.length} players saw it coming`) : 'Nobody saw it coming', end: 'cheer' }));
+    ? quote({ kick: 'The upset of the game', ask: PROMPTS[x.q], text: x.text, by: (x.bys || [x.by]).map(p => nameOf(s, p)), crowd: x.got.map(p => nameOf(s, p)), foot: `It beat “${x.over}”`, end: 'cheer' })
+    : quote({ kick: 'Nothing could beat this', ask: PROMPTS[x.q], text: x.text, by: (x.bys || [x.by]).map(p => nameOf(s, p)), crowd: x.got.map(p => nameOf(s, p)), foot: x.got.length ? (x.got.length === 1 ? 'One player saw it coming' : `${x.got.length} players saw it coming`) : 'Nobody saw it coming', end: 'cheer' }));
 }
 
 // Somebody arriving mid-game (js/games/seat.js).

@@ -34,6 +34,12 @@ export const LINES = {
 };
 
 const bags = {}, lastSaid = {};
+// One person playing alone (23 Dec, Tom's pick): lines about a crowd ("That is everybody.", "Nobody saw that coming.") are left
+// out whenever the pool has another one. js/tv.js says when the room is one player.
+const CROWD = /\b(every(body|one)|nobody|some(body|one)|anyone|each other|(some|most|all|both|one|two|few) of you|you all|you two|everyone's|the room|friends|friendships?|rivals?|together|in the lead|last place|winners?|losers?|contestants|players|yourselves|bets?|slips)\b/i;
+let alone = false;
+export const setAlone = v => { alone = !!v; };
+export const forRoom = pool => { if (!alone) return pool; const p = pool.filter(t => !CROWD.test(t)); return p.length ? p : pool; };
 // The wordings of a pool that can be heard right now: every sentence has a clip. Before the manifest has loaded (and
 // in the recording-list tool and the tests, which never load it) that is all of them.
 const recorded = pool => (rec.loaded && rec.have.size ? pool.filter(t => sentences(t, []).every(s => rec.have.has(clipId('host', s)))) : pool);
@@ -42,7 +48,7 @@ const recorded = pool => (rec.loaded && rec.have.size ? pool.filter(t => sentenc
 // recorded and never leaves the host silent; the recording-list tool (no manifest loaded) hears them all.
 export function deal(key, pool, rnd = Math.random) {
   if (!pool?.length) return '';
-  let use = pool;
+  let use = pool = forRoom(pool);
   const got = recorded(pool); if (got.length) use = got;
   let bag = bags[key];
   if (!bag?.length) {
@@ -59,7 +65,7 @@ export const line = (moment, rnd) => deal(moment, LINES[moment], rnd);
 // For lines that must come out the same however often they are asked for (a game's cueEvent is read on every redraw):
 // the i-th wording of a pool, again only from those with a recording.
 export function nth(pool, i) {
-  let use = pool;
+  let use = pool = forRoom(pool);
   const got = recorded(pool); if (got.length) use = got;
   return use[((Number(i) || 0) % use.length + use.length) % use.length];
 }

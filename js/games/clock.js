@@ -107,7 +107,7 @@ export function narration(s) {
   // Lines said every round come from the shared pools, which only deal wordings that have a clip (review 7 Dec: five
   // of this game's own lines had none, so those moments were silent).
   if (s.phase === 'ready') return `${s.i === 0 ? 'Welcome to Inner Clock! Stop the clock at exactly the right moment. It will not stay on screen for long.' : last(s) ? 'Final round. Double points!' : r.twist === 'blind' ? 'Blind round. No clock at all.' : r.twist === 'decoy' ? 'Decoy round. The clock on screen is lying.' : line('next')} Stop at ${SECS[r.target] || r.target} seconds.`;
-  if (s.phase === 'result') { const rows = s.result.rows.filter(x => x.off !== null), spot = rows.some(x => x.spot); return !rows.length ? 'Nobody stopped the clock!' : spot ? line('right') : deal('clock:close', CLOSE); }
+  if (s.phase === 'result') { const rows = s.result.rows.filter(x => x.off !== null), spot = rows.some(x => x.spot); return !rows.length ? (s.players.length === 1 ? 'Not this time.' : 'Nobody stopped the clock!') : spot ? line('right') : deal('clock:close', CLOSE); }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }

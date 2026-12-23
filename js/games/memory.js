@@ -171,7 +171,7 @@ export function renderTV(v, el) {
   else {
     // The round's result in beats (js/ui.js resultBeat): who cleared first (or found the most) large, then the line.
     const first = v.race.find(p => p.first), most = Math.max(0, ...v.race.map(p => p.pairs)), tops = most ? v.race.filter(p => p.pairs === most).map(p => p.name) : [];
-    const rb = first ? resultBeat({ kick: `Round ${v.r} of ${v.rounds}`, who: first.name, line: 'Found them all first!', pts: FIRST }) : tops.length ? resultBeat({ kick: `Round ${v.r} of ${v.rounds} · time's up`, who: tops, line: tops.length > 1 ? 'Most pairs, together!' : 'Most pairs!' }) : `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
+    const rb = first ? resultBeat({ kick: `Round ${v.r} of ${v.rounds}`, who: first.name, line: v.race.length > 1 ? 'Found them all first!' : 'Found them all!', pts: FIRST }) : tops.length ? resultBeat({ kick: `Round ${v.r} of ${v.rounds} · time's up`, who: tops, line: v.race.length < 2 ? `Found ${most} pair${most === 1 ? '' : 's'}` : tops.length > 1 ? 'Most pairs, together!' : 'Most pairs!' }) : `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
     h = `${rb}${race()}<button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel mm-${v.phase}">${h}</div>${scores}</div>`;

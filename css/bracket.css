@@ -81,6 +81,7 @@ body.onstage .stage.bkgame{--stage-w:1500;gap:12px}
 .bkcell>b.now::after{content:'';position:absolute;inset:-3px;border-radius:.95cqw;box-shadow:0 0 0 3px var(--gold),0 0 16px 3px #ffd166b0}
 .bkcell>b.out.now::after{box-shadow:none}
 .bkcell>b.bk-new{z-index:2}.bkcell>b.bk-new.beat-in{animation:bkslide .55s .85s cubic-bezier(.3,.9,.3,1.15) both}
+.bkcol.c .bk-door{position:absolute;left:0;right:0;top:12%;text-align:center;color:var(--gold);font:800 2.1cqw/1.1 Outfit,sans-serif}.bk-votes em small{font-size:.6em}
 .bk-cup{display:block;background:url(../art/bracket/cup.webp?v=2) center/contain no-repeat}
 .bkcol.c .bk-cup{position:absolute;left:0;right:0;top:4%;height:92%}
 .bkcol.c .bk-cup.up{top:0;height:34%}.bkcol.c .bk-cup:has(+.bk-new:not(.beat-off)){top:0;height:34%}

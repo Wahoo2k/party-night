@@ -30,6 +30,7 @@ import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { REACTIONS, isReaction, reactPic, reactClass, warmReactions } from './reactions.js';
 import { quip } from './quips.js';
+import { setAlone } from './games/say.js';
 import { TW_ICON, TWIST_GAMES, twHow } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
@@ -347,6 +348,9 @@ function bestFirst(list) {
 }
 const placeOf = (list, i) => { const x = numOf(list[i]); return x === null ? i + 1 : list.filter(p => ahead(numOf(p), x)).length + 1; };
 const sortedStand = () => { const l = standList(); return l ? [...l].sort((a, b) => (lowWins() ? a.score - b.score : b.score - a.score)) : null; };
+// The podium's three. The third step stays empty when third place has nothing (Tom, 23 Dec: a small room put somebody on it with 0),
+// unless they are level with second.
+const podTop = list => { const n = list.map(numOf); return list.slice(0, list.length > 2 && !lowWins() && n[2] === 0 && n[1] !== 0 ? 2 : 3); };
 // The final order for the podium and the end screen. Games with no score chips along the bottom (the card tables:
 // Blackjack, Go Fish) ended with no podium at all (play-through, 5 Dec); they use the game's own ranking.
 const endList = () => {
@@ -483,7 +487,7 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = !ownEnd() && !teamEnd() && !coopOn() ? endList() : null, solo = !!sl && sl.length === 1 && host.players.length === 1, top = sl && (sl.length >= 2 || solo) ? sl.slice(0, 3) : [];
+  const sl = !ownEnd() && !teamEnd() && !coopOn() ? endList() : null, solo = !!sl && sl.length === 1 && host.players.length === 1, top = sl && (sl.length >= 2 || solo) ? podTop(sl) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const rk = i => top.findIndex(p => lab(p) === lab(top[i])) + 1;   // tied players share a step here too (play-through, 5 Dec: a tie for first showed one of them on the second step)
   const tp = !top.length && teamEnd() ? teamPods(tvView()) : null;
@@ -697,6 +701,11 @@ function skipAbsent() {
   if (!s || host.intro || host.paused || openHold || stand.el || co.box || document.getElementById('bigreveal') || !host.players.some(p => p.away)) { gone4 = 0; return; }
   // A talk-it-over step ends when everyone still here has tapped Ready, never by itself.
   const talk = !!readyStep(), who = talk ? readyWhoNow() : [], talked = talk && readyStep() === readyKey && who.some(x => readySet.has(x)) && who.every(x => readySet.has(x) || String(x).startsWith('bot-'));
+  const G = game(), up = G.skipTurn && G.turnOf?.(s);   // one person's turn, and they have left: straight to the next one
+  if (up?.length && up.every(pid => host.players.find(p => p.pid === pid)?.away) && !host.players.every(p => p.away)) {
+    if (++gone4 >= (up.every(pid => host.players.find(p => p.pid === pid).left) ? 4 : 8)) { gone4 = 0; G.skipTurn(s, Date.now()); changed(); }
+    return;
+  }
   const w = talk ? (talked ? 'next' : 'none') : absentWait(game(), s, host.players);
   if (w === 'none') { gone4 = 0; return; }
   if (++gone4 < (host.players.every(p => !p.away || p.left) ? 4 : 8)) return;
@@ -2473,7 +2482,7 @@ function ceremony() {
   const tie = list.length > 1 && val(list[0]) !== '' && val(list[0]) === val(list[1]);
   const flat = tie && list.every(p => val(p) === val(list[0]));   // nobody pulled ahead at all
   const rankOf = i => list.findIndex(p => val(p) === val(list[i])) + 1;   // tied players share a step
-  const top = list.slice(0, 3);
+  const top = podTop(list);
   // Photo finish: the top two within a whisker get a slow-motion zoom and a second drumroll first.
   const num = p => { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return k ? p[k] : null; }, a0 = num(list[0]), a1 = list[1] ? num(list[1]) : null;
   const none = flat && a0 === 0;   // nobody scored at all: no gold podium and no "dead heat" (review, 5 Dec)
@@ -3910,6 +3919,8 @@ function render0() {
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
   if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent && !b.matches('.ghost[data-host=next]')); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
   const sc = onStage ? railScores() : null;
+  setAlone(host.players.length === 1);
+  document.body.classList.toggle('few', !!onStage && host.players.length <= 4);   // a small room: short screens are drawn larger (js/ui.js)
   stageFit(app, !!onStage, `${host.gameId}|${host.state?.phase ?? host.screen}|${host.state?.round ?? ''}`);
   if (sc) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.

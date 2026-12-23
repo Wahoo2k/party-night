@@ -479,10 +479,14 @@ export function renderTV(v, el) {
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
   const timer = ['open', 'play', 'scramble', 'sweep'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
   // At the round's end the points wait for their beat (the line under the board): the running tally leaves the header (8 Dec).
-  const h = `<p class="cat">${v.sweep ? 'Bonus round · <b>The Sweep</b>' : `Round ${v.r} of ${v.rounds}`}${v.double ? ' · <b>Double points</b>' : ''}${v.phase === 'roundEnd' ? '' : ` · This round: <b class="tc0">${v.got[0]}</b> · <b class="tc1">${v.got[1]}</b>`} ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${status}${log}${['open', 'play', 'scramble', 'sweep'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
+  // Two to four people (23 Dec): what to do stands beside the board under the two small team boxes, so the board and the words
+  // are both drawn larger.
+  const small = v.phase !== 'over' && v.teams.reduce((n, t) => n + t.members.length, 0) <= 4;
+  const below = `${status}${log}${['open', 'play', 'scramble', 'sweep'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
+  const h = `<p class="cat">${v.sweep ? 'Bonus round · <b>The Sweep</b>' : `Round ${v.r} of ${v.rounds}`}${v.double ? ' · <b>Double points</b>' : ''}${v.phase === 'roundEnd' ? '' : ` · This round: <b class="tc0">${v.got[0]}</b> · <b class="tc1">${v.got[1]}</b>`} ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${small ? '' : below}`;
   const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small><i class="tface" data-face="${esc(g.name)}"></i>${esc(g.name)}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
   if (fresh) shoutSeen = fresh.id;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${small ? teams.replace(/<\/div>$/, `<div class="cwhat">${below}</div></div>`) : teams}</div>`;
   // An answer too long for its bar puts its words just past the bar, not half in and half out (Tom's flag 206, 21 Dec).
   el.querySelectorAll('.cbars .cslot.on, .cbars .cslot.missed').forEach(b => { const t = b.querySelector('.ctext'), len = parseFloat(b.style.getPropertyValue('--len')) || 100; if (t) b.classList.toggle('lout', t.offsetWidth + 30 > b.clientWidth * len / 100); });
   if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box })); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
