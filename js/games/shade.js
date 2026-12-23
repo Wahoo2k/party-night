@@ -3,6 +3,7 @@
 // everybody knows (a school bus, a flamingo) is shown blank. Memory: a few seconds to look, then a part goes grey. The closer your color, the more you score.
 // The drawings are ours (shade-art.js) and their colors are picked fresh every round.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
@@ -98,6 +99,8 @@ function reveal(s, now) {
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: match[pid] >= CLOSE, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
   s.result = { before, match, got, best, top };
+  { const mixed = s.players.map(p => p.pid).filter(p => s.picks[p]).sort((a, b) => match[b] - match[a]);   // for the highlight reel: the closest and the furthest off
+    if (mixed.length > 1) (s.reel ||= []).push({ known: s.kind === 'known' ? s.known : null, art: s.art, colors: s.colors, target: s.target, memory: s.memory, hit: mixed[0], hitAt: match[mixed[0]], hitC: s.picks[mixed[0]], miss: mixed.at(-1), missAt: match[mixed.at(-1)], missC: s.picks[mixed.at(-1)] }); }
   s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, 7000 + (s.players.length > PAGED ? 2 * Math.ceil(s.players.length / PER_PAGE) + 3 : s.players.length) * 1100);   // long enough for every score to count up, one player at a time
 }
 
@@ -308,4 +311,18 @@ export function renderPhone(v, el, send) {
     if (left < 1200 && mix.touched && !mix.sent) { mix.sent = true; send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l }); }
   }, 250);
   twBind(el, send, () => renderPhone(v, el, send));
+}
+
+// The highlight reel (js/reel.js): the picture in the color that was furthest off, then the closest match of the game.
+export function reelPicks(s) {
+  const all = s.reel || [], off = [...all].filter(x => x.missAt < 60).sort((a, b) => a.missAt - b.missAt)[0], hit = [...all].filter(x => x !== off && x.hitAt >= 80).sort((a, b) => b.hitAt - a.hitAt)[0];
+  return [off && { kind: 'off', ...off }, hit && { kind: 'hit', ...hit }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => (s.players.find(x => x.pid === p) || {}).name || 'Someone';
+  return reelPicks(s).map(x => {
+    const off = x.kind === 'off', who = off ? x.miss : x.hit, c = off ? x.missC : x.hitC, what = x.known !== null ? KNOWN[x.known].q : `the ${ART[x.art].parts[x.target]}`;
+    return quote({ kick: off ? `According to ${N(who)}` : 'The best eye in the room', ask: x.known !== null ? `What color is ${what}?` : `${x.memory ? 'Remember' : 'Match'} ${what}`, art: x.known !== null ? knownDrawing(x.known, css(c)) : drawing(x.art, x.colors.map((k, i) => css(i === x.target ? c : k)), -1, -1),
+      text: `${off ? x.missAt : x.hitAt}% match`, by: [N(who)], byLine: 'Mixed by', end: off ? 'laugh' : 'cheer', foot: off ? 'So close. Not really.' : 'That is a sharp eye' });
+  });
 }

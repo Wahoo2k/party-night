@@ -19,16 +19,18 @@ for (let i = 0; i < 400; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   try {
-    if (await me.$('#shf')) { await me.click('[data-o="2"]', { timeout: 1500 }); await me.fill('#shc', 'Ketchup', { timeout: 1500 }); if (!shots.p) { await me.screenshot({ path: 'test/sh-pick.png' }); shots.p = 1; } await me.click('#shf button', { timeout: 1500 }); }
-    else if (await me.$('.shgrid.zoom [data-x]')) { if (!shots.z) { await me.screenshot({ path: 'test/sh-zoom.png' }); shots.z = 1; } await me.click('.shgrid.zoom [data-x]', { timeout: 1500 }); }
-    else if (await me.$('.shgrid [data-x]')) await me.click('.shgrid [data-x] >> nth=100', { timeout: 1500 });
+    if (await me.$('#shgo:not([disabled])')) {   // the color wheel: tap it, then lock it in
+      const w = await (await me.$('#shw')).boundingBox(); await me.mouse.click(w.x + w.width * 0.7, w.y + w.height * 0.4);
+      if (!shots.p) { await me.screenshot({ path: 'test/sh-pick.png' }); shots.p = 1; } await me.click('#shgo', { timeout: 1500 }); shots.locked = (shots.locked || 0) + 1;
+    }
   } catch (e) { }
   if (s.phase === 'reveal' && !shots.t) { await tv.waitForTimeout(1200); await tv.screenshot({ path: 'test/sh-tv.png' }); shots.t = 1; }
-  if (s.phase === 'reveal') await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {});
+  if (s.phase === 'reveal' || s.phase === 'look') await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {});
   await tv.waitForTimeout(400);
 }
 const s = await st(); console.log(s.phase, Object.keys(shots), JSON.stringify(s.scores), 'errors', errors);
 await b.close();
+if (s.phase !== 'over' || !(shots.locked >= 4) || errors.length) process.exit(1);
 
 
 

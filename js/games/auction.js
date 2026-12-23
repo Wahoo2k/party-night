@@ -7,6 +7,7 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { knock } from '../knock.js';
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { THEMES } from './auction-bank.js';
 import { freshFirst, remember } from './cards.js';
 import { deal, winnerLine } from './say.js';
@@ -67,6 +68,7 @@ function close(s, now) {
   const top = s.high;
   if (top) { s.cash[top.pid] -= top.amount; s.items[top.pid].push(s.lots[s.n]); }
   s.sold = { to: top ? top.pid : null, paid: top ? top.amount : 0, raises: s.raises, lost: top ? Object.entries(s.bids || {}).filter(([p]) => p !== top.pid).map(([pid, amount]) => ({ pid, amount })).sort((a, b) => b.amount - a.amount).slice(0, 5) : [] };
+  if (top) (s.reel ||= []).push({ l: s.lots[s.n], to: top.pid, paid: top.amount, raises: s.raises, lost: s.sold.lost.map(x => x.pid) });   // for the highlight reel
   s.phase = 'sold'; s.round++; s.deadline = now + TIMES.sold;
 }
 const inspectMs = (s, pid) => 900 + (inspect(s, pid).lines.length + 1) * TIMES.lineMs + TIMES.hold;
@@ -288,4 +290,13 @@ export function audienceAct(s, pid, a) { if (s.phase === 'duel' && a?.type === '
 export function audienceTv(s) {
   if (s.phase === 'duel') { const n = audCount(s, 'd' + s.d); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
   return s.phase === 'duelEnd' && s.duelRes?.crowd ? `The audience backed ${s.players.find(p => p.pid === s.duelRes.crowd)?.name || 'a favorite'}: one more vote` : '';
+}
+
+// The highlight reel (js/reel.js): the dearest lot that turned out to have a catch, then the longest bidding war.
+export function reelPicks(s) {
+  const all = (s.reel || []).filter(x => x.lost.length), war = [...all].sort((a, b) => b.raises - a.raises || b.paid - a.paid)[0], bad = all.filter(x => x !== war && lotOf(s, x.l).flaw).sort((a, b) => b.paid - a.paid)[0];
+  return [bad && { kind: 'bad', ...bad }, war && { kind: 'war', ...war }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => { const l = lotOf(s, x.l); return quote({ kick: x.kind === 'war' ? 'The biggest bidding war' : 'Nobody read the small print', ask: x.kind === 'war' ? `${x.raises} bids for one lot` : l.flaw, text: l.name, by: [nameOf(s, x.to)], byLine: `Sold for ${$(x.paid)} to`, crowd: x.lost.map(p => nameOf(s, p)), mood: 'sad', foot: x.lost.length === 1 ? 'Outbid' : `${x.lost.length} players outbid`, end: x.kind === 'war' ? 'cheer' : 'laugh' }); });
 }

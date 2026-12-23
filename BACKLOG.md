@@ -7913,3 +7913,10 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
 - Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
   ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
+
+## 23 Dec: highlight reels, six more (admin TVs only)
+Hue Knew?: the picture in the color that was furthest off, then the best match. Going Once: the lot with a catch, the longest bidding war. Inner Clock:
+the worst and the closest stop. Crowded Floe: alone on a floe, the biggest splash. The Cookie Jar: caught, and got away with it. Pull It Off: the hardest
+missions, and one the room would not allow.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+- Slow Getaway has its own rendered winner scene: the alarm lasers go dark when the winner lands. shade-e2e.mjs now uses the color wheel (it pressed buttons of the old screen and only passed by waiting).

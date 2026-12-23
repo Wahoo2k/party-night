@@ -4,6 +4,7 @@
 // ("Get someone to say 'pineapple'"). Pull one off, tap Done, and the TV announces it. Everyone else has a
 // few seconds to cry foul. Most points when the clock runs out wins.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 
 import { freshOrder } from './cards.js';
 import { nth } from './say.js';
@@ -227,6 +228,7 @@ function settle(s, now) {
     if (c.ok) s.scores[c.pid] += MISSIONS[c.m][0];
     s.feed.unshift({ name: nameOf(s, c.pid), text: MISSIONS[c.m][1], pts: MISSIONS[c.m][0], ok: c.ok });
     s.feed = s.feed.slice(0, 6);
+    (s.reel ||= []).push({ pid: c.pid, m: c.m, ok: c.ok, foul: c.foul.slice() });   // for the highlight reel
     s.eventId++; s.lastOk = c.ok;
   }
   s.claims = s.claims.filter(c => !c.done);
@@ -322,4 +324,16 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-done]').forEach(b => (b.onclick = () => { b.disabled = true; try { navigator.vibrate?.(40); } catch {} send({ type: 'done', m: Number(b.dataset.done) }); }));
   el.querySelectorAll('[data-swap]').forEach(b => (b.onclick = () => { b.disabled = true; send({ type: 'swap', m: Number(b.dataset.swap) }); }));
   el.querySelectorAll('[data-foul]').forEach(b => (b.onclick = () => send({ type: 'foul', id: Number(b.dataset.foul) })));
+}
+
+// The highlight reel (js/reel.js): the hardest missions that worked, one per player while there is a choice, and one the room would not allow.
+export function reelPicks(s) {
+  const all = s.reel || [], out = []; for (const x of all.filter(x => x.ok).sort((a, b) => MISSIONS[b.m][0] - MISSIONS[a.m][0])) if (out.length < 2 && !out.some(o => o.pid === x.pid)) out.push(x);
+  const no = all.filter(x => !x.ok && x.foul.length).sort((a, b) => b.foul.length - a.foul.length)[0];
+  return [no, ...out.reverse()].filter(Boolean);
+}
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => x.ok ? quote({ kick: i === k.length - 1 ? 'The mission of the night' : 'They never noticed', text: MISSIONS[x.m][1], by: [nameOf(s, x.pid)], byLine: 'Pulled off by', foot: `${MISSIONS[x.m][0]} point${MISSIONS[x.m][0] === 1 ? '' : 's'}`, end: 'cheer' })
+    : quote({ kick: 'The room cried foul', text: MISSIONS[x.m][1], by: [nameOf(s, x.pid)], byLine: 'Claimed by', crowd: x.foul.map(p => nameOf(s, p)), mood: 'neutral', foot: 'It did not count' }));
 }
