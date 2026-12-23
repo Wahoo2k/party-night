@@ -299,6 +299,8 @@ export function phoneView(s, pid) {
 // The jar, drawn: glass, a lid, and one cookie for every cookie inside (a single <use> each, so a full jar stays
 // cheap to draw). `left` cookies are still in it; it wears a cloth until it is opened.
 const COOKIE = '<symbol id="cjc" viewBox="-12 -12 24 24"><circle r="11" fill="#d39a55" stroke="#8c5a26" stroke-width="1.6"/><circle cx="-4" cy="-3" r="2.1" fill="#5a3416"/><circle cx="4" cy="-5" r="1.7" fill="#5a3416"/><circle cx="3" cy="4" r="2.2" fill="#5a3416"/><circle cx="-5" cy="5" r="1.5" fill="#5a3416"/></symbol>';
+// The 3D set's cookie (tools/clips/restkit.py), in the same place and size as the drawn one.
+const COOKIE3 = '<symbol id="cjc" viewBox="0 0 24 24"><image href="art/cookiejar/cookie.webp?v=2" width="24" height="24"/></symbol>';
 export function jarSvg(size, left, o = {}) {
   // As many cookies across as makes a full jar look full: the pile comes to about two thirds of the glass.
   const n = Math.max(0, Math.min(size || 0, 140));
@@ -313,7 +315,7 @@ export function jarSvg(size, left, o = {}) {
   // Covered while the jar goes round: a checked tea towel draped over the whole jar, lid and all (Tom, 18 Dec: the old
   // cover inside the glass looked like juice).
   const cloth = o.mystery ? '<defs><pattern id="cjgm" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#f6ead2"/><rect width="18" height="36" fill="#d9584b" opacity=".55"/><rect width="36" height="18" fill="#d9584b" opacity=".55"/></pattern></defs><path d="M82 30 Q160 2 238 30 Q300 60 306 150 L316 372 L290 398 L262 378 L232 404 L200 380 L160 406 L122 380 L90 404 L58 378 L30 398 L4 372 L14 150 Q20 60 82 30 Z" fill="url(#cjgm)" stroke="#b9a988" stroke-width="3"/><path d="M96 60 Q84 210 70 376 M160 40 Q158 200 160 384 M224 60 Q236 210 250 376" fill="none" stroke="#8c7a55" stroke-width="3" opacity=".35"/><circle cx="160" cy="214" r="54" fill="#fff7e6" stroke="#b9a988" stroke-width="3"/><text x="160" y="244" text-anchor="middle" font-size="84" font-weight="900" fill="#b0463b">?</text>' : '';
-  return `<svg class="cjjar ${o.done ? 'done' : ''} ${o.mystery ? 'mystery' : ''}" viewBox="0 0 320 420" aria-hidden="true"><defs>${COOKIE}</defs>
+  return `<svg class="cjjar ${o.done ? 'done' : ''} ${o.mystery ? 'mystery' : ''}" viewBox="0 0 320 420" aria-hidden="true"><defs>${typeof document !== 'undefined' && document.body.classList.contains('world') && !document.body.classList.contains('phone') ? COOKIE3 : COOKIE}</defs>
     <g class="cjbody"><rect x="96" y="26" width="128" height="40" rx="12" fill="#c8372d"/><rect x="84" y="56" width="152" height="26" rx="10" fill="#e0483c"/>
     <path class="cjglass" d="M70 82 H250 Q296 104 296 160 V372 Q296 404 262 404 H58 Q24 404 24 372 V160 Q24 104 70 82 Z"/>
     <g class="cjcookies">${cookies}</g>${cloth}

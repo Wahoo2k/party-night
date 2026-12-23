@@ -550,7 +550,7 @@ export function renderTV(v, el) {
   // The shared end screen draws the podium over this.
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const votes = v.phase === 'result' && v.ballots?.length ? `<div class="scores"><h3>Who voted for whom</h3>${v.ballots.map(b => `<div class="srow ${b.right ? 'win' : ''}"><span>${esc(b.name)}</span><b>→ ${esc(b.vote)} ${b.right ? '✓' : ''}</b></div>`).join('')}</div>` : '';
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div><div class="side">${scores}${votes}</div></div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ip-${v.phase}">${h}</div><div class="side">${scores}${votes}</div></div>`;
 }
 
 export function renderPhone(v, el, send) {
