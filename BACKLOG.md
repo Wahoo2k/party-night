@@ -7745,3 +7745,10 @@ Tom: "let's redraw them - and can rationalize them or further optimize the rest"
 - The skull rattles, the clown wobbles; aimed at someone they land with noise-slidedown and noise-nosehonk (same one-in-5-s limit).
 - Checked: unit tests; every phone screen of all games at 375x667 (none with cheer buttons scrolls); pictures of the phone, audience screen and TV.
   Not checked: a real phone or TV, the sounds by ear.
+## 23 Dec: two Going Once rounds from old recordings, and the unused clips removed (everyone)
+Tom: "Can we re use any of those old clips anywhere else?", then picked "Build rounds, remove the rest".
+- New sales: a wizard's tower and a museum of odd things (16 sales now). All 40 lot names were already recorded for the first version of the game,
+  so the text must stay word for word. The rows are back in `audio/record-list.csv` as recorded.
+- Not recorded: "Today you are building a wizard's tower." and "Today you are building a museum of odd things." The host skips that sentence; the job is on the TV and phones.
+- Removed 1,969 clips (54 MB) that no line in the game can play. Git history and the R2 bucket still have them.
+- Checked: unit tests; pictures of the TV for both sales and of the phone for the museum at 390x844, with 375x667 measured (nothing scrolls). Not checked: the clips by ear, a real phone or TV.
