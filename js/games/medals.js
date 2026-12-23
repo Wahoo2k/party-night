@@ -242,7 +242,7 @@ function podium(v) {
     const at = x => `style="animation-delay:${(n - 1 - rows.indexOf(x)) * 0.35}s"`, rest = rows.filter(x => !x.medal);
     return `<div class="mdset n${Math.min(rest.length, 9)}" data-owntime><div class="mdsteps">${tops.flat().map(x => `<div class="mdwin m${x.medal}" ${at(x)}><i class="sfmini" data-face="${esc(x.name)}"></i><u></u><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span>+${x.got}</span></div>`).join('')}</div>${rest.length ? `<div class="mdrest">${rest.map(x => `<div class="mdrow" ${at(x)}><span class="mdpl">${x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>` : ''}</div>`;
   }
-  return `<div class="mdres" data-owntime>${rows.slice(0, 12).map((x, i) => `<div class="mdrow ${x.medal ? 'm' + x.medal : ''}" style="animation-delay:${(n - 1 - i) * 0.35}s"><span class="mdpl">${x.medal ? MEDAL[x.medal] : x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>`;
+  return `<div class="mdres${n > 6 ? ' two' : ''}" data-owntime>${rows.slice(0, 12).map((x, i) => `<div class="mdrow ${x.medal ? 'm' + x.medal : ''}" style="animation-delay:${(n - 1 - i) * 0.35}s"><span class="mdpl">${x.medal ? MEDAL[x.medal] : x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>`;
 }
 function medalTable(v) {
   const rows = v.med.filter(r => r.m.some(Boolean)).sort((a, b) => b.m[0] - a.m[0] || b.m[1] - a.m[1] || b.m[2] - a.m[2]);

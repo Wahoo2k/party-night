@@ -7845,3 +7845,15 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - `tools/playthrough.mjs`: `CUSTOMER=1` plays as someone who owns the packs; `LEAVE=1` has one phone drop and return, one leave, one join late.
 - Checked: unit tests, all 30 in the simulator at three room sizes (no stalls or errors), every phone screen at 375x667, whole games in the browser.
   Not checked: a real phone, the sound.
+
+## 23 Dec 2026: play-test of the unreleased games, batch 2 (big rooms readable, five clear fixes)
+- Score strip on the new-look TVs with nine or more players: names went from about 7 to 10 px at 960×540 and points from 9 to 12.
+- The Cookie Jar with 9 to 12 players: smaller jar, bigger cards, votes and points on one line, the two people at the jars side by side.
+- Bridge Out with 7 to 12: bigger names on the building cards (a green card means done), result rows a third bigger, the "Bridge 1 of 3" line
+  no longer sits on the board's edge, and the splash picture (a missing file) uses Crowded Floe's.
+- Medal Rush: when places are tied and more than six play, the results are two columns. Before, twelve rows ran under the scores and off the screen.
+- Control Room: "Off the air!" broke into three lines and ran off its screen; one line now. A shift with no orders at all is no longer "perfect".
+- Word Turf: guesses left, words left and the captain's name are readable. Category Crasher: the category line clears the clipboard's clip.
+- Warmer Colder: the end card says "The Mole was …", also when nobody found the word. Sort It Out: the 6 px scroll at 375×667 with a round note is gone.
+- Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
+  with 10 bots of each changed game. Not checked: a real TV or phone.
