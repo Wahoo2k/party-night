@@ -952,3 +952,4 @@ body.world.onstage[data-game=estimate]:not(.phone) .stage .panel :is(.shres>.mut
 body.world.onstage[data-game=knockout]:not(.phone) .stage .panel .cat{font-size:24px}body.world.onstage[data-game=knockout]:not(.phone) .stage .knkjar small{font-size:22px}
 /* Fair Point: the audience line was yellow on newsprint (23 Dec). */
 body.world.onstage[data-game=fairpoint]:not(.phone) .stage .audline{background:#241f1a;color:#ffcf6b;text-shadow:none;font-size:21px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard span{font-size:.95em}
