@@ -234,7 +234,7 @@ export function renderTV(v, el) {
 export function keepTV(v, el) { return !v.fresh && v.phase === 'drive' && !!el.querySelector(`.brpanel[data-br="drive.${v.r}.${v.heat}"]`) && !!E.cv?.isConnected; }
 // The empty gap with the truck waiting: one still picture, drawn again when the art arrives.
 function picture(host, l) {
-  const cv = document.createElement('canvas'); host.append(cv);
+  const cv = document.createElement('canvas'); host.replaceChildren(cv);   // the box may be the one from the last draw
   const go = () => { if (!host.isConnected && host.parentNode === null) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const k = Math.min(1.5, 1280 / w); cv.width = Math.round(w * k); cv.height = Math.round(h * k); const x = cv.getContext('2d'), T = fit(l, cv.width, cv.height, 3.2, 4.4); still(x, l, T, cv.width, cv.height); built(x, l, T, []); truck(x, T, l.truck, [-0.35, 0], [-1.4, 0], 0); };
   go(); requestAnimationFrame(go); E.off?.(); E.off = onArt(go);
 }

@@ -7913,6 +7913,19 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
 - Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
   ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
+
+## 23 Dec 2026: TV redraws keep what didn't change
+- Cause of most freezes measured on the onn 4K Pro: every vote, answer or lock-in rebuilt the whole TV screen (100–250 ms).
+  `js/keepdom.js` now compares the new HTML with the last HTML the game wrote and replaces only the parts that differ, for
+  redraws inside a step. A new step is still drawn from nothing. `tv.html?nokeep` turns it off, for before/after numbers.
+- `fitWords` measures every box first and writes afterwards. Bridge Out's canvas goes into a kept box without doubling.
+- Checked: kept against full redraw for all 63 games (same picture); `test/keepdom-e2e.mjs` (3,000 random screens); all unit
+  tests; browser tests spin, crowd, trivia (one timeout with three browsers at once, then two clean runs), survey, rps,
+  letters. `pie-e2e` and `bridge-e2e` fail, and fail the same way without this change.
+- Slowed computer (20×), Crowd Says: redraw time 1,834 → 958 ms in 25 s. Flicker Phrase: no gain; its slow moments are new
+  steps. Not yet measured on the onn. On the onn, removing 97% of the CSS rules did not make a redraw faster, so
+  splitting app.css would not help there.
+
 ## 23 Dec: play-test of the customer games, batch 3
 - The final results (with the next-game vote) flashed for about half a second between the final count and "And the winner is…".
   The end screen now stays hidden until the podium has faded in (`endUnwait` and `finalCount` in js/tv.js).

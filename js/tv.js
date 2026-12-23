@@ -35,6 +35,7 @@ import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
+import { remember, redraw, swapNodes } from './keepdom.js';
 import { loadBots, botView } from './games/bot-brain.js';
 import { absentWait } from './absent.js';
 import { takeFx } from './fxgate.js';
@@ -966,7 +967,7 @@ function oddSock() {
       lastSent = {};
     }
   }
-  app.querySelectorAll('[data-who]').forEach(e => e.classList.toggle('oddsock', !!host.sock && e.dataset.who === host.sock && !e.closest('.ipstage')));
+  app.querySelectorAll('[data-who]').forEach(e => { if (!e.__tv) e.classList.toggle('oddsock', !!host.sock && e.dataset.who === host.sock && !e.closest('.ipstage')); });   // not on the score chips (__tv: decorate() put it there)
 }
 // Spotlight (5 Dec): during a tense pick the TV dims and a soft spotlight falls on the player on the spot (a game says
 // who with spotlight(state)). One fade in and out; nothing moves while it's up.
@@ -1024,26 +1025,42 @@ document.addEventListener('cc-redraw', () => { if (host.state && !host.paused &&
 // after that, instead of parsed again for every card (16 Dec: the onn box stalled as each batch of cards landed).
 const faceTpl = new Map();
 document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', el.dataset.mood || 'sad'); let t = faceTpl.get(html); if (!t) { if (faceTpl.size > 60) faceTpl.clear(); t = document.createElement('template'); t.innerHTML = html; faceTpl.set(html, t); } el.replaceChildren(t.content.cloneNode(true)); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
+// Does this box already show this character with this feeling? feel() may have changed its picture since it was drawn.
+const sameFace = (el, html) => { const im = el.firstElementChild; return !!im && el.__face !== undefined && (im.matches('img.av') ? html.includes(`src="${im.getAttribute('src')}"`) : el.__face === html); };
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
-  app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
+  // One kept from the last draw (js/keepdom.js) already has its character: only a new look or feeling is drawn.
+  app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', moodOf(p.name)); if (!sameFace(el, html)) { el.innerHTML = html; el.__face = html; } if (el.dataset.who !== p.name) el.dataset.who = p.name; const pc = p.face?.[1] || '#232a5c'; if (el.style.getPropertyValue('--pc') !== pc) el.style.setProperty('--pc', pc); });
   holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages(); spotDim(); oddSock();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
   const sc = app.querySelector('.stage > .scores');
+  const mark = new Map();   // score chip -> 'sdone' or 'swait'
   if (sc && host.state) app.querySelectorAll('.stage .roster, .stage .pickrow').forEach(r => {
+    if (r.__badge) { r.__badge = false; r.classList.remove('asbadge'); }
     const chips = [...r.querySelectorAll('.chip')], nm = el => el.textContent.replace(/[✓🔒]|✏️?/gu, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
     if (!chips.length || r.closest('.mwwin')) return;
     const info = chips.map(c => { const t = c.textContent, done = /[✓🔒]/u.test(t) || c.classList.contains('skdone') || c.classList.contains('locked'); return { name: nm(c), done, mark: done || /✏/u.test(t) || c.classList.contains('waiting') }; });
     const rows = [...sc.querySelectorAll('.srow')], find = n => rows.find(x => nm(x.querySelector('span') || x) === n);
     if (!info.some(x => x.mark) || !info.every(x => find(x.name))) return;
     const dk = scoreKeyOf(host.state); if (doneSeen.key !== dk) doneSeen = { key: dk, names: new Set() };
-    info.forEach(x => { find(x.name).classList.add(x.done ? 'sdone' : 'swait'); if (x.done && !doneSeen.names.has(x.name)) { doneSeen.names.add(x.name); if (!(moods[x.name]?.until > Date.now())) feel(x.name, 'happy', 1300); } });
-    r.classList.add('asbadge');
+    info.forEach(x => { mark.set(find(x.name), x.done ? 'sdone' : 'swait'); if (x.done && !doneSeen.names.has(x.name)) { doneSeen.names.add(x.name); if (!(moods[x.name]?.until > Date.now())) feel(x.name, 'happy', 1300); } });
+    r.classList.add('asbadge'); r.__badge = true;
   });
+  // Set and cleared together: a chip kept from the last draw still carries its old mark.
+  if (sc) sc.querySelectorAll('.srow').forEach(r => { const m = mark.get(r); r.classList.toggle('sdone', m === 'sdone'); r.classList.toggle('swait', m === 'swait'); });
   app.querySelectorAll('.srow > span:first-child, .pod > b, .roster .chip, .ccseat > b, .gfseat > b, .hseat > b, .bjseat > b, .mmcast b, .ccplayers b, .rpnames span:not(.none)').forEach(el => {
-    if (el.querySelector('.pface')) return;
+    const had = el.querySelector('.pface');
+    if (had) {
+      // Kept from the last draw: same character, brought up to date.
+      const p = had.__tv && host.players.find(x => x.name === had.dataset.who); if (!p?.face) return;
+      el.classList.toggle('away', !!(p.away && host.state));
+      const hat = hatOf(p.name); if (hat !== had.__hat) { had.classList.remove(...had.__hat.split(' ').filter(Boolean)); had.classList.add(...hat.split(' ').filter(Boolean)); had.__hat = hat; }
+      const pod = el.parentElement?.classList.contains('pod'), html = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); if (!sameFace(had, html)) { had.innerHTML = html; had.__face = html; had.style.setProperty('--pc', p.face[1]); }
+      if (!pod && avNum(p.face) !== null) had.classList.toggle('avturn', !(moods[p.name]?.until > Date.now()) && !!host.state && turnSeen.game === host.gameId && turnSeen.who === p.name && turnShown);
+      return;
+    }
     const text = el.textContent.replace(/^[^\p{L}\p{N}]+/u, '');
     const p = list.find(x => text === x.name || text.startsWith(x.name + ' ') || text.startsWith(x.name));
     if (!p?.face) return;
@@ -1051,7 +1068,7 @@ function decorate() {
     const i = document.createElement('i');
     // On the podium the winners beam and the champion keeps bouncing; whoever's turn it is stands a little taller.
     const pod = el.parentElement?.classList.contains('pod') ? el.parentElement : null, live = moods[p.name]?.until > Date.now();
-    i.className = 'pface' + hatOf(p.name); i.dataset.who = p.name; i.innerHTML = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); i.style.setProperty('--pc', p.face[1]);
+    i.className = 'pface' + hatOf(p.name); i.dataset.who = p.name; i.innerHTML = i.__face = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); i.style.setProperty('--pc', p.face[1]); i.__tv = true; i.__hat = hatOf(p.name);
     if (avNum(p.face) !== null) {
       if (pod) i.classList.add(pod.classList.contains('p1') ? 'avwin' : 'avcheer');
       else if (live) { i.classList.add(moods[p.name].how || 'avpop'); i.style.animationDelay = `-${Date.now() - moods[p.name].at}ms`; }
@@ -2222,7 +2239,10 @@ function guideTip() {
   const g = game();
   if (!g.guide || !host.settings.howto || (host.played?.[host.gameId] || 0) > 1) return;
   const tip = g.guide(host.state);
-  if (tip) app.querySelector('.panel')?.insertAdjacentHTML('beforeend', `<div class="guide"><b>💡 First game</b> ${esc(tip)}</div>`);
+  const p = app.querySelector('.panel'), html = `<b>💡 First game</b> ${esc(tip || '')}`, old = p?.querySelector(':scope > .guide');
+  if (tip && old && old === p.lastElementChild && old.__tip === html) return;   // kept from the last draw
+  old?.remove(); if (!tip || !p) return;
+  p.insertAdjacentHTML('beforeend', `<div class="guide">${html}</div>`); p.lastElementChild.__tip = html;
 }
 
 // Card games: when a pile or hand on the TV gains cards mid-phase (a hit, a draw, a card played), the new ones fly in.
@@ -3602,9 +3622,10 @@ function renderLobby() {
 let screenRoom = null, lastScreen = '', screenTimer = null, screenSeq = 0;
 // A game that gives the audience something to do can say one line about it under its panel.
 function audLine() {
-  if (!host.audience.length || !host.state || !game().audienceTv) return;
+  if (!host.audience.length || !host.state || !game().audienceTv) return app.querySelector('.panel > .audline')?.remove();
   let t = ''; try { t = game().audienceTv(host.state) || ''; } catch { t = ''; }
-  const p = app.querySelector('.stage .panel'); if (!t || !p) return;
+  const p = app.querySelector('.stage .panel'); if (!t || !p) return p?.querySelector(':scope > .audline')?.remove();
+  const old = p.querySelector(':scope > .audline'); if (old && old === p.lastElementChild) { if (old.textContent !== '👥 ' + t) old.textContent = '👥 ' + t; return; } old?.remove();
   const el = document.createElement('p'); el.className = 'audline'; el.textContent = '👥 ' + t; p.append(el);
 }
 const watchers = {};
@@ -3676,22 +3697,25 @@ const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textConte
 // have a delay and used to replay). Reveals that work out their own delay from the time already passed are left alone.
 // The running entrances are read in one call for the whole screen (10 Dec, frame-rate log: asking each of a few hundred
 // elements for its own was a large part of every redraw during reveals on the onn box).
-function sigsOf(root) {
+function sigsOf(root, parts) {
   const m = new Map(), own = new Map();
+  if (parts && !parts.length) return m;
   try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target; if (!t || a.effect.pseudoElement || own.has(t) || a.effect.getTiming?.()?.iterations === Infinity) continue; own.set(t, a); } } catch {}
-  for (const e of root.querySelectorAll('*')) {
+  for (const e of parts ? parts.flatMap(x => x.nodeType === 1 ? [x, ...x.querySelectorAll('*')] : []) : root.querySelectorAll('*')) {
     const k = sigOf(e); let st = null;
     try { const a = own.get(e); if (a) st = { t: a.currentTime, d: a.effect.getTiming().delay || 0, name: a.animationName || '' }; } catch {}
     if (!m.has(k)) m.set(k, []); m.get(k).push(st);
   }
   return m;
 }
-function settleRedraw(seen) {
+function settleRedraw(seen, parts) {
+  if (parts && !parts.length) return;
   try {
     const left = new Map([...seen].map(([k, v]) => [k, [...v]]));
     for (const a of app.getAnimations({ subtree: true })) {
       const t = a.effect?.target, tm = a.effect?.getTiming?.();
       if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity) continue;
+      if (parts && !parts.some(x => x.contains(t))) continue;   // kept from the last draw: it carries on by itself
       if (t.closest('[data-owntime]')) continue;   // keeps its own time across redraws (Flicker Phrase's reveal)
       const list = left.get(sigOf(t)); if (!list || !list.length) continue;
       const old = list.shift(), d = tm.delay || 0;
@@ -3705,6 +3729,25 @@ function settleRedraw(seen) {
 // as the same element, so the TV does not draw it all over again each time someone locks in (3 Dec smoothness check).
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
+// The last game screen as the game wrote it, for js/keepdom.js: a redraw inside a step replaces only what differs.
+// `added`: what the last redraw built new (null: everything). ?nokeep draws the old way, to compare.
+let drawn = null, added = null;
+const keepOn = () => !tq.has('nokeep');
+const HTML = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+function writing(keep, draw) {
+  Object.defineProperty(app, 'innerHTML', { configurable: true, get() { return HTML.get.call(app); }, set(html) {
+    html = String(html);
+    let seen = null, heavy = null, out = null;
+    if (keep) try {
+      out = redraw(app, html, drawn?.rec, gone => { seen = sigsOf(app, gone); heavy = new Map(); for (const g of gone) if (g.nodeType === 1) for (const e of [...(g.matches('[data-keep]') ? [g] : []), ...g.querySelectorAll('[data-keep]')]) heavy.set(e.outerHTML, e); });
+    } catch (e) { console.warn('keepdom', e); out = null; }
+    if (!out) { const s = keep && !seen ? sigsOf(app) : null, k = keep && !heavy ? keepHeavy() : null; HTML.set.call(app, html); added = null; if (k) putBackHeavy(k); drawn = keepOn() ? { rec: remember(app, html), at: stepKey() } : null; if (s) settleRedraw(s); return; }
+    drawn.rec = out.rec; added = [...(added || []), ...out.added, ...out.touched];
+    if (heavy?.size) for (const g of out.added) for (const n of [...(g.matches('[data-keep]') ? [g] : []), ...g.querySelectorAll('[data-keep]')]) { const o = heavy.get(n.outerHTML); if (o) { swapNodes(out.rec, n, o); n.replaceWith(o); if (n === g) added[added.indexOf(g)] = o; } }
+    settleRedraw(seen, out.added);
+  } });
+  try { draw(); } finally { delete app.innerHTML; }
+}
 function render() {
   try { render0(); } catch (e) { if (!host.state) throw e; gameFault(e, 'draw'); }
   troubleBar();
@@ -3715,9 +3758,11 @@ function drawGame() {
   try { v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); return; } /* the game patched its own screen (bluff's reveal) */ }
   catch (e) { if (!v) lastViewKey = 'fault'; return plainStage(e); }
   app.classList.toggle('redraw', !fresh);
-  const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy();
-  try { game().renderTV(v, app); } catch (e) { return plainStage(e); }
-  if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
+  const keep = keepOn() && !fresh && v.phase !== 'over' && drawn?.at === stepKey();
+  const seen = fresh || keep ? null : sigsOf(app), kept = fresh || keep ? null : keepHeavy();
+  added = null;
+  try { writing(keep, () => game().renderTV(v, app)); } catch (e) { drawn = null; return plainStage(e); }
+  if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app, added); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
 }
 function plainStage(e) { gameFault(e, 'draw'); app.innerHTML = `<div class="stage"><div class="panel"><h1>${esc(game().meta.name)}</h1><p>Keep playing on your phones.</p></div></div>`; }
 function render0() {
