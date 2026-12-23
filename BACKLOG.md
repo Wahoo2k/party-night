@@ -7789,3 +7789,16 @@ clock sat there until someone pressed Next. In the simulator Category Crasher to
 - Medal Rush: joining while an event's medals were up broke the new phone. It now says they play from the next event.
 - Checked: unit tests (`test/absent.test.js`), `test/absent-e2e.mjs` (leave, keep thinking, come back) and every game in the simulator with one and
   two people gone. Not checked: real phones.
+
+## 23 Dec: the website walked as a first-time customer (everyone)
+Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, the lock screen and Stripe's page (stopped before paying).
+- couchcommotion.com on a phone: "Join a game" comes first, then "No shared screen" (host on this phone), then the TV. The setup page told people to pick
+  "No shared screen" there, but it was not on that page; and to press "Play free" on a phone or TV, where the button is "This is the TV".
+- The address had no title line or picture when shared: now `site/shots/share.jpg`. A wrong address gets our own page (`404.html`).
+- Account page: an owner of one or two launch packs is no longer offered the bundle, there or on the TV's lock screen (the missing packs cost less one by one); an owner of every pack is
+  no longer sold a weekend pass; after paying with no screen linked it says how to link one; the pack someone came for is highlighted once, not forever.
+- Home page pictures and the promo video were old (Map Dart as "Pin Drop", Fill in the Funny marked Free, "Dozens of games"). Drawn again.
+- Games page says "23 games + 7 quick and kids' games", so it agrees with the home page.
+- Inside a store app the pricing page sends people back, and the questions about buying are hidden.
+- `test/site.test.js` checks the numbers written in the pages, and in the promo, against js/packs.js; `test/shop-e2e.mjs` checks the account page.
+- Not checked: a real phone or TV, paying, the sign-in email. Prices, terms, privacy and server untouched.

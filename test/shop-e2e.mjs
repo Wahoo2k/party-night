@@ -81,5 +81,21 @@ async function screen(q) {
   ok(!(await miss()).length, 'home page: every pack price has the free try beside it');
   await ctx.close();
 }
+// ---- the account page (23 Dec): nobody is sold something that costs them more or gives them nothing ----
+async function account(own, query = '') {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(); p.on('pageerror', e => errors.push('account ' + e.message));
+  await p.addInitScript(() => { const jwt = [{ alg: 'HS256', typ: 'JWT' }, { sub: 'u', exp: 4e9 }].map(x => btoa(JSON.stringify(x)).replace(/=/g, '')).join('.') + '.x'; localStorage.setItem('party-night-account', JSON.stringify({ access_token: jwt, refresh_token: 'r', token_type: 'bearer', expires_in: 9e6, expires_at: 4e9, user: { id: 'u', email: 'pat@example.com' } })); });
+  await ctx.route(/supabase\.co/, r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(/"action":"me"/.test(r.request().postData() || '') ? { email: 'pat@example.com', admin: false, packs: [], pass: false, tvs: [], maxScreens: 4, atOnce: 2, selling: true, ...own } : { ok: true }) }));
+  await p.goto(base + 'site/account.html' + query); await p.waitForSelector('#gift');
+  const r = { text: (await p.innerText('#acct')).replace(/\s+/g, ' '), bundle: !!(await p.$('[data-buy=bundle]:not([disabled])')), night: !!(await p.$('[data-buy=pass_night]:not([disabled])')), url: p.url() }; await ctx.close(); return r;
+}
+{
+  const none = await account({}), one = await account({ packs: ['gamenight'] }), every = await account({ packs: ['gamenight', 'family', 'bignight'] }, '?bought=bundle'), app = await account({ packs: ['family'] }, '?applink=1');
+  ok(none.bundle && none.night, 'account page: a new customer can buy the bundle and the weekend pass');
+  ok(!one.bundle && one.text.includes(money(2 * PRICES.pack)), 'account page: an owner of one launch pack is not offered the bundle, which costs more than the two they lack');
+  ok(!every.night && !every.bundle, 'account page: an owner of every pack is not sold a pass that adds nothing');
+  ok(/One step left/.test(every.text) && !/bought=/.test(every.url), 'account page: after paying with no screen linked, it says how to link one, once');
+  ok(!/\$\d|\bbuy\b|bought/i.test(app.text), 'account page from a store app: no price and no buying words');
+}
 console.log(notes.join('\n')); console.log(errors.length ? 'FAILED shop-e2e: ' + errors.join(' | ') : 'ok shop-e2e');
 await b.close(); process.exit(errors.length ? 1 : 0);

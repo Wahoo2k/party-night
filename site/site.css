@@ -179,6 +179,9 @@ button.btn{font-family:inherit}
 button.btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
 @media (max-width:600px){.plans.two{grid-template-columns:1fr}}
 
+#shop{display:grid;gap:16px}#shop[hidden]{display:none}
+@media (max-width:600px){#foot a{padding:10px 0}}   /* thumb-sized */
+
 /* packs of six, features, and packs on the way */
 .pack .thumbs.six img{aspect-ratio:4/3}
 .pack.later{opacity:.92;border-style:dashed}

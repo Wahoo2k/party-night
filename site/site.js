@@ -67,7 +67,9 @@ if (page === 'games') {
       bar.innerHTML = groups.map(([id, n]) => `<button aria-pressed="${on === id}" data-f="${id}">${esc(n)}</button>`).join('');
       const show = list.filter(g => on === 'all' || (on === 'two' ? FOR_TWO.includes(g.id) && g.pack && g.pack.id !== 'later' : on === 'out' ? g.pack && g.pack.id !== 'later' : g.pack?.id === on)).sort((a, b) => on === 'free' ? FREE.indexOf(a.id) - FREE.indexOf(b.id) : a.name.localeCompare(b.name));   // free games: our best first
       grid.innerHTML = show.map(card).join('');
-      document.querySelector('#shown').textContent = `${show.length} game${show.length === 1 ? '' : 's'}`;
+      // The site counts full games ("23 party games"); the quick games and the Kids' corner are said beside that number.
+      const full = show.filter(g => COUNTED(g.id)).length, extra = show.length - full;
+      document.querySelector('#shown').textContent = `${full} game${full === 1 ? '' : 's'}${extra ? ` + ${extra} quick and kids' games` : ''}`;
     };
     bar.addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { on = f.dataset.f; draw(); } });
     draw();
@@ -154,6 +156,7 @@ document.querySelectorAll('[data-season]').forEach(el => (el.hidden = !HOLIDAY))
 
 // One switch (SELLING in js/packs.js) opens the shop everywhere: "Coming soon" buttons become links to the account
 // page, and anything marked data-shop="open" or "closed" is shown to match.
+if (IN_APP && page === 'pricing') location.replace('./');   // nothing to buy inside a store app, so no pricing page
 if (IN_APP) { document.body.classList.add('applink'); window.partyBack = () => { history.back(); return true; }; }   // the app's Back button returns to the game   // inside a store app: nothing for sale, no way to the shop
 document.querySelectorAll('[data-shop]').forEach(el => (el.hidden = (el.dataset.shop === 'open') !== SELLING));
 if (SELLING) document.querySelectorAll('a[data-buy]').forEach(a => { a.textContent = a.dataset.buy; a.removeAttribute('aria-disabled'); a.href = 'account.html'; });
