@@ -9,6 +9,7 @@ const b = await chromium.launch({ executablePath: CHROME, args: ['--mute-audio']
 async function one(id) {
   const G = await import(`../js/games/${id}.js`), ps = NAMES.slice(0, +n).map((name, i) => ({ pid: 'bot-' + i, name })), OPT = JSON.parse(process.env.OPT || '{}');
   let t = Date.now(), last, s; const real = Date.now; Date.now = () => t;
+  if (id === 'grid') await G.ready();   // its word list
   s = G.setup(ps, Math.random, null, OPT);
   for (let g = 0; s.phase !== 'over' && g < 9000; g++) { last = JSON.stringify(s); for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, t), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, t, Math.random); } t += 900; G.tick(s, t, Math.random); if (s.phase === 'result' && !s.deadline) { last = JSON.stringify(s); G.hostAct(s, 'next', t, Math.random); } }
   const shift = t - real(); Date.now = real;

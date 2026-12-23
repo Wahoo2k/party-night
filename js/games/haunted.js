@@ -6,6 +6,7 @@
 // questions also get harder as the night goes on.)
 import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { freshOrder } from './cards.js';
 import { LEVELS, usIdx, askedLast } from './ladder-bank.js';
 import { winnerLine, topNames } from './say.js';
@@ -230,6 +231,9 @@ function reveal(s, now) {
     const a = s.answers[p.pid];
     if (a !== undefined && s.order[a] === 0) { s.lantern[p.pid] = true; s.scores[p.pid] += 100 + (s.fast?.[p.pid] || 0); }
   }
+  { const by = {}; for (const p of s.players) { const a = s.answers[p.pid]; if (a !== undefined) (by[s.order[a]] ||= []).push(p.pid); }   // for the highlight reel
+    const [q, o] = Q(s), ok = by[0] || [], fell = Object.entries(by).filter(([k]) => k !== '0').sort((a, b) => b[1].length - a[1].length)[0];
+    if (fell) (s.reel ||= []).push({ q, a: o[0], ok, wrong: o[+fell[0]], fell: fell[1] }); }
   s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
 }
 
@@ -368,3 +372,14 @@ export function renderPhone(v, el, send) {
 export function audienceView(s, pid) { return ['question', 'reveal'].includes(s.phase) && s.order ? audQuiz(s, 'h' + s.q, pid, Q(s)[0], s.order.map(i => Q(s)[1][i]), s.phase === 'question') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && [0, 1, 2, 3].includes(Number(a.pick))) audPick(s, 'h' + s.q, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'h' + s.q) ? ` (${audCount(s, 'h' + s.q)} in)` : ''}` : s.phase === 'reveal' ? audQuizLine(s, 'h' + s.q) : ''; }
+
+// The highlight reel (js/reel.js): the wrong answer most of the room fell for, then the question the fewest players knew.
+export function reelPicks(s) {
+  const all = s.reel || [], fell = all.filter(x => x.fell.length > 1).sort((a, b) => b.fell.length - a.fell.length)[0], knew = all.filter(x => x !== fell && x.ok.length).sort((a, b) => a.ok.length - b.ok.length)[0];
+  return [fell && { kind: 'fell', ...fell }, knew && { kind: 'knew', ...knew }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'fell' ? quote({ kick: 'The room walked right into it', ask: x.q, text: x.wrong, tone: 'false', mid: 'Wrong!', crowd: x.fell.map(N), mood: 'sad', foot: `It was ${x.a}`, ms: 5400 })
+    : quote({ kick: x.ok.length === 1 ? `Only ${N(x.ok[0])} knew` : 'Not many knew this one', ask: x.q, text: x.a, tone: 'true', mid: 'Right!', crowd: x.ok.map(N), foot: x.ok.length === 1 ? 'Everyone else was in the dark' : `${x.ok.length} players knew`, end: 'cheer', ms: 5400 }));
+}

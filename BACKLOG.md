@@ -7973,3 +7973,9 @@ win does. Groan Town: a roadside DINER sign stands at the left and nothing sits 
   screen isn't redrawn after it); it says "Your move" now. The Moon Diamond: the same bar says "Your secret card" and "Talk it out" (new `bar` in a
   game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
   "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.
+
+## 23 Dec: highlight reels, seven more (admin TVs only), and a Tile Trail fix for everyone
+Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz and Top of the List.
+- Fixed for everyone: Tile Trail's Word Wall threw an error on a redraw, because the new "keep what has not changed" drawing (js/keepdom.js) leaves the wall in
+  place and its empty spot is gone.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.

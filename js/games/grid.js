@@ -2,6 +2,7 @@
 // (sideways, up and down, and diagonally), using each tile once per word. Every letter past the second scores 100, and a
 // word nobody else found scores double. Playing alone, beat the grid's par and your own best. The word list (about 44,000 everyday words) is loaded only when this game starts.
 import { esc, payCard } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
 import { skill } from './bot-brain.js';
 
@@ -117,6 +118,7 @@ function result(s, now) {
     .sort((a, b) => b.w.length - a.w.length || b.pts - a.pts || (a.w < b.w ? -1 : 1));
   const gone6 = gone.filter(w => w.length >= Math.max(5, (s.min || 3) + 1)).slice(0, 6);
   s.result = { before, rows, missed, total: s.all.length, found: found.size, wall, gone: gone6 };
+  for (const x of wall.slice(0, 12)) (s.reel ||= []).push({ w: x.w, ps: x.ps, pts: x.pts });   // for the highlight reel
   // Each player's longest word of the game, for the final spotlight (review 19 Dec, Tom's pick).
   s.bestW = s.bestW || {};
   s.players.forEach(({ pid }) => (s.words[pid] || []).forEach(w => { if (!s.bestW[pid] || w.length > s.bestW[pid].length) s.bestW[pid] = w; }));
@@ -348,7 +350,8 @@ export function renderTV(v, el) {
     if (v.solo && v.par && v.settled) { const pts = v.people[0]?.pts || 0, pb = bestOf(v.level), isNew = pts > 0 && pts >= pb && saveBest(v.level, pts, key); solo = ` · <span class="wsgoal ${pts >= v.par ? 'made' : ''}">${pts >= v.par ? 'Beat par' : 'Par'} <b>${v.par.toLocaleString()}</b>${isNew ? ' · <b class="wspb">New personal best!</b>' : pb ? ` · Your best <b>${pb.toLocaleString()}</b>` : ''}</span>`; }
     h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.solo ? 'you' : 'the room'} found <b id="wsnf">${wall.n}</b> of ${v.total} words${solo}</p><div id="wwhere"></div>${v.bestWords?.length ? `<div class="wsbest"><p class="cat">Best words tonight</p><div class="wsbrow">${v.bestWords.map((b, i, a) => `<div class="wsbcard ${i === a.length - 1 && (!a[i - 1] || a[i - 1].w.length < b.w.length) ? 'top' : ''}" style="animation-delay:${(i * BEST_MS) / 1000}s"><b>${esc(b.w.toUpperCase())}</b><small>${esc(b.name)}</small>${i === a.length - 1 && (!a[i - 1] || a[i - 1].w.length < b.w.length) ? '<em>Longest!</em>' : ''}</div>`).join('')}</div></div>` : ''}<button class="btn" data-host="next">${v.n < v.max ? 'Next grid' : 'Finish'}</button>`;
     el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ws wsw">${h}</div></div>`;
-    el.querySelector('#wwhere').replaceWith(wall.el);
+    // A redraw inside the step keeps what has not changed (js/keepdom.js), the wall included: then there is no empty place to fill.
+    const spot = el.querySelector('#wwhere'); if (spot) spot.replaceWith(wall.el); else if (!wall.el.isConnected) el.querySelector('.wsw .cat')?.after(wall.el);
     return;
   }
   stopWall();
@@ -403,4 +406,15 @@ export function renderPhone(v, el, send) {
   el.querySelector('#wsc').onclick = () => { cur.path = []; show(); };
   el.querySelector('#wss').onclick = submit;
   show();
+}
+
+// The highlight reel (js/reel.js): the longest word most of the room found, then the longest one only one player saw.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].sort((a, b) => b.w.length - a.w.length || b.pts - a.pts), one = all.find(x => x.ps.length === 1), many = all.find(x => x.ps.length > 1 && x.ps.length * 2 >= s.players.length && x.w.length > 3);
+  return [many && { kind: 'many', ...many }, one && { kind: 'one', ...one }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'one' ? quote({ kick: 'The word of the game', text: x.w.toUpperCase(), by: [N(x.ps[0])], byLine: 'Spotted only by', foot: `${x.w.length} letters, ${x.pts} points`, end: 'cheer' })
+    : quote({ kick: 'Hiding in plain sight', text: x.w.toUpperCase(), mid: `${x.ps.length} players found it`, crowd: x.ps.map(N), foot: `${x.w.length} letters`, end: 'cheer' }));
 }

@@ -4,6 +4,7 @@
 // tenth floor up: lower floors pay more, and an answer only you found pays double.
 // 8 Dec (Tom, C058): on screen the tower is a mountain trail with ten camps, camp 1 at the summit (a floor in the code).
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 import { LISTS } from './tower-bank.js';
 import { freshOrder } from './cards.js';
@@ -60,6 +61,7 @@ const finders = (s, k) => s.players.filter(p => (s.found[p.pid] || []).includes(
 function toReveal(s, now) {
   const k2 = last(s) ? FINAL : 1, gain = Object.fromEntries(s.players.map(p => [p.pid, 0]));
   for (let k = 0; k < 10; k++) { const who = finders(s, k); for (const pid of who) gain[pid] += worth(k) * (who.length === 1 && s.players.length > 1 ? 2 : 1) * k2; }
+  for (let k = 0; k < 10; k++) { const who = finders(s, k), n = s.players.length; if (n > 1 && (who.length === 1 || (!who.length && k < 3) || who.length === n)) (s.reel ||= []).push({ l: s.lists[s.i], k, who }); }   // for the highlight reel
   s.result = { gain, before: { ...s.scores } };
   s.phase = 'reveal'; s.step = 0; s.round++; s.stepAt = now + 1500; s.deadline = 0;
 }
@@ -209,4 +211,15 @@ export function oddOne(s) {
   if (s.phase !== 'result' || s.players.length < 3) return null;
   const none = s.players.filter(p => !(s.found[p.pid] || []).length);
   return none.length === 1 ? { key: 'tw' + s.i, name: none[0].name } : null;
+}
+
+// The highlight reel (js/reel.js): one near the top that nobody named, then the most valuable one only one player did.
+export function reelPicks(s) {
+  const all = s.reel || [], none = all.filter(x => !x.who.length).sort((a, b) => a.k - b.k)[0], one = all.filter(x => x.who.length === 1).sort((a, b) => worth(b.k) - worth(a.k))[0];
+  return [none && { kind: 'none', ...none }, one && { kind: 'one', ...one }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => (s.players.find(x => x.pid === p) || {}).name || 'Someone', name = x => LISTS[x.l].items[x.k][0];
+  return reelPicks(s).map(x => x.kind === 'none' ? quote({ kick: 'How did we all miss this?', ask: LISTS[x.l].title, text: name(x), mid: `Number ${x.k + 1} on the list`, foot: 'Nobody named it', ms: 5400 })
+    : quote({ kick: `Only ${N(x.who[0])} knew this one`, ask: LISTS[x.l].title, text: name(x), by: [N(x.who[0])], byLine: 'Named by', foot: `Number ${x.k + 1} on the list`, end: 'cheer', ms: 5400 }));
 }
