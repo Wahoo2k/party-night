@@ -7963,3 +7963,8 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
   screen isn't redrawn after it); it says "Your move" now. The Moon Diamond: the same bar says "Your secret card" and "Talk it out" (new `bar` in a
   game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
   "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.
+
+## 23 Dec: play-test of the customer games, batch 5
+- Tile Trail: the letters are a third bigger on the TV while the clock runs.
+- Title cards of the team games: the title is white (Name Jar's was peach on orange).
+- Name Jar: "(2 in)" no longer splits over two lines.
