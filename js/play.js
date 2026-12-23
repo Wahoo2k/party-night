@@ -182,7 +182,7 @@ function plates(id, wv) {
   platesFor = id; const b = document.body;
   if (id && !document.getElementById('css-plates')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-plates', rel: 'stylesheet', href: `css/phone-plates.css?v=${PHONE_PLATES_V}` }));
   b.classList.toggle('plated', !!id);
-  for (const k of ['plate', 'chip', 'frame']) id ? b.style.setProperty('--' + k, `url(${new URL(`art/plates/${PLATE_KIN[id] || id}-${k}.webp?v=${PLATES_V}`, location.href).href})`) : b.style.removeProperty('--' + k);
+  for (const k of ['plate', 'chip', 'frame']) id ? b.style.setProperty('--' + k, `url(${new URL(`art/plates/${(!wv && PLATE_KIN[id]) || id}-${k}.webp?v=${PLATES_V}`, location.href).href})`) : b.style.removeProperty('--' + k);
   id && wv ? b.style.setProperty('--place', `url(${new URL(`art/world/${id}.jpg?v=${wv}`, location.href).href})`) : b.style.removeProperty('--place');
 }
 // Your character, small, on the screen between games: a picture, a drawing, or an emoji.

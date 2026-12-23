@@ -219,7 +219,7 @@ export function renderTV(v, el) {
   if (v.phase === 'bet') h += `<div class="cq small">${esc(v.question)}</div>${boardHTML()}<p class="say center">Bet on the closest guess, over or under. Fewer bets on it, bigger points. <span class="clock">${v.left}</span></p><div class="ebpays"><span><b>+${OWN}</b> if your own guess is closest</span></div><button class="btn ghost" data-host="next">Reveal the answer</button>`;
   if (v.phase === 'reveal') h += `<div class="cq small">${esc(v.question)}</div><h2 class="win center">${fmt(v.result.answer, v.question)}</h2>${v.slots.length ? boardHTML() : ''}<div class="shres">${v.result.list.filter(x => x.pts).map(x => `<span class="win">${esc(x.name)} +${x.pts}<small>${[x.closest ? `closest guess ${OWN}` : '', x.betPts ? `right bet ${x.betPts}` : ''].filter(Boolean).join(' + ')}</small></span>`).join('') || '<span class="muted">Nobody scored!</span>'}</div><button class="btn" data-host="next">Next question</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel eb-${v.phase}">${h}</div>${scores}</div>`;
 }
 
 export function renderPhone(v, el, send) {

@@ -60,6 +60,12 @@ body.world[data-game=split]{--chip:url(../art/plates/split-chip.webp?v=2);--plat
 body.world[data-game=estimate]{--chip:url(../art/plates/estimate-chip.webp?v=2);--plate:url(../art/plates/estimate-plate.webp?v=2);--frame:url(../art/plates/estimate-frame.webp?v=2)}
 body.world[data-game=hide]{--chip:url(../art/plates/hide-chip.webp?v=2);--plate:url(../art/plates/hide-plate.webp?v=2);--frame:url(../art/plates/hide-frame.webp?v=2)}
 body.world[data-game=thinice]{--chip:url(../art/plates/thinice-chip.webp?v=2);--plate:url(../art/plates/thinice-plate.webp?v=2);--frame:url(../art/plates/thinice-frame.webp?v=2)}
+body.world[data-game=bridge]{--chip:url(../art/plates/bridge-chip.webp?v=2);--plate:url(../art/plates/bridge-plate.webp?v=2);--frame:url(../art/plates/bridge-frame.webp?v=2)}
+body.world[data-game=medals]{--chip:url(../art/plates/medals-chip.webp?v=2);--plate:url(../art/plates/medals-plate.webp?v=2);--frame:url(../art/plates/medals-frame.webp?v=2)}
+body.world[data-game=lob]{--chip:url(../art/plates/lob-chip.webp?v=2);--plate:url(../art/plates/lob-plate.webp?v=2);--frame:url(../art/plates/lob-frame.webp?v=2)}
+body.world[data-game=groan]{--chip:url(../art/plates/groan-chip.webp?v=2);--plate:url(../art/plates/groan-plate.webp?v=2);--frame:url(../art/plates/groan-frame.webp?v=2)}
+body.world[data-game=bumpoff]{--chip:url(../art/plates/bumpoff-chip.webp?v=2);--plate:url(../art/plates/bumpoff-plate.webp?v=2);--frame:url(../art/plates/bumpoff-frame.webp?v=2)}
+body.world[data-game=getaway]{--chip:url(../art/plates/getaway-chip.webp?v=2);--plate:url(../art/plates/getaway-plate.webp?v=2);--frame:url(../art/plates/getaway-frame.webp?v=2)}
 body.world{--good:url(../art/plates/x-good-plate.webp?v=2);--bad:url(../art/plates/x-bad-plate.webp?v=2);--goldp:url(../art/plates/x-gold-plate.webp?v=2);--darkp:url(../art/plates/x-dark-plate.webp?v=2)}
 
 /* a border-image can show a hair of background between its slices on a scaled stage: the same dark colour sits under it */
@@ -478,3 +484,413 @@ body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knkhecks .knkca
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .roster{display:none}
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knknext{position:absolute;right:0;top:56px;margin:0}
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .guide{margin:752px 0 0}
+
+/* ---- the games with a live scene of their own (23 Dec): the place around the picture, a rendered frame, players on plates down the side ---- */
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare){border:0!important;border-radius:14px!important;overflow:visible!important;box-shadow:none!important}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare)>:is(.lqhill,.gttown,.bopool,.gwhall){border-radius:14px;overflow:hidden}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare)::before{inset:-13px;border-image-width:40px;z-index:1}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage :is(.lqhead,.gthead,.gwhead,.bohead){left:32px;top:26px}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed{gap:30px!important}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores{gap:9px!important}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow{flex:none!important;max-width:none!important;padding:8px 18px 8px 12px!important;border-radius:16px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;font-size:21px!important;font-weight:700}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow .pface{margin:0;width:46px;height:46px}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow b{font-size:25px}
+body.world.onstage[data-game=getaway]:not(.phone) .stage.railed>.scores .srow{padding:7px 14px 10px 12px!important}
+body.world.onstage[data-game=getaway]:not(.phone) .stage.railed>.scores.many .srow .pface{width:34px;height:34px}
+
+/* ---- Medal Rush: the stadium's hanging board over the medal steps ---- */
+body.world.onstage[data-game=medals]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=medals]:not(.phone) .stage .panel.bare{position:relative;display:block!important;width:1400px!important;max-width:none!important;height:auto!important;min-height:660px!important;margin:0 auto;padding:0!important;box-sizing:border-box;background:none!important;border:0!important;box-shadow:none!important;transform:none;overflow:visible;animation:none}
+body.world.onstage[data-game=medals]:not(.phone) .stage .panel.bare:is(::before,::after){display:none}
+body.world.onstage[data-game=medals]:not(.phone) .stage .bare .mdhead{position:absolute;left:220px;top:-14px;width:960px;height:268px;background:url(../art/medals/jumbo.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=medals]:not(.phone) .stage .bare .mdhead .cat{position:absolute;left:40px;right:40px;top:78px;margin:0;font-size:24px;letter-spacing:.12em;color:#9fc3ff}
+body.world.onstage[data-game=medals]:not(.phone) .stage .bare .mdhead .mdname{position:absolute;left:40px;right:40px;top:112px;margin:0;font-size:92px;line-height:110px;white-space:nowrap;color:#ffd84a;text-shadow:0 0 26px #ffae2e66}
+body.world.onstage[data-game=medals]:not(.phone) .stage .panel.bare.md-event{padding-top:276px!important}body.world.onstage[data-game=medals]:not(.phone) .stage .md-event .mdhow{margin:0 auto;width:1120px;max-width:none;box-sizing:border-box;padding:14px 34px 16px;border:0 solid transparent;border-image:var(--darkp) 34 fill/20px;font-size:38px;line-height:1.22;text-wrap:balance}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdtrio{margin:14px 0 0;display:flex;justify-content:center;gap:56px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdtrio i{width:92px;height:160px;background:url(../art/medals/medal-1.webp?v=2) center/contain no-repeat;transform-origin:50% 0;animation:mdswing 3s ease-in-out infinite alternate}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdtrio i:first-child{background-image:url(../art/medals/medal-2.webp?v=2);animation-delay:-1.1s}body.world.onstage[data-game=medals]:not(.phone) .stage .mdtrio i:last-child{background-image:url(../art/medals/medal-3.webp?v=2);animation-delay:-2s}
+@keyframes mdswing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-event .mdready{margin:8px 0 0;font-size:26px;color:#fff;text-shadow:0 2px 6px #000}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdplay{position:absolute;left:0;right:0;top:262px;margin:0}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdeyes{font-size:40px;line-height:46px;margin:0;text-shadow:0 3px 8px #000}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdlive{margin:12px auto 0;gap:10px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard{border:0 solid transparent;border-image:var(--chip) 54 fill/24px;background:none}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard.fin{background:none;border-image:var(--good) 34 fill/20px}body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard.fin span{color:#d9ffe6}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(n+8),body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(n+8)~.mdcard{width:150px;padding:4px 8px 6px;font-size:20px}body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(n+8) .sfmini,body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdcard:first-child:nth-last-child(n+8)~.mdcard .sfmini{width:64px;height:64px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-play .mdnext{margin:10px 0 0;font-size:24px;line-height:30px;color:#fff;text-shadow:0 2px 6px #000}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdset{position:absolute;left:0;right:0;top:262px;height:398px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdsteps{position:absolute;left:0;bottom:0;width:820px;height:214px;background:url(../art/medals/steps.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdset.n0 .mdsteps{left:290px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin{position:absolute;bottom:0;width:264px;display:grid;justify-items:center;align-content:end;text-align:center;color:#fff;text-shadow:0 2px 5px #000;animation:mdwinin .55s cubic-bezier(.3,1.3,.5,1) backwards}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m1{left:278px;height:380px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m2{left:3px;height:326px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m3{left:553px;height:290px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin .sfmini{position:absolute;left:50%;top:0;width:150px;height:150px;margin:0 0 0 -75px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin u{position:absolute;left:50%;top:78px;width:62px;height:104px;margin-left:-31px;background:url(../art/medals/medal-1.webp?v=2) center/contain no-repeat}body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m2 u{background-image:url(../art/medals/medal-2.webp?v=2)}body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m3 u{background-image:url(../art/medals/medal-3.webp?v=2)}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin b{max-width:236px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:34px;line-height:40px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin em{font-style:normal;font-weight:800;font-size:28px;line-height:34px;color:#ffd84a}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin span{font-weight:900;font-size:28px;line-height:34px;color:#7dffb0;margin-bottom:12px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m1 span{margin-bottom:34px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m1 :is(b,em,span){font-size:38px;line-height:44px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m3 span{margin-bottom:6px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdwin.m3 :is(b,em,span){font-size:25px;line-height:31px}
+@keyframes mdwinin{from{opacity:0;transform:translateY(-60px)}}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdrest{position:absolute;left:850px;right:0;bottom:0;display:grid;gap:8px;align-content:end}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdrest .mdrow{grid-template-columns:34px 54px 1fr auto 76px;gap:12px;padding:8px 20px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;background:none;font-size:27px;animation-fill-mode:backwards}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdrest .mdrow .sfmini{width:50px;height:50px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdrest .mdrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdset:is(.n6,.n7) .mdrow{padding:4px 18px;font-size:24px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdset:is(.n6,.n7) .mdrow .sfmini{width:40px;height:40px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .mdset:is(.n8,.n9) .mdrest{gap:4px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdset:is(.n8,.n9) .mdrow{padding:2px 16px;font-size:21px}body.world.onstage[data-game=medals]:not(.phone) .stage .mdset:is(.n8,.n9) .mdrow .sfmini{width:34px;height:34px}
+body.world.onstage[data-game=medals]:not(.phone) .stage .md-result .mdres{position:absolute;left:180px;right:180px;top:262px;width:auto;margin:0}
+
+/* ---- Bridge Out: the plans on a drafting table, a crew in hard hats ---- */
+body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive){--stage-w:1440}
+body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .panel{width:1400px!important;max-width:none!important;height:auto!important;min-height:700px!important;margin:0 auto;padding:46px 96px 84px!important;box-sizing:border-box;border:0!important;border-radius:14px!important;background:url(../art/bridge/plan.webp?v=2) center/100% 100% no-repeat!important;box-shadow:none!important}
+body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .panel::before{display:none}
+body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .brhead .cat{color:#a9cbf5;font-size:22px}body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .brhead h2{color:#fff;font-size:56px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .brfacts{margin:12px 0 0;font-size:32px}body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .brtip{color:#cfe2ff;font-size:27px;margin:6px auto 0}body.world.onstage[data-game=bridge]:not(.phone) .stage:not(.br-drive) .brbig{font-size:38px;margin:8px 0 0}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brpic{border:5px solid #eaf3ff;border-radius:6px;box-sizing:border-box;height:292px;margin-top:8px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brpic.small{height:180px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage.br-check .brpic{height:400px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brkinds{margin-top:10px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brkind{color:#cfe2ff;font-size:22px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brkind em{color:#ffd84a}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards{margin-top:14px;gap:14px 16px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcard{position:relative;width:136px;padding:26px 8px 10px;border:0 solid transparent;border-image:var(--chip) 54 fill/24px;background:none;font-size:21px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcard.fin{border:0 solid transparent;border-image:var(--good) 34 fill/20px;background:none}body.world.onstage[data-game=bridge]:not(.phone) .stage .brcard.fin span{color:#d9ffe6}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcard::before{content:'';position:absolute;left:50%;top:-4px;width:92px;height:44px;margin-left:-46px;background:url(../art/bridge/hat.webp?v=2) center/contain no-repeat;z-index:1}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcard i.sfmini{width:76px;height:76px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard{width:158px;font-size:24px;padding-top:34px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard i.sfmini{width:94px;height:94px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nfew .brcard::before{width:112px;height:54px;margin-left:-56px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage.br-build .brpic.small{height:150px}body.world.onstage[data-game=bridge]:not(.phone) .stage.br-build .brpic.small~.brcards .brcard{width:136px;padding-top:26px;font-size:21px}body.world.onstage[data-game=bridge]:not(.phone) .stage.br-build .brpic.small~.brcards .brcard i.sfmini{width:72px;height:72px}body.world.onstage[data-game=bridge]:not(.phone) .stage.br-build .brpic.small~.brcards .brcard::before{width:88px;height:42px;margin-left:-44px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nmany .brcard{width:118px;padding:22px 6px 8px;font-size:18px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nmany .brcard i.sfmini{width:60px;height:60px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brcards.nmany .brcard::before{width:74px;height:36px;margin-left:-37px;top:0}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brwrench{height:210px;margin:0;font-size:0;background:url(../art/bridge/wrench.webp?v=2) 46% 50%/auto 200px no-repeat,url(../art/bridge/bolt.webp?v=2) 60% 40%/auto 130px no-repeat}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brres{width:100%;margin-top:14px;gap:6px}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow{padding:8px 24px;border:0 solid transparent;border-image:var(--bad) 34 fill/20px;background:none;font-size:27px;text-shadow:0 2px 3px #0009;animation-fill-mode:backwards}body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow.ok{border-image-source:var(--good)}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow i.sfmini{width:52px;height:52px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow strong{color:#fff}body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow .brwhat em{color:#ffe27a}
+body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow:first-child:nth-last-child(n+8),body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow:first-child:nth-last-child(n+8)~.brrow{padding:1px 20px;font-size:20px}body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow:first-child:nth-last-child(n+8) .sfmini,body.world.onstage[data-game=bridge]:not(.phone) .stage .brrow:first-child:nth-last-child(n+8)~.brrow .sfmini{width:32px;height:32px}
+
+/* ---- games played on an object of their own (23 Dec): the board is one rendered picture, its parts are pieces on it (tools/clips/restkit.py) ---- */
+body.world.onstage:is([data-game=clock],[data-game=copycat],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate]):not(.phone) .stage{--stage-w:1440}
+body.world.onstage:is([data-game=clock],[data-game=copycat],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate]):not(.phone) .stage .panel{width:1400px!important;max-width:none!important;height:auto!important;min-height:690px!important;margin:0 auto;padding:50px 84px 46px!important;box-sizing:border-box;border:0!important;border-radius:22px!important;background:var(--board) center/100% 100% no-repeat!important;box-shadow:none!important}
+body.world.onstage:is([data-game=clock],[data-game=copycat],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate]):not(.phone) .stage .panel::before{display:none!important}
+body.world.onstage:is([data-game=clock],[data-game=copycat],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate]):not(.phone) .stage .panel .guide{background:#0008;border-left-width:4px}
+
+/* Inner Clock: a brass stopwatch, the time on its dial */
+body.world.onstage[data-game=clock]:not(.phone) .stage{--stage-w:1800}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel{background:none!important}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel:is(.ck-ready,.ck-run){width:1800px!important;min-height:800px!important;padding:170px 0 0 1340px!important;text-align:left;z-index:0}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel:is(.ck-ready,.ck-run)::after{content:'';position:absolute;left:500px;top:-262px;width:800px;height:1020px;background:url(../art/clock/watch.webp?v=2) center/contain no-repeat;z-index:-1}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel:is(.ck-ready,.ck-run)>.cat{position:absolute;left:0;top:170px;width:480px;margin:0;font-size:24px}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel:is(.ck-ready,.ck-run) h2.cktarget{position:absolute;left:0;top:210px;width:480px;text-align:left;font-size:80px;line-height:1.05;margin:0;text-shadow:0 4px 10px #000}
+body.world.onstage[data-game=clock]:not(.phone) .stage .ckface{position:absolute;left:660px;top:256px;width:480px;height:240px;margin:0;display:grid;place-items:center;font-size:150px!important;line-height:1;text-shadow:none;letter-spacing:-.02em}
+body.world.onstage[data-game=clock]:not(.phone) .stage .ckface.hid{color:#b9a7ff;font-size:104px!important}body.world.onstage[data-game=clock]:not(.phone) .stage .ckface.count{font-size:260px!important}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel:is(.ck-ready,.ck-run) .tsrule{margin:0 0 18px;text-align:left;justify-items:start;border:0 solid transparent;border-image:var(--plate) 34 fill/20px;background:none;padding:18px 28px;font-size:28px;line-height:1.3}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel.ck-result{border:0 solid transparent!important;border-radius:26px!important;background:color-mix(in srgb,var(--panel) 90%,transparent)!important;padding:44px 60px!important;min-height:600px!important}
+body.world.onstage[data-game=clock]:not(.phone) .stage .panel.ck-result::before{content:'';display:block!important}
+
+/* Pattern Parrot: stone buttons in a temple wall */
+body.world.onstage[data-game=copycat]:not(.phone){--board:url(../art/copycat/temple.webp?v=2)}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .panel{width:1180px!important;min-height:800px!important;padding:78px 96px 70px!important}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .panel>.cat{margin:0;text-align:center;font-size:22px}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccmid{min-height:0;justify-content:flex-start}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccmid h2{margin:0 0 10px;text-align:center;font-size:50px;text-shadow:0 3px 8px #000}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpads{width:720px;max-width:none;margin:0 auto;gap:14px 26px}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpad{aspect-ratio:auto;height:206px;padding:0;border-radius:44px;box-shadow:0 10px 18px #0009;background:var(--c)}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpad::before{inset:20px;border-radius:26px;background:#0a1008a6}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpad::after{content:'';position:absolute;inset:-4px;border:0 solid transparent;border-image:url(../art/copycat/pad.webp?v=2) 84/62px;pointer-events:none}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpad.lit{box-shadow:0 0 0 6px #fff6c8,0 0 46px 10px var(--c);filter:none}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpad.lit::before{opacity:0}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccpad span{width:62%;height:70%}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccmid .clock{font-size:44px;line-height:1.1}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccmid .center{margin:8px 0 0}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccplayers{margin-top:14px;gap:10px}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccplayers div{min-width:104px;padding:9px 14px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;background:none;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccplayers .ok{border-image-source:var(--good);background:none}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccplayers .bad{border-image-source:var(--bad);background:none}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .ccseq{gap:12px;margin:12px 0 18px}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccseq span{width:112px;height:112px;border-radius:24px;box-shadow:0 8px 14px #0008}body.world.onstage[data-game=copycat]:not(.phone) .stage .ccseq span::after{content:'';position:absolute;inset:-6px;border:0 solid transparent;border-image:url(../art/copycat/pad.webp?v=2) 84/38px}
+body.world.onstage[data-game=copycat]:not(.phone) .stage .cc-result .ccmid{min-height:470px;justify-content:center}
+
+/* The Cookie Jar: a real glass jar of cookies against the kitchen tiles */
+body.world.onstage[data-game=cookiejar]:not(.phone){--board:url(../art/cookiejar/shelf.webp?v=2)}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjrow{margin:0 0 14px;grid-template-columns:330px 1fr;gap:50px}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjjarbox{position:relative;width:300px;height:382px;margin:0 auto}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjjar{width:290px;height:381px;max-width:none}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjbody>rect,body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjglass,body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjshine,body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjjar.mystery .cjbody{display:none}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjjarbox::after{content:'';position:absolute;left:14px;top:4px;width:272px;height:378px;background:url(../art/cookiejar/jar.webp?v=2) center/100% 100% no-repeat;filter:none}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cj-pass .cjjarbox::after{left:0;top:0;width:300px;height:382px;background-image:url(../art/cookiejar/cozy.webp?v=2)}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cj-pass .cjjarbox::before{content:'?';position:absolute;left:100px;top:150px;width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:#fff6e0;color:#9a2419;font:900 68px/1 Outfit,sans-serif;z-index:1}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .panel .cjside{padding:14px 28px;border-radius:18px;background:#071a26d9;min-height:300px;box-sizing:border-box}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjp{border:0 solid transparent;border-image:var(--plate) 34 fill/20px;background:none;padding:14px 10px;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjp .cjsay{text-shadow:none}body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjp.now{border-image-source:var(--goldp);background:none;color:#2a1a05;text-shadow:none}body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjp.now :is(.cjtot,.cjtook,.cjsw){color:#4a2a05}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjp.accused{border-image-source:var(--bad)}
+
+/* a full room: the face beside the name, everything else across the card */
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjppl.many .cjp{grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:10px 12px;align-content:start}body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjppl.many .cjp .tface{grid-row:1;width:42px;height:42px}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjppl.many .cjp>:not(.tface,.cjgap,.cjcrumb){grid-column:1/-1;justify-self:center;text-align:center}body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjppl.many .cjp>b:not(.cjsay){grid-column:2!important;justify-self:start!important}
+body.world.onstage[data-game=cookiejar]:not(.phone) .stage .cjppl.many .cjtook.acc{font-size:24px}
+
+/* Match Mates: ivory tiles on a felt tray */
+body.world.onstage[data-game=memory]:not(.phone){--board:url(../art/memory/tray.webp?v=2)}
+body.world.onstage[data-game=memory]:not(.phone) .stage .panel{padding:74px 84px 62px!important;min-height:740px!important}body.world.onstage[data-game=memory]:not(.phone) .stage .panel .clock{background:none;box-shadow:none;color:#ffe08a}body.world.onstage[data-game=memory]:not(.phone) .stage .panel .clock.hurry{color:#ff8a7a}
+body.world.onstage[data-game=memory]:not(.phone) .stage .panel>h2{margin:0;text-align:center;text-shadow:0 3px 6px #0008}body.world.onstage[data-game=memory]:not(.phone) .stage .panel>.cat{margin:0;text-align:center}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmgrid{width:max-content;margin:14px auto 0;gap:12px;grid-template-columns:repeat(var(--cols),auto)}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmcard{width:calc(520px / var(--rows) - 12px);max-width:150px;height:auto;aspect-ratio:1;border-radius:14%;background:url(../art/memory/tile.webp?v=2) center/100% 100% no-repeat!important;box-shadow:0 7px 12px #0008}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmcard:not(.up){background-image:url(../art/memory/back.webp?v=2)!important}body.world.onstage[data-game=memory]:not(.phone) .stage .mmcard.up span{width:92%;height:92%}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmrace{gap:8px}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmrow{padding:5px 22px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;font-size:28px;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmrow .mmface{width:52px}body.world.onstage[data-game=memory]:not(.phone) .stage .mmrow.done{border-image-source:var(--good)}
+body.world.onstage[data-game=memory]:not(.phone) .stage .mmbar{background:#0009;box-shadow:inset 0 2px 5px #000}body.world.onstage[data-game=memory]:not(.phone) .stage .mmbar span{background:linear-gradient(#ffe9a8,#e0a02c)}
+
+/* Stone Face: a carved face that gives nothing away, every claim on a marble tablet */
+body.world.onstage[data-game=straight]:not(.phone){--board:url(../art/straight/hallwall.webp?v=2)}
+body.world.onstage[data-game=straight]:not(.phone) .stage .panel>.cat{margin:0}body.world.onstage[data-game=straight]:not(.phone) .stage .panel>h2{margin:2px 0 8px;font-size:58px}body.world.onstage[data-game=straight]:not(.phone) .stage .panel>.say{font-size:30px;margin:0 0 10px}
+body.world.onstage[data-game=straight]:not(.phone) .stage .panel.sf-claim{padding-left:430px!important;padding-top:84px!important}
+body.world.onstage[data-game=straight]:not(.phone) .stage .panel.sf-claim::after{content:'';position:absolute;left:74px;bottom:22px;width:300px;height:640px;background:url(../art/straight/bust.webp?v=2) bottom/contain no-repeat}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sf-claim .say{font-size:36px;line-height:1.3}body.world.onstage[data-game=straight]:not(.phone) .stage .sf-claim .sfquick{font-size:32px;margin:18px 0}body.world.onstage[data-game=straight]:not(.phone) .stage .sf-claim .clock{font-size:130px;line-height:1}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq){display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:10px 0}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile{width:178px;box-sizing:border-box;padding:0 0 4px;border:0;background:none;gap:2px}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sfnum{width:150px;height:150px;display:grid;place-items:center;font-size:104px;color:#1b2560;background:url(../art/straight/tablet.webp?v=2) center/100% 100% no-repeat;text-shadow:0 2px 0 #fff}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile span{font-size:27px}body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile small{font-size:19px}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile:first-child:nth-last-child(n+7),body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile:first-child:nth-last-child(n+7)~.sftile{width:150px}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile:first-child:nth-last-child(n+7) .sfnum,body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid:not(.sfseq) .sftile:first-child:nth-last-child(n+7)~.sftile .sfnum{width:112px;height:112px;font-size:78px}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sf-call .clock{margin:0;font-size:72px;text-align:center;line-height:1}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfseq .sfcard .front{background:url(../art/straight/tablet.webp?v=2) center/100% 100% no-repeat;color:#1b2560!important}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfshow .sfnum.big{width:230px;height:230px;display:grid;place-items:center;color:#1b2560;background:url(../art/straight/tablet.webp?v=2) center/100% 100% no-repeat}
+
+/* Hint Squad: every hint is a note pinned to the board */
+body.world.onstage[data-game=crew]:not(.phone){--board:url(../art/crew/pegs.webp?v=2)}
+body.world.onstage[data-game=crew]:not(.phone) .stage .panel>.cat{margin:0 0 6px}
+body.world.onstage[data-game=crew]:not(.phone) .stage .tshead{margin:0;padding:12px 26px;border:0 solid transparent;border-image:var(--plate) 34 fill/20px;background:none;box-shadow:none;color:#fff;text-shadow:0 2px 4px #000}body.world.onstage[data-game=crew]:not(.phone) .stage .tshead .clock{color:#ffd978}body.world.onstage[data-game=crew]:not(.phone) .stage .tshead .clock.hurry{color:#ff6a5c}
+body.world.onstage[data-game=crew]:not(.phone) .stage .owbig{margin:18px auto;max-width:1060px;padding:62px 40px 26px;border-radius:0;background:url(../art/crew/note.webp?v=2) center/100% 100% no-repeat;color:#1c2340;filter:none}body.world.onstage[data-game=crew]:not(.phone) .stage .owbig b{font-size:42px}body.world.onstage[data-game=crew]:not(.phone) .stage .owbig span{font-size:27px}
+body.world.onstage[data-game=crew]:not(.phone) .stage .owclues{gap:22px;margin:24px 0 18px}
+body.world.onstage[data-game=crew]:not(.phone) .stage .owclue{min-width:230px;padding:56px 26px 18px;border-radius:0;background:url(../art/crew/note.webp?v=2) center/100% 100% no-repeat;box-shadow:0 10px 16px #0007;color:#1c2340}body.world.onstage[data-game=crew]:not(.phone) .stage .owclue b{font-size:54px}body.world.onstage[data-game=crew]:not(.phone) .stage .owclue small{font-size:22px}body.world.onstage[data-game=crew]:not(.phone) .stage .owclue.echo{background:linear-gradient(#ffb93c55,#ffb93c55),url(../art/crew/note.webp?v=2) center/100% 100% no-repeat}
+body.world.onstage[data-game=crew]:not(.phone) .stage .owclue.none{color:#1c2340}body.world.onstage[data-game=crew]:not(.phone) .stage .owclues.small .owclue{min-width:180px;padding:44px 22px 12px}body.world.onstage[data-game=crew]:not(.phone) .stage .owclues.small .owclue b{font-size:36px}
+body.world.onstage[data-game=crew]:not(.phone) .stage .owhint{border:0 solid transparent;border-image:var(--goldp) 34 fill/16px;background:none!important;box-shadow:none;color:#2a1a05!important;padding:10px 26px;font-size:26px}body.world.onstage[data-game=crew]:not(.phone) .stage .owhint b{color:#2a1a05}body.world.onstage[data-game=crew]:not(.phone) .stage .owhint.wait{border-image-source:var(--darkp);color:#fff!important}
+body.world.onstage[data-game=crew]:not(.phone) .stage .ow-result{text-align:center}body.world.onstage[data-game=crew]:not(.phone) .stage .owtally{margin:10px 14px;border:0 solid transparent;border-image:var(--good) 34 fill/18px;background:none;box-shadow:none;color:#fff;padding:6px 26px}body.world.onstage[data-game=crew]:not(.phone) .stage .owtally b{color:#ffe08a}
+
+/* Closest Wins: every guess gets a lane on the green, and the bets are bowled onto it */
+body.world.onstage[data-game=estimate]:not(.phone){--board:url(../art/estimate/green.webp?v=2)}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .panel>.cat{margin:0}body.world.onstage[data-game=estimate]:not(.phone) .stage .panel .cq{margin:2px 0 14px;font-size:58px;line-height:1.12;text-shadow:0 3px 6px #000}body.world.onstage[data-game=estimate]:not(.phone) .stage .panel .cq.small{font-size:42px;margin:0 0 6px}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .panel>.say{font-size:30px}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebboard{gap:14px;margin:12px 0;padding:0}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot{flex:0 1 172px;min-height:320px;box-sizing:border-box;align-content:start;padding:34px 14px 24px;border-radius:0;background:url(../art/estimate/lane.webp?v=2) center/100% 100% no-repeat;text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot.win{background:linear-gradient(#ffd97866,#ffd97833),url(../art/estimate/lane.webp?v=2) center/100% 100% no-repeat;color:#fff;box-shadow:0 0 0 5px #ffe08a,0 0 40px #ffd16699;border-radius:12px}body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot.win .ebodds{color:#fff3c4}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebnum{font-size:44px}body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot>small{font-size:21px;font-weight:700}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebchips{gap:4px 6px;margin-top:6px}body.world.onstage[data-game=estimate]:not(.phone) .stage .ebchips span{width:68px;height:68px;padding:0;border:0;border-radius:50%;background:url(../art/estimate/ball.webp?v=2) center/100% 100% no-repeat;font:900 18px/1 Outfit,sans-serif;text-shadow:0 1px 3px #000,0 0 3px #000}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot:first-child:nth-last-child(n+7),body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot:first-child:nth-last-child(n+7)~.ebslot{flex-basis:192px;min-height:214px;padding:24px 8px 16px}
+body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot:first-child:nth-last-child(n+7)~.ebslot .ebchips span,body.world.onstage[data-game=estimate]:not(.phone) .stage .ebslot:first-child:nth-last-child(n+7) .ebchips span{width:54px;height:54px;font-size:15px}
+body.world.onstage[data-game=straight]:not(.phone) .stage .sfgrid.sfseq{justify-content:center}
+
+/* ---- twelve more boards (23 Dec) ---- */
+body.world.onstage:is([data-game=rebus],[data-game=imposter],[data-game=mystery],[data-game=monster],[data-game=debate],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=split]):not(.phone) .stage{--stage-w:1440}
+body.world.onstage:is([data-game=rebus],[data-game=imposter],[data-game=mystery],[data-game=monster],[data-game=debate],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=split]):not(.phone) .stage .panel{width:1400px!important;max-width:none!important;height:auto!important;min-height:700px!important;margin:0 auto;padding:52px 84px 46px!important;box-sizing:border-box;border:0!important;border-radius:22px!important;background:var(--board) center/100% 100% no-repeat!important;box-shadow:none!important}
+body.world.onstage:is([data-game=rebus],[data-game=imposter],[data-game=mystery],[data-game=monster],[data-game=debate],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=split]):not(.phone) .stage .panel::before{display:none!important}
+body.world.onstage:is([data-game=rebus],[data-game=imposter],[data-game=mystery],[data-game=monster],[data-game=debate],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=split]):not(.phone) .stage .panel .guide{background:#0008;border-left-width:4px}
+
+/* Brain Teasers: a table edged with jigsaw pieces, the puzzle on a sheet of paper */
+body.world.onstage[data-game=rebus]:not(.phone){--board:url(../art/rebus/jigsaw.webp?v=2)}
+body.world.onstage[data-game=rebus]:not(.phone) .stage .panel{padding:128px 170px 122px!important;min-height:760px!important}
+body.world.onstage[data-game=rebus]:not(.phone) .stage .panel>.cat{position:absolute;left:0;right:0;top:56px;margin:0;text-align:center;color:#fff;font-size:24px;text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=rebus]:not(.phone) .stage .rbask{margin:0 0 10px}body.world.onstage[data-game=rebus]:not(.phone) .stage .rbbox{margin:0 auto;background:url(../art/rebus/sheet.webp?v=2) center/100% 100% no-repeat;border:0;border-radius:0;box-shadow:0 12px 20px #0008}
+body.world.onstage[data-game=rebus]:not(.phone) .stage .rbhint{margin:8px 0 0}
+
+/* Category Crasher: the guest list at the door */
+body.world.onstage[data-game=imposter]:not(.phone){--board:url(../art/imposter/guests.webp?v=2)}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .panel{padding:102px 96px 60px!important;min-height:760px!important;color:#2a1a12}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .panel :is(h2,.say,.muted,.cat){color:#2a1a12;text-shadow:none}body.world.onstage[data-game=imposter]:not(.phone) .stage .panel>h2{font-size:56px;margin:0}body.world.onstage[data-game=imposter]:not(.phone) .stage .panel .cat b{color:#a2241c}body.world.onstage[data-game=imposter]:not(.phone) .stage .panel h2.win{color:#0f7a46}body.world.onstage[data-game=imposter]:not(.phone) .stage .panel h2.lose{color:#b3261e}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .panel>.clock{color:#1f3a8a;background:none;margin:4px 0;font-size:64px}body.world.onstage[data-game=imposter]:not(.phone) .stage .panel>.clock.hurry{color:#c2281c}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .clueboard{gap:6px 44px;margin:12px 0}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow{background:none;border:0;border-bottom:3px solid #2a1a1230;border-image:none;border-radius:0;box-shadow:none;padding:8px 6px;color:#2a1a12}body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow b{color:#2a1a12;text-shadow:none;font-size:32px}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow.now{background:linear-gradient(90deg,#ffd95ecc,#ffd95e66);outline:0}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .clue{background:none;border-radius:0;border-bottom:3px dotted #2a1a1259;color:#1f3a8a;font-weight:800;font-size:30px;padding:2px 8px;justify-content:center}body.world.onstage[data-game=imposter]:not(.phone) .stage .clue.in{border-bottom-color:#0000}
+body.world.onstage[data-game=imposter]:not(.phone) #spotdim:not(.off){opacity:.45}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .tally div{background:#2a1a12;color:#fff}body.world.onstage[data-game=imposter]:not(.phone) .stage .secret{color:#fff}body.world.onstage[data-game=imposter]:not(.phone) .stage .secret b{color:#ffd95e}
+
+/* The Moon Diamond: the case file, its guests as photographs */
+body.world.onstage[data-game=mystery]:not(.phone){--board:url(../art/mystery/dossier.webp?v=2)}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .panel{padding:92px 100px 62px!important;min-height:790px!important;color:#241a30}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .panel :is(h2,h3,.say,.muted,.cat,.mmtruth p){color:#241a30;text-shadow:none}body.world.onstage[data-game=mystery]:not(.phone) .stage .panel>h2{font-size:52px;margin:0}body.world.onstage[data-game=mystery]:not(.phone) .stage .panel>.cat{margin:0;color:#8a2a22}body.world.onstage[data-game=mystery]:not(.phone) .stage .panel>h2.win{color:#0f7a46}body.world.onstage[data-game=mystery]:not(.phone) .stage .panel>h2.lose{color:#b3261e}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .panel>.clock{position:absolute;right:190px;top:84px;margin:0;font-size:76px;line-height:1;color:#1f3a8a;background:none}body.world.onstage[data-game=mystery]:not(.phone) .stage .panel>.clock.hurry{color:#c2281c}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .muted .clock{color:#fff}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmclues{gap:4px;margin:10px 0}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmclues p{background:none;border-bottom:2px solid #241a3026;border-radius:0;box-shadow:none;color:#241a30;font-size:29px;padding:7px 4px}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .mmboards{margin:6px 0 12px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmboards h3{color:#8a2a22;font-size:24px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmboards span{background:#e4d3ab;color:#241a30;font-size:23px;border-radius:8px;box-shadow:0 2px 3px #0004}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmboards span.out{box-shadow:none;opacity:.45}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .mmcast{gap:14px;margin:12px 0 0}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmcast div{min-width:150px;padding:10px 12px 8px;border-radius:4px;background:#fffdf6;color:#241a30;box-shadow:0 5px 10px #0006;transform:rotate(-1.5deg)}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmcast div:nth-child(even){transform:rotate(1.5deg)}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmcast b{color:#241a30}
+
+/* Mix-Up Monster: specimens on the laboratory wall */
+body.world.onstage[data-game=monster]:not(.phone){--board:url(../art/monster/lab.webp?v=2)}
+body.world.onstage[data-game=monster]:not(.phone) .stage .panel{padding:46px 128px 40px!important}
+body.world.onstage[data-game=monster]:not(.phone) .stage .panel>h2{margin:0 0 8px;text-align:center;font-size:52px;text-shadow:0 3px 8px #000}body.world.onstage[data-game=monster]:not(.phone) .stage .panel>.cat,body.world.onstage[data-game=monster]:not(.phone) .stage .panel>.muted,body.world.onstage[data-game=monster]:not(.phone) .stage .panel>.say{text-align:center}
+body.world.onstage[data-game=monster]:not(.phone) .stage .mmparade{gap:16px}body.world.onstage[data-game=monster]:not(.phone) .stage .mmparade .mmon{box-sizing:border-box;width:100%;max-width:180px;padding:0;border-radius:0;background:none;border:0 solid transparent;border-image:url(../art/monster/tank.webp?v=2) 34 20 fill/26px 14px;border-width:26px 14px;box-shadow:0 10px 16px #0008}
+body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot.best .mmon{outline:0;box-shadow:0 0 0 5px #ffd95e,0 0 40px #ffd95e99}body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot b{font-size:24px;margin-top:4px;text-shadow:0 2px 4px #000}body.world.onstage[data-game=monster]:not(.phone) .stage .mmslot small{font-size:18px}
+body.world.onstage[data-game=monster]:not(.phone) .stage .mmsteps{justify-content:center}body.world.onstage[data-game=monster]:not(.phone) .stage .mmsteps div{border:0 solid transparent;border-image:var(--plate) 34 fill/18px;background:none;min-width:130px;padding:14px 18px;font-size:70px}body.world.onstage[data-game=monster]:not(.phone) .stage .mmsteps div.on{border-image-source:var(--goldp);background:none;box-shadow:none;color:#2a1a05}
+body.world.onstage[data-game=monster]:not(.phone) .stage .panel>.clock{text-align:center;margin:8px 0}
+
+/* Rope a Point: a real rope at the village fair */
+body.world.onstage[data-game=debate]:not(.phone){--board:url(../art/debate/fair.webp?v=2)}
+body.world.onstage[data-game=debate]:not(.phone) .stage .panel{padding:104px 92px 44px!important}
+body.world.onstage[data-game=debate]:not(.phone) .stage .panel>.cat{margin:0;text-align:center}body.world.onstage[data-game=debate]:not(.phone) .stage .ptq{text-align:center;font-size:56px;margin:2px 0 6px;text-shadow:0 3px 6px #000}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptrope{height:112px;margin:0 -30px;overflow:visible;border-radius:0}body.world.onstage[data-game=debate]:not(.phone) .stage .ptzone{display:none}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptline{height:50px;margin-top:0;top:22px;border-radius:0;background:url(../art/debate/rope.webp?v=2) center/auto 100% repeat-x;filter:none}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptknot{top:6px;left:calc(50% - 50px);width:100px;height:100px;border-radius:0;background:url(../art/debate/flag.webp?v=2) center/contain no-repeat;box-shadow:none}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptsay{font-size:32px}body.world.onstage[data-game=debate]:not(.phone) .stage .ptwho b{font-size:34px}body.world.onstage[data-game=debate]:not(.phone) .stage .ptwho small{font-size:24px}
+
+/* Odd Hand Out: the card held up by two gloved hands */
+body.world.onstage[data-game=faker]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=faker]:not(.phone) .stage .panel{width:1400px!important;max-width:none!important}
+body.world.onstage[data-game=faker]:not(.phone) .stage .cq{max-width:none;width:1360px;min-height:330px;box-sizing:border-box;display:grid;place-items:center;padding:30px 210px 40px;border:0;border-radius:0;box-shadow:none;transform:none;background:url(../art/faker/placard.webp?v=2) center/100% 100% no-repeat;font-size:62px}
+
+/* Face Down: the card table */
+body.world.onstage[data-game=bluffcards]:not(.phone){--board:url(../art/bluffcards/table.webp?v=2)}
+body.world.onstage[data-game=bluffcards]:not(.phone) .stage .panel{padding:92px 120px 80px!important;border-radius:120px!important}
+body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldrank{background:#fffdf4;border-radius:16px;box-shadow:0 12px 20px #0009;color:#1b1147}body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldrank b{color:#b3261e}
+body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldsay{text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseats{gap:20px!important}body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseat{min-width:150px;background:#07190fcc;border:0;border-radius:18px;padding:16px 12px 12px!important}body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseat.in{box-shadow:0 0 0 4px #7de0a0}
+body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseat .ccfan{transform:none;margin:4px 0;height:52px}body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseat .ccfan i{width:34px;height:51px;margin-left:-21px;border:0;border-radius:3px;background:url(../art/bluffcards/cardback.webp?v=2) center/100% 100% no-repeat;box-shadow:-2px 1px 3px #0008}body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseat .ccfan i:first-child{margin-left:0}
+body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseat span{font-size:18px}
+
+/* Going Once: the sale room, the lot in a gilded frame */
+body.world.onstage[data-game=auction]:not(.phone){--board:url(../art/auction/salon.webp?v=2)}
+body.world.onstage[data-game=auction]:not(.phone) .stage .panel{padding:74px 96px 44px!important}
+body.world.onstage[data-game=auction]:not(.phone) .stage .panel>.cat{position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;color:#ffe3a6;font-size:20px}
+body.world.onstage[data-game=auction]:not(.phone) .stage .golot{box-sizing:border-box;border:44px solid transparent;border-image:url(../art/auction/gilt.webp?v=2) 46/44px;border-radius:0;background:#f7ecd2 padding-box;padding:14px 26px;box-shadow:0 14px 24px #0008}body.world.onstage[data-game=auction]:not(.phone) .stage .golot.core{box-shadow:0 0 0 5px #ff5a4e,0 14px 24px #0008}
+body.world.onstage[data-game=auction]:not(.phone) .stage .golive{background-color:#1a0705cc}
+
+/* Sketch Sprint: the drawing stands on an easel */
+body.world.onstage[data-game=dash]:not(.phone){--board:url(../art/dash/studio.webp?v=2)}
+body.world.onstage[data-game=dash]:not(.phone) .stage .panel{padding:40px 84px 78px!important}
+body.world.onstage[data-game=dash]:not(.phone) .stage .panel>.cat{margin:0 0 4px}
+body.world.onstage[data-game=dash]:not(.phone) .stage .ddrow{grid-template-columns:500px 1fr;gap:44px;margin:0}
+body.world.onstage[data-game=dash]:not(.phone) .stage .ddpic{position:relative;width:490px;height:628px;margin:0;background:url(../art/dash/easel.webp?v=2) center/100% 100% no-repeat;filter:none}
+body.world.onstage[data-game=dash]:not(.phone) .stage .panel.dd .ddpic svg.sk{position:absolute;left:32px;top:102px;width:426px;height:426px;border-radius:0;box-shadow:none;background:none}body.world.onstage[data-game=dash]:not(.phone) .stage .ddpic svg.sk>rect:first-of-type{fill:none}
+body.world.onstage[data-game=dash]:not(.phone) .stage .ddside{padding-top:20px}body.world.onstage[data-game=dash]:not(.phone) .stage .ddfeed div{border:0 solid transparent;border-image:var(--plate) 34 fill/16px;background:none;padding:8px 20px;font-size:28px}body.world.onstage[data-game=dash]:not(.phone) .stage .ddfeed div.ok{border-image-source:var(--good)}
+
+/* Draw What I Say: pictures in gilded frames on the gallery wall */
+body.world.onstage[data-game=describe]:not(.phone){--board:url(../art/describe/gallery.webp?v=2)}
+body.world.onstage[data-game=describe]:not(.phone) .stage .panel{padding:84px 96px 84px!important}
+body.world.onstage[data-game=describe]:not(.phone) .stage .panel>.cat{position:absolute;left:0;right:0;top:16px;margin:0;text-align:center}
+body.world.onstage[data-game=describe]:not(.phone) .stage .dwgal{grid-template-columns:400px 1fr;gap:44px;align-items:center}
+body.world.onstage[data-game=describe]:not(.phone) .stage .dworig b{font-size:30px}body.world.onstage[data-game=describe]:not(.phone) .stage .dworig svg.sk,body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy svg.sk{box-sizing:border-box;border:26px solid transparent;border-image:url(../art/auction/gilt.webp?v=2) 46/26px;border-radius:0;outline:0;box-shadow:0 12px 18px #0009;background:#fffdf6 padding-box}body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy svg.sk{border-width:18px;border-image-width:18px}
+body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopies{display:flex!important;flex-wrap:wrap;justify-content:center;gap:12px 20px!important}body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy{width:232px}body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy:first-child:nth-last-child(n+7),body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy:first-child:nth-last-child(n+7)~.dwcopy{width:142px}body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy.best svg.sk{box-shadow:0 0 0 5px #7de0a0,0 0 40px #7de0a088}body.world.onstage[data-game=describe]:not(.phone) .stage .dwcopy small{font-size:20px}
+body.world.onstage[data-game=describe]:not(.phone) .stage .panel>.muted{text-align:center;font-size:26px}
+
+/* Top of the List: signs up a mountain */
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twmount{inset:-20px -10px -14px;background:url(../art/tower/peak.webp?v=2) center/100% 100% no-repeat;clip-path:none;opacity:1}
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor,body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor:not(.lit):not(.open){border:0;border-radius:0;background:url(../art/tower/signpost.webp?v=2) center/100% 100% no-repeat;text-shadow:0 2px 3px #000;color:#fff}
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor{width:76%}body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor:nth-of-type(odd){margin-left:24%}
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor.lit span{color:#ffe08a;font-size:.95em;font-weight:800}
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor.open.got{background:linear-gradient(90deg,#17a86ab0,#17a86ab0),url(../art/tower/signpost.webp?v=2) center/100% 100% no-repeat;color:#fff}body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor.open.got b{color:#14123a}
+body.world.onstage[data-game=tower]:not(.phone) .stage .twtower.trail .twfloor.open.solo{background:linear-gradient(90deg,#f2b21eb0,#f2b21eb0),url(../art/tower/signpost.webp?v=2) center/100% 100% no-repeat}
+
+/* House Divided: one wall, two halves */
+body.world.onstage[data-game=split]:not(.phone){--board:url(../art/split/halves.webp?v=2)}
+body.world.onstage[data-game=split]:not(.phone) .stage .panel{text-align:center}body.world.onstage[data-game=split]:not(.phone) .stage .panel>.cat{margin:0}body.world.onstage[data-game=split]:not(.phone) .stage .panel>.cq{text-shadow:0 3px 6px #000}body.world.onstage[data-game=split]:not(.phone) .stage .panel :is(.say,.muted){text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=split]:not(.phone) .stage .sptgt{margin-bottom:22px;font-size:26px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;background:none;padding:10px 30px}
+
+/* ---- and the last eighteen (23 Dec) ---- */
+body.world.onstage:is([data-game=agents],[data-game=alibi],[data-game=crowd],[data-game=dares],[data-game=deepcut],[data-game=ducks],[data-game=fairpoint],[data-game=fib],[data-game=gold],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=spin],[data-game=story]):not(.phone) .stage .panel{border:0!important;border-radius:22px!important;background:var(--board) center/100% 100% no-repeat!important;box-shadow:none!important;box-sizing:border-box}
+body.world.onstage:is([data-game=agents],[data-game=alibi],[data-game=crowd],[data-game=dares],[data-game=deepcut],[data-game=ducks],[data-game=fairpoint],[data-game=fib],[data-game=gold],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=spin],[data-game=story]):not(.phone) .stage .panel::before{display:none!important}
+body.world.onstage:is([data-game=agents],[data-game=alibi],[data-game=crowd],[data-game=dares],[data-game=deepcut],[data-game=ducks],[data-game=fairpoint],[data-game=fib],[data-game=gold],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=spin],[data-game=story]):not(.phone) .stage .panel .guide{background:#0008;border-left-width:4px}
+body.world.onstage:is([data-game=alibi],[data-game=fairpoint],[data-game=fib],[data-game=gold],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=story]):not(.phone) .stage{--stage-w:1440}
+body.world.onstage:is([data-game=alibi],[data-game=fairpoint],[data-game=fib],[data-game=gold],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=story]):not(.phone) .stage .panel{width:1400px!important;max-width:none!important;height:auto!important;min-height:700px!important;margin:0 auto;padding:52px 84px 46px!important}
+body.world.onstage:is([data-game=fib],[data-game=haunted],[data-game=lineup],[data-game=sound]):not(.phone) .stage{--stage-w:1540}
+body.world.onstage:is([data-game=fib],[data-game=haunted],[data-game=lineup],[data-game=sound]):not(.phone) .stage .panel{width:1520px!important}
+
+/* Word Turf: tiles on a mown field */
+body.world.onstage[data-game=agents]:not(.phone){--board:url(../art/agents/turf.webp?v=2)}
+body.world.onstage[data-game=agents]:not(.phone) .stage .panel{padding:60px 74px 46px!important}
+body.world.onstage[data-game=agents]:not(.phone) .stage .agrid .acard{box-shadow:0 6px 10px #0007;border-radius:18px;background:url(../art/agents/word-0.webp?v=2) center/100% 100% no-repeat;color:#1b2a1c}
+body.world.onstage[data-game=agents]:not(.phone) .stage .agrid .acard:is(.k0){background-image:url(../art/agents/word-1.webp?v=2);background-color:#0000;color:#2a1d05}body.world.onstage[data-game=agents]:not(.phone) .stage .agrid .acard:is(.k1){background-image:url(../art/agents/word-2.webp?v=2);background-color:#0000;color:#fff}body.world.onstage[data-game=agents]:not(.phone) .stage .agrid .acard:is(.kx){background-image:url(../art/agents/word-3.webp?v=2);background-color:#0000;color:#8fe6d8}
+body.world.onstage[data-game=agents]:not(.phone) .stage .clueline,body.world.onstage[data-game=agents]:not(.phone) .stage .panel>.muted{text-shadow:0 3px 6px #000}
+
+/* Sketchy Alibi: the evidence wall */
+body.world.onstage[data-game=alibi]:not(.phone){--board:url(../art/alibi/court.webp?v=2)}
+body.world.onstage[data-game=alibi]:not(.phone) .stage .panel{padding:58px 80px 50px!important}
+body.world.onstage[data-game=alibi]:not(.phone) .stage .panel>.cat{margin:0 0 6px;color:#ffe9c4;text-shadow:0 2px 4px #000}
+body.world.onstage[data-game=alibi]:not(.phone) .stage .alalibi{background:#1d120cd9;border-radius:6px;padding:16px 24px}body.world.onstage[data-game=alibi]:not(.phone) .stage .alvote{background:#1d120cb3;border-radius:6px;padding:4px 20px}
+
+/* Crowd Pleaser: the big screen over the stage */
+body.world.onstage[data-game=crowd]:not(.phone){--board:url(../art/crowd/truss.webp?v=2)}
+body.world.onstage[data-game=crowd]:not(.phone) .stage{--stage-w:1440}
+body.world.onstage[data-game=crowd]:not(.phone) .stage .panel{padding:78px 84px 74px!important;border-radius:6px!important}
+
+/* Pull It Off: the mission case */
+body.world.onstage[data-game=dares]:not(.phone){--board:url(../art/dares/attache.webp?v=2)}
+body.world.onstage[data-game=dares]:not(.phone) .stage{--stage-w:1240}
+body.world.onstage[data-game=dares]:not(.phone) .stage .panel{width:1200px!important;max-width:none!important;min-height:700px!important;margin:0 auto;padding:70px 92px 56px!important}
+body.world.onstage[data-game=dares]:not(.phone) .stage .dclaim{background:#fff4d6;color:#2a1a10;border-radius:4px;box-shadow:0 8px 14px #0008;transform:rotate(-.6deg)}
+
+/* Deep Cut: a cut through the ground */
+body.world.onstage[data-game=deepcut]:not(.phone){--board:url(../art/deepcut/strata.webp?v=2)}
+body.world.onstage[data-game=deepcut]:not(.phone) .stage .panel{padding:62px 66px 56px!important;border-radius:6px!important}
+
+body.world.onstage[data-game=deepcut]:not(.phone) .stage .dcscale{gap:8px;grid-template-columns:repeat(3,auto);justify-content:start}body.world.onstage[data-game=deepcut]:not(.phone) .stage .dcscale b{font-size:24px}body.world.onstage[data-game=deepcut]:not(.phone) .stage .dcscale>span{min-width:0}body.world.onstage[data-game=deepcut]:not(.phone) .stage .dcscale>span>i:first-child{font-size:30px}
+
+/* GOAT Toss: the barn */
+body.world.onstage[data-game=ducks]:not(.phone){--board:url(../art/ducks/barn.webp?v=2)}
+body.world.onstage[data-game=ducks]:not(.phone) .stage .panel{padding:54px 62px 74px!important;border-radius:6px!important}
+
+/* Fair Point: the opinion page */
+body.world.onstage[data-game=fairpoint]:not(.phone){--board:url(../art/fairpoint/paper.webp?v=2)}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .panel{padding:104px 110px 84px!important;color:#241f1a}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .panel>.cat{position:absolute;left:0;right:0;top:36px;margin:0!important;background:none!important;text-align:center;color:#241f1a;text-shadow:none;font-size:20px}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fphead{background:none!important;box-shadow:none!important;border:0!important;color:#241f1a}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fphead b{color:#241f1a;font-size:76px;text-shadow:none}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fphead small{color:#a2241c}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpline{background:none!important;border:0!important;border-top:4px solid #241f1a!important;border-radius:0!important;border-image:none!important;box-shadow:none!important;color:#241f1a!important;padding:18px 8px!important}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpline p{color:#241f1a!important;text-shadow:none}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpline small{color:#a2241c!important}
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .panel :is(.say,.muted,h2,.fptag,.fptag b,.fpwho,.fpwho b){color:#241f1a!important;text-shadow:none}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpwho em{color:#0f7a46!important;text-shadow:none}body.world.onstage[data-game=fairpoint]:not(.phone) .stage .fpvotes{color:#a2241c}
+
+/* Real or Rubbish: the truth machine with its two buttons */
+body.world.onstage[data-game=fib]:not(.phone){--board:url(../art/fib/detector.webp?v=2)}
+body.world.onstage[data-game=fib]:not(.phone) .stage .panel{padding:54px 200px 46px!important}
+body.world.onstage[data-game=fib]:not(.phone) .stage .panel>.cat{margin:0 0 8px;text-align:center}body.world.onstage[data-game=fib]:not(.phone) .stage .fbq{font-size:56px;min-height:150px;display:grid;place-items:center;box-sizing:border-box}
+body.world.onstage[data-game=fib]:not(.phone) .stage .fbtile{border:0!important;border-image:none!important;border-radius:36px;min-height:136px}body.world.onstage[data-game=fib]:not(.phone) .stage .fbtiles.rev .fbtile{padding:26px 34px 24px}body.world.onstage[data-game=fib]:not(.phone) .stage .fbtile.yes{background:url(../art/fib/yes.webp?v=2) center/100% 100% no-repeat!important}body.world.onstage[data-game=fib]:not(.phone) .stage .fbtile.no{background:url(../art/fib/no.webp?v=2) center/100% 100% no-repeat!important}
+
+/* Nugget Hunt: the mine and the pan */
+body.world.onstage[data-game=gold]:not(.phone){--board:url(../art/gold/mine.webp?v=2)}
+body.world.onstage[data-game=gold]:not(.phone) .stage .panel{padding:76px 124px 60px!important;border-radius:6px!important}
+body.world.onstage[data-game=gold]:not(.phone) .stage .panel>.cat{margin:0 0 8px}body.world.onstage[data-game=gold]:not(.phone) .stage .loq{font-size:52px}body.world.onstage[data-game=gold]:not(.phone) .stage .loopt{min-height:88px;font-size:38px}
+body.world.onstage[data-game=gold]:not(.phone) .stage .grpan{background:url(../art/gold/pan.webp?v=2) center/100% 100% no-repeat;border:0;box-shadow:0 12px 18px #0009}body.world.onstage[data-game=gold]:not(.phone) .stage .grpan .grgravel{display:none}
+
+/* Tile Trail: sandstone tiles in a carved floor */
+body.world.onstage[data-game=grid]:not(.phone){--board:url(../art/grid/ruin.webp?v=2)}
+body.world.onstage[data-game=grid]:not(.phone) .stage .panel{padding:84px 110px 74px!important;border-radius:6px!important}
+body.world.onstage[data-game=grid]:not(.phone) .stage .wsgrid:not(.hide) i,body.world.onstage[data-game=grid]:not(.phone) .stage .wwgrid i{border-radius:14%!important;background:url(../art/grid/stonetile.webp?v=2) center/100% 100% no-repeat!important;color:#3a2f14!important;box-shadow:0 6px 10px #0008!important;text-shadow:0 1px 0 #fff8}
+body.world.onstage[data-game=grid]:not(.phone) .stage .wsgrid.hide i{border-radius:14%!important;background:linear-gradient(#2a261899,#2a261899),url(../art/grid/stonetile.webp?v=2) center/100% 100% no-repeat!important;color:#f3e6bd!important;box-shadow:0 6px 10px #0008!important}
+body.world.onstage[data-game=grid]:not(.phone) .stage .wsgrid:not(.hide) i.lit,body.world.onstage[data-game=grid]:not(.phone) .stage .wwgrid i.lit{background:linear-gradient(#ffc400a6,#ffc400a6),url(../art/grid/stonetile.webp?v=2) center/100% 100% no-repeat!important;box-shadow:0 0 0 4px #ffe58a,0 0 26px #ffcf3ab0!important}
+
+/* Haunted Quiz: the crypt wall */
+body.world.onstage[data-game=haunted]:not(.phone){--board:url(../art/haunted/crypt.webp?v=2)}
+body.world.onstage[data-game=haunted]:not(.phone) .stage .panel{padding:74px 170px 54px!important;border-radius:4px!important}
+body.world.onstage[data-game=haunted]:not(.phone) .stage .panel>.cat{margin:0;text-align:center}body.world.onstage[data-game=haunted]:not(.phone) .stage .panel .cq{text-align:center;text-shadow:0 3px 8px #000;font-size:58px}
+
+/* Sort It Out: wooden blocks on a rack */
+body.world.onstage[data-game=lineup]:not(.phone){--board:url(../art/lineup/rack.webp?v=2)}
+body.world.onstage[data-game=lineup]:not(.phone) .stage .panel{padding:62px 96px 50px!important;border-radius:6px!important}
+body.world.onstage[data-game=lineup]:not(.phone) .stage .panel>.cat{position:absolute;left:0;right:0;top:4px;margin:0;text-align:center;font-size:18px;background:none}
+body.world.onstage[data-game=lineup]:not(.phone) .stage .lucard{border-radius:14px;padding:26px 40px;background:url(../art/lineup/block.webp?v=2) center/100% 100% no-repeat;box-shadow:0 12px 12px #0008;transform:none}
+
+/* Rock Paper Showdown: the three things themselves */
+body.world.onstage[data-game=rps]:not(.phone) .stage .rpcol>i,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight .rpf{background:center/contain no-repeat;filter:drop-shadow(0 8px 6px #0008)}body.world.onstage[data-game=rps]:not(.phone) .stage .rpcol>i{height:130px}body.world.onstage[data-game=rps]:not(.phone) .stage .rpcol>i .rpsvg,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight .rpf .rpsvg{visibility:hidden}
+body.world.onstage[data-game=rps]:not(.phone) .stage .rpcol:nth-child(1)>i,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight.rock .rpf.w,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight.paper .rpf.l{background-image:url(../art/rps/rock.webp?v=2)}
+body.world.onstage[data-game=rps]:not(.phone) .stage .rpcol:nth-child(2)>i,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight.paper .rpf.w,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight.scissors .rpf.l{background-image:url(../art/rps/paper3.webp?v=2)}
+body.world.onstage[data-game=rps]:not(.phone) .stage .rpcol:nth-child(3)>i,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight.scissors .rpf.w,body.world.onstage[data-game=rps]:not(.phone) .stage .rpfight.rock .rpf.l{background-image:url(../art/rps/scissors.webp?v=2)}
+
+/* Hue Knew?: a canvas on the painter's table */
+body.world.onstage[data-game=shade]:not(.phone){--board:url(../art/shade/paints.webp?v=2)}
+body.world.onstage[data-game=shade]:not(.phone) .stage .panel{padding:36px 84px 122px!important}
+body.world.onstage[data-game=shade]:not(.phone) .stage .shrow{align-items:center}body.world.onstage[data-game=shade]:not(.phone) .stage .shrow{grid-template-columns:500px 1fr}
+body.world.onstage[data-game=shade]:not(.phone) .stage .shpic{box-sizing:border-box;width:490px;height:572px;padding:86px 32px 0;border:0;border-radius:0;box-shadow:none;background:url(../art/dash/easel.webp?v=2) top center/490px 628px no-repeat}body.world.onstage[data-game=shade]:not(.phone) .stage .shpic svg{width:426px;height:426px}
+
+/* Noise Complaint: the big amplifier */
+body.world.onstage[data-game=sound]:not(.phone){--board:url(../art/sound/amp.webp?v=2)}
+body.world.onstage[data-game=sound]:not(.phone) .stage .panel{padding:92px 236px 50px!important}
+body.world.onstage[data-game=sound]:not(.phone) .stage .panel>.cat,body.world.onstage[data-game=sound]:not(.phone) .stage .panel>.ncwho{text-align:center;margin:0 0 6px}body.world.onstage[data-game=sound]:not(.phone) .stage .nccard{border-radius:10px!important}
+
+/* Flicker Phrase: the theater's letter board */
+body.world.onstage[data-game=spin]:not(.phone){--board:url(../art/spin/lamps.webp?v=2)}
+body.world.onstage[data-game=spin]:not(.phone) .stage .panel{padding:84px 82px 74px!important}
+
+/* Silly Story: the story book */
+body.world.onstage[data-game=story]:not(.phone){--board:url(../art/story/book.webp?v=2)}
+body.world.onstage[data-game=story]:not(.phone) .stage .panel{width:1440px!important;min-height:760px!important;padding:64px 100px 60px!important;color:#241630}body.world.onstage[data-game=story]:not(.phone) .stage{--stage-w:1480}
+body.world.onstage[data-game=story]:not(.phone) .stage .panel :is(h2,.cat,.say,.muted){color:#241630;text-shadow:none}body.world.onstage[data-game=story]:not(.phone) .stage .panel>.stitle{margin:0 0 6px;text-align:center;color:#8a1e48;font-size:64px;text-shadow:none;-webkit-text-stroke:0}body.world.onstage[data-game=story]:not(.phone) .stage .panel>.cat{text-align:center;margin:0}
+body.world.onstage[data-game=story]:not(.phone) .stage .tsrule .clock{color:#ffe08a;background:none}body.world.onstage[data-game=story]:not(.phone) .stage .sbody{max-width:none;background:none;box-shadow:none;border:0;padding:6px 10px}
+
+/* Who Said That?: cue cards */
+body.world.onstage[data-game=whosaid]:not(.phone) .stage .qlist{max-width:1180px}body.world.onstage[data-game=whosaid]:not(.phone) .stage .qlist li{border:0 solid transparent;border-width:0 60px;border-image:url(../art/whosaid/cue.webp?v=2) 0 60 fill/0 60px;border-radius:8px;background:none;color:#241630;text-shadow:none;padding:24px 0 24px 10px;font-size:38px;box-shadow:0 10px 16px #0007}
+
+/* a short step sits in the middle of its board, not at the top */
+body.world.onstage:is([data-game=copycat],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate],[data-game=rebus],[data-game=imposter],[data-game=mystery],[data-game=monster],[data-game=debate],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=split],[data-game=alibi],[data-game=dares],[data-game=fairpoint],[data-game=fib],[data-game=gold],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=spin],[data-game=story]):not(.phone) .stage .panel{align-content:center}
+
+/* The words as big as they were before the boards: a board with room to spare shows its contents larger, and rooms of up to eight get larger score plates */
+body.world.onstage:is([data-game=gold],[data-game=clock],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate],[data-game=rebus],[data-game=monster],[data-game=debate],[data-game=faker],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=tower],[data-game=split],[data-game=alibi],[data-game=dares],[data-game=ducks],[data-game=fairpoint],[data-game=fib],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=story]):not(.phone) .stage .scores:not(.team)>:first-child:nth-last-child(-n+8),body.world.onstage:is([data-game=gold],[data-game=clock],[data-game=cookiejar],[data-game=memory],[data-game=straight],[data-game=crew],[data-game=estimate],[data-game=rebus],[data-game=monster],[data-game=debate],[data-game=faker],[data-game=bluffcards],[data-game=auction],[data-game=dash],[data-game=describe],[data-game=tower],[data-game=split],[data-game=alibi],[data-game=dares],[data-game=ducks],[data-game=fairpoint],[data-game=fib],[data-game=grid],[data-game=haunted],[data-game=lineup],[data-game=shade],[data-game=sound],[data-game=story]):not(.phone) .stage .scores:not(.team)>:first-child:nth-last-child(-n+8)~*{zoom:1.28}
+body.world.onstage[data-game=haunted]:not(.phone) .stage .panel>*{zoom:1.35}
+body.world.onstage[data-game=split]:not(.phone) .stage .panel>*{zoom:1.2}
+body.world.onstage:is([data-game=fib],[data-game=debate],[data-game=grid],[data-game=lineup]):not(.phone) .stage .panel>*{zoom:1.25}
+body.world.onstage[data-game=straight]:not(.phone) .stage .panel.sf-claim>*{zoom:1.14}
+body.world.onstage:is([data-game=imposter],[data-game=memory],[data-game=bluffcards],[data-game=fairpoint]):not(.phone) .stage .panel>*{zoom:1.14}
+body.world.onstage[data-game=debate]:not(.phone) .stage .panel{padding-top:112px!important}

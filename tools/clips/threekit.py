@@ -415,7 +415,15 @@ ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('
        **{'sign-' + k: ('wordhunt', 560, 220, lambda a_=a_: answer(*a_)) for k, a_ in {'yes': ('YES', '#0E5A34', '#1F9058'), 'no': ('NO', '#7A1414', '#C2302A'), 'warmer': ('WARMER', '#A8440A', '#EE7F1C'), 'colder': ('COLDER', '#14508E', '#2F8AD0')}.items()},
        'marquee': ('knockout', 980, 210, marquee), 'trap': ('knockout', 250, 130, lambda: trap(False)), 'trap-open': ('knockout', 250, 130, lambda: trap(True)), 'balcony': ('knockout', 1160, 130, balcony),
        **{'bucket-' + k: ('kids', 320, 320, lambda c=c: pail(c)) for k, c in PAINTS.items()}}
-ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
-for k in a.only.split(',') if a.only else ART:
-    kit._fonts.clear()   # each piece starts from an empty scene, fonts included
-    d, w, h, f = ART[k]; os.makedirs(os.path.join(a.root, d), exist_ok=True); pk.shoot(os.path.join(a.root, d, k + '.webp'), w, h, f); print('done', k, flush=True)
+
+
+def run(art):
+    """Render some or all of a table of pieces (tools/clips/restkit.py has the later ones)."""
+    ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
+    for k in a.only.split(',') if a.only else art:
+        kit._fonts.clear()   # each piece starts from an empty scene, fonts included
+        d, w, h, f = art[k]; os.makedirs(os.path.join(a.root, d), exist_ok=True); pk.shoot(os.path.join(a.root, d, k + '.webp'), w, h, f); print('done', k, flush=True)
+
+
+if __name__ == '__main__':
+    run(ART)

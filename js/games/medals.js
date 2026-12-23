@@ -212,7 +212,7 @@ export function renderTV(v, el) {
   }
   const head = `<div class="mdhead"><p class="cat">Event ${Math.min(v.r, v.of)} of ${v.of}${v.final ? ' · double points' : ''}</p><h2 class="mdname">${v.icon} ${esc(v.name)}</h2></div>`;
   let body = '';
-  if (v.phase === 'event') body = `<p class="mdhow">${esc(v.how)}</p><div class="mdready">Get ready on your phones…</div>`;
+  if (v.phase === 'event') body = `<p class="mdhow">${esc(v.how)}</p>${onSet() ? '<div class="mdtrio"><i></i><i></i><i></i></div>' : ''}<div class="mdready">Get ready on your phones…</div>`;
   else if (v.phase === 'play') body = `<div class="mdplay"><div class="mdeyes">📱 Eyes on your phone!</div><div class="mdlive">${v.floor.map(f => `<div class="mdcard ${f.fin ? 'fin' : ''}"><i class="sfmini" data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><span>${f.fin ? '✓ Done' : 'Playing…'}</span></div>`).join('')}</div><p class="mdnext">📺 Everyone's replay on the TV after</p></div>`;
   else if (v.phase === 'replay') body = `<div class="mdfloor" id="mdfloor"></div>`;
   else body = podium(v);
@@ -221,7 +221,7 @@ export function renderTV(v, el) {
     E.ph = el.querySelector('.mdfullph'); startFloor(fullHost(true), v); return;
   }
   fullHost(false); E.ph = null;
-  el.innerHTML = `<div class="stage mdstage ${v.fresh ? 'enter' : ''}"><div class="panel mdpanel" data-md="${v.phase}.${v.r}">${head}${body}<div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>${scoresHtml(v)}</div>`;
+  el.innerHTML = `<div class="stage mdstage ${v.fresh ? 'enter' : ''}"><div class="panel mdpanel ${onSet() ? `bare md-${v.phase}` : ''}" data-md="${v.phase}.${v.r}">${head}${body}<div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>${scoresHtml(v)}</div>`;
   if (v.phase === 'replay') startFloor(el.querySelector('#mdfloor'), v); else stopFloor();
 }
 export function keepTV(v, el) {
@@ -230,10 +230,15 @@ export function keepTV(v, el) {
   return true;
 }
 const scoresHtml = v => `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+const onSet = () => document.body.classList.contains('world') && !document.body.classList.contains('phone');
 const MEDAL = ['', '🥇', '🥈', '🥉'];
 // The event's result: everyone in order with their score, medals on the top three, then the points landing.
 function podium(v) {
-  const rows = v.res || [], n = rows.length;
+  const rows = v.res || [], n = rows.length, tops = [1, 2, 3].map(k => rows.filter(x => x.medal === k));
+  if (onSet() && tops[0].length === 1 && tops.every(t => t.length < 2)) {   // on the 3D set: the medal winners on their steps, everyone else beside them
+    const at = x => `style="animation-delay:${(n - 1 - rows.indexOf(x)) * 0.35}s"`, rest = rows.filter(x => !x.medal);
+    return `<div class="mdset n${Math.min(rest.length, 9)}" data-owntime><div class="mdsteps">${tops.flat().map(x => `<div class="mdwin m${x.medal}" ${at(x)}><i class="sfmini" data-face="${esc(x.name)}"></i><u></u><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span>+${x.got}</span></div>`).join('')}</div>${rest.length ? `<div class="mdrest">${rest.map(x => `<div class="mdrow" ${at(x)}><span class="mdpl">${x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>` : ''}</div>`;
+  }
   return `<div class="mdres" data-owntime>${rows.slice(0, 12).map((x, i) => `<div class="mdrow ${x.medal ? 'm' + x.medal : ''}" style="animation-delay:${(n - 1 - i) * 0.35}s"><span class="mdpl">${x.medal ? MEDAL[x.medal] : x.place}</span><i class="sfmini" data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><em>${esc(x.show)}</em><span class="mdgot">${x.got ? '+' + x.got : ''}</span></div>`).join('')}</div>`;
 }
 function medalTable(v) {

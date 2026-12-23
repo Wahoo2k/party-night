@@ -7642,6 +7642,37 @@ Tom took all the recommendations ("Go with your recs").
 - Website half (nothing changes outside that app): js/play.js hands joining and leaving to the app; watch.html inside a store app leaves out the
   locked-game screen, which showed prices when the TV was a browser; `.well-known/apple-app-site-association`.
 - App Store text, reviewer notes, privacy answers: `iosapp/STORE.md`. Nothing submitted.
+
+## 23 Dec: the last six games without a place of their own (admin TVs only)
+Tom: "Let's do numbers 2 and 3 across every game that lacks a tv look. Don't limit to the released games."
+- Medal Rush, Bridge Out, Lob Squad, Groan Town, Bump Off and Slow Getaway now play in their title's place like every other game (`WORLD` in
+  js/tv.js, art/world/, tools/worldlooks.py), with their own frame, score plates (tools/clips/platekit.py) and matching phones.
+- Medal Rush: the event's name on the stadium's hanging board, medals swinging while you read the rules, and the result is the medal winners
+  on their steps wearing the medals, everyone else beside them (a tie for a medal keeps the plain list). Bridge Out: the plans taped to a drafting
+  table, players in hard hats, a wrench and a loose bolt, result rows green or red. Pieces: `tools/clips/restkit.py`, css/plates.css.
+- threekit.py can now be used by other scripts. PLATES_V 7 and WORLD_V 4 in js/tv.js. TVs without the 3D sets are unchanged.
+- Checked: unit tests; every step at 3, 6 and 12 players; every phone screen at 375x667 (nothing scrolls); frame rate the same as before in five
+  of the six. Not checked: a real TV, sound.
+
+## 23 Dec: 37 more games play on an object of their own (admin TVs only)
+Same ask from Tom. Every game that had only a metal frame round dark glass now has its own thing on the TV.
+- Boards: jigsaw table (Brain Teasers), guest list on a clipboard (Category Crasher), case file (The Moon Diamond), laboratory (Mix-Up Monster),
+  fairground wall with a real rope (Rope a Point), card table (Face Down), sale room with a gilded frame (Going Once), studio and easel (Sketch Sprint,
+  Hue Knew?), gallery (Draw What I Say), split wall (House Divided), kitchen tiles and glass jar (The Cookie Jar), felt tray (Match Mates), temple wall
+  (Pattern Parrot), marble and a stone bust (Stone Face), pegboard and notes (Hint Squad), bowling green (Closest Wins), field (Word Turf), evidence
+  wall (Sketchy Alibi), stage truss (Crowd Pleaser), mission case (Pull It Off), layers of earth (Deep Cut), barn (GOAT Toss), newspaper (Fair Point),
+  truth machine with two push buttons (Real or Rubbish), mine and pan (Nugget Hunt), carved floor and sandstone tiles (Tile Trail), crypt (Haunted
+  Quiz), sorting rack (Sort It Out), amplifier (Noise Complaint), lamp board (Flicker Phrase), open book (Silly Story).
+- One main thing: a stopwatch with the time on its dial (Inner Clock), a card held by two gloved hands (Odd Hand Out), signs up a mountain (Top of the
+  List), a 3D rock, paper and scissors (Rock Paper Showdown), cue cards (Who Said That?).
+- Pieces: `tools/clips/restkit.py` (one picture each, `--only name`), styles at the end of css/plates.css. The TV views of nine games gained a class
+  with the step's name; nothing else in the games changed. PLATES_V 8.
+- Bigger boards had made the words smaller. Boards with room now show their contents larger and rooms of up to eight get larger score plates; in the
+  main step of each game the words are mostly 80 to 105% of their size before (Inner Clock 70%, its time is on the dial).
+- Checked: unit tests; every step with 6 players, main steps with 3 and full rooms; frame rate the same as before; the phone screens that scroll at
+  375x667 with 8 players (Stone Face, Mix-Up Monster, Who Said That?) scroll the same on main; customers' screens compared in ten games, no change.
+  Not checked: a real TV, sound.
+
 - Checked: all unit tests, `test/iosapp.test.js` (new), `test/iphoneapp-e2e.mjs` (new), airplay, joining, notv and watch browser tests; both
   editions bundle; the App Store edition compiles (Xcode 27.2) and holds none of the family parts. In the simulator an iPhone, a small iPhone
   and an iPad opened a link to a real room on the live site, joined as "Tom" and followed the TV to "Ready to play". A link that arrives in the
