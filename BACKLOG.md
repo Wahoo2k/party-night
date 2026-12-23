@@ -7829,6 +7829,12 @@ Only four games had a reel before the podium. Four more now play one, in front o
 - Flicker Phrase: TOOTHBRUSH, SEAHORSE, DENTIST'S OFFICE; a board-game brand and "koala bear" replaced.
 - Fill in the Funny: seven prompts out: two hotel ones (one had been removed on 11 Dec as not family-friendly and came back), five near-repeats
   about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".
+
+## 23 Dec: highlight reels for Closest Wins, Sketchy Alibi, Draw What I Say and Groan Town (admin TVs only)
+- Closest Wins: the wildest guess, a winning bet only one player made, the closest guess. Sketchy Alibi: an alibi nobody bought and the one that worked,
+  beside the drawing. Draw What I Say: the real picture next to the best copy. Groan Town: the biggest bite, and a sunrise only one or two people saw.
+- `quote()` can show a drawing, and a question above a picture. A late twist announcement no longer covers a reel.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: privacy page names Cloudflare (everyone)
 - Tom approved the line: Cloudflare serves the game's sounds and runs the web address. "Last updated" is 23 December. An attorney has not read the wording.
 
@@ -7858,3 +7864,4 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Warmer Colder: the end card says "The Mole was …", also when nobody found the word. Sort It Out: the 6 px scroll at 375×667 with a round note is gone.
 - Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
   with 10 bots of each changed game. Not checked: a real TV or phone.
+- Bump Off has its own rendered winner scene (`tools/clips/podium2.py`; Groan Town, Lob Squad, Bridge Out, Slow Getaway and Medal Rush are rendering).

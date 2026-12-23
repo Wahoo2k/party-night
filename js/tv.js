@@ -1699,7 +1699,7 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
 const shots = []; let shooting = false; const twSeen = new Set();
-function shot(x) { shots.push(x); if (!shooting) nextShot(); }
+function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
   const x = shots.shift(); if (!x) { shooting = false; return; }
   shooting = true;
@@ -2286,7 +2286,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
-const WIN_SCENE = new Set(['agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
+const WIN_SCENE = new Set(['bumpoff', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
@@ -2317,6 +2317,7 @@ function playReel(r) {
   const el = document.createElement('div'); el.className = 'ceremony reel'; el.dataset.game = host.gameId;
   if (worldOn()) { el.classList.add('inworld'); el.style.background = `linear-gradient(#0a0920b8,#0a0920d9),url(${worldArt()}) center/cover`; }   // in front of the game's own place, darkened
   el.innerHTML = r.html;
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the reel
   document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el })); coverUp(el);
   tap.fn?.('ceremony', [el.className, '', el.innerHTML, 0, r.ms]);
   const t0 = Date.now(), timers = r.beats.map(([ms, name]) => setTimeout(() => { if (sfx.on) play(name); }, ms));

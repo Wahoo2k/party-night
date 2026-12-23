@@ -81,3 +81,12 @@
 .reel .rstrip figure{margin:0;width:calc(410*var(--u));text-align:center;font-size:calc(32*var(--u));color:#e4e0ff}
 .reel .rstrip svg{display:block;width:calc(410*var(--u));height:calc(410*var(--u));border-radius:calc(18*var(--u));border:calc(8*var(--u)) solid #fff6df;box-sizing:border-box}
 .reel .rmid{top:calc(590*var(--u));font:var(--dw) calc(80*var(--u))/1 var(--display);color:#ffd166}
+
+/* a drawing beside the words (Sketchy Alibi), with the question above both */
+.reel .rart{left:calc(200*var(--u))}.reel .rart svg{display:block;height:calc(470*var(--u));width:calc(470*var(--u));margin:auto;border-radius:calc(18*var(--u));border:calc(8*var(--u)) solid #fff6df;box-sizing:border-box}
+.reel .rm-ask .rpic{top:calc(326*var(--u));height:calc(370*var(--u))}.reel .rm-ask .rart{width:calc(470*var(--u))}.reel .rm-ask .rart svg{width:calc(370*var(--u));height:calc(370*var(--u))}
+.reel .rm-ask .rfact{height:calc(110*var(--u))}
+.reel .rm-ask .rcard{top:calc(336*var(--u));height:calc(200*var(--u))}.reel .rm-ask .rwho{top:calc(550*var(--u))}
+.reel .rcard.groan{background:#d7f5a8;color:#22330a}
+/* Draw What I Say: the real picture and the copy, side by side */
+.reel .rm-copy .rstrip{gap:calc(140*var(--u));top:calc(340*var(--u))}
