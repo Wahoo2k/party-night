@@ -7653,3 +7653,9 @@ Tom: "Let's do numbers 2 and 3 across every game that lacks a tv look. Don't lim
 - threekit.py can now be used by other scripts. PLATES_V 7 and WORLD_V 4 in js/tv.js. TVs without the 3D sets are unchanged.
 - Checked: unit tests; every step at 3, 6 and 12 players; every phone screen at 375x667 (nothing scrolls); frame rate the same as before in five
   of the six. Not checked: a real TV, sound.
+
+- Checked: all unit tests, `test/iosapp.test.js` (new), `test/iphoneapp-e2e.mjs` (new), airplay, joining, notv and watch browser tests; both
+  editions bundle; the App Store edition compiles (Xcode 27.2) and holds none of the family parts. In the simulator an iPhone, a small iPhone
+  and an iPad opened a link to a real room on the live site, joined as "Tom" and followed the TV to "Ready to play". A link that arrives in the
+  first seconds while the app is still opening can be lost (seen once on a slow machine). Not checked: a real iPhone or iPad, the camera, taps
+  inside the app, vibration, sound, lock and unlock, "Back to room", the family edition's new folder in the simulator.
