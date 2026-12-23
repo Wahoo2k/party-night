@@ -2642,7 +2642,7 @@ function loungeBg(on) {
   if (lounge && lounge.dataset.src !== on) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); }
   if (!on) { if (lounge) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); } return; }
   if (lounge) return;
-  lounge = Object.assign(document.createElement('video'), { poster: NO_POSTER, id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: `art/clips/${on}.mp4?v=1` }); lounge.dataset.src = on;
+  lounge = Object.assign(document.createElement('video'), { poster: NO_POSTER, id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: `art/clips/${on}.mp4?v=${on === "lounge" ? 2 : 1}` }); lounge.dataset.src = on;
   document.body.prepend(lounge);
   const v = lounge;
   const drop = () => { if (lounge !== v) return; freeVideo(v); v.remove(); lounge = null; document.body.classList.remove('bgvid'); };

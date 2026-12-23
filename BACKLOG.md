@@ -8127,3 +8127,10 @@ the sounds were not heard.
 - Tools: `reelshots.mjs` takes `LAST=1` (last card and final results) and `AWARDS=n`.
 - Checked: whole bot games of the 18 games on sale (6 players), Name Jar and Who Said That? again with the changes, pictures at
   1280x720. Not checked: a real TV, sound, real frame rates.
+
+## 23 Dec 2026, part 5: a living room behind the menu (admin TVs only), and a cap on Picture Charades' cards
+
+- `art/clips/lounge.mp4`: a dark living room with our couch, a lamp and twinkling string lights, behind the menu and the lobby
+  instead of drifting dots (`m_lounge` in `tools/clips/moments2.py`; 10 frames a second blended to 30, 8 s loop, 152 KB, was 363).
+- Everyone: Picture Charades shows at most 17 cards after a turn, then "N more"; 42 of them ran down over the scores.
+- Checked: pictures at 1280x720 of the menu, the lobby and a 42-card turn in both looks. Not checked: a real TV.
