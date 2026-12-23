@@ -7667,3 +7667,8 @@ Same ask from Tom. Every game that had only a metal frame round dark glass now h
   List), a 3D rock, paper and scissors (Rock Paper Showdown), cue cards (Who Said That?).
 - Pieces: `tools/clips/restkit.py` (one picture each, `--only name`), styles at the end of css/plates.css. The TV views of nine games gained a class
   with the step's name; nothing else in the games changed. PLATES_V 8.
+- Bigger boards had made the words smaller. Boards with room now show their contents larger and rooms of up to eight get larger score plates; in the
+  main step of each game the words are mostly 80 to 105% of their size before (Inner Clock 70%, its time is on the dial).
+- Checked: unit tests; every step with 6 players, main steps with 3 and full rooms; frame rate the same as before; the phone screens that scroll at
+  375x667 with 8 players (Stone Face, Mix-Up Monster, Who Said That?) scroll the same on main; customers' screens compared in ten games, no change.
+  Not checked: a real TV, sound.
