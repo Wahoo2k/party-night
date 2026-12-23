@@ -7990,3 +7990,26 @@ Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz a
 The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissors, the freeze game, the clue-and-dial game and the card bluffing game
 (`hunt`, `ducks`, `copycat`, `rps`, `freeze`, `meld`, `bluffcards`).
 - Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+- 23 Dec, small rooms on admin-linked TVs (batch 10 of the unreleased-games play-test): bigger cards and text in The Cookie Jar and Face Down with few players, bigger copies in Draw What I Say when there are one or two, its "Picture 1 of 6" line moved off the board's top rail, bigger names in Mix-Up Monster with up to five monsters, and Category Crasher's face no longer touches the line under it. Checked in pictures at 960×540; the one-or-two-copies size was not seen with real drawings, and no real TV was used.
+
+## 23 Dec: play-test of the customer games, batch 6
+- Who Said That?, Two Truths and a Lie: the TRUE stamp hung out of the bottom of its card; it is centered and tilted like the LIE stamp.
+- GOAT Toss: a player who had walked away still got a free first toss every round and won a test game. After one whole round without a
+  choice they sit out ("Sitting out" on their pen) until they toss again. `s.idle` in js/games/ducks.js.
+- "1 watching" sat at the top right over the clock and the last player's points; during a game it is a line in the join badge.
+- Read the Room, Head to Head: the two faces on the seesaw sat on top of the question.
+- The TV's "Underdog boost" promised an extra Steal in every game whose twist is Double down only; no game has a Steal since 19 Dec. It
+  says what they get (test/twists.test.js).
+
+## 23 Dec 2026: the TV clock no longer restyles the panel; one layout less at each new step
+- `:has()` rules on `.panel`, `.stage` and `.scores` made any text change inside them (the clock, once a second) restyle the
+  whole box. They are classes now: `hasfinal` (spin), `hasstory`/`hastwo`/`hascard` (werewolf), `haspens` (ducks), `tipped`
+  (first-game tip) and `many15` (15+ score chips), the last two set in `js/tv.js`. `test/hasrule.test.js` fails a new one.
+- The score row's `railed` class goes on right after the game draws (`railScores`), before anything is measured; it used to
+  go on later and the whole screen was laid out twice.
+- Computer slowed 10×, Flicker Phrase: styling and layout per new step about 170-200 → 45-60 ms; once-a-second panel passes gone.
+- Checked: text size and place on 247 screens of all 63 games, old against new, in Smooth mode (242 the same; 5 with small
+  moves in the middle of an animation), 42 screens with the admin look or 16 players (the same); all unit tests; spin and
+  letters browser tests. Werewolf's end screen was not compared. Not yet measured on the onn.
+- onn, Crowd Says demo, 50 s twice each, for the earlier change (keepdom) on against off: blocked time 478/805 against
+  1286/1057 ms, frames over 50 ms 24/35 against 56/38; average frame rate the same (54).

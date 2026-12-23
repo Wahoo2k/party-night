@@ -1833,7 +1833,7 @@ function twWatch() {
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
-  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
+  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: ${t.jamCfg || t.sharp ? 'one more of each twist' : 'an extra Double down'}!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
   if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot(downShot(e)), t.each); });
   const ek = 'e' + t.n;
@@ -2241,7 +2241,7 @@ function guideTip() {
   const tip = g.guide(host.state);
   const p = app.querySelector('.panel'), html = `<b>💡 First game</b> ${esc(tip || '')}`, old = p?.querySelector(':scope > .guide');
   if (tip && old && old === p.lastElementChild && old.__tip === html) return;   // kept from the last draw
-  old?.remove(); if (!tip || !p) return;
+  old?.remove(); p?.closest('.stage')?.classList.toggle('tipped', !!tip); if (!tip || !p) return;
   p.insertAdjacentHTML('beforeend', `<div class="guide">${html}</div>`); p.lastElementChild.__tip = html;
 }
 
@@ -3763,9 +3763,17 @@ function drawGame() {
   const seen = fresh || keep ? null : sigsOf(app), kept = fresh || keep ? null : keepHeavy();
   added = null;
   try { writing(keep, () => game().renderTV(v, app)); } catch (e) { drawn = null; return plainStage(e); }
+  railScores();
   if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app, added); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);
 }
 function plainStage(e) { gameFault(e, 'draw'); app.innerHTML = `<div class="stage"><div class="panel"><h1>${esc(game().meta.name)}</h1><p>Keep playing on your phones.</p></div></div>`; }
+// Scores sit along the bottom as a row of players when the game has a plain score list beside its panel. Done as soon as a
+// game has drawn, before anything is measured: added later, it made the TV lay the whole screen out a second time.
+function railScores() {
+  const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
+  if (sc) { stg.classList.add('railed'); const n = sc.querySelectorAll('.srow').length; sc.classList.toggle('many', n > 8); sc.classList.toggle('many15', n > 14); }
+  return sc;
+}
 function render0() {
   if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (roundWipe)
   sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
@@ -3812,7 +3820,6 @@ function render0() {
   document.body.classList.toggle('nohow', !host.settings.howto || (host.played?.[host.gameId] || 0) > 1);
   const badge = document.getElementById('aud') || Object.assign(document.createElement('div'), { id: 'aud' });
   if (!badge.isConnected) document.body.append(badge);
-  badge.hidden = !host.audience.length && !watching();
   badge.textContent = [host.audience.length ? `👥 ${host.audience.length} watching` : '', watching() ? `📺 ${watching()} remote screen${watching() === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
   // The join code stays on screen all game, so anyone can join late or get back in after a dropped connection.
   let jq = document.getElementById('joinqr');
@@ -3822,6 +3829,11 @@ function render0() {
   // full screen"). Full size again at the end, when people come and go.
   jq.classList.toggle('mini', !!host.state && host.state.phase !== 'over');
   if (!jq.hidden && jq.dataset.code !== host.code) { jq.dataset.code = host.code; jq.innerHTML = `<div class="qr">${qr(joinUrl())}</div><span>Join or rejoin<b>${host.code}</b></span>`; }
+  // Who is watching goes under the join code during a game: on its own at the top right it covered the clock and the last
+  // player's points (GOAT Toss, play-test 23 Dec).
+  let wn = jq.querySelector('.jwatch'); if (!wn) { wn = Object.assign(document.createElement('small'), { className: 'jwatch' }); jq.querySelector('span')?.append(wn); }
+  if (wn.textContent !== badge.textContent) wn.textContent = badge.textContent;
+  badge.hidden = !badge.textContent || (!!host.state && !jq.hidden);
   let vb = document.getElementById('vetobar');
   if (!vb) { vb = Object.assign(document.createElement('div'), { id: 'vetobar' }); document.body.append(vb); }
   vb.hidden = !host.state;
@@ -3842,11 +3854,9 @@ function render0() {
   app.querySelectorAll('button[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
   if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent && !b.matches('.ghost[data-host=next]')); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
-  // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.
-  const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
-  if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
+  const sc = onStage ? railScores() : null;
   stageFit(app, !!onStage, `${host.gameId}|${host.state?.phase ?? host.screen}|${host.state?.round ?? ''}`);
-  if (sc && onStage) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
+  if (sc) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.
   clearTimeout(refitA); clearTimeout(refitB);
   if (onStage) { refitA = setTimeout(() => stageFit(app, true), 700); refitB = setTimeout(() => stageFit(app, true), 3600); }
