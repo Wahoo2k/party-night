@@ -7642,6 +7642,11 @@ Tom took all the recommendations ("Go with your recs").
 - Website half (nothing changes outside that app): js/play.js hands joining and leaving to the app; watch.html inside a store app leaves out the
   locked-game screen, which showed prices when the TV was a browser; `.well-known/apple-app-site-association`.
 - App Store text, reviewer notes, privacy answers: `iosapp/STORE.md`. Nothing submitted.
+- Checked: all unit tests, `test/iosapp.test.js` (new), `test/iphoneapp-e2e.mjs` (new), airplay, joining, notv and watch browser tests; both
+  editions bundle; the App Store edition compiles (Xcode 27.2) and holds none of the family parts. In the simulator an iPhone, a small iPhone
+  and an iPad opened a link to a real room on the live site, joined as "Tom" and followed the TV to "Ready to play". A link that arrives in the
+  first seconds while the app is still opening can be lost (seen once on a slow machine). Not checked: a real iPhone or iPad, the camera, taps
+  inside the app, vibration, sound, lock and unlock, "Back to room", the family edition's new folder in the simulator.
 
 ## 23 Dec: more on-screen content for 12 games, and lists that no longer come back early (everyone)
 Tom: more questions and prompts for every game, "prioritize ones that won't require more credit". Everything here is only shown, never read
