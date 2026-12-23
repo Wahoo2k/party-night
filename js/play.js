@@ -5,6 +5,7 @@ import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
+import { phoneLine } from './lanes.js';
 import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
 import { buzz, toApp } from './sfx.js';
 import { avatarUrl } from './avatars.js';
@@ -42,6 +43,7 @@ let appRoom = '';   // the room the app was last told about, for its "Back to ro
 let pid = null;
 let room = null;
 let lastView = '', autoV = null, autoG = null, autoT = 0;   // autoV/G/T: ?autoplay test phones
+window.__view = () => lastN;   // tests: the number of the last screen this phone got
 // Phones pick up a new version by themselves too, between games: on the join screen, in the lobby or after a game,
 // never while someone is typing. Checked every few minutes and when the phone comes back to the app. A reloaded
 // phone rejoins its room by itself.
@@ -110,6 +112,7 @@ const OUTSIDE_ROOM = ['kicked', 'full'];
 function onMessage(m) {
   // The TV moved to a new room and is taking everyone with it.
   if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
+  if (m?.t === 'ok' && m.to === pid) { heard = Date.now(); return; }   // the TV is there and this screen is up to date
   if (!m || m.t !== 'view' || m.to !== pid) return;
   if (m.enc) {
     // Decrypt in arrival order; drop anything older than what we've already shown.
@@ -1008,12 +1011,13 @@ async function join() {
   // A reload must come back to this room, not to the one in an older link (a typed code, or a TV that changed rooms).
   try { const u = new URL(location.href); if (u.searchParams.has('code') && u.searchParams.get('code') !== code) { u.searchParams.set('code', code); history.replaceState(null, '', u); } } catch {}
   app.innerHTML = `<div class="panel"><h2>Joining ${esc(code)}…</h2><p class="muted">Make sure the TV is showing this room code.</p></div>`;
-  room = await openRoom(code, onMessage, s => {
+  room = await phoneLine({ open: openRoom, code, pid, onMessage, onStatus: s => {
     statusEl.textContent = s === 'live' ? `${myFace && myFace[0][0] !== '~' ? myFace[0] + ' ' : ''}${name} · ${code}` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
     statusEl.dataset.s = s;
-  });
+  } });
   if (!keys) { try { keys = await newKeys(); if (keys) store.set('pg-keys', keys); } catch { keys = null; } }
-  let said = 0; const ping = () => { said = Date.now(); room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined }); };
+  let said = 0; const ping = () => { said = Date.now(); room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined,
+    h: lastView && lastN ? lastN : undefined, q: heard && Date.now() - heard < 8000 ? 1 : undefined }); };   // h: the number of the screen it has; q: only checking in, no answer needed (private lines only)
   ping();
   clearInterval(hello);
   // Keep saying hello: it re-syncs after either side refreshes. Fast until the TV answers. And at least every 10 s however

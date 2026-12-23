@@ -6,6 +6,8 @@ import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
 import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, FOR_TWO, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
+import { tvLines } from './lanes.js';
+import { LANES } from './config.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
 import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, packOf, FREE, saleDay, packState, PASS_ON_SALE } from './packs.js';
 import { track, watchErrors, flags, markTeam } from './track.js';
@@ -143,7 +145,11 @@ const wipe = { el: null, hold: 0, ready: false, at: 0, game: '', from: '' };
 const viewNow = () => Math.max(Date.now(), coverUntil);
 const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
+let lines = null;   // private lines, one per phone (js/lanes.js); null while the switch is off
+const linesOn = () => host.settings.lanes ?? (LANES || tq.has('lanes'));
+const toPhone = (pid, msg) => { if (!lines?.send(pid, msg)) room?.send(msg); };
 let lastSent = {};
+const sentN = {};   // the number of the last screen sent to each phone: it says that number when it checks in
 // The TV's key pair for private messages (kept across refreshes and new rooms).
 let hostKeys = store.get('pg-host-keys');
 if (!hostKeys) newKeys().then(k => { hostKeys = k; if (k) store.set('pg-host-keys', k); sendViews(true); }).catch(() => {});
@@ -764,7 +770,7 @@ function holdScores() {
       // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
       // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Flicker Phrase's Solve it
       // looked live and did nothing; Tom, 6 Dec).
-      if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); } catch {} }
+      if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); sentN[p.pid] = 0; } catch {} }
     }
   }
   ss.key = key;
@@ -854,6 +860,7 @@ function flashLead(name) {
 }
 let phoneHold = 0; window.__ss = () => ({ ...scoreShow, now: Date.now(), phoneHold });
 window.__st = () => host.state;   // tests and screenshots read the phase
+window.__sent = pid => sentN[pid];   // tests compare it with the phone's window.__view()
 // A game that moves its own players between updates (Pie Panic) asks for a full update when something only it saw
 // happens (the pie changed hands), and stops its clock while the game is paused or the host is still explaining.
 document.addEventListener('cc-changed', () => { if (host.state && !host.paused) changed(); });
@@ -1069,8 +1076,12 @@ const flagLog = (() => { try { return store.get('pg-flags') || []; } catch { ret
 const PHONE_HOST = tq.has('phonehost') && parent !== window;   // ?away= and ?gone= (seconds) shorten the waits for tests
 const lastSeen = {}, AWAY_MS = (+tq.get('away') || 30) * 1000, GONE_MS = (+tq.get('gone') || 120) * 1000, bootAt = Date.now();
 const idleFor = p => Date.now() - (lastSeen[p.pid] || bootAt - GONE_MS + Math.min(20000, GONE_MS));   // after a TV restart, 20 seconds to check back in
+let sweptAt = Date.now();
 setInterval(() => {
-  let ch = false;
+  let ch = false; const slept = Date.now() - sweptAt > 30000; sweptAt = Date.now();
+  // This TV was asleep, not the phones: everyone gets time to check in. (On private lines a phone checks in every 10 s at
+  // most, where it used to ask every 2.5 s through a reveal, so a waking TV removed players more often.)
+  if (lines && slept) for (const p of [...host.players, ...host.audience]) if (!p.left) lastSeen[p.pid] = sweptAt;
   for (const p of [...host.players]) {
     if (p.bot) continue;
     const idle = idleFor(p), away = idle > AWAY_MS;
@@ -1473,11 +1484,11 @@ function sendViews(force) {
 
 // Views go out encrypted for that one phone whenever both sides have keys.
 function sendView(p, view) {
-  if (!p.pub || !hostKeys) return room.send({ t: 'view', to: p.pid, view });
-  const n = ++viewSeq;
+  if (!p.pub || !hostKeys) return toPhone(p.pid, { t: 'view', to: p.pid, view });
+  const n = (sentN[p.pid] = ++viewSeq);
   sendQ[p.pid] = (sendQ[p.pid] || Promise.resolve()).then(async () => {
     const key = await sharedKey(hostKeys.priv, p.pub);
-    room?.send({ t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view }) });
+    toPhone(p.pid, { t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view }) });
   }).catch(() => {});
 }
 
@@ -1538,6 +1549,7 @@ const SET_PAGES = {
     + setOpen('addtestbot', 'Add a test bot', `Fills a seat in any game. In the room now: ${host.players.filter(p => p.bot).length}`, 'Add')
     + (host.players.some(p => p.bot) ? setOpen('clearbots', 'Remove bots', 'Sends every bot home', 'Remove') : '')
     + (owned().admin || tq.has('cliplab') ? setOpen('cliplab', 'Clip test', 'Measures how smoothly this screen plays clips', 'Run') + setOpen('kicklab', 'Shoot-out test', 'Medal Rush penalties: pictures against live 3D', 'Run') : '')
+    + (owned().admin ? setOnOff('lanes', 'Private lines', 'Each phone gets its own line to this TV: far fewer messages', linesOn()) : '')
     + (FLAG_ROW() ? setOnOff('flags', 'Flag button on phones', 'Phones can flag a moment, with a note', host.settings.flags) : ''),
 };
 const settingsTabs = () => SET_TABS.filter(t => t[0] !== 'test' || TEST_TAB());
@@ -1932,7 +1944,24 @@ function endBeat(then) {
   setTimeout(() => { if (!shut) addEventListener('keydown', key, true); }, 1200); el.onclick = close; setTimeout(close, ms);
   return true;
 }
-function onMessage(m) {
+// A phone that knows about private lines is given one; the line is ready → tell it (and give it its screen if it is on it).
+function offerLine(m) {
+  const pid = m.pid, p = lines && [...host.players, ...host.audience].find(x => x.pid === pid);
+  if (!p || (p.pub && !samePub(p.pub, cleanPub(m.pub)))) return;
+  if (!p.lane) { p.lane = 1; save(); }   // kept, so a TV that reloads opens the lines again at once
+  lines.want(pid);
+}
+function lineLive(pid, up) {
+  const p = up && lastSent[pid] && [...host.players, ...host.audience].find(x => x.pid === pid);
+  if (p) sendView(p, JSON.parse(lastSent[pid]));   // only this phone's: a room of 20 coming back at once must not redraw everyone's 20 times
+  if (up !== 'yes') room?.send({ t: 'lane', to: pid });
+}
+function fromRoom(m) {
+  if (typeof m?.pid === 'string') lines?.heardOnRoom(m.pid);
+  onMessage(m);
+  if (m?.t === 'hello' && m.lane && typeof m.pid === 'string') offerLine(m);
+}
+function onMessage(m, line = false) {
   if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   lastSeen[m.pid] = Date.now();
   if (m.t !== 'bye') { const back = host.players.find(p => p.pid === m.pid && p.away); if (back) { back.away = back.left = false; changed(); } }   // back again: at once, not at the next check
@@ -1942,7 +1971,7 @@ function onMessage(m) {
     // The character this phone had last time (Tom, 30 Nov): it gets it back if nobody here has it.
     if (m.face && FACES.some(f => f[0] === m.face)) (host.wantFace ||= {})[m.pid] = m.face;
     if (typeof m.draw === 'string' && DRAW_OK.test(m.draw)) (host.wantDraw ||= {})[m.pid] = m.draw;
-    if (kicked.has(m.pid)) return room.send({ t: 'view', to: m.pid, view: { phase: 'kicked' } });
+    if (kicked.has(m.pid)) return toPhone(m.pid, { t: 'view', to: m.pid, view: { phase: 'kicked' } });
     let p = host.players.find(x => x.pid === m.pid);
     const aud = host.audience.find(x => x.pid === m.pid);
     const pub = cleanPub(m.pub);
@@ -1950,6 +1979,12 @@ function onMessage(m) {
     // A hello for an existing player must carry that player's own key; anything else is someone else using their id.
     if (known?.pub && !samePub(known.pub, pub)) return;
     if (known && !known.pub && pub && !host.state) known.pub = pub;
+    // On a private line a phone checks in with the number of the screen it has: nothing new costs one small answer, or none.
+    if (line && known) {
+      const same = m.h && lastSent[m.pid] && m.h === sentN[m.pid], settled = aud ? host.state || !seatFree() : p.face && (host.state || p.locked || raw === p.asked);
+      if (!m.q && (same || Date.now() < phoneHold)) toPhone(m.pid, { t: 'ok', to: m.pid });
+      if (same && settled) return;
+    }
     const others = [...host.players, ...host.audience].filter(x => x !== p && x !== aud).map(x => x.name);
     // Someone in the audience gets a seat as soon as there's room in the lobby.
     if (aud && !host.state && seatFree()) {
@@ -1995,6 +2030,7 @@ function onMessage(m) {
     const text = cleanAct({ type: 'answer', text: String(m.text || '').slice(0, 70) }, host.settings.kids)?.text?.replace(/[<>{}\[\]\\`]/g, '').trim();
     if (p && !host.state && text && text.length > 5 && !isRude(text) && (host.custom = host.custom || []).filter(c => c.pid === m.pid).length < 3 && host.custom.length < 24) { host.custom.push({ pid: m.pid, text }); lastSent[m.pid] = null; changed(); }
   } else if (m.t === 'bye') {
+    lines?.drop(m.pid);
     host.audience = host.audience.filter(x => x.pid !== m.pid);
     if (!host.state) host.players = host.players.filter(x => x.pid !== m.pid);
     else { const p = host.players.find(x => x.pid === m.pid); if (p) { p.away = p.left = true; lastSeen[p.pid] = 1; } }   // their seat and score wait for them; the room doesn't
@@ -3016,7 +3052,7 @@ function hostAction(a) {
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };
-    try { room?.send({ t: 'move', code: next }); } catch {}
+    try { room?.send({ t: 'move', code: next }); lines?.all({ t: 'move', code: next }); } catch {}
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
   }
@@ -3029,6 +3065,7 @@ function hostAction(a) {
   if (a === 'smooth') { nextMode(); return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { const was = host.settings.notimers ? 'off' : host.settings.relaxed ? 'relaxed' : 'normal', next = { normal: 'relaxed', relaxed: 'off', off: 'normal' }[was]; host.settings.relaxed = next === 'relaxed'; host.settings.notimers = next === 'off'; heldKey = ''; save(); return render(); }   // Normal → Relaxed → Off
+  if (a === 'lanes') { host.settings.lanes = !linesOn(); save(); connect(); return render(); }
   if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
   if (a === 'sock') { host.settings.sock = host.settings.sock === false; save(); return render(); }
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
@@ -3096,7 +3133,7 @@ function hostAction(a) {
   if (a === 'canceledit') { editing = null; return render(); }
   if (a === 'kick' && editing) {
     const p = host.players.find(x => x.pid === editing);
-    if (p && !p.bot) { kicked.add(p.pid); room?.send({ t: 'view', to: p.pid, view: { phase: 'kicked' } }); }
+    if (p && !p.bot) { kicked.add(p.pid); toPhone(p.pid, { t: 'view', to: p.pid, view: { phase: 'kicked' } }); setTimeout(() => lines?.drop(p.pid), 1500); }
     host.players = host.players.filter(x => x.pid !== editing);
     editing = null;
     return changed();
@@ -3789,14 +3826,18 @@ window.ccKey = key => {
   at.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
 };
 async function connect() {
-  room?.close();
+  room?.close(); lines?.close(); lines = null;
   lastSent = {};
   try { render(); } catch (e) { if (!host.state) throw e; dropGame(e); render(); }   // a saved game that can't be drawn must not keep the TV off the air
   screenRoom?.close(); screenRoom = null;
   openRoom(host.code + '-tv', onScreenMsg).then(r => (screenRoom = r)).catch(() => {});
   if (PHONE_HOST) { try { parent.postMessage({ pg: 'host', code: host.code }, location.origin); } catch {} }
   tellApp({ t: 'room', code: host.code });
-  room = await openRoom(host.code, onMessage, s => {
+  if (linesOn()) {
+    lines = tvLines({ open: openRoom, code: host.code, onMessage: m => onMessage(m, true), onLive: lineLive });
+    for (const p of [...host.players, ...host.audience]) if (p.lane && !p.bot) lines.want(p.pid, 'maybe');
+  }
+  room = await openRoom(host.code, fromRoom, s => {
     statusEl.textContent = s === 'live' ? `Room ${host.code} · connected` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
     statusEl.dataset.s = s;
     if (s === 'live') sendViews(true);

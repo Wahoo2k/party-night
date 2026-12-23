@@ -7777,6 +7777,20 @@ Tom, after seeing how Big Potato's Scrawl gets its laughs: "Yes do that."
 - Checked: unit tests (new ones for the reader), `test/sketch-e2e.mjs`, pictures of the TV (both looks, 1280x720) and phones at 390x844 and
   375x667 (nothing scrolls). Not checked: a real TV or phone, the clip by ear, nine or more players in pictures.
 
+## 23 Dec: private lines between the TV and each phone (OFF for everyone; Tom: "My TV only, then decide")
+Every message used to go to everyone in the room, and Supabase bills each delivery. `js/lanes.js` gives each phone a channel of its own.
+- **Off:** `LANES` in js/config.js is false. Only the TV has a switch: Settings → Testing → Private lines (admin-linked screens), or `?lanes`. Phones follow it.
+- A phone says it can use a line, the TV offers one, and the phone leaves the room channel. No answer on the line for 5 s: back to the room channel. An old phone or an
+  old TV page stays on the room channel. A TV that reloads opens the lines again at once. At most 60 lines a TV; anyone past that stays on the room channel.
+- On a line, a check-in says the number of the screen the phone has; an unchanged screen isn't sent again. Same encryption as before.
+- With lines on, a TV waking from sleep gives everyone time to check in before it removes anyone.
+- Messages a minute, 8 phones playing (shared → lines): Trivia Board 2,905 → 629, Crowd Pleaser 2,890 → 647, Nice Try 2,195 → 444, Letter Lists 1,840 → 388,
+  Map Dart 1,209 → 248. Medal Rush 2,527 → 601 (another run with a busier event: 1,595 on lines). Crowd Pleaser with 16: 10,853 → 1,262. Busiest second with 8,
+  outside Medal Rush: 126 to 243 → 28 to 54. The free plan allows 100 a second for the whole project.
+- Delay on the live service, from a page on Tom's Mac with 9 test connections: press to answer 38 ms either way (slowest 5%: 55 → 48 ms).
+- Tools: `tools/fakert.mjs` (a stand-in for Supabase Realtime for browser tests), `tools/msgmeter.mjs` (counts messages), `test/lanes-e2e.mjs`.
+- Checked: unit tests; `lanes-e2e` (14 cases: the Settings switch, lost connections, reloads, late join, old pages, refused line, lost messages, new code, 20 phones); 12 joining and
+  reconnecting browser tests, off and on; two whole games on lines. Not checked: a real phone or TV, a phone locked in a pocket, a night on the live service.
 ## 23 Dec: the room no longer waits for someone who has left (every game, everyone)
 Found while play-testing the unreleased games: when a player left mid-game the TV waited out their clock on every step, and a step with no
 clock sat there until someone pressed Next. In the simulator Category Crasher took 13 minutes in place of 3, Closest Wins 11 in place of 3.
@@ -7889,3 +7903,13 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
   there in 1971 without driving), emperor penguin about 3.5 feet (was nearly 4), diving falcon "well over 100 mph" (200 is disputed). No order changed.
 - Checked: most of the 23 Dec sets against Wikipedia; everyday sizes, weights and times were judged by reading. Unit tests and Sort It Out in the browser.
 - Bridge Out has its own rendered winner scene: the bridge holds and the truck drives across.
+## 23 Dec 2026 (play-test of the unreleased games, batch 3: rooms of 10 to 20)
+- Closest Wins with ten or more different guesses: wider lanes in rows, bettors shown as their characters, the repeated rule hidden. Deep Cut with many
+  answers: the whole answer shows (long ones on two lines) with bigger names. Top of the List with seven or more: the player list is two columns, so
+  the board is no longer tall and tiny. Hint Squad and House Divided: bigger small text; score strip readable at 15 to 20.
+- House Divided phone with 13 or more players: the player buttons go six across, so a small phone no longer scrolls; "NO 2" stays on one line.
+- Checked: all unit tests, crew and estimate e2e, TV pictures at 960×540, real pages with bots. Closest Wins' and Deep Cut's full boards were checked with
+  made-up answers. Not seen on a real TV or phone. Admin TVs only (none of these games is on sale).
+- Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
+- Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
+  ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.
