@@ -7819,3 +7819,5 @@ Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, th
 - Flicker Phrase: TOOTHBRUSH, SEAHORSE, DENTIST'S OFFICE; a board-game brand and "koala bear" replaced.
 - Fill in the Funny: seven prompts out: two hotel ones (one had been removed on 11 Dec as not family-friendly and came back), five near-repeats
   about boats, ships and roller coasters. U.S. spelling: canceled, mustache. Letter Lists: "Afro wig" is now "Antlers".
+## 23 Dec: privacy page names Cloudflare (everyone)
+- Tom approved the line: Cloudflare serves the game's sounds and runs the web address. "Last updated" is 23 December. An attorney has not read the wording.
