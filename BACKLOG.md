@@ -7954,6 +7954,16 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
 - Crowded Floe's title: the northern lights ended in a hard-edged box behind the name; the clip and its still now fade out at the sides and top
   (retouched frame by frame, not rendered again; a new render from the Blender scene needs a wider light curtain).
 
+## 23 Dec: highlight reels, six more (admin TVs only)
+Deep Cut: the answer most players shared, the deepest finds. Fair Point: the best case and the best comeback. Trivia Board: a confident wrong answer, the
+most valuable right one. Brain Teasers: the one nobody cracked, the one the fewest did. A to Boom: the word the room threw out, the best word, the last one
+standing. Flicker Phrase: a solve that was not, the most one letter earned.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
+
+## 23 Dec: highlight reels, six more, team games included, and Groan Town's new winner scene (admin TVs only)
+Bump Off, Lob Squad, Name Jar, Picture Charades, Bridge Out and Werewolf. A team win (`teamCeremony` in js/tv.js) now hands over to the reel like a player's
+win does. Groan Town: a roadside DINER sign stands at the left and nothing sits behind the winner's face any more.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: play-test of the customer games, batch 4
 - Silly Story: a player's word that opens a sentence gets a capital; the phone keyboard no longer capitalizes words that land mid-sentence.
 - Fill in the Funny (partner prompts): same for a blank in the middle ("we got Interpretive dance"). Name Jar: the keyboard capitalizes each word of a name.
@@ -7964,6 +7974,11 @@ fool's gold, the claim jumper, the biggest find. Sort It Out: the list furthest 
   game's `phoneHelp`). Tucked Away: bigger side text, and "Easy finds" only when somebody found them. Sketchy Alibi: the accused's face no longer covers
   "The case against", round line bigger. Fair Point: the round line no longer sits on the newspaper's rule while writing.
 
+## 23 Dec: highlight reels, seven more (admin TVs only), and a Tile Trail fix for everyone
+Crowd Pleaser, Tile Trail, Medal Rush, Slow Getaway, Tucked Away, Haunted Quiz and Top of the List.
+- Fixed for everyone: Tile Trail's Word Wall threw an error on a redraw, because the new "keep what has not changed" drawing (js/keepdom.js) leaves the wall in
+  place and its empty spot is gone.
+- Checked: unit tests, browser tests, pictures with 6 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: play-test of the customer games, batch 5
 - Tile Trail: the letters are a third bigger on the TV while the clock runs.
 - Title cards of the team games: the title is white (Name Jar's was peach on orange).

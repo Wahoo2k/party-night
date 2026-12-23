@@ -4,6 +4,7 @@
 // and the fewer people who would think of it, the more it scores: 10 for the one everybody says, 100 for a deep
 // cut. Two players with the same answer split it.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames } from './say.js';
 import { isRude } from '../names.js';
 import { PROMPTS, TIERS, POINTS, FINDS, SAYS, LAYER } from './deepcut-bank.js';
@@ -81,6 +82,8 @@ function reveal(s, now) {
   const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.tier >= RARE && r.dup < 2, pts: r.pts }])));
   rows.forEach(r => (r.pts += extra[r.pid]));
   const said = rows.filter(r => r.name);
+  for (const r of said) if (r.tier >= RARE && r.dup < 2) (s.reel ||= []).push({ p: s.order[s.i], pid: r.pid, name: r.name, tier: r.tier });   // for the highlight reel
+  { const c = Object.entries(count).sort((a, b) => b[1] - a[1])[0]; if (c && c[1] > 1) (s.reel ||= []).push({ p: s.order[s.i], same: rows.filter(r => r.name === c[0]).map(r => r.pid), name: c[0] }); }
   s.result = { before, rows, top: said.length ? Math.max(...said.map(r => r.tier)) : -1, dups: said.some(r => r.dup > 1) };
   s.settled = false; s.settleAt = now + revealMs(new Set(said.map(r => r.name)).size);   // one beat per answer, however many said it
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -244,4 +247,16 @@ export function renderPhone(v, el, send) {
 export function phoneHelp(v) {
   if (v.phase === 'answer') return v.answered ? { wait: true } : { now: 'Type one answer. The rarer it is, the deeper it digs.' };
   return v.phase === 'reveal' ? { wait: true } : null;
+}
+
+// The highlight reel (js/reel.js): the answer most players shared, then the deepest finds, one per player while there is a choice.
+export function reelPicks(s) {
+  const all = s.reel || [], same = all.filter(x => x.same).sort((a, b) => b.same.length - a.same.length)[0], out = [];
+  for (const x of all.filter(x => !x.same).sort((a, b) => b.tier - a.tier)) if (out.length < 2 && !out.some(o => o.pid === x.pid)) out.push(x);
+  return [same, ...out.reverse()].filter(Boolean);
+}
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => x.same ? quote({ kick: 'Not a deep cut', ask: PROMPTS[x.p].q, text: show(x.name), mid: `${x.same.length} players said it`, crowd: x.same.map(p => nameOf(s, p)), mood: 'sad', foot: 'Half points each' })
+    : quote({ kick: i === k.length - 1 ? 'The deepest cut of the game' : 'Way down deep', ask: PROMPTS[x.p].q, text: show(x.name), by: [nameOf(s, x.pid)], byLine: 'Dug up by', foot: `Down among the ${TIERS[x.tier].toLowerCase()}`, end: 'cheer' }));
 }

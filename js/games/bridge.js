@@ -6,6 +6,7 @@
 // Physics and gaps: bridge-kit.js. Drawing: bridge-draw.js. The TV works out every crossing before showing it, so the
 // score never depends on how smoothly the picture runs.
 import { esc } from '../ui.js';
+import { quote } from '../reel.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { LEVELS, TRUCKS, PIECES, KINDS, HOLD, FPS, STEP, clean, cost, price, refuse, spots, hasJoint, joints, crossing, preview, makeRun, stepRun } from './bridge-kit.js';
 import { art, artCount, onArt, fit, still, built, standing, truck, bolt, piece, place, GREEN, RED, SLACK } from './bridge-draw.js';
@@ -106,6 +107,12 @@ function score(s) {
     if (R.ok) s.stat[pid].ok++; if (hit) s.stat[pid].hits++;
     return { pid, ok: R.ok, dist: R.dist, left, own: own * x, caught: bon * x, sab: sab * x, got: (own + bon + sab) * x };
   }).sort((a, b) => b.got - a.got);
+  for (const { pid } of s.players) {   // for the highlight reel
+    const R = s.runs[pid];
+    if (R.blame && R.by) (s.reel ||= []).push({ kind: 'bolt', pid, by: R.by, dist: Math.round(R.dist) });
+    else if (!R.ok && bridge(s, pid).length) (s.reel ||= []).push({ kind: 'fell', pid, dist: Math.round(R.dist) });
+    if (R.ok) (s.reel ||= []).push({ kind: 'thrift', pid, left: (B - cost(bridge(s, pid))) / B });
+  }
 }
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
@@ -444,4 +451,16 @@ function hands(cv) {
   cv.addEventListener('pointermove', e => { if (!PH.drag) return; const g = at(e); if (!g) return; const D = PH.drag, to = target(g, D.from); const same = to && to[0] === D.from[0] && to[1] === D.from[1]; const nx = same ? null : to; if (String(nx) !== String(D.to)) { D.to = nx; drawPhone(); } });
   cv.addEventListener('pointerup', () => { const D = PH.drag; if (!D) return; PH.drag = null; if (D.to) add(D.from, D.to); else PH.sel = D.from; drawPhone(); });
   cv.addEventListener('pointercancel', () => { PH.drag = null; drawPhone(); });
+}
+
+// The highlight reel (js/reel.js): the bridge that gave way closest to the far side, the one loose bolt that did it, and the thriftiest bridge that held.
+export function reelPicks(s) {
+  const all = s.reel || [], top = (k, by) => all.filter(x => x.kind === k).sort(by)[0];
+  return [top('fell', (a, b) => b.dist - a.dist), top('bolt', (a, b) => b.dist - a.dist), top('thrift', (a, b) => b.left - a.left)].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'fell' ? quote({ kick: x.dist >= 60 ? 'So close to the other side' : 'Not quite a bridge', text: `Made it ${x.dist}% of the way`, by: [N(x.pid)], byLine: 'Built by', foot: 'Splash!' })
+    : x.kind === 'bolt' ? quote({ kick: 'One loose bolt', text: 'Down it went', by: [N(x.by)], byLine: 'Loosened by', crowd: [N(x.pid)], mood: 'sad', foot: `It was ${N(x.pid)}’s bridge` })
+    : quote({ kick: 'The smartest bridge of the game', text: x.left > 0.01 ? `Held with ${Math.round(x.left * 100)}% of the money left` : 'It held', by: [N(x.pid)], byLine: 'Built by', foot: 'All the way across', end: 'cheer' }));
 }

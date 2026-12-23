@@ -4,6 +4,7 @@
 // and the NOPE stamp, two misses; 7 Dec, Tom's picks: the new name, the everyone-at-once opener, the Scramble instead
 // of a one-guess steal, our own sounds and colours, prompts as open sentences).
 import { esc, payCard } from '../ui.js';
+import { quote } from '../reel.js';
 import { QUESTIONS } from './crowd-bank.js';
 import { freshFirst, remember } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
@@ -159,6 +160,7 @@ function guess(s, pid, text, now) {
   const idx = match(text, question(s).a);
   const fresh = idx >= 0 && !s.revealed.includes(idx);
   s.guessLog.push({ pid, text: String(text || '').slice(0, 30), hit: fresh });
+  if (String(text || '').trim() && (fresh || idx < 0)) (s.reel ||= []).push(fresh ? { q: s.qs[s.r], i: idx, pid } : { q: s.qs[s.r], pid, text: String(text).trim().slice(0, 30) });   // for the highlight reel
   s.shout = { pid, text: String(text || '').slice(0, 30), hit: fresh, idx: fresh ? idx : -1 };
   s.turnIdx[s.control]++;
   if (fresh) {
@@ -516,3 +518,13 @@ export function renderPhone(v, el, send) {
 export function audienceView(s, pid) { return ['open', 'play', 'scramble', 'roundEnd'].includes(s.phase) ? audQuiz(s, 'c' + s.r, pid, `${question(s).q} Which team takes this round?`, TEAMS, s.phase !== 'roundEnd') : null; }
 export function audienceAct(s, pid, a) { if (['open', 'play'].includes(s.phase) && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'c' + s.r, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'roundEnd' ? audQuizLine(s, 'c' + s.r) : ['open', 'play'].includes(s.phase) ? 'Audience: pick the team that takes this round' : ''; }
+
+// The highlight reel (js/reel.js): an answer the survey had never heard of, and the hardest answer anyone found.
+export function reelPicks(s) {
+  const all = (s.reel || []).filter(x => QUESTIONS[x.q]), pts = x => QUESTIONS[x.q].a[x.i][1], miss = all.filter(x => x.i === undefined).sort((a, b) => b.text.length - a.text.length)[0], rare = all.filter(x => x.i !== undefined).sort((a, b) => pts(a) - pts(b))[0];
+  return [miss && { kind: 'miss', ...miss }, rare && { kind: 'rare', ...rare }].filter(Boolean);
+}
+export function reel(s) {
+  return reelPicks(s).map(x => x.kind === 'miss' ? quote({ kick: 'Not on the board', ask: QUESTIONS[x.q].q, text: x.text, by: [nameOf(s, x.pid)], byLine: 'Guessed by', foot: 'Worth a try' })
+    : quote({ kick: 'The hardest answer anyone found', ask: QUESTIONS[x.q].q, text: QUESTIONS[x.q].a[x.i][0], by: [nameOf(s, x.pid)], byLine: 'Found by', foot: `Worth just ${QUESTIONS[x.q].a[x.i][1]}, and still on the board`, end: 'cheer' }));
+}
