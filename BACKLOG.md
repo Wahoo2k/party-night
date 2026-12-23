@@ -7819,8 +7819,9 @@ Only four games had a reel before the podium. Four more now play one, in front o
   Deep Cut accepts more fairy tales, songs, drinks and ice creams. Color Fetch and Crowd Pleaser: three lines made kinder or safer.
 - Recorded (361 lines, 12,286 characters, 0 failed): everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
   Top of the List, 38 Closest Wins questions, and the two missing Going Once openings.
-- Still unrecorded, so only on the branch more-content-spoken: 56 Closest Wins questions and 40 Somewhere Between scales. Never
-  merge them without clips. The host reads a year in Closest Wins as a plain number ("one thousand nine hundred..."); fix that before recording the year questions.
+- Second recording the same day (204 lines, none failed): the other 56 Closest Wins questions (204 in all) and 40 Somewhere Between scales (170).
+  Nothing is left waiting on the branch more-content-spoken.
+- The host now says a year in Closest Wins as a year ("nineteen sixty-seven"), not as a plain number; the 24 older year answers were recorded again.
 ## 23 Dec: fact check of the on-screen questions added since 11 December (everyone)
 - Read all of about 1,580 screen-only items plus the 19 Dec batch. Doubtful facts in the host-read ones were looked up; plain ones were judged by reading.
 - Sort It Out: the ant is now smaller than the ladybug on paper too, the Space Station is 17,500 mph everywhere, "The original King Kong" and
