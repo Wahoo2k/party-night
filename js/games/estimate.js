@@ -258,11 +258,11 @@ export function tick(s, now = Date.now()) {
 }
 
 const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
-const fmt = (n, q = '') => (n === null || n === undefined ? '—' : /^In what year/.test(q) ? String(n) : Number(n).toLocaleString());   // a year has no comma (narration keeps its text: the clips are found by it)
+const fmt = (n, q = '') => (n === null || n === undefined ? '—' : /^In what year/.test(q) ? String(n) : Number(n).toLocaleString());   // a year has no comma, so the host says it as a year too
 export function narration(s) {
   if (s.phase === 'answer') return `${s.q === 0 ? 'Welcome to Closest Wins! Nobody knows these exactly, so just make your best guess. ' : ''}${Q(s)[0]}`;
   if (s.phase === 'bet') return s.q === 0 ? 'Now bet on the guess you think is closest. The fewer people back it, the more it pays.' : line('bet');   // the rule in full once; the TV shows it every round
-  if (s.phase === 'reveal') return `The answer is ${s.result.answer.toLocaleString()}!`;
+  if (s.phase === 'reveal') return `The answer is ${fmt(s.result.answer, Q(s)[0])}!`;
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a name has no clip
   return '';
 }

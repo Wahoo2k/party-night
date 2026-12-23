@@ -7803,14 +7803,15 @@ Every page at 390x844, 360x640 and 1280x800; a live room, a phone joining it, th
 - `test/site.test.js` checks the numbers written in the pages, and in the promo, against js/packs.js; `test/shop-e2e.mjs` checks the account page.
 - Not checked: a real phone or TV, paying, the sign-in email. Prices, terms, privacy and server untouched.
 
-## 23 Dec: host-read content for 9 games, fact-checked (branch more-content-spoken)
+## 23 Dec: 227 new host-read questions, fact-checked and recorded (everyone)
 - Checked before recording. Real or Rubbish: 34 of 72 new statements repeated a Nice Try or Trivia Board fact, so they are out; eight more were
-  turned from rubbish into facts to keep the two about even (190 statements). Closest Wins lost two repeats (204). Fixed: Hell is a village,
+  turned from rubbish into facts to keep the two about even (190 statements). Closest Wins lost two repeats. Fixed: Hell is a village,
   the Edison note, the Netherlands' population, "total area" for the smallest states, Roman numerals no longer accept 100, 200…
   Deep Cut accepts more fairy tales, songs, drinks and ice creams. Color Fetch and Crowd Pleaser: three lines made kinder or safer.
-- Recorded first, within the credits left: everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
+- Recorded (361 lines, 12,286 characters, 0 failed): everything new in Real or Rubbish, Color Fetch, Crowd Pleaser, Bracket Battle, Going Once, Deep Cut and
   Top of the List, 38 Closest Wins questions, and the two missing Going Once openings.
-- Still unrecorded, so only on this branch: 56 Closest Wins questions and 40 Somewhere Between scales. Never merge them without clips.
+- Still unrecorded, so only on the branch more-content-spoken: 56 Closest Wins questions and 40 Somewhere Between scales. Never
+  merge them without clips. The host reads a year in Closest Wins as a plain number ("one thousand nine hundred..."); fix that before recording the year questions.
 ## 23 Dec: fact check of the on-screen questions added since 11 December (everyone)
 - Read all of about 1,580 screen-only items plus the 19 Dec batch. Doubtful facts in the host-read ones were looked up; plain ones were judged by reading.
 - Sort It Out: the ant is now smaller than the ladybug on paper too, the Space Station is 17,500 mph everywhere, "The original King Kong" and

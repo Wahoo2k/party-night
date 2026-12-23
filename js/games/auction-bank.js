@@ -135,7 +135,6 @@ export const THEMES = [
     combos: [['A wagon full of taffy', 'A candy catapult', 'Raining candy'], ['The high school marching band', 'Uncle Lou with a cowbell', 'Extra loud']] },
   // 23 Dec (Tom: "Build rounds, remove the rest"): these two sales are built from lots already recorded for the first
   // version of the game, so every lot name is spoken. Keep the names word for word or the host goes quiet on them.
-  // "Today you are building..." is not recorded for either one; the host goes straight on to the money.
   { id: 'wizard', build: 'a wizard\'s tower', clients: ['A wizard, 412 years old', 'An apprentice on day one', 'A dragon, downsizing', 'Two witches who share a kitchen'], missing: 'Nothing magic in it. It is just a tall house with bad stairs.',
     wants: [['🔮', 'full of magic'], ['🤫', 'mysterious'], ['😨', 'a little scary'], ['🛋️', 'cozy'], ['🧹', 'practical']],
     core: [['A lamp that may contain a genie', '🧞', [0, 1], 3], ['A wizard\'s hat, wizard not included', '🧙', [0, 3], 2], ['A crystal ball with a crack', '🔮', [0, 1], 1], ['A bag of magic beans, unverified', '🌱', [0], 2, 'Now verified. They are beans.']],
