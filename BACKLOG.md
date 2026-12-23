@@ -8056,3 +8056,6 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   Now 0 to 15%. js/games/away.js: nothing tapped for a whole round and nothing yet in this one = away; one tap and they are back.
   Stone Face: their automatic claim pays nothing. Noise Complaint: their noise is skipped. Odd Hand Out: never gets the odd card.
 - 23 Dec, Fair Point on admin-linked TVs: the audience line is readable (it was yellow on newsprint).
+
+## 23 Dec: play-test of the customer games, batch 10
+- Tonight's points: everybody on 0 "tied for third" (or second) and each got points, even someone who had left. No points for 0.

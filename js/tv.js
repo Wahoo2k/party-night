@@ -2797,7 +2797,7 @@ function countNight() {
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (Array.isArray(v.nightBonus)) v.nightBonus.filter(n => host.players.some(p => p.name === n)).forEach(n => { row(n).pts = (row(n).pts || 0) + 1; });   // a game's small extra (Werewolf's right ghost guesses, C142)
   if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
-  if (list && !ownEnd() && !alone && !nobody) list.forEach((p, i) => { if (!winners.includes(p.name) && place[i] <= 3 && place[i] > 1) row(p.name).pts = (row(p.name).pts || 0) + (place[i] === 2 ? 2 : 1); });   // tied places share the points
+  if (list && !ownEnd() && !alone && !nobody) list.forEach((p, i) => { if (!winners.includes(p.name) && place[i] <= 3 && place[i] > 1 && (lowWins() || !(p.score <= 0))) row(p.name).pts = (row(p.name).pts || 0) + (place[i] === 2 ? 2 : 1); });   // tied places share the points; scoring nothing is not a place (four people on 0 each got one, 23 Dec)
   t.games.push({ game: game().meta.name, winners });
   showBank(list);
   twoScore(winners);
