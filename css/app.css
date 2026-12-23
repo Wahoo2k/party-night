@@ -3284,7 +3284,8 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .caward small{display:block;color:#ffd166;font-weight:800;font-size:clamp(14px,calc(1.35*var(--vw,1vw)),26px)}
 .caward b{display:block;font-size:clamp(18px,calc(1.9*var(--vw,1vw)),36px);line-height:1.1}
 .caward span{display:block;color:#c9cdf0;font-size:clamp(12px,calc(1.1*var(--vw,1vw)),21px)}
-.ceremony.hasawards .cpods{transition:transform .8s 5.4s;transform-origin:50% 0}.ceremony.hasawards.first .cpods{transform:scale(.82)}
+/* counted from the winner stepping up (3.3 s): the podium has shrunk when the first award lands at 6.2 s */
+.ceremony.hasawards .cpods{transition:transform .8s 2.1s;transform-origin:50% 0}.ceremony.hasawards.first .cpods{transform:scale(.82)}
 .ceremony.hasawards p{animation-delay:9s}
 @keyframes awardin{0%{opacity:0;transform:translateY(40px) scale(.7) rotate(-3deg)}100%{opacity:1;transform:none}}
 /* ---------- reactions that rise from the sender's character; tomatoes arc and splat ---------- */

@@ -7917,6 +7917,7 @@ agreed on most. Category Crasher: the clues of the imposter nobody suspected.
 - The final results (with the next-game vote) flashed for about half a second between the final count and "And the winner is…".
   The end screen now stays hidden until the podium has faded in (`endUnwait` and `finalCount` in js/tv.js).
 - Hands Up: a tie on the last "Most likely to" gave two or three players the same award. Each title is now given once.
+- Podium: the first award covered the bottom of the podium for three seconds (the podium shrank too late). It makes room first now.
 - Title cards: a two-line title under a picture ran into the host's words and the buttons (A to Boom, Rock Paper Showdown). It shrinks to fit.
 - Noise Complaint: the four answers are a third larger on the TV.
 - `test/reel.test.js` failed about one run in six (a stock alibi starts with "Someone stole my identity"), which can stop a release; fixed.
