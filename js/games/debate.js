@@ -9,6 +9,7 @@ import { knock } from '../knock.js';
 import { isRude } from '../names.js';
 import { versusStage } from '../reveal.js';
 import { winnerLine } from './say.js';
+import { quote } from '../reel.js';
 import { bank, fresh } from './bot-brain.js';
 
 export const meta = {
@@ -303,6 +304,7 @@ function settleLine(s, now) {
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] = (s.scores[pid] || 0) + g;
   s.lastLine = { l, r, side, gain, move };
   (s.moves ||= []).push(move);
+  (s.cheer ||= [])[s.line] = Object.entries(s.pulls).filter(([pid, p]) => (s.sides[pid] ? p.r : p.l) > 0).map(([pid]) => [pid, s.sides[pid]]);   // who pulled which way on this line
   if (side >= 0) { const w = pair(s)[side]; (s.ropeWon ||= {})[w] = (s.ropeWon[w] || 0) + Math.abs(move); }
   s.line++;
   if (s.line < LINES) { s.phase = 'after'; s.round++; s.deadline = now + TIMES.after; }
@@ -312,6 +314,7 @@ function settleLine(s, now) {
     // The mic drop (review pick #25, 19 Dec): the winner's line that swung the rope furthest their way.
     const ms = s.moves.slice(-LINES); let mic = null;
     if (side2 >= 0) ms.forEach((m, k) => { const toward = side2 ? m : -m; if (toward > 0 && (!mic || toward > mic.by)) mic = { k, by: toward }; });
+    if (mic && !s.lines[mic.k][side2].late) (s.reel ||= []).push({ topic: s.topics[s.i], side: side2, by: pair(s)[side2], text: s.lines[mic.k][side2].text, swing: mic.by, got: (s.cheer[mic.k] || []).filter(([, d]) => d === side2).map(([pid]) => pid) });   // for the highlight reel
     s.result = { side: side2, mic: mic && { text: s.lines[mic.k][side2].text, name: nameOf(s, pair(s)[side2]) } }; s.phase = 'verdict'; s.verdictAt = now; s.round++; s.deadline = now + TIMES.verdict;
   }
 }
@@ -471,4 +474,15 @@ export function renderPhone(v, el, send) {
   clearInterval(pull.timer);
   if (v.phase === 'after') { const L2 = v.lastLine; el.innerHTML = `${topic}<h2>${L2.side < 0 ? 'Dead heat!' : `${esc(v.names[L2.side])} takes it`}</h2>${v.debater ? '' : `<p class="say">${v.paid ? `Your side won the pull: +${v.paid}` : v.pick !== null && L2.side >= 0 && v.pick !== L2.side ? 'The other side pulled harder. Next line coming up.' : 'Next line coming up.'}</p>`}`; return; }
   if (v.phase === 'verdict') el.innerHTML = `${topic}<h2 class="${v.debater && v.winner === v.side ? 'win' : ''}">${v.winner < 0 ? 'A tie!' : v.debater ? (v.winner === v.side ? 'You won the debate!' : 'The rope went the other way') : `Point taken: ${esc(v.names[v.winner])}`}</h2><p class="muted">${v.score.toLocaleString()} points</p>`;
+}
+
+// The highlight reel (js/reel.js): the lines that moved the rope furthest, best last, one per debater while there is a choice.
+export function reelPicks(s) {
+  const all = [...(s.reel || [])].sort((a, b) => b.swing - a.swing), out = [];
+  for (const x of all) if (out.length < 3 && !out.some(o => o.by === x.by)) out.push(x);
+  return out.reverse();
+}
+export function reel(s) {
+  const k = reelPicks(s);
+  return k.map((x, i) => { const t = TOPICS[x.topic]; return quote({ kick: i === k.length - 1 ? 'The line of the game' : 'This one moved the rope', ask: `${t[0]}${/[?!.]$/.test(t[0]) ? '' : ':'} “${t[1 + x.side]}”`, text: x.text, by: [nameOf(s, x.by)], byLine: 'Argued by', crowd: x.got.map(p => nameOf(s, p)), foot: x.got.length === 1 ? 'One player pulled for it' : `${x.got.length} players pulled for it`, end: 'cheer' }); });
 }

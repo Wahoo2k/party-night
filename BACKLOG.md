@@ -7879,6 +7879,12 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Checked: every phone screen of all 33 unreleased games at 375×667 with 10 players (only Sort It Out scrolled; nothing now); pictures at 960×540
   with 10 bots of each changed game. Not checked: a real TV or phone.
 - Bump Off has its own rendered winner scene (`tools/clips/podium2.py`; Groan Town, Lob Squad, Bridge Out, Slow Getaway and Medal Rush are rendering).
+
+## 23 Dec: highlight reels for six more games (admin TVs only)
+Eighteen games now have one. Rope a Point: the lines that moved the rope furthest. Silly Story: the favorite words, in their sentence. Odd Hand Out:
+the only one who saw it, and the odd one out who fooled the most. House Divided: offers that split the room exactly on target. Hands Up: what the room
+agreed on most. Category Crasher: the clues of the imposter nobody suspected.
+- Checked: unit tests (3 to 10 players), browser tests, pictures with 6 and 12 players. Not checked: a real TV, the sounds, frame rate.
 ## 23 Dec: play-test of every game a customer can get, batch 2 (everyone)
 - Score cards that need two rows split evenly (16 players stood as 15 and one alone underneath). `evenRows` in js/tv.js, for every game.
 - Going Once: "Your mom, who is being supportive, takes a look" (a comma). Hands Up: the TV said "If they read your friend right"; now "a friend".
@@ -7896,6 +7902,7 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Sort It Out: air fryer 2006 (was 2010), France about 69 million, Indonesia almost 290 million, "First rover drives on Mars" (Soviet rovers got
   there in 1971 without driving), emperor penguin about 3.5 feet (was nearly 4), diving falcon "well over 100 mph" (200 is disputed). No order changed.
 - Checked: most of the 23 Dec sets against Wikipedia; everyday sizes, weights and times were judged by reading. Unit tests and Sort It Out in the browser.
+- Bridge Out has its own rendered winner scene: the bridge holds and the truck drives across.
 ## 23 Dec 2026 (play-test of the unreleased games, batch 3: rooms of 10 to 20)
 - Closest Wins with ten or more different guesses: wider lanes in rows, bettors shown as their characters, the repeated rule hidden. Deep Cut with many
   answers: the whole answer shows (long ones on two lines) with bigger names. Top of the List with seven or more: the player list is two columns, so
@@ -7904,3 +7911,5 @@ The 30 games on sale or free, played by bots on the real pages as a customer see
 - Checked: all unit tests, crew and estimate e2e, TV pictures at 960×540, real pages with bots. Closest Wins' and Deep Cut's full boards were checked with
   made-up answers. Not seen on a real TV or phone. Admin TVs only (none of these games is on sale).
 - Nugget Hunt, The Last Claim with seven or more players: the results are two columns, so the board stays wide (names were about 5 px at 960×540).
+- Brain Teasers with seven or more solvers: names and points about twice as big, in rows. Captions no longer show doubled punctuation
+  ("What is it?.", "Washington, D.C.."); the recorded clips keep their spelling, so the voice is unchanged.

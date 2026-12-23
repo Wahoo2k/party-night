@@ -5,6 +5,7 @@
 import { esc, resultBeat, peekChip, payCard, nameList } from '../ui.js';
 import { voterFaces, spotRowAttrs, SPOT_GAP } from '../reveal.js';
 import { line, winnerLine, winnerSay, nth } from './say.js';
+import { quote } from '../reel.js';
 import { freshFirst, remember } from './cards.js';
 import { knock } from '../knock.js';
 
@@ -233,6 +234,8 @@ function tally(s, now) {
   s.caught = caught;
   const by = pid => Object.entries(s.votes).filter(([, v]) => v === pid).map(([p]) => nameOf(s, p));
   s.result = { caught, caughtN: caughtIds.length, oddN: odd.length, final: odd.length > 1, got, counts: s.players.map(p => ({ name: p.name, n: n[p.pid] || 0, by: by(p.pid), top: sus.includes(p.pid), faker: caughtIds.includes(p.pid) })).filter(c => c.n).sort((a, b) => a.n - b.n), tie: !sus.length && leaders.length > 1, right: right.map(p => nameOf(s, p)), rightIds: right, last, pts };
+  // For the highlight reel: one odd hand, and how many saw it.
+  if (odd.length === 1 && Object.keys(s.votes).length > 1) (s.reel ||= []).push({ odd: odd[0], room: s.text, card: s.twin, caught, right, wrong: Object.keys(s.votes).filter(p => p !== odd[0] && !right.includes(p)) });
   const aud = Object.values(s.aud || {});
   s.result.aud = aud.length ? { right: aud.filter(v => oddOf(s).includes(v)).length, of: aud.length } : null;
   s.result.at = now + lastBeatAt(s.result) + 500;
@@ -417,4 +420,17 @@ export function audienceView(s, pid) {
 export function audienceAct(s, pid, a) {
   if (s.phase !== 'vote' || a?.type !== 'aud' || s.scores[a.pick] === undefined) return;
   (s.aud ||= {})[pid] = a.pick;
+}
+
+// The highlight reel (js/reel.js): the best eye (the only one who saw it), and the odd one out who fooled the most people, last.
+export function reelPicks(s) {
+  const all = s.reel || [], best = all.filter(x => !x.caught && x.wrong.length > 1).sort((a, b) => a.right.length - b.right.length || b.wrong.length - a.wrong.length)[0];
+  const eye = all.find(x => x !== best && x.right.length === 1 && x.wrong.length > 1);
+  return [eye && { kind: 'eye', ...eye }, best && { kind: 'fooled', ...best }].filter(Boolean);
+}
+export function reel(s) {
+  const N = p => nameOf(s, p);
+  return reelPicks(s).map(x => x.kind === 'eye'
+    ? quote({ kick: `Only ${N(x.right[0])} saw it`, ask: `Everyone else: ${x.room}`, text: x.card, by: [N(x.odd)], byLine: 'The odd card went to', crowd: [N(x.right[0])], mood: 'wow', end: 'cheer', ms: 5400 })
+    : quote({ kick: x.right.length ? `${N(x.odd)} fooled almost everyone` : `Nobody suspected ${N(x.odd)}`, ask: `Everyone else: ${x.room}`, text: x.card, by: [N(x.odd)], byLine: 'The odd card went to', crowd: x.wrong.map(N), mood: 'wow', foot: `${x.wrong.length} of ${x.wrong.length + x.right.length} voted for the wrong player`, ms: 5400 }));
 }

@@ -82,6 +82,7 @@ export function caption(text, ms) {
   if (typeof document === 'undefined' || !document.body?.classList.contains('tv')) return;
   clearTimeout(capTimer);
   if (!text || !captionsOn) { capEl?.classList.remove('on'); return; }
+  text = String(text).replace(/([?!])\.(?!\.)|(?<!\.)\.\.(?!\.)/g, (m, q) => q || ".");   // "What is it?." and "Washington, D.C..": the clips carry that spelling, the screen shouldn't
   if (!capEl || !capEl.isConnected) { capEl = document.createElement('div'); capEl.id = 'caption'; capEl.setAttribute('aria-live', 'polite'); document.body.append(capEl); }
   capEl.textContent = text; capEl.classList.add('on');
   if (ms) capTimer = setTimeout(() => capEl.classList.remove('on'), ms);

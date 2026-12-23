@@ -491,4 +491,4 @@ def sign(i):
             ball('sgn%d%d' % (q, r_), 0.06, (q * (w / 2 + e * 0.55), 0.02, r_ * (h / 2 + e * 0.5)), trim, pl)
     U = Vector((0, 0, -5 if lo else 5)); f = lambda n: n - 8 + S
     key(pl, f(8), location=P + U, rotation_euler=(0, D(-5), 0)); key(pl, f(17), location=P - U * 0.03, rotation_euler=(D(-6), D(2.2), 0)); key(pl, f(22), location=P + U * 0.008, rotation_euler=(D(4), D(-1.4), 0)); key(pl, f(28), location=P, rotation_euler=(0, D(0.5), 0)); key(pl, f(34), rotation_euler=(0, 0, 0)); key(pl, f(69), location=P, rotation_euler=(0, 0, 0)); key(pl, f(72), location=P - U * 0.03); key(pl, f(81), location=P + U); ease_all(pl)
-    spot('sgl', (1.2, d - 5, 4.6), tuple(P), 620, SET.get(i, {}).get('light', '#FFE2B8'), 46, 0.9); sc.frame_start, sc.frame_end = S, S + 77
+    spot('sgl', (1.2, d - 5, 4.6), tuple(P), SET.get(i, {}).get('sign', 620), SET.get(i, {}).get('light', '#FFE2B8'), 46, 0.9); sc.frame_start, sc.frame_end = S, S + 77
