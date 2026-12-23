@@ -32,7 +32,7 @@ export const KINDS = {
   color: ['A color', 'purple', ['orange', 'green', 'pink', 'gold']],
   job: ['A job', 'plumber', ['clown', 'dentist', 'pirate', 'astronaut']],
   sound: ['A silly sound', 'boing', ['honk', 'splat', 'whoosh', 'meep']],
-  person: ['Someone in this room', '', ['the tallest person here', 'whoever is holding the remote']],
+  person: ['Someone in this room', '', ['the tallest person here', 'whoever has the remote']],
 };
 
 // Each story: a title and its text. {kind} marks a blank; the same kind can appear more than once (each is its own blank).

@@ -152,7 +152,7 @@ export function narration(s) {
 export function cue(s) {
   if (s.phase === 'brief') return { sound: 'fanfare', wait: 2600, title: 'Going Once', sub: `Build ${theme(s).build}` };
   if (s.phase === 'sold') return { sound: s.sold.to ? 'whoosh' : 'stamp', wait: s.sold.to ? 1200 : 700 };   // the gavel sounds as it lands (hammerHtml)
-  if (s.phase === 'inspect') return s.at === 0 ? { sound: 'drumroll', wait: 1800, title: 'The Inspection', sub: THEMES[s.theme].clients[s.client] + ' takes a look' } : { sound: 'whoosh', wait: 500 };
+  if (s.phase === 'inspect') return s.at === 0 ? { sound: 'drumroll', wait: 1800, title: 'The Inspection', sub: THEMES[s.theme].clients[s.client].replace(/^(.*, .*)$/, '$1,') + ' takes a look' } : { sound: 'whoosh', wait: 500 };
   if (s.phase === 'bid') return { sound: 'whoosh', wait: 400 };
   if (s.phase === 'duel') return s.d === 0 ? { sound: 'fanfare', wait: 2200, title: 'Head to Head', sub: 'Two builds. One vote.', listen: 3000 } : { sound: 'whoosh', wait: 400 };
   if (s.phase === 'duelEnd') return { sound: s.duelRes.win ? 'cheer' : 'stamp', wait: 500 };

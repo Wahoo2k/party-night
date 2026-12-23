@@ -6,6 +6,8 @@ import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
 import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, FOR_TWO, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
+import { tvLines } from './lanes.js';
+import { LANES } from './config.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
 import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, packOf, FREE, saleDay, packState, PASS_ON_SALE } from './packs.js';
 import { track, watchErrors, flags, markTeam } from './track.js';
@@ -144,7 +146,11 @@ const wipe = { el: null, hold: 0, ready: false, at: 0, game: '', from: '' };
 const viewNow = () => Math.max(Date.now(), coverUntil);
 const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
+let lines = null;   // private lines, one per phone (js/lanes.js); null while the switch is off
+const linesOn = () => host.settings.lanes ?? (LANES || tq.has('lanes'));
+const toPhone = (pid, msg) => { if (!lines?.send(pid, msg)) room?.send(msg); };
 let lastSent = {};
+const sentN = {};   // the number of the last screen sent to each phone: it says that number when it checks in
 // The TV's key pair for private messages (kept across refreshes and new rooms).
 let hostKeys = store.get('pg-host-keys');
 if (!hostKeys) newKeys().then(k => { hostKeys = k; if (k) store.set('pg-host-keys', k); sendViews(true); }).catch(() => {});
@@ -472,10 +478,10 @@ function afterHtml() {
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const rk = i => top.findIndex(p => lab(p) === lab(top[i])) + 1;   // tied players share a step here too (play-through, 5 Dec: a tie for first showed one of them on the second step)
   const tp = !top.length && teamEnd() ? teamPods(tvView()) : null;
-  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 && !solo ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span>${solo ? '' : `<em>${rk(i)}</em>`}</div>`; }).join('')}</div>` : '';
+  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces" style="--tc:${t.who.length < 5 ? 2 : t.who.length < 7 ? 3 : t.who.length < 13 ? 4 : 5}">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 && !solo ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span>${solo ? '' : `<em>${rk(i)}</em>`}</div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
   const recapBtn = (host.tally?.games.length || 0) >= 2 ? '<button class="endcard" data-host="recap"><span class="aart all">🎬</span><span class="atext"><small>The night so far</small><b>Recap</b></span></button>' : '';
-  const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+  const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Browse</small><b>All games</b></span></button>`;
   // With a podium, the end screen covers the game board after the ceremony (Tom, 30 Nov: the podium is the last thing
   // shown): this game's top three, tonight's standings for everyone, and what's next.
   if (pod) {
@@ -485,13 +491,13 @@ function afterHtml() {
     const half = Math.ceil(tn.length / 2), tnOrder = tn.length > 8 ? Array.from({ length: tn.length }, (_, j) => (j % 2 ? half + (j - 1) / 2 : j / 2)).filter(i => i < tn.length) : tn.map((_, i) => i);
     const tnr = i => tn.findIndex(([, r]) => (r.pts || 0) === (tn[i][1].pts || 0) && (r.wins || 0) === (tn[i][1].wins || 0)) + 1;   // level players share a place
     const games = host.tally?.games.length || 0;
-    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''} ${tn.length > 8 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tnOrder.map(i => { const [n, r] = tn[i], f = faceOf(n); return `<div class="tnrow ${tnr(i) === 1 ? 'lead' : ''}"><em>${tnr(i)}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${tnr(i) === 1 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''} ${tn.length > 8 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tnOrder.map(i => { const [n, r] = tn[i], f = faceOf(n); return `<div class="tnrow ${tnr(i) === 1 ? 'lead' : ''}"><em>${tnr(i)}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${tnr(i) === 1 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third. Each award adds 1.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
     // Kept calm (Tom, 5 Dec: "this screen really busy"): podium and tonight's table, the next-game choices, and the
     // recap and prizes as two small buttons underneath. Tonight's best moments live in the Recap.
     void moms;
     const extra = `${recapBtn ? '<button class="btn ghost small" data-host="recap">🎬 Recap of the night</button>' : ''}${canCrank ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}`;
-    const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+    const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Browse</small><b>All games</b></span></button>`;
     return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: ${solo ? 'your score' : 'final results'}</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
   }
   return `<div class="after">${line}${cards}
@@ -765,7 +771,7 @@ function holdScores() {
       // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
       // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Flicker Phrase's Solve it
       // looked live and did nothing; Tom, 6 Dec).
-      if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); } catch {} }
+      if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); sentN[p.pid] = 0; } catch {} }
     }
   }
   ss.key = key;
@@ -855,6 +861,7 @@ function flashLead(name) {
 }
 let phoneHold = 0; window.__ss = () => ({ ...scoreShow, now: Date.now(), phoneHold });
 window.__st = () => host.state;   // tests and screenshots read the phase
+window.__sent = pid => sentN[pid];   // tests compare it with the phone's window.__view()
 // A game that moves its own players between updates (Pie Panic) asks for a full update when something only it saw
 // happens (the pie changed hands), and stops its clock while the game is paused or the host is still explaining.
 document.addEventListener('cc-changed', () => { if (host.state && !host.paused) changed(); });
@@ -1086,8 +1093,12 @@ const flagLog = (() => { try { return store.get('pg-flags') || []; } catch { ret
 const PHONE_HOST = tq.has('phonehost') && parent !== window;   // ?away= and ?gone= (seconds) shorten the waits for tests
 const lastSeen = {}, AWAY_MS = (+tq.get('away') || 30) * 1000, GONE_MS = (+tq.get('gone') || 120) * 1000, bootAt = Date.now();
 const idleFor = p => Date.now() - (lastSeen[p.pid] || bootAt - GONE_MS + Math.min(20000, GONE_MS));   // after a TV restart, 20 seconds to check back in
+let sweptAt = Date.now();
 setInterval(() => {
-  let ch = false;
+  let ch = false; const slept = Date.now() - sweptAt > 30000; sweptAt = Date.now();
+  // This TV was asleep, not the phones: everyone gets time to check in. (On private lines a phone checks in every 10 s at
+  // most, where it used to ask every 2.5 s through a reveal, so a waking TV removed players more often.)
+  if (lines && slept) for (const p of [...host.players, ...host.audience]) if (!p.left) lastSeen[p.pid] = sweptAt;
   for (const p of [...host.players]) {
     if (p.bot) continue;
     const idle = idleFor(p), away = idle > AWAY_MS;
@@ -1490,11 +1501,11 @@ function sendViews(force) {
 
 // Views go out encrypted for that one phone whenever both sides have keys.
 function sendView(p, view) {
-  if (!p.pub || !hostKeys) return room.send({ t: 'view', to: p.pid, view });
-  const n = ++viewSeq;
+  if (!p.pub || !hostKeys) return toPhone(p.pid, { t: 'view', to: p.pid, view });
+  const n = (sentN[p.pid] = ++viewSeq);
   sendQ[p.pid] = (sendQ[p.pid] || Promise.resolve()).then(async () => {
     const key = await sharedKey(hostKeys.priv, p.pub);
-    room?.send({ t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view }) });
+    toPhone(p.pid, { t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view }) });
   }).catch(() => {});
 }
 
@@ -1555,6 +1566,7 @@ const SET_PAGES = {
     + setOpen('addtestbot', 'Add a test bot', `Fills a seat in any game. In the room now: ${host.players.filter(p => p.bot).length}`, 'Add')
     + (host.players.some(p => p.bot) ? setOpen('clearbots', 'Remove bots', 'Sends every bot home', 'Remove') : '')
     + (owned().admin || tq.has('cliplab') ? setOpen('cliplab', 'Clip test', 'Measures how smoothly this screen plays clips', 'Run') + setOpen('kicklab', 'Shoot-out test', 'Medal Rush penalties: pictures against live 3D', 'Run') : '')
+    + (owned().admin ? setOnOff('lanes', 'Private lines', 'Each phone gets its own line to this TV: far fewer messages', linesOn()) : '')
     + (FLAG_ROW() ? setOnOff('flags', 'Flag button on phones', 'Phones can flag a moment, with a note', host.settings.flags) : ''),
 };
 const settingsTabs = () => SET_TABS.filter(t => t[0] !== 'test' || TEST_TAB());
@@ -1715,10 +1727,13 @@ const viewKeyNow = () => { try { return viewKey(tvView()); } catch (e) { gameFau
 // ---------- twists, made impossible to miss ----------
 // When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
 // with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
-const shots = []; let shooting = false; const twSeen = new Set();
-function shot(x) { shots.push(x); if (!shooting) nextShot(); }
+const shots = []; let shooting = false; const twSeen = new Set(), twCalls = new Map();
+function shot(x) { if (document.querySelector('.ceremony.reel')) return; shots.push(x); if (!shooting) nextShot(); }
 function nextShot() {
-  const x = shots.shift(); if (!x) { shooting = false; return; }
+  // A twist being played is news only until its round is scored: one still waiting by then is dropped, not shown over the results.
+  let x = shots.shift(); while (x?.play !== undefined && (host.state?.tw?.n !== x.play || twSeen.has('e' + x.play))) x = shots.shift();
+  if (!x) { shooting = false; document.body.classList.remove('twhold'); return; }
+  if (x.names) { const n = x.names.length > 3 ? [...x.names.slice(0, 2), `${x.names.length - 2} more`] : x.names; x.text = `${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]} played a twist too!`; }
   shooting = true;
   const who = n => n && document.querySelector(`.stage [data-who="${CSS.escape(n)}"], .roster [data-who="${CSS.escape(n)}"], [data-who="${CSS.escape(n)}"]`);
   const A = who(x.from), B = who(x.to), mid = { x: innerWidth / 2, y: innerHeight * 0.42 };
@@ -1802,7 +1817,11 @@ function twWatch() {
   for (const pl of t.plays || []) {
     const k = 'p' + t.n + '.' + pl.pid; if (twSeen.has(k)) continue; twSeen.add(k);
     const A = nm(pl.pid), B = pl.target ? nm(pl.target) : '';
-    shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
+    // Two get the full announcement; everyone after that shares one short one (play-test, 23 Dec: with 20 players eleven double
+    // downs in a row stopped the clock for a minute). Each still wears the mark on their character.
+    const ck = 'c' + t.n, calls = twCalls.get(ck) || 0; twCalls.set(ck, calls + 1);
+    if (calls >= 2) { const sum = shots.find(y => y.names && y.play === t.n); if (sum) sum.names.push(A); else if (!twSeen.has(ck)) { twSeen.add(ck); shot({ play: t.n, names: [A], hold: 1600, self: true, icon: TW_ICON[pl.kind] || '🎲', land: 'stamp', tone: 'win' }); } continue; }
+    shot({ play: t.n, call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
@@ -1942,7 +1961,24 @@ function endBeat(then) {
   setTimeout(() => { if (!shut) addEventListener('keydown', key, true); }, 1200); el.onclick = close; setTimeout(close, ms);
   return true;
 }
-function onMessage(m) {
+// A phone that knows about private lines is given one; the line is ready → tell it (and give it its screen if it is on it).
+function offerLine(m) {
+  const pid = m.pid, p = lines && [...host.players, ...host.audience].find(x => x.pid === pid);
+  if (!p || (p.pub && !samePub(p.pub, cleanPub(m.pub)))) return;
+  if (!p.lane) { p.lane = 1; save(); }   // kept, so a TV that reloads opens the lines again at once
+  lines.want(pid);
+}
+function lineLive(pid, up) {
+  const p = up && lastSent[pid] && [...host.players, ...host.audience].find(x => x.pid === pid);
+  if (p) sendView(p, JSON.parse(lastSent[pid]));   // only this phone's: a room of 20 coming back at once must not redraw everyone's 20 times
+  if (up !== 'yes') room?.send({ t: 'lane', to: pid });
+}
+function fromRoom(m) {
+  if (typeof m?.pid === 'string') lines?.heardOnRoom(m.pid);
+  onMessage(m);
+  if (m?.t === 'hello' && m.lane && typeof m.pid === 'string') offerLine(m);
+}
+function onMessage(m, line = false) {
   if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   lastSeen[m.pid] = Date.now();
   if (m.t !== 'bye') { const back = host.players.find(p => p.pid === m.pid && p.away); if (back) { back.away = back.left = false; changed(); } }   // back again: at once, not at the next check
@@ -1952,7 +1988,7 @@ function onMessage(m) {
     // The character this phone had last time (Tom, 30 Nov): it gets it back if nobody here has it.
     if (m.face && FACES.some(f => f[0] === m.face)) (host.wantFace ||= {})[m.pid] = m.face;
     if (typeof m.draw === 'string' && DRAW_OK.test(m.draw)) (host.wantDraw ||= {})[m.pid] = m.draw;
-    if (kicked.has(m.pid)) return room.send({ t: 'view', to: m.pid, view: { phase: 'kicked' } });
+    if (kicked.has(m.pid)) return toPhone(m.pid, { t: 'view', to: m.pid, view: { phase: 'kicked' } });
     let p = host.players.find(x => x.pid === m.pid);
     const aud = host.audience.find(x => x.pid === m.pid);
     const pub = cleanPub(m.pub);
@@ -1960,6 +1996,12 @@ function onMessage(m) {
     // A hello for an existing player must carry that player's own key; anything else is someone else using their id.
     if (known?.pub && !samePub(known.pub, pub)) return;
     if (known && !known.pub && pub && !host.state) known.pub = pub;
+    // On a private line a phone checks in with the number of the screen it has: nothing new costs one small answer, or none.
+    if (line && known) {
+      const same = m.h && lastSent[m.pid] && m.h === sentN[m.pid], settled = aud ? host.state || !seatFree() : p.face && (host.state || p.locked || raw === p.asked);
+      if (!m.q && (same || Date.now() < phoneHold)) toPhone(m.pid, { t: 'ok', to: m.pid });
+      if (same && settled) return;
+    }
     const others = [...host.players, ...host.audience].filter(x => x !== p && x !== aud).map(x => x.name);
     // Someone in the audience gets a seat as soon as there's room in the lobby.
     if (aud && !host.state && seatFree()) {
@@ -2005,6 +2047,7 @@ function onMessage(m) {
     const text = cleanAct({ type: 'answer', text: String(m.text || '').slice(0, 70) }, host.settings.kids)?.text?.replace(/[<>{}\[\]\\`]/g, '').trim();
     if (p && !host.state && text && text.length > 5 && !isRude(text) && (host.custom = host.custom || []).filter(c => c.pid === m.pid).length < 3 && host.custom.length < 24) { host.custom.push({ pid: m.pid, text }); lastSent[m.pid] = null; changed(); }
   } else if (m.t === 'bye') {
+    lines?.drop(m.pid);
     host.audience = host.audience.filter(x => x.pid !== m.pid);
     if (!host.state) host.players = host.players.filter(x => x.pid !== m.pid);
     else { const p = host.players.find(x => x.pid === m.pid); if (p) { p.away = p.left = true; lastSeen[p.pid] = 1; } }   // their seat and score wait for them; the room doesn't
@@ -2306,7 +2349,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
-const WIN_SCENE = new Set(['agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
+const WIN_SCENE = new Set(['bumpoff', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
@@ -2335,7 +2378,9 @@ function reelOf() {
 }
 function playReel(r) {
   const el = document.createElement('div'); el.className = 'ceremony reel'; el.dataset.game = host.gameId;
+  if (worldOn()) { el.classList.add('inworld'); el.style.background = `linear-gradient(#0a0920b8,#0a0920d9),url(${worldArt()}) center/cover`; }   // in front of the game's own place, darkened
   el.innerHTML = r.html;
+  shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());   // a late twist announcement never covers the reel
   document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el })); coverUp(el);
   tap.fn?.('ceremony', [el.className, '', el.innerHTML, 0, r.ms]);
   const t0 = Date.now(), timers = r.beats.map(([ms, name]) => setTimeout(() => { if (sfx.on) play(name); }, ms));
@@ -2898,7 +2943,7 @@ function benchBots() {
 }
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
-  stand.game = ''; twSeen.clear(); shots.length = 0;
+  stand.game = ''; twSeen.clear(); twCalls.clear(); shots.length = 0;
   ceremonyOff?.(); uncover();   // Play again pressed on a phone while the podium was up: it left the podium over the new game (17 Dec sweep)
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
   if (locked(host.gameId)) { putAway(); host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it (20 Dec: Play again after the free try did nothing, the end screen stayed)
@@ -3027,7 +3072,7 @@ function hostAction(a) {
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };
-    try { room?.send({ t: 'move', code: next }); } catch {}
+    try { room?.send({ t: 'move', code: next }); lines?.all({ t: 'move', code: next }); } catch {}
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
   }
@@ -3040,6 +3085,7 @@ function hostAction(a) {
   if (a === 'smooth') { nextMode(); return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { const was = host.settings.notimers ? 'off' : host.settings.relaxed ? 'relaxed' : 'normal', next = { normal: 'relaxed', relaxed: 'off', off: 'normal' }[was]; host.settings.relaxed = next === 'relaxed'; host.settings.notimers = next === 'off'; heldKey = ''; save(); return render(); }   // Normal → Relaxed → Off
+  if (a === 'lanes') { host.settings.lanes = !linesOn(); save(); connect(); return render(); }
   if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
   if (a === 'sock') { host.settings.sock = host.settings.sock === false; save(); return render(); }
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
@@ -3107,7 +3153,7 @@ function hostAction(a) {
   if (a === 'canceledit') { editing = null; return render(); }
   if (a === 'kick' && editing) {
     const p = host.players.find(x => x.pid === editing);
-    if (p && !p.bot) { kicked.add(p.pid); room?.send({ t: 'view', to: p.pid, view: { phase: 'kicked' } }); }
+    if (p && !p.bot) { kicked.add(p.pid); toPhone(p.pid, { t: 'view', to: p.pid, view: { phase: 'kicked' } }); setTimeout(() => lines?.drop(p.pid), 1500); }
     host.players = host.players.filter(x => x.pid !== editing);
     editing = null;
     return changed();
@@ -3792,6 +3838,7 @@ function render0() {
   const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
   if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
   stageFit(app, !!onStage, `${host.gameId}|${host.state?.phase ?? host.screen}|${host.state?.round ?? ''}`);
+  if (sc && onStage) evenRows(sc);   // after the fit, which picks the stage's width and so how many cards a row holds
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.
   clearTimeout(refitA); clearTimeout(refitB);
   if (onStage) { refitA = setTimeout(() => stageFit(app, true), 700); refitB = setTimeout(() => stageFit(app, true), 3600); }
@@ -3799,6 +3846,15 @@ function render0() {
   // moment later and stayed too big, its right half off the screen (play-through, 6 Dec). Looked at again; refitted only if it sticks out.
   else refitA = setTimeout(() => { const r = app.getBoundingClientRect(); if (r.bottom > innerHeight - 4 || r.right > innerWidth + 1) fitScreen(app); }, 400);
   shareScreen();
+}
+
+// Score cards that don't fit one row split evenly: 16 players stood as 15 and one alone underneath (play-test, 23 Dec).
+function evenRows(sc) {
+  const all = [...sc.querySelectorAll(':scope>.srow')]; if (all.length < 9) return;
+  const tops = all.map(r => r.offsetTop), first = tops.filter(t => t === tops[0]).length, last = tops.filter(t => t === tops[tops.length - 1]).length;
+  if (first === all.length || last >= first - 1) return;
+  const per = Math.ceil(all.length / new Set(tops).size);   // as many rows as before, so the height stays the same
+  for (let i = per; i < all.length; i += per) all[i].insertAdjacentHTML('beforebegin', '<i class="srbreak"></i>');
 }
 
 // AirPlay (22 Dec): the iPhone app puts this page on the TV and keeps the phone for playing. The page tells the app which
@@ -3815,14 +3871,18 @@ window.ccKey = key => {
   at.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
 };
 async function connect() {
-  room?.close();
+  room?.close(); lines?.close(); lines = null;
   lastSent = {};
   try { render(); } catch (e) { if (!host.state) throw e; dropGame(e); render(); }   // a saved game that can't be drawn must not keep the TV off the air
   screenRoom?.close(); screenRoom = null;
   openRoom(host.code + '-tv', onScreenMsg).then(r => (screenRoom = r)).catch(() => {});
   if (PHONE_HOST) { try { parent.postMessage({ pg: 'host', code: host.code }, location.origin); } catch {} }
   tellApp({ t: 'room', code: host.code });
-  room = await openRoom(host.code, onMessage, s => {
+  if (linesOn()) {
+    lines = tvLines({ open: openRoom, code: host.code, onMessage: m => onMessage(m, true), onLive: lineLive });
+    for (const p of [...host.players, ...host.audience]) if (p.lane && !p.bot) lines.want(p.pid, 'maybe');
+  }
+  room = await openRoom(host.code, fromRoom, s => {
     statusEl.textContent = s === 'live' ? `Room ${host.code} · connected` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
     statusEl.dataset.s = s;
     if (s === 'live') sendViews(true);

@@ -118,7 +118,7 @@ export const HOT = [
   { q: 'Best smell?', o: ['Fresh bread', 'Cut grass', 'Rain', 'Campfire'] },
   { q: 'Best kind of pet name?', o: ['A human name like Steve', 'A food name', 'A tough name', 'A silly name'] },
   { q: 'Best night of the week?', o: ['Friday', 'Saturday', 'Sunday', 'Wednesday'] },
-  { q: 'Best way to eat an Oreo-style cookie?', o: ['Twist it open', 'Dunk it', 'Whole', 'Just the cream'] },
+  { q: 'Best way to eat a sandwich cookie?', o: ['Twist it open', 'Dunk it', 'Whole', 'Just the cream'] },
   { q: 'Best salad dressing?', o: ['Ranch', 'Italian', 'Caesar', 'Blue cheese'] },
   { q: 'Best toast topping?', o: ['Butter', 'Jam', 'Peanut butter', 'Avocado'] },
   { q: 'Best way to eat corn?', o: ['On the cob', 'Off the cob', 'Popcorn', 'Corn chips'] },
@@ -519,11 +519,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     deadline: Date.now() + TIMES.vote,
   };
   // Double down on your read (8 Dec, C077): stake a round; score in it and its points double, miss and lose 100.
-  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind), barAny: 'read the room or your friend right' });
+  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind), barAny: 'read the room or a friend right' });
   twRound(s, 1, Date.now());
   return s;
 }
-const barOf = kind => (kind === 'meter' ? 'guess the right share' : kind === 'mlt' || kind === 'duel' ? 'side with the room' : 'read your friend right');
+const barOf = kind => (kind === 'meter' ? 'guess the right share' : kind === 'mlt' || kind === 'duel' ? 'side with the room' : 'read a friend right');
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';

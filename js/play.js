@@ -5,6 +5,7 @@ import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
+import { phoneLine } from './lanes.js';
 import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
 import { buzz, toApp } from './sfx.js';
 import { avatarUrl } from './avatars.js';
@@ -42,6 +43,7 @@ let appRoom = '';   // the room the app was last told about, for its "Back to ro
 let pid = null;
 let room = null;
 let lastView = '', autoV = null, autoG = null, autoT = 0;   // autoV/G/T: ?autoplay test phones
+window.__view = () => lastN;   // tests: the number of the last screen this phone got
 // Phones pick up a new version by themselves too, between games: on the join screen, in the lobby or after a game,
 // never while someone is typing. Checked every few minutes and when the phone comes back to the app. A reloaded
 // phone rejoins its room by itself.
@@ -110,6 +112,7 @@ const OUTSIDE_ROOM = ['kicked', 'full'];
 function onMessage(m) {
   // The TV moved to a new room and is taking everyone with it.
   if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
+  if (m?.t === 'ok' && m.to === pid) { heard = Date.now(); return; }   // the TV is there and this screen is up to date
   if (!m || m.t !== 'view' || m.to !== pid) return;
   if (m.enc) {
     // Decrypt in arrival order; drop anything older than what we've already shown.
@@ -211,7 +214,7 @@ function render0(v) {
   plates(inGame && (v._world || PLATE_KIN[v.game]) ? v.game : '', v._world);
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
-  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url(art/world/${v.game}-s.jpg?v=${v._world})` : `url(art/${v.game}.jpg?v=${boxV(v.game)})` : 'none'); }
+  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url("${new URL(`art/world/${v.game}-s.jpg?v=${v._world}`, location.href)}")` : `url("${new URL(`art/${v.game}.jpg?v=${boxV(v.game)}`, location.href)}")` : 'none'); }
   const key = v.phase + (v.round || '');
   const isNew = key !== lastPhaseSeen;
   if (isNew) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
@@ -219,14 +222,17 @@ function render0(v) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
   if (key !== lastPhaseSeen) { lastPhaseSeen = key; if (v.alive && ['roles', 'night', 'vote'].includes(v.phase)) buzz([80, 60, 80]); }
   if (v.phase === 'audience') {
-    app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.over ? `${esc(v.game)} just finished.` : v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
-      ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
-      ${v.players.length ? `<p class="muted">Who are you rooting for? Your cheers rise from them on the TV.</p><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div>` : ''}
-      <p class="muted">Cheer them on! Your reactions float across the TV.</p>
+    // One screen, no scrolling (23 Dec: 141 to 557 px hung below a small phone): the vote first, then cheering; who you are
+    // rooting for folds to one line, and the screen tightens like the lobby does (fitLobby).
+    app.innerHTML = `<div class="panel audpanel"><h2>You're in the audience</h2><p class="say">${v.over ? `${esc(v.game)} just finished.` : v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
+      ${v.ask ? `<div class="audask ${v.ask.options.length >= 6 && v.ask.options.every(o => String(o.label).length <= 16) ? 'pairs' : ''}"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
+      ${v.players.length ? `<details class="lfold" id="audfold" ${foldOpen.audfold ? 'open' : ''}><summary>${v.fan ? `💖 Rooting for ${esc(v.fan)}` : '💖 Who are you rooting for?'}</summary><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div></details>` : ''}
+      <p class="muted audcheer">Cheer! Your reactions float across the TV${v.fan ? ` from ${esc(v.fan)}` : ''}.</p>
       <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${reactPic(e)}</button>`).join('')}</div>
-      <p class="muted small">Playing: ${v.players.map(esc).join(', ')}</p><button class="btn ghost" id="leave">Leave room</button></div>`;
+      <button class="btn ghost" id="leave">Leave room</button></div>`;
+    const af = app.querySelector('#audfold'); if (af) af.ontoggle = () => { foldOpen.audfold = af.open; fitReach(); };
     app.querySelectorAll('[data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e }); }));
-    app.querySelectorAll('[data-fan]').forEach(b => (b.onclick = () => room?.send({ t: 'fan', pid, name: v.fan === b.dataset.fan ? '' : b.dataset.fan })));
+    app.querySelectorAll('[data-fan]').forEach(b => (b.onclick = () => { foldOpen.audfold = false; room?.send({ t: 'fan', pid, name: v.fan === b.dataset.fan ? '' : b.dataset.fan }); }));
     app.querySelectorAll('[data-aud]').forEach(b => (b.onclick = () => send({ type: 'aud', pick: b.dataset.aud })));
     app.querySelector('#leave').onclick = leave;
     return;
@@ -844,6 +850,11 @@ const REACH = 'button, input, textarea, select, canvas, details, a[href], [data-
 let reachRO = null, reachRaf = 0;
 // The lobby fits one screen too (22 Dec): closer rows, then small name chips, then no game line and no "watch the TV" line.
 function fitLobby(panel) {
+  if (panel?.classList.contains('audpanel')) {
+    document.body.classList.remove('inlobby'); panel.classList.remove('au1', 'au2', 'au3', 'au4', 'au5');
+    for (const c of ['au1', 'au2', 'au3', 'au4', 'au5']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
+    return;
+  }
   document.body.classList.toggle('inlobby', !!panel?.querySelector(':scope > .lobbyend'));
   if (!document.body.classList.contains('inlobby')) return;
   panel.classList.remove('lb1', 'lb2', 'lb3');
@@ -1000,12 +1011,13 @@ async function join() {
   // A reload must come back to this room, not to the one in an older link (a typed code, or a TV that changed rooms).
   try { const u = new URL(location.href); if (u.searchParams.has('code') && u.searchParams.get('code') !== code) { u.searchParams.set('code', code); history.replaceState(null, '', u); } } catch {}
   app.innerHTML = `<div class="panel"><h2>Joining ${esc(code)}…</h2><p class="muted">Make sure the TV is showing this room code.</p></div>`;
-  room = await openRoom(code, onMessage, s => {
+  room = await phoneLine({ open: openRoom, code, pid, onMessage, onStatus: s => {
     statusEl.textContent = s === 'live' ? `${myFace && myFace[0][0] !== '~' ? myFace[0] + ' ' : ''}${name} · ${code}` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
     statusEl.dataset.s = s;
-  });
+  } });
   if (!keys) { try { keys = await newKeys(); if (keys) store.set('pg-keys', keys); } catch { keys = null; } }
-  let said = 0; const ping = () => { said = Date.now(); room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined }); };
+  let said = 0; const ping = () => { said = Date.now(); room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined,
+    h: lastView && lastN ? lastN : undefined, q: heard && Date.now() - heard < 8000 ? 1 : undefined }); };   // h: the number of the screen it has; q: only checking in, no answer needed (private lines only)
   ping();
   clearInterval(hello);
   // Keep saying hello: it re-syncs after either side refreshes. Fast until the TV answers. And at least every 10 s however
