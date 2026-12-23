@@ -14,5 +14,12 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.css'))) {
   const css = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, sel] of css.matchAll(/([^{}]+)\{/g)) if (sel.split(/,(?![^(]*\))/).some(s => !/body\.phone/.test(s) && /\.(panel|stage|scores)(?![\w-])[^\s>+~,]*:has\(/.test(s))) bad.push(f + ': ' + sel.trim().slice(0, 120));
 }
+// Nor may a rule reach inside a box picked by its inline style (.crew[style*="--n:5"] b): then every change of any element's
+// style rechecks every b on the screen, and fitting a game to the TV changes styles all the time (23 Dec: the admin look
+// restyled the whole screen twice at each fit). Give the box a class.
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.css'))) {
+  const css = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, sel] of css.matchAll(/([^{}]+)\{/g)) if (sel.split(/,(?![^(]*\))/).some(s => /\[style[^\]]*\][^\s>+~]*[\s>+~]+\S/.test(s.trim()))) bad.push(f + ': ' + sel.trim().slice(0, 120));
+}
 assert.deepEqual(bad, [], 'a bare or page-wide :has() slows every screen');
 console.log('hasrule ok');

@@ -409,7 +409,7 @@ function standingsDue() {
 function standings(list, then) {
   const now = [...list].sort((a, b) => b.score - a.score).slice(0, 8), before = [...now].sort((a, b) => (stand.order.indexOf(a.name) + 1 || 99) - (stand.order.indexOf(b.name) + 1 || 99));
   const max = Math.max(1, now[0].score), face = n => host.players.find(p => p.name === n)?.face;
-  const row = (p, i) => { const f = face(p.name), gain = p.score - (stand.scores[p.name] || 0); return `<div class="strow" data-n="${esc(p.name)}" style="--i:${i}"><i class="${hatOf(p.name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', gain > 0 ? 'happy' : gain < 0 ? 'sad' : 'neutral')}</i><b>${esc(p.name)}</b><div class="stbar"><span style="width:${Math.max(3, (100 * Math.max(0, p.score)) / max)}%"></span></div><em>${p.score.toLocaleString()}</em>${gain ? `<small>${gain > 0 ? '+' : '−'}${Math.abs(gain).toLocaleString()}</small>` : '<small></small>'}</div>`; };
+  const row = (p, i) => { const f = face(p.name), gain = p.score - (stand.scores[p.name] || 0); return `<div class="strow${i ? '' : ' stlead'}" data-n="${esc(p.name)}" style="--i:${i}"><i class="${hatOf(p.name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', gain > 0 ? 'happy' : gain < 0 ? 'sad' : 'neutral')}</i><b>${esc(p.name)}</b><div class="stbar"><span style="width:${Math.max(3, (100 * Math.max(0, p.score)) / max)}%"></span></div><em>${p.score.toLocaleString()}</em>${gain ? `<small>${gain > 0 ? '+' : '−'}${Math.abs(gain).toLocaleString()}</small>` : '<small></small>'}</div>`; };
   const el = document.createElement('div'); el.className = 'standings'; el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
   // On trial screens (momentClip) a rendered backdrop plays behind the rows: rays, falling confetti, rising sparkles.
@@ -419,7 +419,7 @@ function standings(list, then) {
   document.body.append(el);
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
   if (sfx.on) { play('rise'); play('drumroll'); if (host.settings.music) startLoop('music-standings'); }
-  setTimeout(() => { now.forEach((p, i) => el.querySelector(`[data-n="${CSS.escape(p.name)}"]`)?.style.setProperty('--i', i)); if (sfx.on && el.isConnected) { play(before[0].name !== now[0].name ? 'lead' : 'pop'); charSound(now[0].name, 600); } }, 1300);
+  setTimeout(() => { now.forEach((p, i) => { const r = el.querySelector(`[data-n="${CSS.escape(p.name)}"]`); r?.style.setProperty('--i', i); r?.classList.toggle('stlead', !i); }); if (sfx.on && el.isConnected) { play(before[0].name !== now[0].name ? 'lead' : 'pop'); charSound(now[0].name, 600); } }, 1300);
   // The game stands still while the standings are up: its clocks are pushed back by however long they showed, so
   // nothing runs out (or moves on) behind them and the 'next' that follows lands on the same moment it was pressed for.
   const shownAt = Date.now(), key = host.state ? host.state.phase + '|' + host.state.round : '';
