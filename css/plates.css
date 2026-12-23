@@ -950,3 +950,5 @@ body.world.onstage[data-game=lineup]:not(.phone) .stage .llrow{font-size:27px}
 body.world.onstage[data-game=estimate]:not(.phone) .stage .panel>h2.win:not(:has(+.crowd)){margin:0;font-size:80px;line-height:1.05}
 body.world.onstage[data-game=estimate]:not(.phone) .stage .panel :is(.shres>.muted,.muted.center){font-size:26px}
 body.world.onstage[data-game=knockout]:not(.phone) .stage .panel .cat{font-size:24px}body.world.onstage[data-game=knockout]:not(.phone) .stage .knkjar small{font-size:22px}
+/* Fair Point: the audience line was yellow on newsprint (23 Dec). */
+body.world.onstage[data-game=fairpoint]:not(.phone) .stage .audline{background:#241f1a;color:#ffcf6b;text-shadow:none;font-size:21px}

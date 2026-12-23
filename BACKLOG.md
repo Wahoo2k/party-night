@@ -8054,3 +8054,4 @@ The scavenger hunt, the goat toss, the copy-the-pattern game, rock paper scissor
   (stock answers scored for them; blanks are now the house's), 72% in Stone Face (won one), 57% in Odd Hand Out, 53% in Noise Complaint.
   Now 0 to 15%. js/games/away.js: nothing tapped for a whole round and nothing yet in this one = away; one tap and they are back.
   Stone Face: their automatic claim pays nothing. Noise Complaint: their noise is skipped. Odd Hand Out: never gets the odd card.
+- 23 Dec, Fair Point on admin-linked TVs: the audience line is readable (it was yellow on newsprint).
