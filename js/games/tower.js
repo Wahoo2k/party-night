@@ -18,8 +18,11 @@ export const meta = {
   max: 16,
   blurb: 'Name the top ten. The rarer the answer, the bigger the points.',
 };
-export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
+export const REV = '2026-12-24-kept';   // 24 Dec: Done shows what the strikes you have left pay
 export const STRIKES = 3, FINAL = 2;
+// A strike you never used pays when you tap Done (24 Dec, Tom's pick): guess on, or stop and take it? You need at least
+// one right answer first, so nobody is paid for sitting a list out. The clock running out pays nothing.
+export const KEPT = 150;
 export const TIMES = { last: 15000, type: 60000, step: 1300, result: 6000 };
 export const worth = k => 50 + 50 * (k + 1);   // floor 1 (top) 100 … floor 10 550
 
@@ -61,11 +64,13 @@ const L = s => LISTS[s.lists[s.i]];
 const last = s => s.i === s.lists.length - 1;
 function begin(s, now) { s.phase = 'type'; s.found = {}; s.misses = {}; s.done = {}; s.log = {}; s.solo = null; s.step = 0; s.result = null; s.round++; s.deadline = now + TIMES.type; }
 const finders = (s, k) => s.players.filter(p => (s.found[p.pid] || []).includes(k)).map(p => p.pid);
+const keptPay = (s, pid) => ((s.found[pid] || []).length ? Math.max(0, STRIKES - (s.misses[pid] || 0)) * KEPT * (last(s) ? FINAL : 1) : 0);   // what tapping Done pays right now
+const kept = (s, pid) => (s.done[pid] || (s.found[pid] || []).length >= 10 ? keptPay(s, pid) : 0);
 function toReveal(s, now) {
-  const k2 = last(s) ? FINAL : 1, gain = Object.fromEntries(s.players.map(p => [p.pid, 0]));
+  const k2 = last(s) ? FINAL : 1, gain = Object.fromEntries(s.players.map(p => [p.pid, kept(s, p.pid)]));
   for (let k = 0; k < 10; k++) { const who = finders(s, k); for (const pid of who) gain[pid] += worth(k) * (who.length === 1 && s.players.length > 1 ? 2 : 1) * k2; }
   for (let k = 0; k < 10; k++) { const who = finders(s, k), n = s.players.length; if (n > 1 && (who.length === 1 || (!who.length && k < 3) || who.length === n)) (s.reel ||= []).push({ l: s.lists[s.i], k, who }); }   // for the highlight reel
-  s.result = { gain, before: { ...s.scores } };
+  s.result = { gain, kept: Object.fromEntries(s.players.map(p => [p.pid, kept(s, p.pid)])), before: { ...s.scores } };
   s.phase = 'reveal'; s.step = 0; s.round++; s.stepAt = now + 1500; s.deadline = 0;
 }
 // The tower lights from the tenth floor up, one floor per step; then the scores land.
@@ -138,7 +143,8 @@ export function botAct(v, rnd = Math.random) {
   if (miss) return { type: 'guess', text: miss };
   const k = Math.floor(Math.pow(rnd(), 1.6) * 10);
   if (v._items && !v.mine.includes(k) && knows(v, v.title + k, 0.8 - k * 0.04, rnd)) return { type: 'guess', text: v._items[k] };
-  return rnd() < 0.1 ? { type: 'done' } : null;
+  // It stops when it has something and its strikes are worth keeping: sooner with one strike left.
+  return v.mine.length && rnd() < (v.misses === STRIKES - 1 ? 0.22 : v.mine.length > 2 ? 0.12 : 0.04) ? { type: 'done' } : null;
 }
 
 export function tvView(s, now = Date.now()) {
@@ -146,24 +152,25 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'type') {
     if (s.solo) v.solo = s.players.find(p => p.pid === s.solo)?.name;
     v.floors = Array.from({ length: 10 }, (_, k) => finders(s, k).length);   // how many found each floor: no answers yet
-    v.players = s.players.map(p => ({ name: p.name, found: (s.found[p.pid] || []).length, misses: s.misses[p.pid] || 0, out: out(s, p.pid) }));
+    v.players = s.players.map(p => ({ name: p.name, found: (s.found[p.pid] || []).length, misses: s.misses[p.pid] || 0, out: out(s, p.pid), kept: kept(s, p.pid) }));
   }
   if (s.phase === 'reveal' || s.phase === 'result') {
     const shown = s.phase === 'result' ? 0 : litFloor(s);
     v.floors = Array.from({ length: 10 }, (_, k) => (k >= shown ? { a: l.items[k][0], who: finders(s, k).map(pid => s.players.find(p => p.pid === pid).name), pts: worth(k) * (last(s) ? FINAL : 1), now: k === shown && s.phase === 'reveal' } : null));
     v.step = s.step;
   }
-  if (s.phase === 'result') v.rows = s.players.map(p => ({ name: p.name, n: (s.found[p.pid] || []).length, gain: s.result.gain[p.pid] })).sort((a, b) => b.gain - a.gain);
+  if (s.phase === 'result') v.rows = s.players.map(p => ({ name: p.name, n: (s.found[p.pid] || []).length, gain: s.result.gain[p.pid], kept: s.result.kept?.[p.pid] || 0 })).sort((a, b) => b.gain - a.gain);
   return v;
 }
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const l = L(s), v = { phase: s.phase, n: s.i + 1, of: s.lists.length, title: l.title, hint: l.hint, double: last(s), score: s.scores[pid], mine: s.found[pid] || [], misses: s.misses[pid] || 0, out: out(s, pid), log: s.log[pid] || [] };
+  if (s.phase === 'type') { v.keep = keptPay(s, pid); v.kept = kept(s, pid); }
   if (s.phase === 'type' && s.solo === pid) v.solo = true;
   v.myAnswers = v.mine.map(k => ({ k, a: l.items[k][0] }));   // only what this player found themselves
   if (l.items.every(x => /^[\d,]+$/.test(x[0]))) v.num = true;   // a list of numbers gets the number keypad (Nice Try's flag 148, carried over 14 Dec)
   if (s.phase === 'type' && String(pid).startsWith('bot-')) v._items = l.items.map(x => x[0]);
-  if (s.phase === 'result') { v.gain = s.result.gain[pid]; v.all = l.items.map(x => x[0]); }
+  if (s.phase === 'result') { v.gain = s.result.gain[pid]; v.kept = s.result.kept?.[pid] || 0; v.all = l.items.map(x => x[0]); }
   if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; v.winner = winnerLine(k); }
   return v;
 }
@@ -178,11 +185,11 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'type') {
     h = `${head}<div class="twrow">${tower(k => `<div class="twfloor ${v.floors[k] ? 'lit' : ''}" data-pop="${v.floors[k] ? `tw${v.n}-${k}-${v.floors[k]}` : ''}"><b>${k + 1}</b><span>${v.floors[k] ? `found by ${v.floors[k]}` : ''}</span></div>`)}
-      <div class="twside"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p>${v.solo ? `<p class="say twsolo"><b>${esc(v.solo)}</b> is the last climber!</p>` : ''}<div class="twplayers">${v.players.map(p => `<div class="${p.out ? 'out' : ''}"><i class="sfmini" data-face="${esc(p.name)}"></i><span>${esc(p.name)}</span><b>${p.found}</b><em>${'✕'.repeat(p.misses)}${'·'.repeat(Math.max(0, 3 - p.misses))}</em></div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Stop the clock</button>`;
+      <div class="twside"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p>${v.solo ? `<p class="say twsolo"><b>${esc(v.solo)}</b> is the last climber!</p>` : ''}<div class="twplayers">${v.players.map(p => `<div class="${p.out ? 'out' : ''}"><i class="sfmini" data-face="${esc(p.name)}"></i><span>${esc(p.name)}</span><b>${p.found}</b><em class="${p.kept ? 'kept' : ''}">${p.kept ? `+${p.kept}` : `${'✕'.repeat(p.misses)}${'·'.repeat(Math.max(0, STRIKES - p.misses))}`}</em></div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Stop the clock</button>`;
   }
   if (v.phase === 'reveal' || v.phase === 'result') {
     h = `${head}<div class="twrow">${tower(k => { const f = v.floors[k]; return f ? `<div class="twfloor open ${f.who.length ? 'got' : 'miss'} ${f.now ? 'now' : ''} ${f.who.length === 1 && v.scores.length > 1 ? 'solo' : ''}"><b>${k + 1}</b><span>${esc(f.a)}</span><div class="twwho">${f.who.slice(0, 8).map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}${f.who.length > 8 ? `<small>+${f.who.length - 8}</small>` : ''}</div><em>${f.who.length ? `${f.who.length === 1 && v.scores.length > 1 ? '×2 ' : ''}${f.pts}` : 'nobody'}</em></div>` : `<div class="twfloor dark"><b>${k + 1}</b><span></span></div>`; })}
-      ${v.phase === 'result' ? `<div class="twside"><div class="twplayers res">${v.rows.map(r => `<div><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.n}</b><em>+${r.gain.toLocaleString()}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next list' : 'Finish'}</button></div>` : '<div class="twside"><button class="btn ghost" data-host="next">Skip ahead</button></div>'}</div>`;
+      ${v.phase === 'result' ? `<div class="twside"><div class="twplayers res">${v.rows.map(r => `<div><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.n}</b><em>+${r.gain.toLocaleString()}</em></div>`).join('')}</div>${v.rows.some(r => r.kept) ? `<p class="muted small center">Includes ${KEPT * (v.double ? FINAL : 1)} for each strike kept</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next list' : 'Finish'}</button></div>` : '<div class="twside"><button class="btn ghost" data-host="next">Skip ahead</button></div>'}</div>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel tw">${h}</div>${scores}</div>`;
@@ -198,8 +205,8 @@ export function renderPhone(v, el, send) {
     const lastLog = v.log[v.log.length - 1];
     el.innerHTML = `<p class="muted">List ${v.n} of ${v.of} · ${esc(v.hint)}</p><p class="tq small">${esc(v.title)}</p>
       <form id="twf" class="twform"><input id="twi" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="numeric" placeholder="Type a number…"' : 'autocapitalize="words" placeholder="Type an answer…"'} value="${esc(typed.t)}"><button class="btn">Go</button></form>
-      <p class="twlast ${lastLog ? (lastLog.ok ? 'ok' : 'no') : ''}">${lastLog ? (lastLog.again ? `“${esc(lastLog.t)}”: you have that one` : lastLog.ok ? `✓ “${esc(lastLog.t)}” is up there!` : `✕ “${esc(lastLog.t)}” isn't on the list`) : v.solo ? 'Last one climbing: 15 seconds!' : 'Three wrong guesses and you\'re out.'}</p>
-      ${strikes}${mine}<button class="linkbtn" id="twdone">I'm out of ideas</button>`;
+      <p class="twlast ${lastLog ? (lastLog.ok ? 'ok' : 'no') : ''}">${lastLog ? (lastLog.again ? `“${esc(lastLog.t)}”: you have that one` : lastLog.ok ? `✓ “${esc(lastLog.t)}” is up there!` : `✕ “${esc(lastLog.t)}” isn't on the list`) : v.solo ? 'Last one climbing: 15 seconds!' : `Three wrong guesses and you're out. Tap Done before that and each strike left pays ${KEPT * (v.double ? FINAL : 1)}.`}</p>
+      ${strikes}${mine}<button class="${v.keep ? 'btn ghost' : 'linkbtn'}" id="twdone">${v.keep ? `Done: take +${v.keep} for ${STRIKES - v.misses} strike${STRIKES - v.misses === 1 ? '' : 's'} left` : 'I\'m out of ideas'}</button>`;
     const f = el.querySelector('#twf'), i = el.querySelector('#twi');
     // The keyboard stays up between guesses and while the screen redraws (same as the typed guesses elsewhere).
     i.oninput = () => (typed.t = i.value);
@@ -209,9 +216,9 @@ export function renderPhone(v, el, send) {
     el.querySelector('#twdone').onclick = e => { e.target.disabled = true; typed.keep = false; send({ type: 'done' }); };
     return;
   }
-  if (v.phase === 'type') { el.innerHTML = `<h2>${v.misses >= STRIKES ? 'Three strikes!' : v.mine.length >= 10 ? 'All ten! 🏆' : 'Done'}</h2><p class="say">You found ${v.mine.length} of 10. Watch the trail.</p>${mine}`; return; }
+  if (v.phase === 'type') { el.innerHTML = `<h2>${v.misses >= STRIKES ? 'Three strikes!' : v.mine.length >= 10 ? 'All ten! 🏆' : 'Done'}</h2><p class="say">You found ${v.mine.length} of 10.${v.kept ? ` <b>+${v.kept}</b> for the strikes you kept.` : ''}</p>${mine}`; return; }
   if (v.phase === 'reveal') { el.innerHTML = `<p class="tq small">${esc(v.title)}</p><p class="say">You found ${v.mine.length}. Watch the camps light up…</p>${mine}`; return; }
-  if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">+${v.gain.toLocaleString()}</h2><p class="muted">The full list:</p><div class="twmine">${v.all.map((a, k) => `<div class="${v.mine.includes(k) ? 'got' : ''}"><b>${k + 1}</b><span>${esc(a)}</span></div>`).join('')}</div>`;
+  if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">+${v.gain.toLocaleString()}</h2><p class="muted">${v.kept ? `${v.kept} of it for strikes kept. ` : ''}The full list:</p><div class="twmine">${v.all.map((a, k) => `<div class="${v.mine.includes(k) ? 'got' : ''}"><b>${k + 1}</b><span>${esc(a)}</span></div>`).join('')}</div>`;
 }
 
 // The Odd Sock (5 Dec): the only player who found nothing on a list.

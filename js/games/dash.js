@@ -52,6 +52,16 @@ export const WORDS = [
   'sneakers', 'lunchbox', 'school bus', 'yo-yo', 'teddy bear', 'dice', 'seesaw', 'roller skates', 'sleeping bag',
   'pirate ship', 'queen', 'money', 'sneeze', 'haircut', 'selfie', 'sunburn',
 ];
+// The hard ones to draw (24 Dec, Tom's pick): one of the artist's three words is always from here, and pays them double.
+export const HARD = new Set([
+  'treasure map', 'magnet', 'cave', 'desert', 'iceberg', 'comet', 'puddle', 'eclipse', 'earthquake', 'satellite', 'battery', 'jungle', 'sunrise', 'river', 'waterfall',
+  'sneeze', 'haircut', 'selfie', 'sunburn', 'yoga', 'circus', 'parade', 'aquarium', 'playground', 'fountain', 'carousel', 'picnic', 'barbecue', 'garden', 'sprinkler',
+  'calendar', 'passport', 'wallet', 'coffee', 'garage', 'elevator', 'money', 'newspaper', 'calculator', 'stapler', 'doorbell', 'blender', 'microwave', 'compass',
+  'juggler', 'drummer', 'ballet', 'hockey', 'bowling', 'golf', 'trampoline', 'parachute', 'hammock', 'blanket', 'lawnmower', 'snorkel', 'roller coaster', 'submarine', 'telescope', 'violin',
+  'zombie', 'vampire', 'wizard', 'knight', 'superhero', 'chef', 'ninja', 'cowboy', 'astronaut', 'mummy', 'fairy', 'giant', 'princess', 'queen', 'throne', 'haunted house', 'pirate ship',
+  'pajamas', 'wig', 'apron', 'cape', 'earmuffs', 'slippers', 'toothpaste', 'shower', 'sleeping bag', 'burrito', 'milkshake', 'avocado', 'honey', 'ketchup', 'lemonade', 'noodles', 'onion', 'potato',
+  'mosquito', 'beaver', 'sloth', 'koala', 'hamster', 'hedgehog', 'peacock', 'raccoon', 'skunk', 'moose', 'gorilla', 'rhino', 'hippo', 'swan', 'eagle', 'turkey', 'scarecrow',
+]);
 export const TIMES = { pick: 12000, draw: 70000, settle: 2400, after: 6000 };
 export const CHOICE_AT = 20000, GALLERY_MS = 25000;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -86,11 +96,12 @@ export const ALSO = {
 export function judge(guess, word) { const g = norm(guess), w = norm(word); if (!g) return 'wrong'; if (g === w || stem(g) === stem(w) || (ALSO[word] || []).some(x => stem(x) === stem(g))) return 'right'; return near(g, w) || (g.length >= 4 && (w.includes(g) || g.includes(w))) ? 'close' : 'wrong'; }
 // Points for a right guess: 300 at the start, falling to 100 as the time runs out.
 export const pointsAt = (ms, total = TIMES.draw) => 100 + Math.round(200 * Math.max(0, 1 - ms / total) / 10) * 10;
-export const ARTIST_EACH = 50;
+export const ARTIST_EACH = 50, ARTIST_HARD = 100;
+const eachFor = w => (HARD.has(w) ? ARTIST_HARD : ARTIST_EACH);
 export const BET = 50;
 export const SMALL = 4;   // up to 4 players everyone draws twice, except in a Short game (Tom, 24 Dec)
 export const BIG = 9, BIG_DRAW = 45000;   // from 9 players every turn is 45 s, so everyone can draw (C133)
-export const REV = '2026-12-19-four';   // picture choices after 20 s (was '2026-12-08-bet')
+export const REV = '2026-12-24-hard';   // the artist's choices say which one is hard
 // The word as blanks. A letter is filled in at half time and another at three quarters.
 export function hint(word, frac) {
   const idx = [...word].map((ch, i) => (ch === ' ' ? -1 : i)).filter(i => i >= 0), show = new Set();
@@ -105,7 +116,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const order = !opts.short && players.length <= SMALL ? [...once, ...once] : once;
   // a new deck puts the words this TV hasn't offered first, then the ones offered longest ago (14 Dec)
   const usedWords = (prev?.usedWords || []).filter(i => i < WORDS.length);
-  let deck = (prev?.deck || []).filter(i => i < WORDS.length); if (deck.length < order.length * 3) deck = freshFirst(WORDS.map((_, i) => i), usedWords, rnd);
+  let deck = (prev?.deck || []).filter(i => i < WORDS.length); const hard = deck.filter(i => HARD.has(WORDS[i])).length;
+  if (hard < order.length || deck.length - hard < order.length * 2) deck = freshFirst(WORDS.map((_, i) => i), usedWords, rnd);
   const s = {
     game: 'dash', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
@@ -118,7 +130,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const artist = s => s.order[s.i];
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 function toPick(s, now) {
-  const dealt = s.deck.splice(0, 3); s.usedWords = remember(s.usedWords, dealt, WORDS.length);
+  const take = ok => { const k = s.deck.findIndex(i => ok(WORDS[i])); return s.deck.splice(Math.max(0, k), 1)[0]; };
+  const dealt = [take(w => !HARD.has(w)), take(w => !HARD.has(w)), take(w => HARD.has(w))];   // two everyday ones, then the hard one
+  s.usedWords = remember(s.usedWords, dealt, WORDS.length);
   s.choices = dealt.map(i => WORDS[i]); s.word = null; s.strokes = []; s.feed = []; s.got = {}; s.bets = {}; s.result = null; s.settled = false;
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
@@ -137,12 +151,12 @@ function toDraw(s, now, word) {
 function result(s, now) {
   const before = { ...s.scores }, n = Object.keys(s.got).length;
   Object.entries(s.got).forEach(([pid, g]) => (s.scores[pid] += g.pts));
-  s.scores[artist(s)] += n * ARTIST_EACH;
+  s.scores[artist(s)] += n * eachFor(s.word);
   const all = s.players.every(p => p.pid === artist(s) || s.got[p.pid]);
   const won = Object.entries(s.bets || {}).filter(([, b]) => b === all).map(([pid]) => pid);
   won.forEach(pid => (s.scores[pid] += BET));
   (s.gallery ||= []).push({ pid: artist(s), word: s.word, strokes: s.strokes });   // for the end gallery (review 19 Dec)
-  s.result = { before, artistPts: n * ARTIST_EACH, all, betWon: won, betLost: Object.keys(s.bets || {}).filter(pid => !won.includes(pid)) };
+  s.result = { before, artistPts: n * eachFor(s.word), hard: HARD.has(s.word), all, betWon: won, betLost: Object.keys(s.bets || {}).filter(pid => !won.includes(pid)) };
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -243,7 +257,7 @@ export function tvView(s, now = Date.now()) {
   }
   if (s.phase === 'gallery') { v.gallery = s.gallery.map(g => ({ name: nameOf(s, g.pid), word: g.word, strokes: g.strokes })); v.voted = Object.keys(s.gvotes || {}).length; }
   if (s.phase === 'result') {
-    v.settled = !!s.settled; v.word = s.word; v.strokes = s.strokes; v.artistPts = s.result.artistPts;
+    v.settled = !!s.settled; v.word = s.word; v.strokes = s.strokes; v.artistPts = s.result.artistPts; v.hard = !!s.result.hard;
     v.rows = Object.entries(s.got).sort((a, b) => a[1].ms - b[1].ms).map(([pid, g]) => ({ name: nameOf(s, pid), secs: Math.round(g.ms / 100) / 10, pts: g.pts }));
     v.missed = s.players.filter(p => p.pid !== artist(s) && !s.got[p.pid]).map(p => p.name);
     v.betWon = (s.result.betWon || []).map(p => nameOf(s, p)); v.betLost = (s.result.betLost || []).length; v.all = s.result.all;
@@ -254,7 +268,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const mine = pid === artist(s), v = { phase: s.phase, n: s.i + 1, of: s.order.length, artist: mine, artistName: nameOf(s, artist(s)), score: s.scores[pid] };
-  if (s.phase === 'pick' && mine) v.choices = s.choices;
+  if (s.phase === 'pick' && mine) { v.choices = s.choices; v.hard = s.choices.map(w => HARD.has(w)); }
   if (s.phase === 'draw') {
     if (mine) { v.word = s.word; v.gotN = Object.keys(s.got).length; if (String(pid).startsWith('bot-')) v.botStep = s.strokes.length; }
     else { v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : last.pick ? 'pick' : 'wrong') : ''; if (s.fourOpen && !s.got[pid] && s.picked4?.[pid] === undefined) v.four = s.four; if (s.picked4?.[pid] !== undefined) v.picked = true; v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
@@ -294,7 +308,7 @@ export function renderTV(v, el) {
     if (resKey !== key) { resKey = key; import('../sfx.js').then(m => { v.rows.forEach((_, i) => setTimeout(() => m.play(i === 0 ? 'win' : 'points'), 700 + i * 350)); if (!v.rows.length) setTimeout(() => m.play('groan'), 700); }).catch(() => {}); }
     h = `<p class="cat">Drawing ${v.n} of ${v.of} · by ${esc(v.artist)}</p><div class="ddrow"><div class="ddpic">${svgFor(v.strokes)}</div><div class="ddside"><h2 class="ddword">${esc(v.word)}</h2>
       <div class="ddrows ${v.rows.length > 5 ? 'many' : ''}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 ? 'best' : ''}" style="animation-delay:${700 + i * 350}ms"><b>${esc(r.name)}</b><span>${r.secs}s</span><em>+${r.pts}</em></div>`).join('') || '<p class="tsrule"><b>Nobody got it!</b></p>'}
-      ${v.artistPts ? `<div class="pdrow art" style="animation-delay:${700 + v.rows.length * 350}ms"><b>🎨 ${esc(v.artist)}</b><span>for drawing it</span><em>+${v.artistPts}</em></div>` : ''}</div>
+      ${v.artistPts ? `<div class="pdrow art" style="animation-delay:${700 + v.rows.length * 350}ms"><b>🎨 ${esc(v.artist)}</b><span>for drawing ${v.hard ? 'a hard one' : 'it'}</span><em>+${v.artistPts}</em></div>` : ''}</div>
       ${v.missed.length && v.rows.length ? `<p class="ddmeta">Stumped: ${v.missed.map(esc).join(', ')}</p>` : ''}
       ${v.betWon.length || v.betLost ? `<div class="pdrow bet" style="animation-delay:${900 + (v.rows.length + 1) * 350}ms"><b>🎲 ${v.betWon.length ? v.betWon.map(esc).join(', ') : 'Nobody'}</b><span>${v.all ? 'bet the whole room gets it' : 'bet someone is stumped'}</span><em>${v.betWon.length ? `+${BET}` : '–'}</em></div>` : ''}</div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next drawing' : 'Finish'}</button>`;
   }
@@ -315,7 +329,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.pts ? 'win' : ''}">It was “${esc(v.word)}”</h2><p class="say">${v.pts ? `+${v.pts}` : v.artist ? 'Nobody got it this time.' : 'No points this time.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   if (v.phase === 'pick') {
     if (!v.artist) { el.innerHTML = `<h2>${esc(v.artistName)} is choosing a word</h2><p class="say">Get ready to guess.</p>`; return; }
-    el.innerHTML = `<h2>You're drawing! Pick a word</h2><div class="opts">${v.choices.map((w, i) => `<button class="opt" data-i="${i}">${esc(w)}</button>`).join('')}</div><p class="muted">No letters or numbers in your drawing.</p>`;
+    el.innerHTML = `<h2>You're drawing! Pick a word</h2><div class="opts">${v.choices.map((w, i) => `<button class="opt" data-i="${i}">${esc(w)}<small> · ${v.hard?.[i] ? `🔥 Hard: ${ARTIST_HARD}` : ARTIST_EACH} for each player who gets it</small></button>`).join('')}</div><p class="muted">No letters or numbers in your drawing.</p>`;
     el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => send({ type: 'word', i: +b.dataset.i })));
     return;
   }

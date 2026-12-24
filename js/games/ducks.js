@@ -8,7 +8,7 @@ import { quote } from '../reel.js';
 import { ocAct, ocSettle, ocClear, ocPhone, ocHtml, ocBind, ocBot } from '../outcall.js';
 
 export const meta = {
-  how: ['Swipe up on your phone to toss three goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up 3, on all fours 6, a nose dive 12, a horn stand 25. Two alike earn 10 more; all three alike is a Herd, 30 more.', 'Keep tossing to build your turn, or bank your points to keep them.', "If two goats land lying down facing each other, they butt heads and you lose the turn's points. First to 120 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make someone who banked toss again.', 'Banked or out? Call who butts heads next on your phone: a right call scores 5.'],
+  how: ['Swipe up on your phone to toss three goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up 3, on all fours 6, a nose dive 12, a horn stand 25. Two alike earn 10 more; all three alike is a Herd, 30 more.', 'Keep tossing to build your turn, or bank your points to keep them. After your first toss you can throw just two goats: they score less, but butt heads less than half as often.', "If two goats land lying down facing each other, they butt heads and you lose the turn's points. First to 120 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make someone who banked toss again.', 'Banked or out? Call who butts heads next on your phone: a right call scores 5.'],
   id: 'ducks',
   name: 'GOAT Toss',
   min: 2,
@@ -20,7 +20,7 @@ export const meta = {
 export const TARGET = 120;
 // Call it (9 Dec, Tom): a player who has banked or butted heads calls who butts heads next. Right: +5.
 export const CALL = 5;
-export const REV = '2026-12-09-call-it';   // three goats and the everyone-at-once dare: phones with an older copy fetch this one
+export const REV = '2026-12-24-two';   // two goats or three after the first toss; was '2026-12-09-call-it': three goats and the everyone-at-once dare: phones with an older copy fetch this one
 export const TIMES = { anim: 3000, endTurn: 3400, idle: 30000 };
 
 // How one goat lands. Lying down it faces left or right: two facing each other butt heads; three lying the same way nap.
@@ -59,9 +59,12 @@ export function score(a, b, c) {
   return { name: up.map(k => POSES[k].name).join(' + '), pts: sum, combo: up.length > 1 };
 }
 
-export function toss(rnd = Math.random) {
-  if (rnd() < PILE_CHANCE) return { a: 'pile', b: 'pile', c: 'pile', name: 'Goat pile!', pts: 0, pile: true };
-  const a = pose(rnd), b = pose(rnd), c = pose(rnd);
+// Two goats or all three (24 Dec, Tom's pick): from the second toss of a turn on, the thrower chooses. Two butt heads about
+// one time in eleven and score about 10; three, one in five and about 15.
+export function toss(rnd = Math.random, n = 3) {
+  if (rnd() < PILE_CHANCE) return { a: 'pile', b: 'pile', ...(n === 2 ? {} : { c: 'pile' }), name: 'Goat pile!', pts: 0, pile: true };
+  const a = pose(rnd), b = pose(rnd); if (n === 2) return { a, b, ...score(a, b) };
+  const c = pose(rnd);
   return { a, b, c, ...score(a, b, c) };
 }
 
@@ -107,7 +110,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 // ends at the end of a round in which somebody has reached the target: highest score wins, a tie plays on.
 export const TOGETHER_MIN = 3;   // two players take turns, head to head
 export const TG = { first: 10000, choose: 10000, anim: 2600, show: 2000, roundEnd: 3800 };
-const newPen = () => ({ pts: 0, state: 'in', choice: null, last: null, got: 0, lost: 0, kept: 0, tossed: false });
+const newPen = () => ({ pts: 0, state: 'in', choice: null, two: false, last: null, got: 0, lost: 0, kept: 0, tossed: false });
 // What a player's score has to reach to win this round: the target, or one more than whoever has already banked past it
 // (24 Dec: phones said "Need 0" while somebody else sat on 130).
 export const goalFor = (s, pid, sc = s.scores) => Math.max(TARGET, 1 + Math.max(0, ...s.order.filter(q => q !== pid).map(q => sc[q])));
@@ -134,9 +137,9 @@ function tgResolve(s, now, rnd = Math.random) {
     const pen = g.pens[pid];
     if (g.wave === 1 && !pen.choice && s.idle?.[pid] && alive) { pen.state = 'banked'; pen.sat = true; continue; }
     const choice = pen.choice || (g.wave === 1 || pen.pts === 0 ? 'toss' : 'bank');   // walked away: keep what you have
-    pen.choice = null;
+    const n = pen.two && choice === 'toss' && g.wave > 1 ? 2 : 3; pen.choice = null; pen.two = false;
     if (choice === 'bank') { pen.got = pen.pts * mult; (s.reel ||= []).push({ kind: 'bank', pid, n: pen.got }); s.scores[pid] += pen.got; pen.state = 'banked'; pen.bankKey = `${g.round}.${g.wave}`; continue; }
-    const r = toss(rnd); pen.last = r; pen.tossed = true; tossed++;
+    const r = toss(rnd, n); pen.last = r; pen.tossed = true; tossed++;
     if (r.pile) { pen.lost = s.scores[pid]; s.scores[pid] = 0; pen.pts = 0; pen.state = 'pile'; }
     else if (r.bust) {
       const all = Object.values(s.scores), mine = s.scores[pid];
@@ -171,12 +174,12 @@ function tgAct(s, pid, a, now, rnd) {
   if (a.type === 'dare') {
     if (!tgDareable(s, pid, now).includes(a.target)) return s;
     const t = g.pens[a.target];
-    s.dares[pid]--; s.scores[a.target] -= t.got; t.got = 0; t.bankKey = ''; t.state = 'in'; t.choice = 'toss'; t.dared = pid;
+    s.dares[pid]--; s.scores[a.target] -= t.got; t.got = 0; t.bankKey = ''; t.state = 'in'; t.choice = 'toss'; t.two = false; t.dared = pid;
     const wk = `${g.round}.${g.wave}`; s.dare = { by: pid, to: a.target, say: g.dareSaid !== wk }; g.dareSaid = wk; tgEvent(s, 'tgDare');   // only the first dare of a toss is spoken (19 Dec review: dares cut each other off in big rooms)
     return s;
   }
   if (s.phase !== 'turn' || g.step !== 'wave' || !pen || pen.state !== 'in' || pen.choice) return s;
-  if (a.type === 'toss') pen.choice = 'toss'; else if (a.type === 'bank' && g.wave > 1 && pen.pts > 0) pen.choice = 'bank'; else return s;
+  if (a.type === 'toss') { pen.choice = 'toss'; pen.two = a.n === 2 && g.wave > 1; } else if (a.type === 'bank' && g.wave > 1 && pen.pts > 0) pen.choice = 'bank'; else return s;
   pen.acted = true;
   if (tgIn(s).every(q => g.pens[q].choice)) tgResolve(s, now, rnd);
   return s;
@@ -248,7 +251,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   }
   if (s.phase !== 'turn' || !a || pid !== current(s) || s.ending || now < s.busyUntil) return s;
   if (a.type === 'toss') {
-    const r = toss(rnd);
+    const r = toss(rnd, a.n === 2 && s.tosses.length ? 2 : 3);
     // What phones showed before this toss: they keep showing it until the goats land on the TV (Tom's flag, 1 Dec:
     // points reached the phone before the screen).
     s.forced = null;
@@ -329,13 +332,13 @@ export function cueEvent(s) {
 export function botAct(v, rnd = Math.random) {
   if (v.tg && v.tg.dareAt?.length && rnd() < 0.15) return { type: 'dare', target: v.tg.dareAt[Math.floor(rnd() * v.tg.dareAt.length)].pid };
   if (v.tg?.oc) { const c = ocBot(v.tg.oc, rnd); if (c) return c; }
-  if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= v.target || v.target === TARGET && v.tg.pts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' }; }
+  if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const n = v.tg.pts >= 18 && rnd() < 0.6 ? 2 : 3; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= v.target || v.target === TARGET && v.tg.pts >= 24 + Math.floor(rnd() * 14) ? { type: 'bank' } : { type: 'toss', n }; }
   if (v.phase === 'turn' && !v.myTurn && v.canDare && !v.busy && v.theirTurnPts >= 20 && rnd() < 0.12) return { type: 'dare' };
   if (v.phase !== 'turn' || !v.myTurn || v.busy || v.ending) return null;
   if (v.forced) return { type: 'toss' };
   const need = TARGET - v.score;
   if (v.turnPts * (v.twist === 'double' ? 2 : 1) >= need) return { type: 'bank' };
-  return v.turnPts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' };
+  return v.turnPts >= 24 + Math.floor(rnd() * 14) ? { type: 'bank' } : { type: 'toss', n: v.turnPts >= 18 && rnd() < 0.6 ? 2 : 3 };
 }
 
 // ---------- views ----------
@@ -383,7 +386,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (s.mode === 'together') {
     const g = s.tg, p = g.pens[pid], held = p.tossed && g.pre && now < g.pre.until;   // in the air: what you had before the toss
     const v = { phase: s.phase, target: goalFor(s, pid, held ? g.pre.scores : s.scores), score: held ? g.pre.scores[pid] : s.scores[pid], twist: s.twist || null, eventId: s.eventId, busy: now < s.busyUntil,
-      tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, sat: !!p.sat, chosen: !!p.choice, choice: p.choice, dares: s.dares?.[pid] || 0, dareAt: tgDareable(s, pid, now).map(q => ({ pid: q, name: nameOf(s, q), got: g.pens[q].got })), daredBy: p.dared ? nameOf(s, p.dared) : '', pts: held ? g.pre.pts[pid] : p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
+      tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, sat: !!p.sat, chosen: !!p.choice, choice: p.choice, two: !!p.two, dares: s.dares?.[pid] || 0, dareAt: tgDareable(s, pid, now).map(q => ({ pid: q, name: nameOf(s, q), got: g.pens[q].got })), daredBy: p.dared ? nameOf(s, p.dared) : '', pts: held ? g.pre.pts[pid] : p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
       won: s.winner === pid, winner: s.winner ? nameOf(s, s.winner) : null };
     // Call it (9 Dec): banked or out, call who butts heads next while the others keep tossing.
     if (s.phase === 'turn' && (g.step === 'wave' || g.step === 'land') && p.state !== 'in' && tgIn(s).length) {
@@ -395,7 +398,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const hold = s.pre && now < s.pre.until;
   return {
     phase: s.phase,
-    myTurn: current(s) === pid,
+    myTurn: current(s) === pid, pick2: (hold ? s.pre.tosses : s.tosses.length) > 0,
     who: nameOf(s, current(s)),
     score: hold && current(s) === pid ? s.pre.score : s.scores[pid],
     turnPts: current(s) === pid ? (hold ? s.pre.turnPts : s.turnPts) : 0,
@@ -517,9 +520,9 @@ function tossRun(root, v) {
 const CUP_SVG = '<svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="gcupg" x1="0" x2="1"><stop offset="0" stop-color="#4a2a14"/><stop offset=".45" stop-color="#8a5226"/><stop offset="1" stop-color="#3a200f"/></linearGradient></defs><path d="M14 14h92l-12 124a8 8 0 0 1-8 7H34a8 8 0 0 1-8-7z" fill="url(#gcupg)"/><ellipse cx="60" cy="15" rx="47" ry="11" fill="#2a1609"/><ellipse cx="60" cy="15" rx="47" ry="11" fill="none" stroke="#e3b26a" stroke-width="4"/><path d="M19 44h82M23 112h74" stroke="#e3b26a" stroke-width="3" stroke-dasharray="7 6" opacity=".75"/></svg>';
 function tossScene(v) {
   const last = v.last, since = last && v.animating ? TIMES.anim - (v.animLeft ?? 0) : 0;
-  return `<div class="gtable g3d ${last ? '' : 'empty'}" data-owntime data-e="${v.eventId}" data-anim="${last && v.animating ? 1 : 0}"><div class="gclip"><div class="gtop"><i class="gsh"></i><i class="gsh"></i><i class="gsh"></i><i class="gsh cupsh"></i></div><div class="glip"></div></div><div class="gworld">
+  return `<div class="gtable g3d ${last ? '' : 'empty'}" data-owntime data-e="${v.eventId}" data-anim="${last && v.animating ? 1 : 0}"><div class="gclip"><div class="gtop"><i class="gsh"></i><i class="gsh"></i>${last && !last.c ? '' : '<i class="gsh"></i>'}<i class="gsh cupsh"></i></div><div class="glip"></div></div><div class="gworld">
     <div class="gcup ${last && v.animating ? 'pour' : ''}" style="animation-delay:-${Math.round(since)}ms">${CUP_SVG}</div>
-    ${last ? [0, 1, 2].map(() => `<div class="g3"><span class="gspr"></span></div>`).join('') : ''}
+    ${last ? (last.c ? [0, 1, 2] : [0, 1]).map(() => `<div class="g3"><span class="gspr"></span></div>`).join('') : ''}
   </div>${last ? '' : '<p class="say">Swipe up on your phone to toss!</p>'}</div>`;
 }
 
@@ -590,6 +593,11 @@ export function renderTV(v, el) {
   if (v.mode === 'together' && v.step === 'land' && v.animating && tgSeen !== v.eventId) { tgSeen = v.eventId; import('../sfx.js').then(m => { m.play('cup-shake'); setTimeout(() => m.play('stampede'), TG.anim - 700); }).catch(() => {}); }
 }
 
+// How many goats go up next: all three, or just two. Back to three before every toss, so nobody throws two by accident.
+let herdN = { key: '', n: 3 };
+const herdOf = v => { const k = `${v.eventId}.${v.tg?.wave ?? ''}`; if (herdN.key !== k) herdN = { key: k, n: 3 }; return herdN.n; };
+const herdPick = (v, off) => { const n = herdOf(v); return `<div class="gherd">${[[3, 'All three', 'more points'], [2, 'Just two', 'safer, fewer points']].map(([k, t, d]) => `<button class="gh ${n === k ? 'on' : ''}" data-herd="${k}" ${off ? 'disabled' : ''}><b>${t}</b><small>${d}</small></button>`).join('')}</div>`; };
+const pad = (v, pick, locked) => { const n = pick ? herdOf(v) : 3; return `<div class="swipe ${locked ? 'locked' : ''}" id="swipe"${locked ? '' : ' data-pad'}><div class="ducks-mini">${goatImg('stand').repeat(n)}</div><b>${locked ? '…' : `Swipe up to toss${pick ? (n === 2 ? ' two' : ' three') : ''}`}</b><small>or tap</small></div>`; };
 export function renderPhone(v, el, send) {
   let h = '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
@@ -602,10 +610,10 @@ export function renderPhone(v, el, send) {
     if (t.sat) h = `<h2>Welcome back!</h2><p class="say">You were away, so you sit this round out. You are in again next round.</p>${bar}${ocHtml(t.oc)}`;
     else if (t.state === 'banked') h = `<h2 class="win">Banked +${t.got}</h2><p class="say">You are safe${t.dares ? ', unless somebody shouts "one more!"' : ''}. Watch the others push their luck.</p>${bar}${dare}${ocHtml(t.oc)}`;
     else if (t.state === 'bust' || t.state === 'pile') h = v.busy ? `<h2>Goats in the air…</h2>${bar}` : `<h2 class="lose">${t.state === 'pile' ? 'Goat pile!' : 'Butt heads!'}</h2><p class="say">${t.state === 'pile' ? 'Back to zero. Ouch.' : t.kept ? `You keep ${t.kept} as the underdog.` : 'You are out until the next round.'}</p>${bar}${dare}${ocHtml(t.oc)}`;
-    else if (t.step === 'land' || t.chosen) h = `<h2>${t.step === 'land' ? (v.busy ? 'Goats in the air…' : `${esc(t.last?.name || '')}${t.last?.pts ? ` +${t.last.pts}` : ''}`) : t.daredBy ? `🔁 ${esc(t.daredBy)} says one more!` : t.choice === 'bank' ? 'Banking…' : 'Ready to toss!'}</h2><p class="say">${t.daredBy && t.step === 'wave' ? 'Your bank is off. Your goats go up again with this wave.' : t.step === 'land' ? 'Watch the TV.' : 'Waiting for the others.'}</p>${dbl}${bar}${dare}`;
+    else if (t.step === 'land' || t.chosen) h = `<h2>${t.step === 'land' ? (v.busy ? 'Goats in the air…' : `${esc(t.last?.name || '')}${t.last?.pts ? ` +${t.last.pts}` : ''}`) : t.daredBy ? `🔁 ${esc(t.daredBy)} says one more!` : t.choice === 'bank' ? 'Banking…' : t.two ? 'Ready to toss two!' : 'Ready to toss!'}</h2><p class="say">${t.daredBy && t.step === 'wave' ? 'Your bank is off. Your goats go up again with this wave.' : t.step === 'land' ? 'Watch the TV.' : 'Waiting for the others.'}</p>${dbl}${bar}${dare}`;
     else if (t.step === 'roundEnd') h = `<h2>Round over</h2>${bar}`;
     else h = `<h2>${t.wave === 1 ? 'Toss your goats!' : 'Toss again, or bank?'}</h2>${dbl}${t.last ? `<p class="say">${esc(t.last.name)}${t.last.pts ? ` +${t.last.pts}` : ''}</p>` : ''}
-      <div class="swipe" id="swipe" data-pad><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div><b>Swipe up to toss</b><small>or tap</small></div>${bar}
+      ${t.wave > 1 ? herdPick(v) : ''}${pad(v, t.wave > 1)}${bar}
       ${t.wave > 1 ? `<button class="btn" data-bank>Bank ${t.pts * mult} points${wins ? ' and take the lead 🔥' : ''}</button>` : ''}
       ${t.wave === 1 ? `<p class="muted">Everyone tosses at once. Two goats lying face to face butt heads: you lose this round's points.</p>` : ''}`;
   }
@@ -614,7 +622,7 @@ export function renderPhone(v, el, send) {
     const locked = v.busy || v.ending;
     const msg = v.ending ? (v.endReason === 'bust' ? '<p class="say lose">They butt heads! Turn over.</p>' : v.endReason === 'pile' ? '<p class="say lose">Goat pile! Ouch.</p>' : '<p class="say">Turn over.</p>') : v.last ? `<p class="say">${esc(v.last.name)}${v.last.pts ? ` +${v.last.pts}` : ''}</p>` : '';   // the heading already says it's your turn
     h = `<h2>Your turn</h2>${v.twist === 'double' ? '<p class="say win">✨ Double or nothing! Bank for double. Butt heads costs you 10.</p>' : ''}${v.forced ? `<p class="say lose">😈 ${esc(v.forcedBy)} says one more toss before you can bank!</p>` : ''}${msg}
-      <div class="swipe ${locked ? 'locked' : ''}" id="swipe"${locked ? '' : ' data-pad'}><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div><b>${locked ? '…' : 'Swipe up to toss'}</b><small>or tap</small></div>
+      ${v.pick2 && !v.ending ? herdPick(v, locked) : ''}${pad(v, v.pick2, locked)}
       <div class="turnbar"><div><small>This turn</small><b>${v.turnPts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - v.turnPts)}</b></div></div>
       <button class="btn" data-bank ${v.turnPts > 0 && !locked && !v.forced ? '' : 'disabled'}>${v.forced ? 'Toss once more first' : `Bank ${v.turnPts * (v.twist === 'double' ? 2 : 1)} points`}</button>
       ${v.last || v.turnPts ? '' : '<p class="muted">Two goats lying face to face butt heads: you lose this turn\'s points. Bank before your luck runs out.</p>'}`;   // the rule until your first toss of the turn (375×667 scrolled)
@@ -623,11 +631,12 @@ export function renderPhone(v, el, send) {
   el.querySelector('[data-bank]')?.addEventListener('click', () => send({ type: 'bank' }));
   el.querySelector('[data-dare]')?.addEventListener('click', () => send({ type: 'dare' }));
   ocBind(el, send);
+  el.querySelectorAll('[data-herd]').forEach(b => b.addEventListener('click', () => { herdOf(v); herdN.n = +b.dataset.herd; try { navigator.vibrate?.(15); } catch {} renderPhone(v, el, send); }));
   el.querySelectorAll('[data-dareat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; send({ type: 'dare', target: b.dataset.dareat }); }));
   const sw = el.querySelector('#swipe');
   if (sw && !sw.classList.contains('locked')) {
     let y0 = null, fired = false;
-    const fire = () => { if (fired) return; fired = true; sw.classList.add('thrown'); try { navigator.vibrate?.(40); } catch {} send({ type: 'toss' }); };
+    const fire = () => { if (fired) return; fired = true; sw.classList.add('thrown'); try { navigator.vibrate?.(40); } catch {} send({ type: 'toss', n: el.querySelector('.gherd') ? herdOf(v) : 3 }); };
     sw.addEventListener('pointerdown', e => { y0 = e.clientY; sw.setPointerCapture?.(e.pointerId); });
     sw.addEventListener('pointermove', e => { if (y0 !== null && y0 - e.clientY > 60) fire(); });
     sw.addEventListener('pointerup', e => { if (y0 !== null && Math.abs(y0 - e.clientY) < 10) fire(); y0 = null; });

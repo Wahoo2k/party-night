@@ -16,6 +16,7 @@ const ps = ['a', 'b'].map(p => ({ pid: p, name: p })), s = G.setup(ps, Math.rand
 const say = (p, w) => { G.act(s, p, { type: 'word', w }, t); return s.last[p]; };
 assert.equal(say('a', 'cat').ok, true); assert.equal(say('a', 'CAT').why, 'You already have that'); assert.equal(say('a', 'at').why, 'Three letters or more'); assert.equal(say('a', 'cast').why, 'Not in the grid'); assert.equal(say('a', 'tac').why, 'Not in our word list');
 assert.equal(say('b', 'cat').ok, true); assert.equal(say('b', 'cats').ok, true);
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'pick'); { const k = structuredClone(s); G.act(k, 'b', { type: 'star', w: 'cats' }, t); G.act(k, 'b', { type: 'star', w: 'cat' }, t); G.act(k, 'a', { type: 'star', w: 'cats' }, t); assert.deepEqual(k.stars, { b: 'cats' }, 'one star, on a word of your own'); G.act(k, 'a', { type: 'star', w: 'cat' }, t); assert.equal(k.phase, 'result'); assert.equal(k.scores.b, 700, 'starred and yours alone: triple'); assert.equal(k.scores.a, 100, 'starred, but shared'); }
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'result'); assert.equal(s.scores.a, 100); assert.equal(s.scores.b, 500, 'cat is shared (100); cats is b\'s alone (200, double)');
 assert.ok(G.tvView(s, t).scores.every(x => x.score === 0)); G.tick(s, t + 2000); assert.equal(G.phoneView(s, 'b').settled, false, 'phones wait for the Word Wall');
 const tw = G.tvView(s, t); assert.deepEqual(tw.wall.map(c => [c.w, c.who.join('+'), c.only, c.pts]), [['cats', 'b', true, 400], ['cat', 'a+b', false, 100]], 'wall: longest first, finders, double for only one');

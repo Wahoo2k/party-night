@@ -8,6 +8,7 @@
 // The twists' step, the same words in every game that has them (22 Dec: no sample round mentioned twists). `twist` says
 // which kind, so the TV leaves the step out when Settings has it off.
 const TWO_TWISTS = 'You also have two twists on your phone: Double down, for when you feel sure, and one that slows down a rival.';
+const ONE_JAM = 'You also have one twist on your phone, which slows down a rival.';
 const DOUBLE_DOWN = 'Feeling sure? Double down on your phone, and your points for it double.';
 export const SAMPLES = {
   alibi: [
@@ -35,7 +36,7 @@ export const SAMPLES = {
     { phase: 'result', text: 'The guesser sees the clues and guesses, while everyone else calls whether they will get it. The room shares one score.' },
   ],
   meld: [
-    { phase: 'clue', text: 'One player gives the clue. They see a secret spot on a scale between two ends, like Cold and Hot.' },
+    { phase: 'clue', text: 'One player gives the clue. They see two scales, like Cold to Hot, each with a secret spot, and pick one.' },
     { phase: 'guess', ph: 1, text: 'Everyone else talks it over out loud and slides a pin on their phone to where they think the spot is.' },
     { phase: 'reveal', stay: 2, ph: 1, text: 'The closer you get, the more you score: 10 for dead on. The clue giver scores when the room gets close.' },
   ],
@@ -69,7 +70,8 @@ export const SAMPLES = {
   deepcut: [
     { phase: 'answer', text: 'The TV names a category, like "Name a bird".' },
     { phase: 'answer', stay: 3, text: 'Type one answer on your phone. It has to be on our list, but spelling does not need to be perfect.' },
-    { phase: 'answer', twist: 'jam', text: TWO_TWISTS },
+    { phase: 'answer', stay: 2, text: 'Your phone shows how deep you got. Keep it, or dig again: miss the list and you lose it all.' },
+    { phase: 'answer', twist: 'jam', text: ONE_JAM },
     { phase: 'reveal', stay: 3, text: 'Every answer digs. The one everybody gives scratches the Topsoil (10 points). The rarer your answer, the deeper you go.' },
     { phase: 'reveal', stay: 6, text: 'If someone else gives the same answer, you both get half. Deepest digger wins.' },
   ],
@@ -81,10 +83,10 @@ export const SAMPLES = {
   ],
   lineup: [
     { phase: 'order', text: 'The TV shows five things and a rule, like "oldest to newest".' },
-    { phase: 'order', stay: 2, text: 'On your phone, move them into the right order with the arrows, then lock it in.' },
-    { phase: 'order', twist: 'jam', text: TWO_TWISTS },
+    { phase: 'order', stay: 2, text: 'On your phone, move them into the right order with the arrows, then lock it in. Then star the one you are surest of.' },
+    { phase: 'order', twist: 'jam', text: ONE_JAM },
     { phase: 'reveal', stay: 3, text: 'The TV turns the real order over one at a time.' },
-    { phase: 'reveal', stay: 6, text: 'Each one in exactly the right spot scores 200. A perfect line earns 500 more.' },
+    { phase: 'reveal', stay: 6, text: 'Each one in exactly the right spot scores 200, or 400 if you starred it. A perfect line earns 500 more.' },
   ],
   story: [
     { phase: 'fill', text: 'Your phone asks for a few words: an animal, a food, a describing word. It will not say what they are for.' },
@@ -106,7 +108,7 @@ export const SAMPLES = {
   dash: [
     { phase: 'pick', text: 'One player picks a word and draws it on their phone.' },
     { phase: 'draw', stay: 4, ph: 1, text: 'The drawing appears on the TV as they draw. Everyone else types guesses on their phone.' },
-    { phase: 'result', stay: 1, ph: 1, text: 'The faster you get it, the more you score: 300 at the start, falling to 100. The artist scores 50 for every player who gets it.' },
+    { phase: 'result', stay: 1, ph: 1, text: 'The faster you get it, the more you score: 300 at the start, falling to 100. The artist scores 50 for every player who gets it. A hard word pays the artist double.' },
   ],
   gold: [
     { phase: 'ask', text: 'Answer the question on your phone.' },
@@ -115,7 +117,7 @@ export const SAMPLES = {
   ],
   rps: [
     { phase: 'throw', text: 'Everyone picks rock, paper or scissors on their phone at the same time.' },
-    { phase: 'result', stay: 2, text: 'You score 100 for every player your throw beats. So think about what the whole room will throw, and throw what beats it.' },
+    { phase: 'result', stay: 2, text: 'You score 100 for every player your throw beats. So think about what the whole room will throw, and throw what beats it. The hot throw pays double.' },
   ],
   auction: [
     { phase: 'brief', text: 'Everyone gets $1,000 and the same job: build a pool, a team, a pizza, a heist crew. The TV shows what the client wants.' },
@@ -126,7 +128,7 @@ export const SAMPLES = {
   grid: [
     { phase: 'ready', text: 'A grid of letters appears on the TV and on your phone.' },
     { phase: 'play', stay: 6, text: 'Make words by dragging or tapping through letters that touch, in any direction. Use each tile once per word.' },
-    { phase: 'result', stay: 2, text: 'Three letters or more. Longer words score more. A word that nobody else found scores double.' },
+    { phase: 'result', stay: 2, text: 'Three letters or more. Longer words score more. A word that nobody else found scores double, or triple if you starred it when time was up.' },
   ],
   sound: [
     { phase: 'pick', text: 'Everyone gets a secret situation on their phone. Make yours out of two sounds from your hand, in order.' },
@@ -165,7 +167,7 @@ export const SAMPLES = {
   ducks: [
     { phase: 'turn', text: 'Swipe up on your phone to toss three goats onto the table.' },
     { phase: 'turn', stay: 4, text: 'How they land scores points: hooves up 3, on all fours 6, a nose dive 12, a horn stand 25.' },
-    { phase: 'turn', stay: 8, text: 'Keep tossing to build your turn, or bank your points to keep them. First to 120 is the G.O.A.T.' },
+    { phase: 'turn', stay: 8, text: 'Keep tossing to build your turn, or bank your points to keep them. After the first toss you can throw just two goats, which is safer. First to 120 is the G.O.A.T.' },
   ],
   trivia: [
     { phase: 'pick', text: 'Question cards are pinned to the board. Pick a category and a point value. Harder questions are worth more.' },
@@ -197,7 +199,7 @@ export const SAMPLES = {
   ],
   letters: [
     { phase: 'write', text: 'The TV shows one letter and six categories. You have ninety seconds.' },
-    { phase: 'write', stay: 3, text: 'Type one answer for each category, starting with that letter. The starred category counts double.' },
+    { phase: 'write', stay: 3, text: 'Type one answer for each category, starting with that letter. When you are done, star your best answer. It counts double.' },
     { phase: 'review', stay: 1, text: 'Then the whole board goes up at once. If someone else wrote the same answer, neither of you scores it.' },
     { phase: 'scores', stay: 1, text: 'First to the target score wins.' },
   ],
@@ -226,7 +228,7 @@ export const SAMPLES = {
   ],
   bluffcards: [
     { phase: 'play', text: 'Each round the TV names a rank, like Sevens. Everyone at once puts 1 to 4 cards face down and says they are all Sevens.' },
-    { phase: 'call', text: 'Then everyone calls one player a liar, or trusts them all. Called players turn their cards over.' },
+    { phase: 'call', text: 'Then everyone calls one player a liar, or trusts them all. Called players turn their cards over. You get three calls a game.' },
     { phase: 'reveal', stay: 5, text: 'Points for cards you get rid of and liars you catch. Empty your hand for a bonus.' },
   ],
   shade: [
@@ -341,7 +343,7 @@ export const SAMPLES = {
     { phase: 'type', text: 'Every round is a top-ten list, like the ten biggest moons in the solar system.' },
     { phase: 'type', stay: 4, text: 'Type as many answers as you can on your phone, all at the same time. Three wrong guesses and you are out for that list.' },
     { phase: 'reveal', stay: 3, text: 'Then the trail lights up from camp ten, at the foot of the mountain. Camps lower down pay more.' },
-    { phase: 'result', text: 'An answer only you found pays double.' },
+    { phase: 'result', text: 'An answer only you found pays double. Stop before three strikes, and the ones you have left pay too.' },
   ],
   debate: [
     { phase: 'topic', text: 'Two players argue something silly, like whether cereal is soup.' },

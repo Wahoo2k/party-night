@@ -17,9 +17,10 @@ for (let g = 0; g < 800; g++) {
 // humans never see the target unless mind reader; TV doesn't until reveal
 const ps = [0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }));
 const s = G.setup(ps);
-for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.target !== undefined, p.pid === s.reader); }
+for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.choices.length, 2); assert.equal(v.choices.every(c => c.target !== undefined), p.pid === s.reader); assert.ok(p.pid === s.reader || !JSON.stringify(v).includes('target')); }
+assert.ok(!JSON.stringify(G.tvView(s)).includes('target')); const second = s.choices[1];
 assert.equal(G.tvView(s).target, undefined);
-G.act(s, s.reader, { type: 'clue', text: 'A warm bath' });
+G.act(s, s.reader, { type: 'clue', k: 1, text: 'A warm bath' }); assert.equal(s.target, second.t); assert.deepEqual(G.tvView(s).scale, G.SCALES[second.sc]);
 const others = ps.filter(p => p.pid !== s.reader);
 G.act(s, others[0].pid, { type: 'lock', v: s.target }); assert.equal(s.phase, 'guess');
 G.act(s, others[1].pid, { type: 'dial', v: 0 }); G.act(s, others[1].pid, { type: 'lock', v: 0 }); assert.equal(s.phase, 'reveal');

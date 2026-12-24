@@ -7227,3 +7227,31 @@ body .stage .ldseat .ldgot{font-size:clamp(20px,calc(1.8*var(--vw,1vw)),32px);to
 .twplayers:not(:has(>:nth-child(7))){gap:6px;font-size:clamp(16px,calc(1.95*var(--vw,1vw)),36px);font-weight:700}.twplayers:not(:has(>:nth-child(7))) div{padding:6px 14px;gap:12px}
 /* Deep Cut: who dug and how deep, a size up (24 Dec) */
 .dcrows:not(.many) .dcwho{font-size:clamp(14px,calc(1.6*var(--vw,1vw)),27px)}.dcrows:not(.many) .dctier{font-size:clamp(13px,calc(1.45*var(--vw,1vw)),25px)}
+
+/* 24 Dec, strategy picks: the hot throw (Rock Paper Showdown), strikes kept (Top of the List) */
+.rpbig i,.rpbtns .btn{position:relative}
+.rpbig i.hot{border-radius:24px;background:radial-gradient(closest-side,#ffb02e88,#ffb02e00)}
+.rpbig i em{font:800 clamp(18px,calc(2*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif;color:#1b1147;background:#FFC93C;border-radius:999px;padding:.1em .7em;margin-top:-.4em}
+.rpbtns .btn.hot{outline:4px solid #FFC93C;outline-offset:-4px}
+.rpbtns .btn em{font:800 15px/1.2 Outfit,sans-serif;color:#1b1147;background:#FFC93C;border-radius:999px;padding:4px 10px}
+.twplayers em.kept{color:#2ED3B7;letter-spacing:0;font-weight:800}
+/* two goats or three (GOAT Toss) */
+.gherd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.gherd .gh{min-height:52px;padding:6px 8px;border-radius:14px;border:2px solid #e3b26a66;background:#0003;color:inherit;display:grid;align-content:center;justify-items:center;gap:1px}
+.gherd .gh b{font-size:18px}.gherd .gh small{font-size:13px;opacity:.85}
+.gherd .gh.on{border-color:#ffd23f;background:#ffd23f;color:#2a180d}.gherd .gh.on small{opacity:1}
+/* keep it or dig again (Deep Cut); calls left (Face Down) */
+.dcagain{margin-top:14px;padding:10px 12px;border-radius:14px;background:#0003}.dcagain p{margin:0 0 8px}
+.dcmine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}
+.dclost{text-align:center;animation:fadein .4s both;font-weight:600}
+.ldseat .ldcalls{font-weight:700;color:#ffd23f}
+/* 24 Dec: star the answer you back (js/games/star.js): Letter Lists, Sort It Out, Tile Trail. */
+.starpick{display:grid;grid-template-columns:repeat(var(--c,1),minmax(0,1fr));gap:8px;margin:10px 0}
+.starpick .opt{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:8px 14px;text-align:left}
+.starpick i{flex:none;font:400 24px/1 Outfit,sans-serif;color:#ffd60a}.starpick b{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.15}
+.starpick small{flex:none;max-width:46%;opacity:.75;text-align:right;line-height:1.15}
+/* 24 Dec: Somewhere Between's clue giver picks one of two scales. */
+.mpick{display:grid;gap:12px;margin:12px 0}.mpick .opt{display:block;margin:0;padding:10px 14px 16px}.mpick .mscale{pointer-events:none}
+.mtwo{display:grid;gap:10px;justify-items:center}.mtwo .mscale{width:100%}
+.wwc.ww3::after{content:"\00D7 3"}
+.ltfoot .ltstar{font-size:36px;font-weight:800;color:#ffd166}

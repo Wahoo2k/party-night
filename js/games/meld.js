@@ -8,7 +8,7 @@ import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
 import { deal, nth, winnerLine, winnerSay } from './say.js';
 
-export const REV = '2026-12-08-scales';
+export const REV = '2026-12-24-two';   // 24 Dec (Tom's yes): the clue giver sees two scales, each with its own spot, and picks one
 export const meta = {
   id: 'meld',
   name: 'Somewhere Between',
@@ -109,10 +109,10 @@ export function cleanClue(t) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
   const turns = Math.min(order.length <= 3 ? order.length * 2 : order.length, opts.short ? 4 : opts.long ? 12 : 8);
-  const fo = freshOrder(SCALES.length, prev, turns, rnd);   // no scale comes back until most have been played on this TV
+  const fo = freshOrder(SCALES.length, prev, turns * 2, rnd);   // no scale comes back until most have been played on this TV
   const s = {
     game: 'meld', seenIdx: fo.seenIdx, players: order, turns, turn: 0, round: 0,
-    scales: fo.order.slice(0, turns),
+    deck: fo.order.slice(0, turns * 2), scales: [],   // two to choose from each turn; scales holds the ones picked
     scores: Object.fromEntries(order.map(p => [p.pid, 0])),
     reader: null, target: 0, clue: null, dial: {}, locked: {}, result: null, phase: 'clue', deadline: 0,
   };
@@ -122,7 +122,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 
 function startTurn(s, now, rnd) {
   s.reader = s.players[s.turn % s.players.length].pid;
-  s.target = 5 + Math.floor(rnd() * 91);
+  s.choices = [0, 1].map(k => ({ sc: s.deck[s.turn * 2 + k], t: 5 + Math.floor(rnd() * 91) }));
+  s.target = null;
   s.clue = null; s.dial = {}; s.locked = {}; s.result = null;
   s.phase = 'clue'; s.round++;
   s.deadline = now + TIMES.clue;
@@ -130,7 +131,7 @@ function startTurn(s, now, rnd) {
 
 const guessers = s => s.players.filter(p => p.pid !== s.reader).map(p => p.pid);
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
-const scale = s => SCALES[s.scales[s.turn]];
+const scale = s => SCALES[s.scales[s.turn]];   // none until the clue giver has picked
 
 function reveal(s, now) {
   const list = guessers(s).map(pid => ({ pid, name: nameOf(s, pid), g: s.dial[pid], pts: s.dial[pid] === undefined ? 0 : pointsFor(s.dial[pid], s.target) }));
@@ -157,7 +158,9 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'clue' && a.type === 'clue' && pid === s.reader) {
     const r = cleanClue(a.text);
+    const c = s.choices[a.k === 1 ? 1 : 0];
     if (!r.ok) return s;
+    s.scales[s.turn] = c.sc; s.target = c.t;
     s.clue = r.text; s.phase = 'guess'; s.round++; s.deadline = now + TIMES.guess;
   } else if (s.phase === 'guess' && pid !== s.reader && !s.locked[pid]) {
     const v = Math.max(0, Math.min(100, Math.round(Number(a.v))));
@@ -187,8 +190,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 
 export function narration(s) {
-  const [L, R] = scale(s) || [];
-  if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Somewhere Between! ${nameOf(s, s.reader)} gives the clue. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.reader)}, you give the clue. ${L} to ${R}.`;
+  if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Somewhere Between! ${nameOf(s, s.reader)} gives the clue. Pick a scale, then name something that fits the secret spot.` : `${nameOf(s, s.reader)}, you give the clue.`;
   if (s.phase === 'guess') return `The clue is: ${s.clue}. ${s.turn === 0 ? 'Set your pins!' : deal('meld:dial', ['Set your pins!', 'Pins, please.', 'Where does it land?', 'Find the spot.', 'Slide your pins.', 'Where would you put it?'])}`;
   // A line with a name is never recorded: a dial dead on gets "Dead on!" (the TV shows who). Until "Dead on!" has a
   // clip, nth() falls back to the recorded wordings.
@@ -207,13 +209,17 @@ export function cue(s) {
 
 // Bots know the target (they're for testing) and miss by a bit.
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'clue' && v.isReader) return { type: 'clue', text: botClue(v.scale, v.target) || 'Somewhere in the middle' };
+  if (v.phase === 'clue' && v.isReader) {   // the scale it has a clue for
+    const k = v.choices.findIndex(c => botClue(c.scale, c.target)), c = v.choices[Math.max(0, k)];
+    return { type: 'clue', k: Math.max(0, k), text: botClue(c.scale, c.target) || 'Somewhere in the middle' };
+  }
   if (v.phase === 'guess' && !v.isReader && !v.locked && v._t !== undefined) return { type: 'lock', v: Math.max(0, Math.min(100, v._t + Math.round((rnd() - 0.5) * 40))) };
   return null;
 }
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, scale: scale(s), turn: s.turn + 1, turns: s.turns, reader: nameOf(s, s.reader), clue: s.clue, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  if (s.phase === 'clue') v.choices = s.choices.map(c => SCALES[c.sc]);
   if (s.phase === 'guess') { v.locked = guessers(s).filter(g => s.locked[g]).length; v.total = guessers(s).length; const d = guessers(s).map(g => s.dial[g]).filter(x => x !== undefined); if (d.length >= 2) { v.avg = Math.round(d.reduce((a, b) => a + b, 0) / d.length); v.spread = Math.round(Math.max(...d) - Math.min(...d)); } }
   if (s.phase === 'reveal') { v.target = s.target; v.result = s.result; }
   return v;
@@ -223,7 +229,7 @@ export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const bot = String(pid).startsWith('bot-');
   const v = { phase: s.phase, round: s.round, scale: scale(s), isReader: pid === s.reader, reader: nameOf(s, s.reader), clue: s.clue, score: s.scores[pid] };
-  if (s.phase === 'clue' && v.isReader) v.target = s.target;
+  if (s.phase === 'clue') v.choices = s.choices.map(c => (v.isReader ? { scale: SCALES[c.sc], target: c.t } : { scale: SCALES[c.sc] }));
   if (s.phase === 'guess') { v.locked = !!s.locked[pid]; if (bot) v._t = s.target; }
   if (s.phase === 'reveal') { const me = s.result.list.find(x => x.pid === pid); v.pts = v.isReader ? s.result.psy : me?.pts || 0; v.target = s.target; v.mine = me?.g; }
   if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; }
@@ -272,25 +278,37 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} gives the clue</h2>${big ? `<i class="sfmini mreader" data-face="${esc(v.reader)}"></i>${rail(v.scale)}` : bar(v.scale, { big: true })}<p class="say">${esc(v.reader)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
-    <div class="how"><h3>How to play</h3><ol><li>The clue giver sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their pin on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The clue giver scores when the room gets close${v.scores.length === 2 ? ' (with two of you, half as much)' : ''}.</li></ol></div>`;
+  if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} gives the clue</h2>${big ? `<i class="sfmini mreader" data-face="${esc(v.reader)}"></i><div class="mtwo">${v.choices.map(c => `<p><b>${esc(c[0])}</b> ↔ <b>${esc(c[1])}</b></p>`).join('<small>or</small>')}</div>${rail(['?', '?'])}` : `<p class="say">${esc(v.reader)} picks one of these scales, sees its secret spot, and names something that belongs right there.</p><div class="mtwo">${v.choices.map(c => bar(c, { big: true })).join('<b>or</b>')}</div>`}<button class="btn ghost" data-host="next">Skip this turn</button>
+    <div class="how"><h3>How to play</h3><ol><li>The clue giver sees two scales, each with a secret spot, and picks one.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their pin on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The clue giver scores when the room gets close${v.scores.length === 2 ? ' (with two of you, half as much)' : ''}.</li></ol></div>`;
   if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${big ? rail(v.scale, { room: v.avg === undefined ? null : { g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room' } }) : bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
   if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${big ? rail(v.scale, { target: v.target, tags: v.result.list.filter(x => x.g !== undefined) }) : bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Everyone was close!</b> ' : ''}${(d => d.length ? `<b class="win">Dead on: ${esc(d.join(', '))}!</b> ` : '')(v.result.list.filter(x => x.pts >= 10).map(x => x.name))}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} finds the spot best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${big && v.phase !== 'over' ? `bare ml${v.phase}` : ''}">${h}</div>${scores}</div>`;
 }
 
+// The clue giver's choice of scale stays on their phone until the clue is sent.
+let picked = { round: -1, k: null, text: '' };
 let dial = { round: -1, v: 50 };
 let dialTimer = null;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   if (v.phase === 'clue' && v.isReader) {
-    el.innerHTML = `<h2>You give the clue</h2><p class="muted">Only you can see the spot. Give a clue that belongs right there.</p><p class="muted small">Example: on <b>Cold ↔ Hot</b>, a spot far right could be "lava", the middle "a warm bath", far left "the North Pole".</p>${bar(v.scale, { target: v.target })}<form id="mf"><input id="mc" maxlength="40" autocomplete="off" placeholder="A thing, a place, a person…"><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;
-    const f = el.querySelector('#mf');
-    f.onsubmit = e => { e.preventDefault(); const r = cleanClue(f.querySelector('#mc').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'clue', text: r.text }); };
+    if (picked.round !== v.round) picked = { round: v.round, k: null, text: '' };
+    const again = () => renderPhone(v, el, send);
+    if (picked.k === null) {
+      el.innerHTML = `<h2>You give the clue</h2><p class="say">Pick the scale you have the best clue for. Only you can see the spots.</p><div class="mpick">${v.choices.map((c, k) => `<button type="button" class="opt" data-scale="${k}">${bar(c.scale, { target: c.target })}</button>`).join('')}</div>`;
+      el.querySelectorAll('[data-scale]').forEach(b => (b.onclick = () => { picked.k = +b.dataset.scale; again(); }));
+      return;
+    }
+    const c = v.choices[picked.k];
+    el.innerHTML = `<h2>Name something that belongs at the spot</h2><p class="muted small">Example: on <b>Cold ↔ Hot</b>, a spot far right could be "lava", the middle "a warm bath", far left "the North Pole".</p>${bar(c.scale, { target: c.target })}<form id="mf"><input id="mc" maxlength="40" autocomplete="off" placeholder="A thing, a place, a person…" value="${esc(picked.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form><button class="btn ghost" id="mswap">Use the other scale</button>`;
+    const f = el.querySelector('#mf'), box = f.querySelector('#mc');
+    box.oninput = () => { picked.text = box.value; };
+    el.querySelector('#mswap').onclick = () => { picked.k = 1 - picked.k; picked.text = ''; again(); };
+    f.onsubmit = e => { e.preventDefault(); const r = cleanClue(box.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'clue', k: picked.k, text: r.text }); };
     return;
   }
-  if (v.phase === 'clue') { el.innerHTML = `<h2>${esc(v.reader)} is thinking…</h2>${bar(v.scale)}<p class="muted">Get ready to find the spot.</p>`; return; }
+  if (v.phase === 'clue') { el.innerHTML = `<h2>${esc(v.reader)} is thinking…</h2><p class="say">The clue will be about one of these:</p>${v.choices.map(c => bar(c.scale)).join('<p class="muted">or</p>')}`; return; }
   if (v.phase === 'guess' && v.isReader) { el.innerHTML = `<h2>Your clue: “${esc(v.clue)}”</h2><p class="say">No hints! Poker face.</p>`; return; }
   if (v.phase === 'guess') {
     if (v.locked) { el.innerHTML = '<h2>Locked in!</h2><p class="say">Watch the TV.</p>'; return; }

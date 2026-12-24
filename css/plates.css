@@ -982,3 +982,9 @@ body.world.onstage[data-game=mystery]:not(.phone) .stage .mmtruth{margin:16px 0 
 body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes{max-width:none;gap:10px 16px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes:has(>:nth-child(6)){grid-template-columns:1fr 1fr}
 body.world.onstage[data-game=mystery]:not(.phone) .stage .mmv{font-size:32px;color:#fff}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmv small{font-size:22px}
 body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes:has(>:nth-child(6)) .mmv{padding:6px 10px;gap:10px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes:has(>:nth-child(6)) .mmv small{font-size:19px}
+
+/* 24 Dec: Somewhere Between's two scales to pick from hang over the rail, which is blank until one is chosen. */
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue .mreader{top:136px;width:96px;height:96px;margin-left:-48px}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue .mtwo{position:absolute;left:50px;right:50px;top:234px;height:172px;display:grid;align-content:center;justify-items:center;gap:4px}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue .mtwo p{margin:0;font-size:42px;line-height:1.1;text-align:center;color:#e6e7f2}body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue .mtwo b:first-child{color:#9dc0ff}body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue .mtwo b:last-child{color:#ffa48f}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlclue .mtwo small{font-size:26px;line-height:1.1;color:#e6e7f2}

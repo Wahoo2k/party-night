@@ -34,6 +34,7 @@ for (let want = 0; want < 5; want++) {
 }
 if (out) await ph.screenshot({ path: out + '-phone.png' });
 await ph.click('#lulock');
+await ph.waitForSelector('[data-star]'); if (out) await ph.screenshot({ path: out + '-star.png' }); await ph.click('.starpick [data-star]:nth-child(3)');   // the middle one, surest of it
 let t0 = Date.now(); while ((await st()).ph !== 'reveal' && Date.now() - t0 < 50000) await tv.waitForTimeout(100);
 const mine = (await st()).line;
 await tv.waitForTimeout(3000); if (out) await tv.screenshot({ path: out + '-mid.png' });
@@ -50,6 +51,6 @@ t0 = Date.now(); while (!((await fs()).ph === 'finalReveal' && (await fs()).sett
 await tv.waitForTimeout(700); if (out) await tv.screenshot({ path: out + '-final.png' });
 const f1 = await fs(), gapSays = await ph.evaluate(() => document.querySelector('#app').innerText.replace(/\s+/g, ' ')), rows = await tv.$$eval('.llrow', e => e.length);
 const finOk = early == null && f1.score === f0.score + 300 && /Right! \+300/i.test(gapSays) && rows === 3; if (!finOk) console.log('final', JSON.stringify({ f0, f1, early, rows, gapSays: gapSays.slice(0, 160) }));
-const ok = finOk && JSON.stringify(mine) === '[0,1,2,3,4]' && end.score === 1500 && JSON.stringify(tiles) === JSON.stringify(truth) && /Perfect line/.test(phoneSays) && !errs.length;
+const ok = finOk && JSON.stringify(mine) === '[0,1,2,3,4]' && end.score === 1700 && JSON.stringify(tiles) === JSON.stringify(truth) && /Perfect line/.test(phoneSays) && !errs.length;
 console.log(ok ? 'ok lineup-e2e' : 'FAIL', JSON.stringify({ mine, score: end.score, tiles: tiles.length, phoneSays, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

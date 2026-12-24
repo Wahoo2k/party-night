@@ -10,9 +10,12 @@ await tap(phones.Ana, info.p3); await tap(phones.Raj, info.p3); await drag(phone
 const msgRaj = await phones.Raj.textContent('#wsm');
 if (out) { await tv.screenshot({ path: out + '-play.png' }); await phones.Raj.screenshot({ path: out + '-phone.png' }); }
 const mid = await state((s, by) => by(s.words));
-await tv.click('[data-host=next]'); await until(() => state(s => s.settled)); await tv.waitForTimeout(2500); if (out) { await tv.screenshot({ path: out + '-res.png' }); await phones.Raj.screenshot({ path: out + '-phone2.png' }); }
+await tv.click('[data-host=next]'); await until(() => state(s => s.phase === 'pick'));   // time is up: star one of your words
+await phones.Raj.waitForSelector(`[data-star="${info.w4}"]`, { timeout: 8000 }); if (out) { await tv.screenshot({ path: out + '-pick.png' }); await phones.Raj.screenshot({ path: out + '-pickphone.png' }); }
+await phones.Raj.click(`[data-star="${info.w4}"]`); await phones.Ana.click(`[data-star="${info.w3}"]`);
+await until(() => state(s => s.settled)); await tv.waitForTimeout(2500); if (out) { await tv.screenshot({ path: out + '-res.png' }); await phones.Raj.screenshot({ path: out + '-phone2.png' }); }
 const end = await state((s, by) => by(s.scores));
-// Raj: ACE 100 + ACTS 400 (200 for four letters since C013, doubled as only Raj found it).
-const ok = noHeadStart && info.total >= 40 && mid.Ana.join() === info.w3 && mid.Raj.join() === [info.w3, info.w4].join() && msgRaj.includes(info.w4.toUpperCase()) && end.Ana === 100 && end.Raj === 500 && end.Mia === 0 && !errs.length;
+// Raj: ACE 100 + ACTS 600 (200 for four letters since C013, tripled as only Raj found it and starred it).
+const ok = noHeadStart && info.total >= 40 && mid.Ana.join() === info.w3 && mid.Raj.join() === [info.w3, info.w4].join() && msgRaj.includes(info.w4.toUpperCase()) && end.Ana === 100 && end.Raj === 700 && end.Mia === 0 && !errs.length;
 console.log(ok ? 'ok grid-e2e' : 'FAIL', JSON.stringify({ noHeadStart, info, mid, msgRaj, end, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

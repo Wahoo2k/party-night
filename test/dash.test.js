@@ -15,7 +15,7 @@ for (let g = 0; g < 150; g++) {
 }
 const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(ps); let t = Date.now(); const art = s.order[0], others = ps.map(p => p.pid).filter(p => p !== art);
 assert.equal(G.phoneView(s, others[0]).choices, undefined); G.act(s, others[0], { type: 'word', i: 0 }, t); assert.equal(s.phase, 'pick');
-G.act(s, art, { type: 'word', i: 1 }, t); assert.equal(s.phase, 'draw'); const w = s.word;
+assert.deepEqual(G.phoneView(s, art).hard, [false, false, true]); G.act(s, art, { type: 'word', i: 1 }, t); assert.equal(s.phase, 'draw'); const w = s.word;
 assert.equal(G.phoneView(s, art).word, w); assert.ok(!JSON.stringify(G.phoneView(s, others[0])).includes(w));
 G.act(s, art, { type: 'draft', strokes: [{ c: 1, w: 1, p: [1, 2, 3, 4] }] }, t); assert.equal(G.tvView(s, t).strokes.length, 1);
 G.act(s, others[0], { type: 'draft', strokes: [] }, t); assert.equal(s.strokes.length, 1, 'only the artist draws');
@@ -45,4 +45,10 @@ for (const w of G.WORDS) { const s = G.setup(ps); s.choices = [w, w, w]; G.act(s
 for (const n of [3, 4, 5]) { const q = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), o = G.setup(q).order; assert.equal(o.length, n <= G.SMALL ? n * 2 : n);
   for (const p of q) assert.equal(o.filter(x => x === p.pid).length, n <= G.SMALL ? 2 : 1);
   assert.ok(o.every((x, i) => x !== o[i + 1])); assert.equal(G.setup(q, Math.random, null, { short: true }).order.length, Math.min(n, 4)); }
+// 24 Dec: one of the three words is hard and pays the artist double; it is not said on the TV or the guessers' phones while they draw.
+for (const w of G.HARD) assert.ok(G.WORDS.includes(w), w);
+{ const s = G.setup(ps), t = Date.now(), art = s.order[0]; G.act(s, art, { type: 'word', i: 2 }, t); const o = ps.map(p => p.pid).filter(p => p !== art); assert.ok(!('hard' in G.tvView(s, t)) && !('hard' in G.phoneView(s, o[0])));
+  for (const p of o) G.act(s, p, { type: 'guess', text: s.word }, t); assert.equal(s.scores[art], 3 * G.ARTIST_HARD); }
+{ let prev = null; for (let g = 0; g < 60; g++) { const s = G.setup(ps, Math.random, prev); let n = 0;
+  while (s.phase !== 'over' && n++ < 50) { if (s.phase === 'pick') { assert.equal(s.choices.filter(w => G.HARD.has(w)).length, 1); assert.equal(new Set(s.choices).size, 3); } G.hostAct(s, 'next'); } prev = s; } }
 console.log('ok dash');

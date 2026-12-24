@@ -9,6 +9,11 @@ G.act(s, 'p1', { type: 'answers', list: [L.toLowerCase() + 'pples', L + 'yy', ''
 G.act(s, 'p2', { type: 'answers', list: ['', '', '', '', '', ''], final: true }, Date.now());
 assert.equal(s.phase, 'write');
 G.act(s, 'p3', { type: 'answers', list: ['', '', '', '', '', ''], final: true }, Date.now());
+// pencils down: whoever wrote something stars one answer of their own; an empty box or somebody with nothing written can't
+assert.equal(s.phase, 'star'); assert.ok(G.phoneView(s, 'p0').toStar.length === 5 && !G.phoneView(s, 'p2').toStar);
+G.act(s, 'p0', { type: 'star', c: 3 }); G.act(s, 'p2', { type: 'star', c: 0 }); assert.deepEqual(s.stars, {});
+G.act(s, 'p0', { type: 'star', c: 1 }); G.act(s, 'p0', { type: 'star', c: 4 }); assert.equal(s.stars.p0, 1, 'one star a round'); assert.equal(s.phase, 'star');
+G.act(s, 'p1', { type: 'star', c: 0 });
 assert.equal(s.phase, 'review');
 assert.equal(G.judge(s, 0, 'p0'), 'dupe');      // Apple vs apples
 assert.equal(G.judge(s, 1, 'p0'), 'ok');
@@ -20,12 +25,14 @@ G.act(s, 'p1', { type: 'veto', c: 1, who: 'p0' }); assert.equal(G.judge(s, 1, 'p
 G.act(s, 'p2', { type: 'veto', c: 1, who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'veto');
 G.act(s, 'p2', { type: 'veto', c: 1, who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'ok');   // toggles off
 G.act(s, 'p2', { type: 'veto', c: 3, who: 'p0' }); assert.equal((s.vetoes['3|p0'] || []).length, 0);   // a blank can't be vetoed
-// the starred category counts double; the round's score lands once
-s.star = 1; G.hostAct(s, 'next'); assert.equal(s.phase, 'scores'); assert.equal(s.gained.p0, 2 + (G.judge(s, 4, 'p0') === 'ok' ? 1 : 0) + (G.judge(s, 2, 'p0') === 'ok' ? 1 : 0));
+// your own starred answer counts double, nobody else's in that category does; the round's score lands once
+assert.equal(G.worth(s, 1, 'p0'), 2); assert.equal(G.worth(s, 1, 'p1'), 1); G.hostAct(s, 'next'); assert.equal(s.phase, 'scores'); assert.equal(s.gained.p0, 2 + (G.judge(s, 4, 'p0') === 'ok' ? 1 : 0) + (G.judge(s, 2, 'p0') === 'ok' ? 1 : 0));
 // play to the target: someone at the target ends the game after the scores
 s.scores.p3 = s.target; G.hostAct(s, 'next'); assert.equal(s.phase, 'over');
 // the board shows every player's row and every category at once
-{ const t = G.setup(players); t.phase = 'review'; const v = G.tvView(t); assert.equal(v.rows.length, 4); assert.equal(v.rows[0].cells.length, 6); assert.ok(v.star >= 0 && v.star < 6); }
+{ const t = G.setup(players); t.phase = 'review'; const v = G.tvView(t); assert.equal(v.rows.length, 4); assert.equal(v.rows[0].cells.length, 6); }
+// the clock running out with no star given just means nothing is doubled
+{ const t = G.setup(players); G.act(t, 'p0', { type: 'answers', list: [t.letters[0] + 'aa', '', '', '', '', ''] }); G.tick(t, t.deadline + 1); assert.equal(t.phase, 'star'); G.tick(t, t.deadline + 1); assert.equal(t.phase, 'review'); G.hostAct(t, 'next'); assert.equal(t.gained.p0, 1); }
 // our own letter set with Y, and a wild round of two letters in the third round
 assert.ok(G.LETTERS.includes('Y'));
 { const w = G.setup(players); assert.equal(w.letters[G.WILD_ROUND].length, 2); assert.equal(new Set(w.letters.join('')).size, w.letters.join('').length, 'no letter twice in a game');

@@ -8306,3 +8306,19 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - tools/reelshots.mjs takes CUSTOMER=1; test/reel-e2e.mjs checks that a customer gets a reel in Nice Try, none in Out You Go and none with Less motion.
 - A remote screen (📺 Show TV, watch.html) gets no clips, so it lost the title and round cards: the TV now sends it the drawn card with the same words when a clip starts. It keeps the drawn look (no rendered place), and now loads the styles of games that keep them in a file of their own (Hands Up's seesaw was unstyled there since 22 Dec, for everyone).
 - Checked: unit tests; the browser tests; 16 whole games as a customer with five players (title to next-game vote, no page errors); every customer game's reel and winner screen at 1280x720; the remote screen next to the TV in three games. test/moments-e2e.mjs (the sad face in Inner Clock) fails with the old look too, so it is not from this. test/voice-e2e.mjs too. Not checked: the customer look on a real TV today, a real phone, sound by ear.
+## 24 Dec: one more real choice in eleven games (Tom picked all 11 from the strategy list)
+- Face Down: three liar calls a game each, shown on the phone and at each seat; "I believe everyone" is free.
+- GOAT Toss: before each toss after your first in a turn, throw three goats or only two (safer, smaller).
+- Deep Cut: your phone shows how deep the answer dug; keep it or dig again. A second answer that isn't on the list loses the round. Double down is gone here; Cave-in stays.
+- Top of the List: each unused strike pays 150 when you tap Done (double on the last list), if you got at least one right.
+- Letter Lists: the TV no longer stars a category. Everyone stars their own best answer for double, when done or in 10 seconds after pencils down.
+- Sort It Out: after locking in, star the item you are surest of: 400 instead of 200 if it is in the right spot. Double down is gone here; Shuffle stays. The Long Line is unchanged.
+- Tile Trail: when time is up, star one of your words (9 s): triple instead of double if nobody else found it. Not when playing alone.
+- Rock Paper Showdown: one throw a round is hot and pays double for everyone it beats.
+- Sketch Sprint: the third word offered is a hard one and pays the artist 100 a finder instead of 50. Guessers are not told until the result.
+- Lob Squad: Big Splat pays 75 (was 50). Somewhere Between: the clue giver sees two scales, each with its own spot, and picks one.
+- Shared: `js/games/star.js` (the star screen), `JAM_ONLY` in `js/twists.js` (a game with a jam and no Double down).
+- New host sentences are silent until recorded (credits reset 27 Dec): rebuild the list first.
+- Tried in simulations first: Face Down, GOAT Toss, Deep Cut, Top of the List, Letter Lists, Sort It Out, Rock Paper, Lob Squad. Not simulated: Tile Trail, Sketch Sprint, Somewhere Between.
+- Checked: unit tests; browser tests of the games touched that have one; every phone screen at 375x667 with ten players (nothing scrolls); whole games of all 11 with six players in the browser.
+  Not checked: a real TV, a real phone, sound, real people.
