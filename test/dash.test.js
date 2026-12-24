@@ -41,4 +41,8 @@ G.tick(s, t + 73000); assert.equal(G.phoneView(s, art).pts, 100); assert.equal(G
 for (const [g, w] of [['bike', 'bicycle'], ['Plane', 'airplane'], ['TV', 'television'], ['burgers', 'hamburger'], ['sofa', 'couch'], ['rubber duck', 'bathtub duck']]) assert.equal(G.judge(g, w), 'right', g);
 for (const w of Object.keys(G.ALSO)) assert.ok(G.WORDS.includes(w), w);
 for (const w of G.WORDS) { const s = G.setup(ps); s.choices = [w, w, w]; G.act(s, s.order[0], { type: 'word', i: 0 }); assert.equal(new Set(s.four).size, 4, w); assert.equal(s.four.filter(x => G.judge(x, w) === 'right').length, 1, w); }
+// 24 Dec (Tom): with 3 or 4 players everyone draws twice, never twice running; Short stays at once each.
+for (const n of [3, 4, 5]) { const q = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), o = G.setup(q).order; assert.equal(o.length, n <= G.SMALL ? n * 2 : n);
+  for (const p of q) assert.equal(o.filter(x => x === p.pid).length, n <= G.SMALL ? 2 : 1);
+  assert.ok(o.every((x, i) => x !== o[i + 1])); assert.equal(G.setup(q, Math.random, null, { short: true }).order.length, Math.min(n, 4)); }
 console.log('ok dash');

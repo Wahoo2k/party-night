@@ -8280,3 +8280,8 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - On the onn after release (50 s, 8 bots): admin look 51.0 and 50.3 fps, longest freeze 0.35 and 0.58 s (was 42 to 44 fps, 0.9 to
   1.1 s). Customer look, one run: 53.5 fps, longest 0.2 s (was 52, 0.45 s).
 - Lob Squad on the onn with 8 bots: longest stall 0.3 s in 50 s, so nothing changed there. The 30 fps result step was with ten.
+
+## 24 Dec: a second turn each in small rooms (Tom's pick)
+- Sketch Sprint and Picture Charades: with 3 or 4 players everyone draws or acts twice (Short: still once). Reverses C133 for small rooms only.
+- How to play for Sketch Sprint no longer says "Everyone draws once": no new recording needed, the other lines are as recorded.
+- Checked: unit tests (turn counts, nobody twice running, somebody who left does not cost others their second turn) and both games' browser tests. Not checked: a real TV or phone.
