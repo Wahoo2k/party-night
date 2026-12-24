@@ -8348,3 +8348,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   Anything over 22 letters is small now (`toast` in js/play.js, `.ptoast.long` in css/app.css). Scores stay big.
 - `tools/gamevideo`: a corner camera, `finish` in a script, and a player's failing script no longer stops the filmed phone.
 - Checked: both fixes in the filmed pictures (390 wide phone page, TV page). No real phone.
+
+## 24 Dec: 53 more Trivia Board categories (branch trivia-more-categories, waiting for the host's voice)
+- Tom: "Yes write more but don't record yet." 24 easy, 14 standard, 15 hard (212 clues): 158 categories become 211. More easy ones because
+  a Standard board draws half of its categories from the easy shelf.
+- Not on `main`: the host would be silent on them. To release: run the recording on this branch (410 lines, 15,798 characters, already in
+  audio/record-list.csv), run the sound check, merge.
+- The board remembers 140 categories (was 110), so a TV sees 36 Standard games before a category comes back (was 24), Easy 18 (was 12), Hard 34 (was 27).
+- Clues that repeated Trivia Board, Nice Try, Real or Rubbish, Closest Wins, Haunted Quiz or the shared quiz questions were swapped out.
+- Checked: unit tests, the game's browser test. Facts: the less certain ones looked up, the rest judged by reading.

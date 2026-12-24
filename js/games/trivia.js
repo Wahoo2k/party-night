@@ -130,7 +130,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     everyAns: {}, everyRes: null, calls: {}, called: [],
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
-    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-110),
+    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-140),   // 140: nearly everything a Standard board can draw (easy and standard shelves), less one long game
     usedFinals: remember(prev?.usedFinals || (prev?.finalIdx !== undefined ? [prev.finalIdx] : []), [finalIdx], FINALS.length),
     deadline: Date.now() + TIMES.pick,
     kids: Array.isArray(opts?.kids) ? opts.kids.slice(0, 20) : [],

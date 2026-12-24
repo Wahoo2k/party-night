@@ -10,6 +10,7 @@ const T = await G('trivia-bank'), Q = await G('quick'), R = await G('rebus'), CH
 const sizes = {
   'Trivia Board, Standard categories': [T.CATEGORIES.filter(c => c.lv === 'standard').length, 5],
   'Trivia Board, Hard categories': [T.CATEGORIES.filter(c => c.lv === 'hard').length, 5],
+  'Trivia Board, Easy categories': [T.CATEGORIES.filter(c => c.lv === 'easy').length, 5],
   'Pull It Off missions': [(await G('dares')).MISSIONS.length, 30],
   'Brain Teasers, word pictures': [R.PUZZLES.filter(p => p.k === 'rebus').length, 8],
   'Brain Teasers, say it out loud': [R.PUZZLES.filter(p => p.k === 'sound').length, 8],
