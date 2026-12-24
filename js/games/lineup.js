@@ -5,7 +5,8 @@ import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, topNames, nth, LINES } from './say.js';
 import { LONG, MORE } from './lineup-bank.js';
-import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft, JAM_ONLY } from '../twists.js';
+import { STAR_MS, starHtml, starBind } from './star.js';
 
 export const meta = {
   id: 'lineup',
@@ -79,9 +80,10 @@ export const SETS = [
   ...MORE,
 ];
 
-export const REV = '2026-12-22-longline';   // phones holding an older copy fetch this one (22 Dec: the final round)
-export const TIMES = { order: 40000, after: 7000, first: 26000, place: 18000, land: 1900, settle: 3000, afterPlace: 3200, afterLast: 6500 };
-export const TIMESUP = ['order', 'finalPlace'], TIMESUP_CLIP = ['order'];   // the ringing clock would play up to six times in the final
+export const REV = '2026-12-24-star';   // 24 Dec (Tom's yes): star the one thing you are surest of, in place of Double down
+//   // phones holding an older copy fetch this one (22 Dec: the final round)
+export const TIMES = { order: 40000, star: STAR_MS, after: 7000, first: 26000, place: 18000, land: 1900, settle: 3000, afterPlace: 3200, afterLast: 6500 };
+export const TIMESUP = ['order', 'star', 'finalPlace'], TIMESUP_CLIP = ['order'];   // the ringing clock would play up to six times in the final
 // The Long Line, the final round (Tom, 22 Dec: "maybe we need a final round, it is kind of short"): two things are in
 // order, a new one turns up, and everyone secretly picks the gap it belongs in. The TV drops it into place and the
 // next one comes. The line grows, so the gaps get tighter and each one pays more. Nobody is knocked out.
@@ -99,7 +101,8 @@ export const spotsRight = line => line.filter((x, i) => x === i).length;
 // One place off scores a little (review pick #28, 19 Dec: at 12 players scores bunched within 9%, so the winner felt random).
 export const SPOT = 200, NEAR = 50, PERFECT = 500;
 export const nearRight = line => line.filter((x, i) => Math.abs(x - i) === 1).length;
-export const pointsFor = line => { const k = spotsRight(line); return k * SPOT + nearRight(line) * NEAR + (k === N ? PERFECT : 0); };
+// star: the item the player starred. It pays SPOT again if it is in its right spot.
+export const pointsFor = (line, star) => { const k = spotsRight(line); return k * SPOT + nearRight(line) * NEAR + (k === N ? PERFECT : 0) + (star !== undefined && line[star] === star ? SPOT : 0); };
 
 // Kids on (review 19 Dec): sets a kid can order from everyday knowledge are dealt first.
 export const KID_SETS = new Set(['Smallest planet to largest', 'Closest to the Sun to farthest', 'Slowest to fastest', 'Lightest to heaviest', 'Coldest to hottest', 'Fewest legs to most', 'Smallest ball to biggest', 'Earliest in the year to latest', 'Smallest cat to biggest', 'Smallest instrument to biggest', 'Fewest players on the field to most', 'Shortest animal to tallest', 'Smallest number to biggest', 'Shortest time to longest', 'Smallest to biggest', 'Fewest sides to most', 'Lightest ball to heaviest', 'Fewest strings to most', 'Smallest continent to largest', 'Least valuable chess piece to most']);
@@ -115,11 +118,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'lineup', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    order, i: 0, usedSets: [...used, ...order], usedLong: [...(prev?.usedLong || [])], flags: { noUS: !!opts.noUS, kids: !!opts.kidsOn, short: !!opts.short }, fin: null, shown: [], lines: {}, result: null, settled: false, settleAt: 0,
+    order, i: 0, usedSets: [...used, ...order], usedLong: [...(prev?.usedLong || [])], flags: { noUS: !!opts.noUS, kids: !!opts.kidsOn, short: !!opts.short }, fin: null, shown: [], lines: {}, stars: {}, result: null, settled: false, settleAt: 0,
     phase: 'order', deadline: Date.now() + TIMES.order,
   };
   deal(s, rnd);
-  twInit(s, opts, rnd, n, 150, { bar: 'put at least 3 of the 5 in the right spot', jam: { name: 'Shuffle', icon: '🔀', verb: 'shuffled', look: 'shuffle', what: 'Their list gets scrambled, and they wait a few seconds to fix it.' } }); twRound(s, 1, Date.now());
+  twInit(s, opts, rnd, n, 150, { ...JAM_ONLY, bar: 'put at least 3 of the 5 in the right spot', jam: { name: 'Shuffle', icon: '🔀', verb: 'shuffled', look: 'shuffle', what: 'Their list gets scrambled, and they wait a few seconds to fix it.' } }); twRound(s, 1, Date.now());
   return s;
 }
 // The order the five things are shown in (never already correct).
@@ -128,7 +131,7 @@ function deal(s, rnd) { let o; do { o = shuffle([0, 1, 2, 3, 4], rnd); } while (
 export const revealMs = () => 900 + N * 850 + 1300;
 function reveal(s, now) {
   const before = { ...s.scores };
-  const rows = s.players.map(p => { const line = s.lines[p.pid] || null; return { pid: p.pid, line, pairs: line ? pairsRight(line) : 0, spots: line ? spotsRight(line) : 0, pts: line ? pointsFor(line) : 0 }; });
+  const rows = s.players.map(p => { const line = s.lines[p.pid] || null; return { pid: p.pid, line, pairs: line ? pairsRight(line) : 0, spots: line ? spotsRight(line) : 0, pts: line ? pointsFor(line, s.stars[p.pid]) : 0, star: s.stars[p.pid] ?? null }; });
   rows.forEach(r => (s.scores[r.pid] += r.pts));
   const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.spots >= 3, pts: r.pts }])));   // three of five in place counts as right for the twists
   rows.forEach(r => (r.pts += extra[r.pid]));
@@ -140,7 +143,7 @@ function reveal(s, now) {
 }
 function next(s, now, rnd) {
   if (s.i + 1 >= s.order.length) return startFinal(s, now, rnd);
-  s.i++; s.lines = {}; s.result = null; s.settled = false; deal(s, rnd); s.phase = 'order'; s.round++; s.deadline = now + TIMES.order; twRound(s, s.i + 1, now);
+  s.i++; s.lines = {}; s.stars = {}; s.result = null; s.settled = false; deal(s, rnd); s.phase = 'order'; s.round++; s.deadline = now + TIMES.order; twRound(s, s.i + 1, now);
 }
 
 function startFinal(s, now, rnd) {
@@ -176,6 +179,10 @@ function nextFinal(s, now) {
   s.phase = 'finalPlace'; s.deadline = now + TIMES.place;
 }
 
+const owesStar = (s, pid) => !!s.lines[pid] && s.stars[pid] === undefined;
+// Every line is in (or the clock is out): whoever has not starred anything gets a few seconds for it.
+function endOrder(s, now) { if (!s.players.some(p => owesStar(s, p.pid))) return reveal(s, now); s.phase = 'star'; s.round++; s.deadline = now + TIMES.star; }
+
 export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'finalPlace') {
     const f = s.fin;
@@ -185,18 +192,25 @@ export function act(s, pid, a, now = Date.now()) {
     if (s.players.every(p => f.picks[p.pid] !== undefined)) land(s, now);
     return s;
   }
+  if (a?.type === 'star' && (s.phase === 'order' || s.phase === 'star') && owesStar(s, pid)) {
+    if (!Number.isInteger(a.k) || a.k < 0 || a.k >= N) return s;
+    s.stars[pid] = s.shown[a.k];   // by its seat on the phone, like the line
+    if ((s.phase === 'star' || s.players.every(p => s.lines[p.pid])) && !s.players.some(p => owesStar(s, p.pid))) reveal(s, now);
+    return s;
+  }
   if (s.phase === 'order' && twAct(s, pid, a, !!s.lines[pid], now)) return s;
   if (!a || a.type !== 'line' || s.phase !== 'order' || s.lines[pid] || !s.players.some(p => p.pid === pid) || twFrozen(s, pid, now)) return s;
   // The phone sends the cards by where they sat on its screen (0 to 4); only here are they turned into true places.
   const seats = Array.isArray(a.line) ? a.line.map(Number) : [];
   if (seats.length !== N || [...seats].sort().join() !== '0,1,2,3,4') return s;
   twDone(s, pid); s.lines[pid] = seats.map(k => s.shown[k]);
-  if (s.players.every(p => s.lines[p.pid])) reveal(s, now);
+  if (s.players.every(p => s.lines[p.pid])) endOrder(s, now);
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'order') reveal(s, now);
+  if (s.phase === 'order') endOrder(s, now);
+  else if (s.phase === 'star') reveal(s, now);
   else if (s.phase === 'reveal') next(s, now, rnd);
   else if (s.phase === 'finalPlace') land(s, now);
   else if (s.phase === 'finalReveal') nextFinal(s, now);
@@ -212,6 +226,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   if (s.phase === 'order') return `${s.i === 0 ? 'Welcome to Sort It Out! Put the five things in order on your phone.' : twSayAsk(s) || say(['Next line-up.', 'Five more to sort.', 'Line them up.', 'Another one.'], s.i)} ${set(s)[0]}.`;
+  if (s.phase === 'star') return 'Star the one you are surest of.';
   if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.spots === N).length; return !rows.length ? "Time's up!" : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
   if (s.phase === 'finalPlace') return s.fin.k === 0 ? 'Final round. One long line. Tap the gap where each new thing belongs.' : s.fin.k === s.fin.queue.length - 1 ? 'Last one. Make it count.' : nth(LINES.next, s.round);
   if (s.phase === 'finalReveal') { const n = s.result.rows.filter(r => r.off === 0).length; return n === s.players.length ? 'Everybody got it!' : n ? '' : 'Nobody got it.'; }
@@ -220,6 +235,7 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'order') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Sort It Out' : `Round ${s.i + 1}`, sub: s.i === 0 ? 'Put them in order' : `of ${s.order.length}` };
+  if (s.phase === 'star') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
   if (s.phase === 'finalPlace') return s.fin.k === 0 ? { sound: 'fanfare', wait: 900, title: 'The Long Line', sub: 'Final round', clip: 'showcard' } : { sound: 'join', wait: 300 };
   if (s.phase === 'finalReveal') return s.settled ? null : { wait: TIMES.land + 700 };
@@ -229,6 +245,8 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'finalPlace' && !v.sent && v._gap !== undefined) { const x = rnd(), g = v._gap + (x < 0.55 ? 0 : x < 0.75 ? 1 : x < 0.95 ? -1 : 2); return { type: 'gap', k: v.k, g: Math.max(0, Math.min(v.line.length, g)) }; }
+  // Bots star something they put in its right spot most of the time.
+  if (v.toStar && v._truth) { const ok = v.toStar.filter((x, i) => v._truth[x.id] === i), from = ok.length && rnd() < 0.7 ? ok : v.toStar; return { type: 'star', k: from[Math.floor(rnd() * from.length)].id }; }
   if (v.phase !== 'order' || v.sent || !v._truth) return null;
   const tw = twBot(v.tw, rnd); if (tw) return tw;
   if (v.tw?.frozenMs > 0) return null;
@@ -265,10 +283,10 @@ export function tvView(s, now = Date.now()) {
   const [rule, items] = set(s);
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, rule, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   v.tw = twTv(s, now);
-  if (s.phase === 'order') { v.items = s.shown.map(i => items[i][0]); v.players = s.players.map(p => ({ name: p.name, done: !!s.lines[p.pid] })); }
+  if (s.phase === 'order' || s.phase === 'star') { v.items = s.shown.map(i => items[i][0]); v.players = s.players.map(p => ({ name: p.name, done: s.phase === 'order' ? !!s.lines[p.pid] : !owesStar(s, p.pid) })); }
   if (s.phase === 'reveal') {
     v.settled = !!s.settled; v.items = items.map(([t, note]) => ({ t, note }));
-    v.rows = s.result.rows.filter(r => r.line).sort((a, b) => b.pts - a.pts).map(r => ({ name: nameOf(s, r.pid), spots: r.spots, pts: r.pts, perfect: r.spots === N }));
+    v.rows = s.result.rows.filter(r => r.line).sort((a, b) => b.pts - a.pts).map(r => ({ name: nameOf(s, r.pid), spots: r.spots, pts: r.pts, perfect: r.spots === N, star: r.star === null ? null : r.line[r.star] === r.star }));
     v.missed = s.result.rows.filter(r => !r.line).map(r => nameOf(s, r.pid));
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
   }
@@ -281,8 +299,10 @@ export function phoneView(s, pid, now = Date.now()) {
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, rule, score: s.scores[pid] };
   // Each thing is numbered by where it sits in the shuffled deal, which says nothing about where it belongs.
   if (s.phase === 'order' || (s.phase === 'reveal' && s.settled)) v.tw = twPhone(s, pid, now, !!s.lines[pid] || s.phase === 'reveal');
-  if (s.phase === 'order') { v.sent = !!s.lines[pid]; v.items = s.shown.map((i, k) => ({ id: k, t: items[i][0] })); if (String(pid).startsWith('bot-')) v._truth = [...s.shown]; }
-  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.spots = r?.spots || 0; v.pts = r?.pts || 0; v.answered = !!r?.line; v.truth = items.map(x => x[0]); v.mine = r?.line ? r.line.map(i => items[i][0]) : null; } }
+  if ((s.phase === 'order' || s.phase === 'star') && owesStar(s, pid)) v.toStar = s.lines[pid].map(i => ({ id: s.shown.indexOf(i), t: items[i][0] }));
+  if (s.stars[pid] !== undefined) v.star = items[s.stars[pid]][0];
+  if (s.phase === 'order' || s.phase === 'star') { v.sent = !!s.lines[pid] || s.phase === 'star'; v.items = s.shown.map((i, k) => ({ id: k, t: items[i][0] })); if (String(pid).startsWith('bot-')) v._truth = [...s.shown]; }
+  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.spots = r?.spots || 0; v.pts = r?.pts || 0; v.answered = !!r?.line; v.starOk = v.star ? r.line[r.star] === r.star : null; v.truth = items.map(x => x[0]); v.mine = r?.line ? r.line.map(i => items[i][0]) : null; } }
   if (s.phase === 'over') { const r = ranking(s); v.place = r.filter(x => x.score > s.scores[pid]).length + 1; v.winner = r[0].name; v.tied = v.place === 1 && topNames(r).length > 1; v.winLine = winnerLine(r); }
   return v;
 }
@@ -324,18 +344,18 @@ function finalTV(v) {
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
-  const head = `<div class="tshead"><span class="tsmode">Line up</span><b>${esc(v.rule)}</b>${v.phase === 'order' ? `<em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em>` : ''}</div>`;
+  const head = `<div class="tshead"><span class="tsmode">Line up</span><b>${esc(v.rule)}</b>${v.phase === 'order' || v.phase === 'star' ? `<em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em>` : ''}</div>`;
   let h = '';
-  if (v.phase === 'order') {
+  if (v.phase === 'order' || v.phase === 'star') {
     h = `<p class="cat">Round ${v.n} of ${v.of}</p>${head}<div class="lupile">${v.items.map((t, i) => `<div class="lucard" style="--r:${[-3, 2, -1, 3, -2][i]}deg;animation-delay:${i * 0.1}s"><b>${esc(t)}</b></div>`).join('')}</div>
-      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><p class="tsrule"><b>Put them in order on your phone.</b><span>200 for each one in the right spot, 50 if it's one off, +500 for a perfect line.</span></p><button class="btn ghost" data-host="next">Show the order</button>`;
+      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>${v.phase === 'star' ? `<p class="tsrule"><b>Star the one you're surest of.</b><span>On your phone. It pays double if it's in the right spot.</span></p>` : `<p class="tsrule"><b>Put them in order on your phone, then star the one you're surest of.</b><span>200 for each one in the right spot, double for your star, 50 if it's one off, +500 for a perfect line.</span></p>`}<button class="btn ghost" data-host="next">Show the order</button>`;
   }
   if (v.phase === 'reveal') {
     const key = 'r' + v.n, first = key !== revealKey;
     if (first) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el0 = Date.now() - revealAt, at = i => 900 + i * 850, end = 900 + N * 850;   // a redraw part-way through carries on from where the reveal is
     h = `<p class="cat">Round ${v.n} of ${v.of}</p>${head}<div class="lureveal"><div class="luline">${v.items.map((it, i) => `<div class="tstile flip" style="--c:${SLOT[i]};--d:${at(i) - el0}ms"><i>${i + 1}</i><b>${esc(it.t)}</b><em>${esc(it.note)}</em></div>`).join('')}</div>
-      <div class="pdboard">${v.rows.slice(0, 6).map((r, k) => `<div class="pdrow ${r.perfect ? 'best' : ''}" style="animation-delay:${end + 300 + k * 150 - el0}ms"><b>${esc(r.name)}</b><span>${r.perfect ? 'Perfect line!' : `${r.spots} of 5 in the right spot`}</span><em>+${r.pts.toLocaleString()}</em></div>`).join('')}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${end + 900 - el0}ms">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">Next</button>`;
+      <div class="pdboard">${v.rows.slice(0, 6).map((r, k) => `<div class="pdrow ${r.perfect ? 'best' : ''}" style="animation-delay:${end + 300 + k * 150 - el0}ms"><b>${esc(r.name)}</b><span>${r.perfect ? 'Perfect line!' : `${r.spots} of 5 right`}${r.star === null ? '' : r.star ? ' · ★ double' : ' · ★ missed'}</span><em>+${r.pts.toLocaleString()}</em></div>`).join('')}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${end + 900 - el0}ms">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">Next</button>`;
     if (first) import('../sfx.js').then(m => {
       const later = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
       v.items.forEach((_, i) => later(at(i), () => m.play(['pop', 'stamp', 'lockin', 'pop', 'stamp'][i])));
@@ -381,10 +401,11 @@ export function renderPhone(v, el, send) {
   const top = `<p class="muted">Round ${v.n} of ${v.of}</p><p class="tq small">${esc(v.rule)}</p>`;
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2><p class="say">Here comes the right order.</p>`
-      : `${top}<h2 class="${v.spots === 5 ? 'win' : ''}">${!v.answered ? 'No answer' : v.spots === 5 ? 'Perfect line! +' + v.pts.toLocaleString() : (v.pts >= 0 ? '+' : '') + v.pts.toLocaleString()}</h2>${v.answered ? `<p class="say">${v.spots} of 5 in the right spot.</p>` : ''}<ol class="lutruth">${v.truth.map(t => `<li>${esc(t)}</li>`).join('')}</ol>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
+      : `${top}<h2 class="${v.spots === 5 ? 'win' : ''}">${!v.answered ? 'No answer' : v.spots === 5 ? 'Perfect line! +' + v.pts.toLocaleString() : (v.pts >= 0 ? '+' : '') + v.pts.toLocaleString()}</h2>${v.answered ? `<p class="say">${v.spots} of 5 in the right spot.${v.star ? ` Your star, ${esc(v.star)}, ${v.starOk ? 'was right: double!' : 'was not.'}` : ''}</p>` : ''}<ol class="lutruth">${v.truth.map(t => `<li>${esc(t)}</li>`).join('')}</ol>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
-  if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2>${twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
+  if (v.toStar) { el.innerHTML = starHtml('Which are you surest of?', 'Star it: 400 instead of 200 if it is in the right spot.', v.toStar.map((x, i) => ({ ...x, t: `${i + 1}. ${x.t}` }))); starBind(el, k => send({ type: 'star', k: +k })); return; }
+  if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2>${v.star ? `<p class="say">Your star: <b>★ ${esc(v.star)}</b></p>` : ''}${v.phase === 'star' ? '' : twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   const key = 'o' + v.n + v.items.map(x => x.id).join('');
   if (pad.key !== key) pad = { key, line: v.items.map(x => x.id) };
   // Shuffle, this game's jam (19 Dec): the jammed player's list is scrambled once, then locked for a few seconds.
@@ -431,7 +452,8 @@ function callouts_unused(v) {
 
 // The bar at the top of the phone (DESIGN rule 7). The ordering screen says how in its own help line.
 export function phoneHelp(v) {
-  if (v.phase === 'order' || v.phase === 'finalPlace') return v.sent ? { wait: true } : {};
+  if (v.toStar) return {};
+  if (v.phase === 'order' || v.phase === 'star' || v.phase === 'finalPlace') return v.sent ? { wait: true } : {};
   return v.phase === 'reveal' || v.phase === 'finalReveal' ? { wait: true } : null;
 }
 

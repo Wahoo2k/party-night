@@ -6,6 +6,7 @@ import { esc, payCard } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay } from './say.js';
 import { skill } from './bot-brain.js';
+import { starHtml, starBind } from './star.js';
 
 export const meta = {
   id: 'grid',
@@ -15,12 +16,15 @@ export const meta = {
   blurb: 'Find words in a grid of letters. Longer is better, and words nobody else spots count double.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
-export const REV = '2026-12-12-pay';   // 5x4 / 6x5 boards, per-letter points, par, your words on the phone during the wall
+export const REV = '2026-12-24-star';   // 24 Dec (Tom's yes): when time is up, star one of your words; if nobody else found it, it pays triple
+// Before that:   // 5x4 / 6x5 boards, per-letter points, par, your words on the phone during the wall
 // Difficulty (Tom, 5 Dec): one simple choice before the game. Our own boards (Tom, 8 Dec, C013): 5x4 and 6x5.
 export const LEVELS = { classic: { c: 5, r: 4, min: 3, play: 75000 }, quick: { c: 5, r: 4, min: 3, play: 60000 }, big: { c: 6, r: 5, min: 4, play: 90000 } };
 meta.options = [{ id: 'level', name: 'Grid', choices: [['classic', 'Classic · 5×4'], ['quick', 'Quick · 5×4, 60 s'], ['big', 'Big · 6×5, 4+ letters']] }];
 
-export const TIMES = { ready: 6000, play: 75000, settle: 3000, after: 9000 };
+export const TIMES = { ready: 6000, play: 75000, pick: 9000, settle: 3000, after: 9000 };
+export const TIMESUP = ['pick'], TIMESUP_CLIP = [];   // the phones show the time; no ringing clock
+export const PICKS = 10;   // the words a phone offers to star: the longest ones
 export const BEST_MS = 1100;   // each best word's beat in the final spotlight
 export const SIZE = 5;   // the classic board's width; a board's shape comes from its length (dims)
 // How often each letter turns up (roughly as in English, with Q left out and a few extra vowels).
@@ -102,20 +106,25 @@ function check(s, rnd) {
 }
 // Par (C109): a goal for a player on their own, a quarter of every point the grid holds, to the nearest 100.
 export const parFor = all => Math.max(300, Math.round(all.reduce((a, w) => a + pointsFor(w.length), 0) / 4 / 100) * 100);
-function toPlay(s, now) { s.words = Object.fromEntries(s.players.map(p => [p.pid, []])); s.last = {}; s.phase = 'play'; s.round++; s.deadline = now + (s.playMs || TIMES.play); }
+function toPlay(s, now) { s.words = Object.fromEntries(s.players.map(p => [p.pid, []])); s.last = {}; s.stars = {}; s.phase = 'play'; s.round++; s.deadline = now + (s.playMs || TIMES.play); }
+// Time is up: with two or more playing, everyone who found a word stars one.
+const owesStar = (s, pid) => s.players.length > 1 && (s.words[pid] || []).length > 0 && !s.stars?.[pid];
+function endPlay(s, now) { if (!s.players.some(p => owesStar(s, p.pid))) return result(s, now); s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick; }
 function result(s, now) {
   const before = { ...s.scores }, count = {};
   Object.values(s.words).forEach(list => list.forEach(w => (count[w] = (count[w] || 0) + 1)));
   const solo = s.players.length > 1;
+  const times = (w, pid) => !(solo && count[w] === 1) ? 1 : s.stars?.[pid] === w ? 3 : 2;   // yours alone: double, or triple if you starred it
   const rows = s.players.map(({ pid }) => {
-    const list = (s.words[pid] || []).map(w => ({ w, only: solo && count[w] === 1, pts: pointsFor(w.length) * (solo && count[w] === 1 ? 2 : 1) })).sort((a, b) => b.pts - a.pts || b.w.length - a.w.length);
+    const list = (s.words[pid] || []).map(w => ({ w, only: solo && count[w] === 1, pts: pointsFor(w.length) * times(w, pid) })).sort((a, b) => b.pts - a.pts || b.w.length - a.w.length);
     const pts = list.reduce((a, x) => a + x.pts, 0); s.scores[pid] += pts;
-    return { pid, pts, n: list.length, only: list.filter(x => x.only).length, onlyW: list.filter(x => x.only).slice(0, 3).map(x => x.w), best: list.slice(0, 4) };
+    const star = s.stars?.[pid] || null;
+    return { pid, pts, star, starOk: !!star && times(star, pid) === 3, n: list.length, only: list.filter(x => x.only).length, onlyW: list.filter(x => x.only && x.pts < 3 * pointsFor(x.w.length)).slice(0, 3).map(x => x.w), best: list.slice(0, 4) };
   }).sort((a, b) => b.pts - a.pts);
   const found = new Set(Object.keys(count)), gone = s.all.filter(w => !found.has(w)).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)), missed = gone[0] || null;
   // The Word Wall (Tom's flag 121): every word the room found, with who found it, longest first; then the longest few nobody found.
   const who = {}; s.players.forEach(({ pid }) => (s.words[pid] || []).forEach(w => (who[w] = who[w] || []).push(pid)));
-  const wall = Object.entries(who).map(([w, ps]) => ({ w, ps, only: solo && ps.length === 1, pts: pointsFor(w.length) * (solo && ps.length === 1 ? 2 : 1) }))
+  const wall = Object.entries(who).map(([w, ps]) => ({ w, ps, only: solo && ps.length === 1, star: times(w, ps[0]) === 3, pts: pointsFor(w.length) * times(w, ps[0]) }))
     .sort((a, b) => b.w.length - a.w.length || b.pts - a.pts || (a.w < b.w ? -1 : 1));
   const gone6 = gone.filter(w => w.length >= Math.max(5, (s.min || 3) + 1)).slice(0, 6);
   s.result = { before, rows, missed, total: s.all.length, found: found.size, wall, gone: gone6 };
@@ -149,6 +158,10 @@ export function wallPlan(wall) {
 export function wallMs(wall, gone = []) { return 1400 + wallPlan(wall).reduce((a, x) => a + x.d, 0) + 600 + gone.length * 170 + (gone.length ? 2800 : 0) + 400; }
 
 export function act(s, pid, a, now = Date.now()) {
+  if (a?.type === 'star' && s.phase === 'pick') {
+    if (owesStar(s, pid) && s.words[pid].includes(a.w)) { s.stars[pid] = a.w; if (!s.players.some(p => owesStar(s, p.pid))) result(s, now); }
+    return s;
+  }
   if (!a || s.phase !== 'play' || a.type !== 'word' || !s.players.some(p => p.pid === pid)) return s;
   const w = String(a.w || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 16), mine = s.words[pid];
   const min = s.min || 3, why = w.length < min ? (min === 3 ? 'Three letters or more' : 'Four letters or more') : mine.includes(w) ? 'You already have that' : !trace(s.grid, w) ? 'Not in the grid' : DICT && !DICT.has(w) ? 'Not in our word list' : '';
@@ -159,7 +172,8 @@ export function act(s, pid, a, now = Date.now()) {
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ready') { check(s, rnd); toPlay(s, now); }
-  else if (s.phase === 'play') result(s, now);
+  else if (s.phase === 'play') endPlay(s, now);
+  else if (s.phase === 'pick') result(s, now);
   else if (s.phase === 'result') { if (s.n >= s.max) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.n++; s.grid = makeGrid(rnd, ...dims(s.grid.length)); s.checked = false; s.all = []; s.result = null; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; check(s, rnd); } }
   return s;
 }
@@ -176,13 +190,15 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 export function narration(s) {
   if (s.phase === 'ready') return s.n === 1 ? 'Welcome to Tile Trail!' : say(['A new grid. Same rules.', 'Fresh letters.', 'One more storm.'], s.n);
   if (s.phase === 'play') return say(['Go!', 'Find them!', 'Start tracing!'], s.n);
-  if (s.phase === 'result') return say(['Time!', 'Pencils down.', 'And stop.'], s.n);
+  if (s.phase === 'pick') return `${say(['Time!', 'Pencils down.', 'And stop.'], s.n)} Star the word you think nobody else found.`;
+  if (s.phase === 'result') return s.players.length > 1 && s.result?.found ? '' : say(['Time!', 'Pencils down.', 'And stop.'], s.n);
   if (s.phase === 'over') return `${winnerSay(ranking(s))} And that is the game. Thanks for playing!`.trim();
   return '';
 }
 export function cue(s) {
   if (s.phase === 'ready') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Tile Trail', sub: 'Find words in the grid' } : { sound: 'join', wait: 900, title: 'New Grid', sub: `Round ${s.n} of ${s.max}` };
   if (s.phase === 'play') return { sound: 'whoosh', wait: 0 };
+  if (s.phase === 'pick') return { sound: 'vote', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: 0 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
@@ -216,6 +232,7 @@ export function cueEvent(s) {
 }
 // Mostly the short words a person spots first (22 Dec).
 export function botAct(v, rnd = Math.random) {
+  if (v.toStar) return rnd() < 0.5 ? { type: 'star', w: v.toStar[Math.floor(rnd() * Math.min(3, v.toStar.length))] } : null;   // one of its longest
   if (v.phase !== 'play' || !v._words?.length || rnd() > 0.6 + skill(v)) return null;
   const easy = [...v._words].sort((a, b) => a.length - b.length);
   return { type: 'word', w: easy[Math.floor(rnd() * rnd() * easy.length)] };
@@ -229,9 +246,10 @@ export function tvView(s, now = Date.now()) {
   if (v.solo && s.par) v.par = s.par;
   if (s.phase === 'ready') { v.total = s.checked ? s.all.length : 0; }
   if (s.phase === 'play') { v.total = s.all.length; v.players = s.players.map(p => ({ name: p.name, n: s.words[p.pid].length })).sort((a, b) => b.n - a.n); }
+  if (s.phase === 'pick') v.players = s.players.map(p => ({ name: p.name, n: s.words[p.pid].length, done: !owesStar(s, p.pid) }));
   if (s.phase === 'result') { const r = s.result; v.settled = !!s.settled;
     if (s.settled && s.n >= s.max && s.players.length > 1) v.bestWords = s.players.filter(p => s.bestW?.[p.pid]).map(p => ({ name: p.name, w: s.bestW[p.pid] })).sort((a, b) => a.w.length - b.w.length || (a.w < b.w ? -1 : 1)); v.rows = r.rows.map(x => ({ name: nameOf(s, x.pid), pts: x.pts, n: x.n, only: x.only, best: x.best })); v.missed = r.missed; v.total = r.total; v.found = r.found; v.path = r.rows[0]?.best[0] ? trace(s.grid, r.rows[0].best[0].w) : null;
-    v.wall = (r.wall || []).map(c => ({ w: c.w, who: c.ps.map(pid => nameOf(s, pid)), only: c.only, pts: c.pts, path: trace(s.grid, c.w) }));
+    v.wall = (r.wall || []).map(c => ({ w: c.w, who: c.ps.map(pid => nameOf(s, pid)), only: c.only, star: !!c.star, pts: c.pts, path: trace(s.grid, c.w) }));
     v.gone = (r.gone || []).map(w => ({ w, path: trace(s.grid, w) }));
     v.people = s.players.map(p => ({ name: p.name, before: r.before[p.pid], pts: (r.rows.find(x => x.pid === p.pid) || {}).pts || 0 })); }
   return v;
@@ -242,9 +260,10 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, n: s.n, max: s.max, score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'ready') v.grid = null;   // no head start: the letters appear for everyone at once
   if (s.phase === 'play') { v.grid = s.grid; v.side = sideOf(s.grid); v.min = s.min || 3; v.words = s.words[pid]; v.last = s.last[pid] || null; if (String(pid).startsWith('bot-')) v._words = s.all.filter(w => !s.words[pid].includes(w)).slice(0, 30); }
-  if (s.phase === 'result' && s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pts = r.pts; v.count = r.n; v.only = r.only; v.onlyW = r.onlyW || []; v.best = r.best; if (s.players.length < 2 && s.par) v.par = s.par; }
+  if (s.phase === 'pick') { v.count = s.words[pid].length; v.star = s.stars[pid] || null; if (owesStar(s, pid)) v.toStar = [...s.words[pid]].sort((a, b) => b.length - a.length).slice(0, PICKS); }
+  if (s.phase === 'result' && s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pts = r.pts; v.count = r.n; v.only = r.only; v.onlyW = r.onlyW || []; v.best = r.best; v.star = r.star; v.starOk = r.starOk; if (s.players.length < 2 && s.par) v.par = s.par; }
   // While the Word Wall plays, your own words tick in on the phone as the TV lands them (C109: phones sat idle).
-  if (s.phase === 'result' && !s.settled) { let t = 1400; const mine = new Set(s.words[pid] || []); v.tick = []; for (const st of wallPlan(s.result.wall || [])) { for (const c of st.cards) if (mine.has(c.w)) v.tick.push({ w: c.w, pts: c.pts, only: c.only, at: t }); t += st.d; } }
+  if (s.phase === 'result' && !s.settled) { let t = 1400; const mine = new Set(s.words[pid] || []); v.tick = []; for (const st of wallPlan(s.result.wall || [])) { for (const c of st.cards) if (mine.has(c.w)) v.tick.push({ w: c.w, pts: c.pts, only: c.only, star: !!c.star, at: t }); t += st.d; } }
   if (s.phase === 'result') v.settled = !!s.settled;
   if (s.phase === 'over') { const r = ranking(s), me = r.find(x => x.pid === pid); v.place = r.filter(x => x.score > me.score).length + 1; v.tied = r.filter(x => x.score === me.score).length > 1; v.winner = winnerLine(r); v.solo = r.length < 2; }
   return v;
@@ -265,8 +284,8 @@ function wallCard(c, miss, room = 0) {
   const d = document.createElement('div'), who = c.who || [], all = room > 1 && who.length === room;
   const faces = all ? [] : who.slice(0, who.length > 3 ? 2 : 3), named = !all && who.length === 1;   // one finder: the name; two or more: faces (two names were cut to one letter, review 7 Dec); everyone: "Everyone"
   const finders = miss ? '' : all ? '<b class="wwall-who">Everyone</b>' : faces.map(n => `<i class="sfmini" data-face="${esc(n)}" title="${esc(n)}"></i>${named ? `<b class="wwall-who">${esc(n)}</b>` : ''}`).join('') + (who.length > faces.length ? `<em>+${who.length - faces.length}</em>` : '');
-  d.className = 'wwc' + (c.w.length >= 8 ? ' wwlong' : '') + (miss ? ' wwms' : c.only ? ' wwonly' : '') + (!miss && c.w.length >= 7 ? ' wwbig' : '');
-  d.innerHTML = `<span class="w">${esc(c.w.toUpperCase())}</span><span class="f">${finders}<span class="p">${miss ? 'missed' : '+' + c.pts.toLocaleString()}</span></span>`;
+  d.className = 'wwc' + (c.w.length >= 8 ? ' wwlong' : '') + (miss ? ' wwms' : c.only ? ' wwonly' + (c.star ? ' ww3' : '') : '') + (!miss && c.w.length >= 7 ? ' wwbig' : '');
+  d.innerHTML = `<span class="w">${esc(c.w.toUpperCase())}</span><span class="f">${finders}<span class="p">${miss ? 'missed' : (c.star ? '★ ' : '') + '+' + c.pts.toLocaleString()}</span></span>`;
   d.addEventListener('animationend', () => d.classList.add('set'), { once: true });   // landed: stays still if the TV redraws
   return d;
 }
@@ -341,8 +360,9 @@ export function renderTV(v, el) {
   let h = '';
   // Playing alone (C109): the grid's par, and your best grid on this TV at this level.
   const pb = v.solo ? bestOf(v.level) : 0, goal = v.solo && v.par ? `<span class="wsgoal">Par <b>${v.par.toLocaleString()}</b>${pb ? ` · Your best <b>${pb.toLocaleString()}</b>` : ''}</span>` : '';
-  if (v.phase === 'ready') h = `<p class="cat">Grid ${v.n} of ${v.max}</p><div class="wsrow"><div class="wsgrid hide" style="--n:${v.side || 5};--r:${dims(v.grid.length)[1]}">${v.grid.map(() => '<i>?</i>').join('')}</div><div class="wsside"><h2 class="wshead">${v.left <= 3 ? v.left || 'GO' : 'Get ready'}</h2><p class="wsrule">Trace words through letters that touch, in any direction. Each tile once per word.</p><p class="wsrule">${v.min > 3 ? 'Four' : 'Three'} letters or more. Every letter past the second scores 100.${v.solo ? '' : ' A word nobody else finds scores <b>double</b>.'}</p>${goal ? `<p class="wsrule">${goal}</p>` : ''}</div></div>`;
+  if (v.phase === 'ready') h = `<p class="cat">Grid ${v.n} of ${v.max}</p><div class="wsrow"><div class="wsgrid hide" style="--n:${v.side || 5};--r:${dims(v.grid.length)[1]}">${v.grid.map(() => '<i>?</i>').join('')}</div><div class="wsside"><h2 class="wshead">${v.left <= 3 ? v.left || 'GO' : 'Get ready'}</h2><p class="wsrule">Trace words through letters that touch, in any direction. Each tile once per word.</p><p class="wsrule">${v.min > 3 ? 'Four' : 'Three'} letters or more. Every letter past the second scores 100.${v.solo ? '' : ' A word nobody else finds scores <b>double</b>. Star one when time is up: it scores <b>triple</b>.'}</p>${goal ? `<p class="wsrule">${goal}</p>` : ''}</div></div>`;
   if (v.phase === 'play') h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.total} words hiding in here${v.min > 3 ? ' · 4+ letters' : ''}${goal ? ' · ' + goal : ''} <span class="clock small ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p><div class="wsrow wsplay"><div class="wsrain">${gridHtml(v.grid)}<div class="wsstorm" aria-hidden="true"></div></div></div><button class="btn ghost" data-host="next">Stop the clock</button>`;
+  if (v.phase === 'pick') h = `<p class="cat">Grid ${v.n} of ${v.max} · time! <span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p><div class="wsrow">${gridHtml(v.grid)}<div class="wsside"><h2 class="wshead">Star one word</h2><p class="wsrule">Pick the one on your phone that you think nobody else found. If you're right, it scores <b>triple</b>.</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the words</button>`;
   if (v.phase === 'result') {
     const key = 'w' + v.n + ':' + v.grid.join('');
     if (wall?.key !== key) { stopWall(); wall = buildWall(v, key); }
@@ -380,17 +400,22 @@ function wordPop(last) {
 // The phone keeps the word being traced between redraws.
 let cur = { key: '', path: [], lastK: 0 }, tickAt = { key: '', t: 0 };
 // The bar at the top of the phone when there is nothing to tap: what to do now, not "Watch the TV".
-export const phoneHelp = v => v.phase === 'ready' ? { wait: true, calm: true, bar: '✋ Get ready' } : null;
+export const phoneHelp = v => v.phase === 'pick' ? (v.toStar ? {} : { wait: true }) : v.phase === 'ready' ? { wait: true, calm: true, bar: '✋ Get ready' } : null;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = v.solo ? `<h2>Game over</h2><p class="say">You scored ${v.score.toLocaleString()} points.</p>` : `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'ready') { el.innerHTML = '<h2>Get ready…</h2><p class="say">The letters appear on GO. Drag or tap through letters that touch.</p>'; return; }
+  if (v.phase === 'pick') {
+    if (v.toStar) { el.innerHTML = starHtml('Star one word', 'Pick one you think nobody else found. If you are right, it pays triple.', v.toStar.map(w => ({ id: w, t: w.toUpperCase() })), v.toStar.length > 5 ? 2 : 1); starBind(el, w => send({ type: 'star', w })); }
+    else el.innerHTML = v.star ? `<h2>★ ${esc(v.star.toUpperCase())}</h2><p class="say">Triple if nobody else found it.</p>` : `<h2>Time!</h2><p class="say">${v.count ? 'Watch the TV…' : 'No words this time.'}</p>`;
+    return;
+  }
   if (v.phase === 'result') {
     // Your words land on the phone as the TV's wall lands them (C109), timed from when this screen first came up.
     if (!v.settled) { const k = 'r' + v.n; if (tickAt.key !== k) tickAt = { key: k, t: Date.now() }; const el0 = Date.now() - tickAt.t;
-      el.innerHTML = `<h2>Time! Watch the TV…</h2>${v.tick?.length ? `<p class="muted small">Your words, as they land:</p><div class="wstick">${v.tick.map(x => `<span class="${x.only ? 'gold' : ''}" style="animation-delay:${x.at - el0}ms">${esc(x.w.toUpperCase())} <b>+${x.pts.toLocaleString()}</b></span>`).join('')}</div>` : '<p class="say">No words this time.</p>'}`; return; }
+      el.innerHTML = `<h2>Time! Watch the TV…</h2>${v.tick?.length ? `<p class="muted small">Your words, as they land:</p><div class="wstick">${v.tick.map(x => `<span class="${x.only ? 'gold' : ''}" style="animation-delay:${x.at - el0}ms">${x.star ? '★ ' : ''}${esc(x.w.toUpperCase())} <b>+${x.pts.toLocaleString()}</b></span>`).join('')}</div>` : '<p class="say">No words this time.</p>'}`; return; }
     // Your own result card (check 6): the haul, with one buzz (js/play.js).
-    el.innerHTML = `<h2>Time!</h2>${payCard('ws' + v.n, v.count ? `${v.count} word${v.count === 1 ? '' : 's'}${v.best[0] ? ` · best: ${v.best[0].w.toUpperCase()}` : ''}` : 'No words this time', v.pts, v.pts > 0, `${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.only ? `Only you found ${(v.onlyW || []).map(w => w.toUpperCase()).join(', ')}${v.only > (v.onlyW || []).length ? ` and ${v.only - v.onlyW.length} more` : ''} (×2)` : ''}`.trim())}<p class="muted">${v.score.toLocaleString()} points</p>`; return; }
+    el.innerHTML = `<h2>Time!</h2>${payCard('ws' + v.n, v.count ? `${v.count} word${v.count === 1 ? '' : 's'}${v.best[0] ? ` · best: ${v.best[0].w.toUpperCase()}` : ''}` : 'No words this time', v.pts, v.pts > 0, `${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.star ? (v.starOk ? `★ ${v.star.toUpperCase()} was yours alone: triple! ` : `★ ${v.star.toUpperCase()}: someone else had it too. `) : ''}${v.only - (v.starOk ? 1 : 0) > 0 ? `Only you found ${(v.onlyW || []).map(w => w.toUpperCase()).join(', ')}${(k => k > 0 ? ` and ${k} more` : '')(v.only - (v.starOk ? 1 : 0) - (v.onlyW || []).length)} (×2)` : ''}`.trim())}<p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const key = 'g' + v.n; if (cur.key !== key) cur = { key, path: [], lastK: v.last?.k || 0 };
   const n = v.side || SIZE, min = v.min || 3;
   if (v.last && v.last.k > cur.lastK) { cur.lastK = v.last.k; wordPop(v.last); }

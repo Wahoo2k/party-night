@@ -41,5 +41,10 @@ const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
   assert.equal(s.hands.b.length + s.hands.c.length, 1 + 1);
   assert.equal(s.result.steps.find(x => x.pid === 'c').lied, false);   // a joker is never a lie
 }
+// Three calls a game (24 Dec): each call uses one, trusting is free, and out of calls means you trust everyone without a tap.
+{ const s = G.setup(ps); let t = Date.now(); const deal = () => { for (const p of 'abc') if (!s.table[p] && s.hands[p].length) G.act(s, p, { type: 'play', ids: [s.hands[p][0].id] }, t); };
+  for (let i = 0; i < G.CALLS; i++) { deal(); assert.equal(G.phoneView(s, 'a').callsLeft, G.CALLS - i); G.act(s, 'a', { type: 'call', who: 'b' }, t); G.act(s, 'b', { type: 'call', who: 'none' }, t); G.act(s, 'c', { type: 'call', who: 'none' }, t); assert.equal(s.phase, 'reveal'); s.last = false; G.hostAct(s, 'next', t); }
+  deal(); assert.equal(s.phase, 'call'); assert.equal(s.calls.a, 'none'); assert.equal(s.left.b, G.CALLS); G.act(s, 'a', { type: 'call', who: 'b' }, t); assert.equal(s.calls.a, 'none');
+  s.left = { a: 0, b: 0, c: 0 }; G.hostAct(s, 'next', t); s.last = false; G.hostAct(s, 'next', t); deal(); assert.equal(s.phase, 'reveal', 'nobody left to call: straight to the reveal'); }
 console.log('fails', fails, 'rounds', rounds, 'liars caught', caught, 'wrong calls', wrong, 'emptied hands', outs);
 process.exit(fails ? 1 : 0);

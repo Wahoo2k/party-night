@@ -1,10 +1,12 @@
 // Rock Paper Showdown: everyone throws at once. You score for every player your throw beats, and a throw that beats
 // nobody scores nothing, so the trick is guessing what the whole room is about to do. The last round pays double.
+// Each round one throw is hot (24 Dec, Tom's pick): it pays double for every player it beats, so the room leans towards it
+// and the throw that beats it gets good too.
 import { seat } from './seat.js';
 import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, topNames } from './say.js';
-export const REV = '2026-12-07-tie';   // the phone's end screen reads winLine / tied
+export const REV = '2026-12-24-hot';   // the phone shows which throw is hot
 
 export const meta = {
   id: 'rps',
@@ -19,7 +21,7 @@ export const meta = {
 meta.options = [{ id: 'len', name: 'Throws', choices: [['normal', 'normal'], ['seven', 'best of 7']] }];
 
 export const THROWS = { rock: ['✊', 'Rock', 'scissors'], paper: ['✋', 'Paper', 'rock'], scissors: ['✌️', 'Scissors', 'paper'] };
-export const EACH = 100;
+export const EACH = 100, HOT = 2;
 export const TIMES = { throw: 10000, settle: 3000, after: 5000 };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
@@ -28,15 +30,18 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     // Short by default on the Quick shelf (C090, 8 Dec): five throws; Long plays the old full eight.
     // Best of 7 (20 Dec, Tom, game review): a lobby option for a longer showdown, seven throws whatever the length setting.
-    max: opts.len === 'seven' ? 7 : opts.long ? 8 : 5, n: 1, picks: {}, result: null, settled: false, settleAt: 0, history: [],
+    max: opts.len === 'seven' ? 7 : opts.long ? 8 : 5, n: 1, picks: {}, hot: hotThrow(rnd), result: null, settled: false, settleAt: 0, history: [],
     phase: 'throw', deadline: Date.now() + TIMES.throw + 3000,
   };
 }
 const last = s => s.n === s.max;
+function hotThrow(rnd) { const k = Object.keys(THROWS); return k[Math.floor(rnd() * k.length)]; }
+// What a throw pays for each player it beats, this round.
+const pays = (s, t) => EACH * (last(s) ? 2 : 1) * (t === s.hot ? HOT : 1);
 function result(s, now) {
   const before = { ...s.scores }, count = { rock: 0, paper: 0, scissors: 0 }, got = {};
   s.players.forEach(p => { if (s.picks[p.pid]) count[s.picks[p.pid]]++; });
-  s.players.forEach(({ pid }) => { const t = s.picks[pid]; got[pid] = t ? count[THROWS[t][2]] * EACH * (last(s) ? 2 : 1) : 0; s.scores[pid] += got[pid]; });
+  s.players.forEach(({ pid }) => { const t = s.picks[pid]; got[pid] = t ? count[THROWS[t][2]] * pays(s, t) : 0; s.scores[pid] += got[pid]; });
   { const top = Math.max(...Object.values(got)), who = s.players.filter(p => got[p.pid] === top).map(p => p.pid), used = Object.keys(count).filter(k => count[k]);   // for the highlight reel
     if (s.players.length > 2 && used.length === 1) (s.reel ||= []).push({ kind: 'same', t: used[0], who: s.players.filter(p => s.picks[p.pid]).map(p => p.pid) });
     if (top > 0 && who.length < s.players.length) (s.reel ||= []).push({ kind: 'win', t: s.picks[who[0]], who, beat: count[THROWS[s.picks[who[0]]][2]], pts: top }); }
@@ -50,10 +55,10 @@ export function act(s, pid, a, now = Date.now()) {
   if (s.players.every(p => s.picks[p.pid])) result(s, now);
   return s;
 }
-export function hostAct(s, a, now = Date.now()) {
+export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'throw') result(s, now);
-  else if (s.phase === 'result') { if (last(s)) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.n++; s.picks = {}; s.result = null; s.settled = false; s.phase = 'throw'; s.round++; s.deadline = now + TIMES.throw; } }
+  else if (s.phase === 'result') { if (last(s)) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.n++; s.picks = {}; s.hot = hotThrow(rnd); s.result = null; s.settled = false; s.phase = 'throw'; s.round++; s.deadline = now + TIMES.throw; } }
   return s;
 }
 export function tick(s, now = Date.now()) {
@@ -83,15 +88,20 @@ export function cue(s) {
 }
 // Bots always throw (review 7 Dec: a 60% roll each check left a third of them with no throw on the 10 s clock); the
 // shared bot pause spreads their throws out.
-export function botAct(v, rnd = Math.random) { return v.phase === 'throw' && !v.pick ? { type: 'throw', t: Object.keys(THROWS)[Math.floor(rnd() * 3)] } : null; }
+// They lean to the hot throw, and to the one that beats it, about as much as people do.
+export function botAct(v, rnd = Math.random) {
+  if (v.phase !== 'throw' || v.pick) return null;
+  const all = Object.keys(THROWS), beatsHot = all.find(t => THROWS[t][2] === v.hot), r = rnd();
+  return { type: 'throw', t: v.hot && r < 0.4 ? v.hot : v.hot && r < 0.73 ? beatsHot : v.hot ? THROWS[v.hot][2] : all[Math.floor(rnd() * 3)] };
+}
 
 export function tvView(s, now = Date.now()) {
   const held = s.phase === 'result' && !s.settled;
-  const v = { phase: s.phase, n: s.n, max: s.max, double: last(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, held ? s.result.before : s.scores) };
+  const v = { phase: s.phase, n: s.n, max: s.max, double: last(s), hot: s.hot, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, held ? s.result.before : s.scores) };
   if (s.phase === 'throw') { v.players = s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })); v.lastCount = s.history[s.history.length - 1] || null; }
   if (s.phase === 'result') {
     const r = s.result; v.settled = !!s.settled; v.count = r.count;
-    v.cols = Object.keys(THROWS).map(t => ({ t, beats: THROWS[t][2], each: r.count[THROWS[t][2]] * EACH * (last(s) ? 2 : 1), names: s.players.filter(p => r.picks[p.pid] === t).map(p => p.name) }));
+    v.cols = Object.keys(THROWS).map(t => ({ t, beats: THROWS[t][2], each: r.count[THROWS[t][2]] * pays(s, t), hot: t === s.hot, names: s.players.filter(p => r.picks[p.pid] === t).map(p => p.name) }));
     v.none = s.players.filter(p => !r.picks[p.pid]).map(p => p.name);
   }
   return v;
@@ -99,7 +109,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const held = s.phase === 'result' && !s.settled;
-  const v = { phase: s.phase, n: s.n, max: s.max, double: last(s), score: held ? s.result.before[pid] : s.scores[pid] };
+  const v = { phase: s.phase, n: s.n, max: s.max, double: last(s), hot: s.hot, score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'throw') v.pick = s.picks[pid] || null;
   if (s.phase === 'result') { v.settled = !!s.settled; v.pick = s.result.picks[pid] || null; if (s.settled) { v.got = s.result.got[pid]; v.beat = v.pick ? s.result.count[THROWS[v.pick][2]] : 0; v.lostTo = v.pick ? s.result.count[Object.keys(THROWS).find(t => THROWS[t][2] === v.pick)] : 0; } }
   if (s.phase === 'over') { const r = ranking(s); v.place = r.filter(x => x.score > s.scores[pid]).length + 1; /* tied players share a place */ v.winner = r[0].name; v.winLine = winnerLine(r); v.tied = topNames(r).length > 1; }
@@ -133,7 +143,7 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'throw') h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''} <span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>
-    <div class="rpbig"><i>${ART.rock}</i><i>${ART.paper}</i><i>${ART.scissors}</i></div><p class="tsrule"><b>Pick your throw on your phone.</b><span>${EACH * (v.double ? 2 : 1)} for every player you beat.</span></p>${v.lastCount ? `<p class="rplast">Last time: <b>${v.lastCount.rock}</b> rock · <b>${v.lastCount.paper}</b> paper · <b>${v.lastCount.scissors}</b> scissors</p>` : ''}
+    <div class="rpbig">${Object.keys(THROWS).map(t => `<i class="${t === v.hot ? 'hot' : ''}">${ART[t]}${t === v.hot ? '<em>🔥 Hot</em>' : ''}</i>`).join('')}</div><p class="tsrule"><b>${v.hot ? `${THROWS[v.hot][1]} is hot: ${EACH * HOT * (v.double ? 2 : 1)} for every player it beats.` : 'Pick your throw on your phone.'}</b><span>${v.hot ? 'The others pay' : 'It pays'} ${EACH * (v.double ? 2 : 1)}.</span></p>${v.lastCount ? `<p class="rplast">Last time: <b>${v.lastCount.rock}</b> rock · <b>${v.lastCount.paper}</b> paper · <b>${v.lastCount.scissors}</b> scissors</p>` : ''}
     <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Throw now</button>`;
   if (v.phase === 'result') {
     // Each winning column's points land in turn with a sound, big, on the column that earned them (review 7 Dec:
@@ -141,7 +151,7 @@ export function renderTV(v, el) {
     const wins = v.cols.map((c, i) => (c.each && c.names.length ? i : -1)).filter(i => i >= 0);
     const key = 'r' + v.n; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => { setTimeout(() => m.play('splat'), 300); wins.forEach((i, k) => setTimeout(() => m.play('points'), PAY_AT + k * PAY_GAP)); setTimeout(() => m.play(wins.length ? 'cheer' : 'laugh'), PAY_AT + wins.length * PAY_GAP); }).catch(() => {}); }
     const el0 = Date.now() - revAt;
-    h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p>${fight(v, el0)}<div class="rpcols">${v.cols.map((c, i) => { const at = PAY_AT + Math.max(0, wins.indexOf(i)) * PAY_GAP - el0; return `<div class="rpcol ${c.each && c.names.length ? 'win' : ''}" style="animation-delay:${300 + i * 450 - el0}ms"><i>${ART[c.t]}</i><h3>${THROWS[c.t][1]} <small>× ${c.names.length}</small></h3><div class="rpnames">${c.names.map(esc).map(n => `<span>${n}</span>`).join('') || '<span class="none">nobody</span>'}</div>
+    h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p>${fight(v, el0)}<div class="rpcols">${v.cols.map((c, i) => { const at = PAY_AT + Math.max(0, wins.indexOf(i)) * PAY_GAP - el0; return `<div class="rpcol ${c.each && c.names.length ? 'win' : ''}" style="animation-delay:${300 + i * 450 - el0}ms"><i>${ART[c.t]}</i><h3>${c.hot ? '🔥 ' : ''}${THROWS[c.t][1]} <small>× ${c.names.length}</small></h3><div class="rpnames">${c.names.map(esc).map(n => `<span>${n}</span>`).join('') || '<span class="none">nobody</span>'}</div>
       ${c.each && c.names.length ? `<b class="rpplus" style="animation-delay:${at}ms">+${c.each.toLocaleString()}</b>` : ''}<p class="rppay" style="animation-delay:${at}ms">${c.names.length ? (c.each ? `beats ${v.count[c.beats]} ${THROWS[c.beats][1].toLowerCase()} · each` : `no ${THROWS[c.beats][1].toLowerCase()} to beat`) : ''}</p></div>`; }).join('')}</div>
       ${(tot => (tot ? `<div class="rpsplit" style="animation-delay:${PAY_AT + wins.length * PAY_GAP - el0}ms">${Object.keys(THROWS).filter(t => v.count[t]).map(t => `<span class="rps-${t}" style="flex:${v.count[t]}">${v.count[t]} ${THROWS[t][1].toLowerCase()}</span>`).join('')}</div>` : ''))(Object.keys(THROWS).reduce((a, t) => a + (v.count[t] || 0), 0))}
       ${v.none.length ? `<p class="shearly">No throw: ${v.none.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.max ? 'Next throw' : 'Finish'}</button>`;
@@ -154,7 +164,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'throw') {
-    el.innerHTML = v.pick ? `<div class="rpmine">${ART[v.pick]}</div><h2>${THROWS[v.pick][1]}!</h2><p class="say">Locked in. Watch the TV.</p>` : `<p class="muted">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p><h2>Pick your throw</h2><div class="rpbtns">${Object.keys(THROWS).map(t => `<button class="btn" data-t="${t}"><i>${ART[t]}</i>${THROWS[t][1]}</button>`).join('')}</div><p class="muted">You score for every player you beat.</p>`;
+    el.innerHTML = v.pick ? `<div class="rpmine">${ART[v.pick]}</div><h2>${THROWS[v.pick][1]}!</h2><p class="say">Locked in.${v.pick === v.hot ? ' 🔥 It pays double for everyone it beats.' : ''}</p>` : `<p class="muted">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p><h2>Pick your throw</h2><div class="rpbtns">${Object.keys(THROWS).map(t => `<button class="btn ${t === v.hot ? 'hot' : ''}" data-t="${t}"><i>${ART[t]}</i>${THROWS[t][1]}${t === v.hot ? '<em>🔥 pays double</em>' : ''}</button>`).join('')}</div><p class="muted">You score for every player you beat.${v.hot ? ` ${THROWS[v.hot][1]} pays double, and everyone knows it.` : ''}</p>`;
     el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => send({ type: 'throw', t: b.dataset.t })));
     return;
   }

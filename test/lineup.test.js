@@ -3,7 +3,8 @@ import assert from 'node:assert';
 import * as G from '../js/games/lineup.js';
 let fails = 0;
 assert.equal(G.pairsRight([0, 1, 2, 3, 4]), 10); assert.equal(G.pairsRight([4, 3, 2, 1, 0]), 0); assert.equal(G.pairsRight([1, 0, 2, 3, 4]), 9);
-assert.equal(G.pointsFor([0, 1, 2, 3, 4]), 1500); assert.equal(G.pointsFor([1, 0, 2, 3, 4]), 700);   // 19 Dec: +50 for each one off assert.equal(G.pointsFor([4, 3, 2, 1, 0]), 200); assert.equal(G.pointsFor([1, 2, 3, 4, 0]), 200);
+assert.equal(G.pointsFor([0, 1, 2, 3, 4]), 1500); assert.equal(G.pointsFor([0, 1, 2, 3, 4], 2), 1700); assert.equal(G.pointsFor([1, 0, 2, 3, 4], 0), 700); assert.equal(G.pointsFor([1, 0, 2, 3, 4], 2), 900);   // a star doubles one right spot
+assert.equal(G.pointsFor([1, 0, 2, 3, 4]), 700);   // 19 Dec: +50 for each one off assert.equal(G.pointsFor([4, 3, 2, 1, 0]), 200); assert.equal(G.pointsFor([1, 2, 3, 4, 0]), 200);
 for (const [rule, items] of G.SETS) { assert.ok(rule.length > 5); assert.equal(items.length, 5, rule); assert.equal(new Set(items.map(x => x[0])).size, 5, rule); }
 for (let g = 0; g < 200; g++) {
   const nP = 2 + (g % 8), players = Array.from({ length: nP }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
@@ -25,7 +26,10 @@ const truth = G.SETS[s.order[0]][1].map(x => x[0]);
 const right = truth.map(t => pv.items.find(x => x.t === t).id);
 G.act(s, 'p0', { type: 'line', line: right }, t0); G.act(s, 'p1', { type: 'line', line: [...right].reverse() }, t0); G.act(s, 'p2', { type: 'line', line: [0, 0, 1, 2, 3] }, t0);
 assert.deepEqual(s.lines.p0, [0, 1, 2, 3, 4]); assert.equal(s.lines.p2, undefined);
-G.hostAct(s, 'next', t0); assert.equal(s.scores.p0, 1500); assert.equal(s.scores.p1, 200);   // reversed: only the middle one is in place
+// p0 stars the one that goes last (by its seat on the phone); p1 never does, and the few seconds for it run out
+assert.ok(G.phoneView(s, 'p0').toStar.length === 5 && !G.phoneView(s, 'p2').toStar); G.act(s, 'p2', { type: 'star', k: 0 }, t0); assert.equal(s.stars.p2, undefined);
+G.act(s, 'p0', { type: 'star', k: right[4] }, t0); G.act(s, 'p0', { type: 'star', k: right[0] }, t0); assert.equal(s.stars.p0, 4);
+G.hostAct(s, 'next', t0); assert.equal(s.phase, 'star'); G.tick(s, s.deadline + 1); assert.equal(s.phase, 'reveal'); assert.equal(s.scores.p0, 1700); assert.equal(s.scores.p1, 200);   // reversed: only the middle one is in place
 let t = t0; for (let i = 0; i < 300 && s.phase !== 'over'; i++) { t += 4000; G.tick(s, t); }
 assert.equal(s.phase, 'over');
 // The Long Line, the final round: lists, the deal, the scoring, nothing given away, a late tap, the settings.

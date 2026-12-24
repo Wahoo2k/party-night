@@ -20,14 +20,22 @@ assert.equal(G.lookup(bird, 'cow'), null); assert.equal(G.lookup(bird, 'banana p
 const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() })); const s = G.setup(ps, Math.random, null, { twists: false }); let t = Date.now() + 5000;
 s.order[0] = bird; assert.equal(G.tvView(s, t).q, 'Name a bird');
 G.act(s, 'a', { type: 'answer', text: 'cow' }, t); assert.ok(!s.answers.a); assert.equal(G.phoneView(s, 'a', t).miss.text, 'cow');
-G.act(s, 'a', { type: 'answer', text: 'Eagle' }, t); G.act(s, 'a', { type: 'answer', text: 'hoopoe' }, t); assert.equal(s.answers.a.name, 'eagle', 'one answer only');
+G.act(s, 'a', { type: 'answer', text: 'Eagle' }, t); G.act(s, 'a', { type: 'answer', text: 'hoopoe' }, t); assert.equal(s.answers.a.name, 'hoopoe', 'the second dig counts instead'); G.act(s, 'a', { type: 'answer', text: 'eagle' }, t); assert.equal(s.answers.a.name, 'hoopoe', 'two digs at most'); s.answers.a = { name: 'eagle', tier: 0 };
 G.act(s, 'b', { type: 'answer', text: 'eagles' }, t); G.act(s, 'c', { type: 'answer', text: 'hoopoe' }, t);
-assert.equal(G.phoneView(s, 'c', t).tier, undefined, 'how rare it is stays secret until the reveal');
+assert.equal(G.phoneView(s, 'c', t).label, 'Gems', 'your own depth, on your own phone'); assert.ok(!('tier' in G.phoneView(s, 'd', t)) && !/Gems|hoopoe/i.test(JSON.stringify(G.tvView(s, t))), 'how rare it is stays secret from the room until the reveal');
+assert.ok(s.final.c, 'gems: nothing deeper to dig for');
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'reveal');
 assert.equal(s.scores.a, 5); assert.equal(s.scores.b, 5); assert.equal(s.scores.c, 100); assert.equal(s.scores.d, 0);
 const held = G.tvView(s, t); assert.ok(!held.settled); assert.ok(held.scores.every(x => x.score === 0), 'scores wait for the reveal'); assert.equal(held.rows[held.rows.length - 1].answer, 'Hoopoe'); assert.equal(held.missed[0], 'D');
 G.tick(s, s.settleAt + 1); assert.ok(s.settled); const done = G.tvView(s, s.settleAt + 1); assert.equal(done.scores[0].score, 100); assert.ok(done.deep.length >= 1);
 assert.equal(G.phoneView(s, 'c', t).label, 'Gems'); assert.ok(!/ ft\b|feet/.test(JSON.stringify(G.tvView(s, s.settleAt + 1))));
+// keep it, or dig again (24 Dec): a miss leaves nothing, the same answer again is not a dig, a clock that runs out keeps the first
+{ const r = G.setup(ps, Math.random, null, { twists: false }), t = Date.now(); r.order[0] = bird; const say = (p, text) => G.act(r, p, { type: 'answer', text }, t);
+  for (const p of ['a', 'b', 'c', 'd']) say(p, 'eagle'); assert.equal(r.phase, 'answer'); assert.equal(G.phoneView(r, 'a', t).deciding, true); assert.equal(G.tvView(r, t).players[0].deciding, true);
+  say('a', 'eagles'); assert.ok(!r.final.a); assert.equal(G.phoneView(r, 'a', t).miss.same, true);
+  say('a', 'cow'); assert.ok(r.final.a && !r.answers.a); G.act(r, 'b', { type: 'keep' }, t); say('c', 'hoopoe'); G.hostAct(r, 'next', t);
+  assert.deepEqual(['a', 'b', 'c', 'd'].map(p => r.scores[p]), [0, 5, 100, 5]); assert.deepEqual(G.tvView(r, t).lost, [{ name: 'A', had: 'Eagle', text: 'cow' }]); assert.deepEqual(G.tvView(r, t).missed, []); }
+{ const r = G.setup(ps.slice(0, 2), Math.random, null, { twists: false }); r.order[0] = bird; const end = r.deadline; G.act(r, 'a', { type: 'answer', text: 'eagle' }, end - 1000); assert.equal(r.deadline, end - 1000 + G.TIMES.think, 'time to decide'); G.act(r, 'b', { type: 'answer', text: 'eagle' }, r.deadline - 1); assert.ok(r.deadline <= end - G.TIMES.answer + G.TIMES.most, 'but not for ever'); }
 // bots finish games of every size, twists on
 let fails = 0;
 for (let g = 0; g < 200; g++) {

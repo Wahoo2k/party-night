@@ -4,7 +4,7 @@
 export const W = 100, G = 30, VMAX = 54, WIND = 3.6;   // gravity, a full-power throw, and the push of one step of wind
 export const STEPS = 60, MAX_T = 6;
 export const THROWS = {
-  splat: { name: 'Big Splat', icon: '💥', how: 'Wide splash. 50 a hit.', pts: 50, r: 5.8, ball: 1.25 },
+  splat: { name: 'Big Splat', icon: '💥', how: 'Wide splash. 75 a hit.', pts: 75, r: 5.8, ball: 1.25 },
   bounce: { name: 'Bouncer', icon: '🟠', how: 'Skips once. 50 a hit.', pts: 50, r: 0.6, ball: 0.85 },
   ice: { name: 'Ice Ball', icon: '🧊', how: 'Small, but it freezes. 150 a hit.', pts: 150, r: 0.6, ball: 0.8 },
 };

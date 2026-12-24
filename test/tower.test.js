@@ -22,10 +22,14 @@ assert.equal(s.misses.b, 3);
 G.act(s, 'b', { type: 'guess', text: l.items[5][0] }, t); assert.deepEqual(s.found.b, [9], 'out after three strikes');
 assert.ok(G.tvView(s, t).floors.every(f => typeof f === 'number'), 'answers stay hidden on the TV while typing');
 assert.deepEqual(G.phoneView(s, 'b').myAnswers.map(x => x.k), [9], 'a phone sees only its own answers'); assert.ok(!('all' in G.phoneView(s, 'b')));
-G.act(s, 'a', { type: 'done' }, t); assert.equal(s.phase, 'reveal');
+assert.equal(G.phoneView(s, 'a').keep, 3 * G.KEPT); G.act(s, 'a', { type: 'done' }, t); assert.equal(s.phase, 'reveal');
 for (let i = 0; i < 20 && s.phase === 'reveal'; i++) { t += 1500; G.tick(s, t); }
 assert.equal(s.phase, 'result');
-assert.equal(s.scores.a, G.worth(9) + G.worth(0) * 2); assert.equal(s.scores.b, G.worth(9));
+assert.equal(s.scores.a, G.worth(9) + G.worth(0) * 2 + 3 * G.KEPT, 'strikes kept by tapping Done pay'); assert.equal(s.scores.b, G.worth(9));
+// Done with nothing found pays nothing; running out the clock pays nothing; the last list doubles it (24 Dec).
+{ const st = G.setup(['a', 'b', 'c'].map(p => ({ pid: p, name: p }))), t0 = Date.now(), last = st.lists.length - 1; st.i = last; const one = LISTS[st.lists[last]].items[0][0];
+  G.act(st, 'a', { type: 'done' }, t0); for (const p of ['b', 'c']) G.act(st, p, { type: 'guess', text: one }, t0); G.act(st, 'b', { type: 'guess', text: 'zzzzz' }, t0); G.act(st, 'b', { type: 'done' }, t0); G.hostAct(st, 'next', t0);
+  assert.equal(st.result.gain.a, 0); assert.equal(st.result.gain.b - st.result.gain.c, 2 * G.KEPT * G.FINAL); }
 let fails = 0;
 for (let g = 0; g < 250; g++) {
   const n = 1 + (g % 12), ps = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

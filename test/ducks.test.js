@@ -18,6 +18,11 @@ const n = 200000, c = { bust: 0, pile: 0 }; let sum = 0;
 for (let i = 0; i < n; i++) { const r = G.toss(); if (r.bust) c.bust++; if (r.pile) c.pile++; sum += r.pts; }
 assert.ok(c.bust / n > 0.17 && c.bust / n < 0.25, 'about one toss in five butts heads');
 console.log('bust', (c.bust / n * 100).toFixed(1) + '%', 'pile', (c.pile / n * 100).toFixed(2) + '%', 'avg pts', (sum / n).toFixed(2));
+{ const c = { bust: 0 }; let sum = 0; for (let i = 0; i < n; i++) { const r = G.toss(Math.random, 2); assert.equal(r.c, undefined); if (r.bust) c.bust++; sum += r.pts; }   // two goats (24 Dec)
+  assert.ok(c.bust / n > 0.07 && c.bust / n < 0.105, 'two butt heads about one toss in eleven'); assert.ok(sum / n > 8.5 && sum / n < 10.5); }
+{ const s = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]), p = s.order[0], r = () => 0.6; G.act(s, p, { type: 'toss', n: 2 }, 0, r); assert.ok(s.tosses[0].c, 'the first toss is always three'); assert.equal(G.phoneView(s, p, 1).pick2, false);
+  assert.equal(G.phoneView(s, p, 9000).pick2, true); G.act(s, p, { type: 'toss', n: 2 }, 9000, r); assert.equal(s.tosses[1].c, undefined);
+  const g = G.setup([...'abc'].map(x => ({ pid: x, name: x }))), pens = g.tg.pens; for (const x of 'abc') G.act(g, x, { type: 'toss', n: 2 }, 0, r); assert.ok(pens.a.last.c); G.tick(g, g.deadline); for (const x of 'abc') G.act(g, x, { type: 'toss', n: x === 'a' ? 2 : 3 }, 1e4, r); assert.equal(pens.a.last.c, undefined); assert.ok(pens.b.last.c); assert.ok(JSON.stringify(G.tvView(g, 1e4))); }
 let fails = 0, turns = 0, prev = null;
 for (let g = 0; g < 2000; g++) {
   const np = 2 + (g % 9);

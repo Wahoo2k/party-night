@@ -26,7 +26,8 @@ for (let i = 0; i < 200; i++) {
     for (let k = 0; k < 6; k++) { await me.fill(`#c${k}`, L + ['ango', 'olly', 'ella', 'ustin', 'ipper', 'ango'][k]); await me.press(`#c${k}`, 'Tab'); }
     if (!shots.w) { await tv.waitForTimeout(500); await tv.screenshot({ path: 'test/s2-tv-write.png' }); await me.screenshot({ path: 'test/s2-phone-write.png' }); shots.w = 1; }
     const kept = await me.inputValue('#c3'); if (!kept) errors.push('typed answer lost');
-    await me.click('#lf2 .btn');
+    await me.click('#lf2 .btn'); await me.waitForSelector('[data-star]', { timeout: 5000 }).catch(() => errors.push('no star to give')); await me.click('[data-star="2"]').catch(() => {});
+    if ((await st()).stars[Object.keys((await st()).stars).find(p => !p.startsWith('bot'))] !== 2) errors.push('the star did not land');
   }
   if (s.phase === 'review') { if (!shots.r) { await tv.waitForTimeout(600); await tv.screenshot({ path: 'test/s2-tv-review.png' }); await me.screenshot({ path: 'test/s2-phone-review.png' }); const v = await me.$('[data-veto]'); if (v) await v.click(); shots.r = 1; } await tv.click('[data-host=next]').catch(() => {}); }
   if (s.phase === 'scores') await tv.click('[data-host=next]').catch(() => {});

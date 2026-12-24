@@ -7,6 +7,7 @@ import { line, winnerLine } from './say.js';
 import { BOT_BANK } from './letters-bank.js';
 import { apart, own } from './bot-brain.js';
 import { freshFirst, remember } from './cards.js';
+import { STAR_MS, starHtml, starBind } from './star.js';
 
 // The game's own stylesheet (css/letters.css) and rendered pieces (art/letters/), added once on any page that loads the game.
 const CSS_V = '2026-12-22-typed';
@@ -15,7 +16,7 @@ if (typeof document !== 'undefined' && !document.getElementById('css-letters')) 
 // The board's pictures are fetched while the room gathers, so the first board doesn't fill in piece by piece.
 export function warm() { for (const n of ['slip', 'slip-gold', 'slip-dead', 'well', 'plate', 'plate-gold', 'key', 'rail', 'bell']) new Image().src = new URL(`../../art/letters/${n}.webp?v=1`, import.meta.url).href; }
 
-export const REV = '2026-12-08-wild';   // phones show the wild round's two letters
+export const REV = '2026-12-24-star';   // each player stars their own best answer
 export const meta = {
   id: 'letters',
   name: 'Letter Lists',
@@ -75,9 +76,11 @@ export const WILD_ROUND = 2;   // the third round, when a game has three or more
 export const showLetter = L => [...L].join(' or ');
 const PER_ROUND = 6;
 // 5 Dec (Tom): the whole board of everyone's answers shows at once, matches and rejects marked
-// with an icon; one starred category per round counts double; play to a target score instead of a fixed three rounds.
+// with an icon; play to a target score instead of a fixed three rounds.
+// 24 Dec (Tom's yes): the TV no longer stars a category. Each player stars their own best answer, and it counts double.
 export const TARGET = 15, MAX_ROUNDS = 5, PAIR_AT = 7;
-export const TIMES = { write: 90000, review: 30000, scores: 8000 };
+export const TIMES = { write: 90000, star: STAR_MS, review: 30000, scores: 8000 };
+export const TIMESUP = ['write', 'star'], TIMESUP_CLIP = ['write'];
 
 // What bots type (5 Dec: their answers should fit the category, for the website demo): a word per letter for the
 // commonest categories, in the order of L20 (the old 20-letter set).
@@ -138,9 +141,9 @@ function startRound(s, now, rnd) {
   // Categories this TV hasn't shown come first, then the ones it showed longest ago (23 Dec); no U.S. one with U.S. questions left out.
   const ok = i => !(s.noUS && /U\.S\./.test(CATEGORIES[i]));
   s.cats = freshFirst(CATEGORIES.map((_, i) => i).filter(ok), s.usedCats, rnd).slice(0, PER_ROUND); s.usedCats = remember(s.usedCats, s.cats, CATEGORIES.length);
-  s.star = Math.floor(rnd() * PER_ROUND);   // the starred category: double points
   s.answers = {};          // pid -> [text x6]
   s.vetoes = {};           // `${c}|${pid}` -> [voter pids]
+  s.stars = {};            // pid -> the category of the answer they starred: double points
   s.done = {};
   s.phase = 'write';
   s.deadline = now + TIMES.write;
@@ -161,12 +164,15 @@ export function judge(s, c, pid) {
   return same ? 'pair' : 'ok';
 }
 
-export const worth = (s, c) => (c === s.star ? 2 : 1);
+export const worth = (s, c, pid) => (s.stars?.[pid] === c ? 2 : 1);
+// Someone still has a star to give: they are done writing (or the clock is) and wrote something.
+const wrote = (s, pid) => (s.answers[pid] || []).some(t => t.trim());
+const owesStar = (s, pid) => wrote(s, pid) && s.stars[pid] === undefined;
 const reached = s => s.players.some(p => s.scores[p.pid] >= s.target);
 function scoreRound(s, now) {
   const g = {};
   const u = s.unit || 1;
-  s.players.forEach(p => { g[p.pid] = 0; s.cats.forEach((_, c) => { const j = judge(s, c, p.pid); if (j === 'ok') g[p.pid] += worth(s, c) * u; else if (j === 'pair') g[p.pid] += worth(s, c) * u / 2; }); });
+  s.players.forEach(p => { g[p.pid] = 0; s.cats.forEach((_, c) => { const j = judge(s, c, p.pid); if (j === 'ok') g[p.pid] += worth(s, c, p.pid) * u; else if (j === 'pair') g[p.pid] += worth(s, c, p.pid) * u / 2; }); });
   s.before = { ...s.scores };
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   s.gained = g;
@@ -186,13 +192,17 @@ function scoreRound(s, now) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (!P(s, pid) || !a) return s;
-  if (s.phase === 'write' && a.type === 'answers' && Array.isArray(a.list)) {
+  if (s.phase === 'write' && a.type === 'answers' && Array.isArray(a.list) && !s.done[pid]) {
     s.answers[pid] = s.cats.map((_, c) => {
       const t = String(a.list[c] || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}<>{}\[\]\\`]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
       return isRude(t) ? '' : t;
     });
     if (a.final) s.done[pid] = true;
-    if (s.players.every(p => s.done[p.pid])) toReview(s, now);
+    if (s.players.every(p => s.done[p.pid])) endWriting(s, now);
+  } else if ((s.phase === 'star' || (s.phase === 'write' && s.done[pid])) && a.type === 'star' && owesStar(s, pid)) {
+    const c = Number(a.c); if (!Number.isInteger(c) || !(s.answers[pid][c] || '').trim()) return s;
+    s.stars[pid] = c;
+    if (s.phase === 'star' && !s.players.some(p => owesStar(s, p.pid))) toReview(s, now);
   } else if (s.phase === 'review' && a.type === 'veto' && a.who !== pid && P(s, a.who)) {
     const c = Math.round(Number(a.c)); if (!(c >= 0 && c < s.cats.length) || !((s.answers[a.who] || [])[c] || '').trim()) return s;
     const k = `${c}|${a.who}`;
@@ -202,10 +212,13 @@ export function act(s, pid, a, now = Date.now()) {
   return s;
 }
 
+// Pencils down: whoever has not starred an answer gets a few seconds for it.
+function endWriting(s, now) { if (!s.players.some(p => owesStar(s, p.pid))) return toReview(s, now); s.phase = 'star'; s.deadline = now + TIMES.star; }
 function toReview(s, now) { s.phase = 'review'; s.revealAt = now; s.deadline = now + TIMES.review + s.players.length * 350; }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'write') toReview(s, now);
+  if (s.phase === 'write') endWriting(s, now);
+  else if (s.phase === 'star') toReview(s, now);
   else if (s.phase === 'review') scoreRound(s, now);
   else if (s.phase === 'scores') { if (!reached(s) && s.round + 1 < s.letters.length) { s.round++; startRound(s, now, rnd); } else s.phase = 'over'; }
   return s;
@@ -218,7 +231,8 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 
 export function narration(s) {
   if (s.phase === 'write' && letter(s).length > 1) return `Wild round! Two letters this time: ${showLetter(letter(s))}. ${line('go')}`;
-  if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! First to the target wins. ' : ''}Your letter is ${letter(s)}. ${s.round === 0 ? 'Six categories, ninety seconds. The starred one counts double. Go!' : line('go')}`;
+  if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! First to the target wins. ' : ''}Your letter is ${letter(s)}. ${s.round === 0 ? 'Six categories, ninety seconds. Star your best answer when you are done. The starred one counts double. Go!' : line('go')}`;
+  if (s.phase === 'star') return 'Pencils down. Star your best answer.';
   if (s.phase === 'review') return ['Here is the whole board. Anything that doesn\'t fit? Thumbs down on your phone.', 'Pencils down. Check the board for anything fishy.', 'All the answers are up. Matches cancel out. Judge the rest.'][s.round % 3];
   if (s.phase === 'scores') return reached(s) ? 'We have reached the target!' : '';
   if (s.phase === 'over') return 'That\'s the game!';
@@ -227,6 +241,7 @@ export function narration(s) {
 
 export function cue(s) {
   if (s.phase === 'write') return letter(s).length > 1 ? { sound: 'join', wait: 800, title: 'Wild round', sub: `Start with ${showLetter(letter(s))}` } : { sound: 'join', wait: 800, title: `Letter ${letter(s)}`, sub: `First to ${s.target} points wins` };
+  if (s.phase === 'star') return { sound: 'vote', wait: 300 };
   if (s.phase === 'review') return { sound: 'drumroll', wait: 900, title: 'The board', sub: 'Matches cancel out' };
   if (s.phase === 'scores') return { sound: 'safe', wait: 300 };
   if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Quickest thinker wins', tone: 'dawn', fx: 'confetti' };
@@ -238,6 +253,8 @@ export function botAct(v, rnd = Math.random) {
     const round = v.letter + v.categories.join();
     return { type: 'answers', final: true, list: own(v, 'letters|' + round, () => v.categories.map(c => (rnd() < 0.85 ? botWord(v, c, round, rnd) : ''))) };   // own: the TV asks once a second
   }
+  // The longest answer is the one a person tends to be proudest of.
+  if (v.toStar) return { type: 'star', c: [...v.toStar].sort((a, b) => b.t.length - a.t.length)[0].c };
   if (v.phase === 'review' && !v.vetoed) {
     const odd = (v.grid || []).flatMap((col, c) => col.filter(o => o.status === 'ok' && o.text.length <= 2).map(o => ({ c, who: o.pid })));
     if (odd.length) return { type: 'veto', ...odd[0] };
@@ -252,10 +269,10 @@ export const ICON = { ok: '✓', blank: '', letter: '✗', dupe: '=', pair: '½'
 const STATUS = { ok: '', blank: 'blank', letter: 'wrong letter', dupe: 'match', pair: 'two of you: half', veto: 'thumbs down' };
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, letter: letter(s), round: s.round + 1, target: s.target, unit: s.unit || 1, categories: s.cats.map(i => CATEGORIES[i]), star: s.star, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
-  if (s.phase === 'write') { v.doneCount = Object.keys(s.done).length; v.total = s.players.length; }
+  const v = { phase: s.phase, letter: letter(s), round: s.round + 1, target: s.target, unit: s.unit || 1, categories: s.cats.map(i => CATEGORIES[i]), scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  if (s.phase === 'write' || s.phase === 'star') { v.total = s.players.length; v.doneCount = s.phase === 'write' ? Object.keys(s.done).length : s.players.filter(p => !owesStar(s, p.pid)).length; }
   if (s.phase === 'review' || s.phase === 'scores') {
-    v.rows = s.players.map(p => ({ name: p.name, cells: s.cats.map((_, c) => ({ text: (s.answers[p.pid] || [])[c] || '', st: judge(s, c, p.pid), down: (s.vetoes[`${c}|${p.pid}`] || []).length })) }));
+    v.rows = s.players.map(p => ({ name: p.name, cells: s.cats.map((_, c) => ({ text: (s.answers[p.pid] || [])[c] || '', st: judge(s, c, p.pid), star: s.stars[p.pid] === c, down: (s.vetoes[`${c}|${p.pid}`] || []).length })) }));
     v.revealAt = s.revealAt || 0;
   }
   if (s.phase === 'scores') v.last = !(s.round + 1 < s.letters.length) || reached(s);
@@ -264,10 +281,11 @@ export function tvView(s, now = Date.now()) {
 
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, letter: letter(s), categories: s.cats.map(i => CATEGORIES[i]), star: s.star, target: s.target, score: s.scores[pid], done: !!s.done[pid], mine: s.phase === 'write' ? [] : s.answers[pid] || [] };
+  const v = { phase: s.phase, letter: letter(s), categories: s.cats.map(i => CATEGORIES[i]), star: s.stars[pid] ?? null, target: s.target, score: s.scores[pid], done: !!s.done[pid] || s.phase === 'star', mine: s.phase === 'write' && !s.done[pid] ? [] : s.answers[pid] || [] };
+  if ((s.phase === 'star' || (s.phase === 'write' && s.done[pid])) && owesStar(s, pid)) v.toStar = s.answers[pid].map((t, c) => ({ c, t })).filter(x => x.t.trim());
   if (s.phase === 'review') {
     v.myStatus = s.cats.map((_, c) => judge(s, c, pid));
-    v.grid = s.cats.map((_, c) => s.players.filter(p => p.pid !== pid && ((s.answers[p.pid] || [])[c] || '').trim()).map(p => ({ pid: p.pid, name: p.name, text: s.answers[p.pid][c], status: judge(s, c, p.pid), mine: (s.vetoes[`${c}|${p.pid}`] || []).includes(pid) })));
+    v.grid = s.cats.map((_, c) => s.players.filter(p => p.pid !== pid && ((s.answers[p.pid] || [])[c] || '').trim()).map(p => ({ pid: p.pid, name: p.name, text: s.answers[p.pid][c], status: judge(s, c, p.pid), star: s.stars[p.pid] === c, mine: (s.vetoes[`${c}|${p.pid}`] || []).includes(pid) })));
     v.vetoed = v.grid.some(col => col.some(o => o.mine));
   }
   if (s.phase === 'scores') v.gained = s.gained[pid] || 0;
@@ -307,10 +325,10 @@ function boardHtml(v) {
   const top = Math.max(1, ...v.scores.map(p => p.gained)), got = Object.fromEntries(v.scores.map(p => [p.name, p.gained]));
   const cell = (c, i) => {
     const room = cw - 20 - (ICON[c.st] && c.st !== 'ok' ? bd + 6 : 0) - (c.down && c.st !== 'veto' ? 50 : 0);
-    return `<div class="ltcell ${c.st}${i === v.star ? ' starred' : ''}" style="--f:${q(typeFont(c.text, room, rh - 6, 31))};--at:${verdict(i)}s"><span>${esc(c.text)}</span>${ICON[c.st] && c.st !== 'ok' ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`;
+    return `<div class="ltcell ${c.st}${c.star ? ' starred' : ''}" style="--f:${q(typeFont(c.text, room, rh - 6, 31))};--at:${verdict(i)}s"><span>${esc(c.text)}</span>${ICON[c.st] && c.st !== 'ok' ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`;
   };
   return `<div class="ltwrap"><div class="ltboard" data-owntime style="--rh:${q(rh)};--bd:${q(bd)};--gap:${q(GAP)};--cols:${q(NAME)} repeat(${C},minmax(0,1fr)) ${q(TOT)}">
-    <div class="ltrow lthead"><div></div>${v.categories.map((c, i) => `<div class="lth ${i === v.star ? 'starred' : ''}" style="--f:${q(typeFont(c, cw - (i === v.star ? 62 : 28), 50, 25))}"><span>${esc(c)}</span>${i === v.star ? '<em>★×2</em>' : ''}</div>`).join('')}<div class="ltr">Round</div></div>
+    <div class="ltrow lthead"><div></div>${v.categories.map((c, i) => `<div class="lth" style="--f:${q(typeFont(c, cw - 28, 50, 25))}"><span>${esc(c)}</span></div>`).join('')}<div class="ltr">Round</div></div>
     ${v.rows.map((r, j) => `<div class="ltrow" style="--on:${(t0 + j * step).toFixed(2)}s"><div class="ltname" style="--f:${q(typeFont(r.name, NAME - Math.min(50, rh) - 12, rh, 27))}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map(cell).join('')}${v.phase === 'scores' ? `<div class="lttot${got[r.name] === top ? ' top' : ''}">+${got[r.name] || 0}</div>` : '<div class="lttot wait"></div>'}</div>`).join('')}
   </div></div>`;
 }
@@ -327,16 +345,17 @@ function railHtml(v) {
 }
 
 export function renderTV(v, el) {
-  document.body.classList.toggle('day', v.phase !== 'write');
+  document.body.classList.toggle('day', v.phase !== 'write' && v.phase !== 'star');
   const scores = `<div class="scores"><h3>To ${v.target}</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${v.phase === 'scores' && p.gained ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
   const wild = v.letter.length > 1;
   let h = '';
-  if (v.phase === 'write') h = `<div class="ltwrite"><div class="ltside"><p class="cat">${wild ? 'Wild round' : `Round ${v.round}`} · first to ${v.target}</p>${keys(v.letter)}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p></div>
-      <ol class="ltsheet">${v.categories.map((c, i) => `<li class="${i === v.star ? 'starred' : ''}"><span>${esc(c)}</span>${i === v.star ? '<em>★ double</em>' : ''}</li>`).join('')}</ol></div>
-      <div class="ltfoot"><p class="say">${v.doneCount} of ${v.total} finished · ${wild ? 'either letter works' : 'matching answers don\'t count'}</p><button class="btn ghost" data-host="next">Pencils down</button></div>`;
+  if (v.phase === 'write' || v.phase === 'star') h = `<div class="ltwrite"><div class="ltside"><p class="cat">${wild ? 'Wild round' : `Round ${v.round}`} · first to ${v.target}</p>${keys(v.letter)}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p></div>
+      <ol class="ltsheet">${v.categories.map((c, i) => `<li><span>${esc(c)}</span></li>`).join('')}</ol></div>
+      <div class="ltfoot">${v.phase === 'star' ? `<p class="say ltstar">★ Star your best answer on your phone. It counts double.</p><button class="btn ghost" data-host="next">Show the board</button>`
+        : `<p class="say">${v.doneCount} of ${v.total} finished · ${wild ? 'either letter works' : 'matches don\'t count'} · star your best one for double</p><button class="btn ghost" data-host="next">Pencils down</button>`}</div>`;
   if (v.phase === 'review' || v.phase === 'scores') {
-    const best = v.phase === 'scores' && v.rows.map(r => ({ name: r.name, text: r.cells[v.star]?.text, st: r.cells[v.star]?.st })).filter(x => x.st === 'ok').sort((x, y) => y.text.length - x.text.length)[0];
-    h = `<div class="lttop">${keys(v.letter)}${v.phase === 'review' ? `<p class="ltkey"><span><u class="ok"></u>counts</span><span><u class="gold"></u>counts double</span>${v.unit > 1 ? '<span><i class="half">½</i>two of you: half</span>' : ''}<span><i>=</i>matched</span><span><i>✗</i>wrong letter</span><span><i class="thumb">👎</i>voted out</span></p>`
+    const best = v.phase === 'scores' && v.rows.flatMap(r => r.cells.filter(c => c.star && c.st === 'ok').map(c => ({ name: r.name, text: c.text }))).sort((x, y) => y.text.length - x.text.length)[0];
+    h = `<div class="lttop">${keys(v.letter)}${v.phase === 'review' ? `<p class="ltkey"><span><u class="ok"></u>counts</span><span><u class="gold"></u>★ starred: double</span>${v.unit > 1 ? '<span><i class="half">½</i>two of you: half</span>' : ''}<span><i>=</i>matched</span><span><i>✗</i>wrong letter</span><span><i class="thumb">👎</i>voted out</span></p>`
       : best ? `<p class="ltbest"><i class="sfmini" data-face="${esc(best.name)}"></i><span>Only ${esc(best.name)} thought of</span> <b>${esc(best.text)}</b></p>` : `<p class="ltbest"><span>First to ${v.target} wins</span></p>`}</div>
       ${boardHtml(v)}
       <div class="ltfoot">${v.phase === 'review' ? `<p class="say">Anything that doesn't fit? Thumbs down on your phone. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn" data-host="next">Score the round</button>` : `${railHtml(v)}<button class="btn" data-host="next">${v.last ? 'Finish' : 'Next letter'}</button>`}</div>`;
@@ -350,11 +369,10 @@ let draft = { key: '', list: [] }, judging = { key: '', c: 0 };
 export function renderPhone(v, el, send) {
   let h = '';
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  const star = i => (i === v.star ? ' <i class="llstar">★ ×2</i>' : '');
   if (v.phase === 'write' && !v.done) {
     const key = v.letter + v.categories.join('|');
     if (draft.key !== key) draft = { key, list: v.mine.length ? [...v.mine] : v.categories.map(() => '') };
-    el.innerHTML = `${tile('phoneletter', v.letter)}<form id="lf2">${v.categories.map((c, i) => `<label for="c${i}">${esc(c)}${star(i)}</label><input id="c${i}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(draft.list[i] || '')}" placeholder="${esc(showLetter(v.letter))}…">`).join('')}<button class="btn" type="submit">I'm done</button></form>`;
+    el.innerHTML = `${tile('phoneletter', v.letter)}<form id="lf2">${v.categories.map((c, i) => `<label for="c${i}">${esc(c)}</label><input id="c${i}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(draft.list[i] || '')}" placeholder="${esc(showLetter(v.letter))}…">`).join('')}<button class="btn" type="submit">I'm done</button></form>`;
     const f = el.querySelector('#lf2');
     const list = () => [...f.querySelectorAll('input')].map(i => i.value);
     f.querySelectorAll('input').forEach((inp, i) => (inp.oninput = () => { draft.list[i] = inp.value; }));
@@ -363,7 +381,12 @@ export function renderPhone(v, el, send) {
     f.onsubmit = e => { e.preventDefault(); f.querySelector('button').disabled = true; send({ type: 'answers', list: list(), final: true }); };
     return;
   }
-  if (v.phase === 'write') h = `${tile('phoneletter', v.letter)}<h2>Done!</h2><p class="say">Waiting for everyone…</p>`;
+  if (v.toStar) {
+    el.innerHTML = starHtml('Star your best answer', 'It counts double if it scores.', v.toStar.map(x => ({ id: x.c, t: x.t, note: v.categories[x.c] })));
+    starBind(el, c => send({ type: 'star', c: +c }));
+    return;
+  }
+  if (v.phase === 'write' || v.phase === 'star') h = `${tile('phoneletter', v.letter)}<h2>Done!</h2>${v.star !== null ? `<p class="say">Your star: <b>★ ${esc(v.mine[v.star])}</b></p>` : ''}<p class="say">Waiting for everyone…</p>`;
   else if (v.phase === 'review') {
     const key = v.letter + v.categories.join('|');
     if (judging.key !== key) judging = { key, c: 0 };
@@ -375,9 +398,9 @@ export function renderPhone(v, el, send) {
     for (const o of col) if (!live.includes(o)) { const g = out.find(x => x.text.toLowerCase() === o.text.toLowerCase() && x.status === o.status); if (g) g.names.push(o.name); else out.push({ text: o.text, status: o.status, names: [o.name] }); }
     h = `<p class="muted">Letter ${esc(showLetter(v.letter))} · judge every category</p>
       <div class="lltabs">${v.categories.map((x, i) => `<button class="chip ${i === c ? 'on' : ''}" data-tab="${i}">${i + 1}${i === v.star ? '★' : ''}${v.grid[i].some(o => o.mine) ? '👎' : ''}</button>`).join('')}</div>
-      <p class="tq small">${esc(v.categories[c])}${star(c)}</p>
-      <p>Yours: <b>${esc(v.mine[c] || '—')}</b> <span class="muted">${ICON[v.myStatus[c]] || ''} ${STATUS[v.myStatus[c]]}</span></p>
-      <div class="opts llopts">${live.map(o => `<button class="opt ${o.mine ? 'on' : ''}" data-veto="${esc(o.pid)}"><b>${esc(o.text)}</b> <small class="muted">${esc(o.name)}${o.status !== 'ok' ? ' · ' + STATUS[o.status] : ''}</small> ${o.mine ? '👎' : ''}</button>`).join('') || `<p class="muted">${col.length ? 'Nothing to judge here.' : 'No other answers here.'}</p>`}</div>${out.length ? `<p class="muted small llout">No points anyway: ${out.map(g => `<b>${esc(g.text)}</b> ${g.names.length > 1 ? `×${g.names.length}` : esc(g.names[0])} · ${STATUS[g.status]}`).join(' · ')}</p>` : ''}
+      <p class="tq small">${esc(v.categories[c])}</p>
+      <p>Yours: <b>${esc(v.mine[c] || '—')}</b>${c === v.star ? ' <i class="llstar">★ ×2</i>' : ''} <span class="muted">${ICON[v.myStatus[c]] || ''} ${STATUS[v.myStatus[c]]}</span></p>
+      <div class="opts llopts">${live.map(o => `<button class="opt ${o.mine ? 'on' : ''}" data-veto="${esc(o.pid)}"><b>${esc(o.text)}</b> <small class="muted">${esc(o.name)}${o.star ? ' ★ ×2' : ''}${o.status !== 'ok' ? ' · ' + STATUS[o.status] : ''}</small> ${o.mine ? '👎' : ''}</button>`).join('') || `<p class="muted">${col.length ? 'Nothing to judge here.' : 'No other answers here.'}</p>`}</div>${out.length ? `<p class="muted small llout">No points anyway: ${out.map(g => `<b>${esc(g.text)}</b> ${g.names.length > 1 ? `×${g.names.length}` : esc(g.names[0])} · ${STATUS[g.status]}`).join(' · ')}</p>` : ''}
       <p class="muted">${live.length ? 'Tap an answer that doesn\'t fit. ' : ''}${c + 1 < v.categories.length ? '' : 'That\'s the last one.'}</p>
       ${c + 1 < v.categories.length ? `<button class="btn ghost" data-tab="${c + 1}">Next category ›</button>` : ''}`;
   }

@@ -1,7 +1,7 @@
 // Lob Squad (21 Dec; admin-linked TVs only): a snowball fight across a hillside. Everyone has a snow fort. On your phone
 // you drag to aim, pick one of three snowballs and lock it in; then everybody throws at once and the TV shows every
 // ball in the air together. Eight throws on two hillsides. The last throw counts double. Nobody is ever out.
-//   Big Splat: wide, 50 a hit. Bouncer: skips once, so it can hit twice, 50 a hit. Ice Ball: small, 150, and it freezes.
+//   Big Splat: wide, 75 a hit. Bouncer: skips once, so it can hit twice, 50 a hit. Ice Ball: small, 150, and it freezes.
 //   Far targets pay more (+50, +100). Your own ball can hit your own fort; that pays nothing.
 //   Your aim carries over from throw to throw, and if you don't press Throw it goes by itself when the time is up, so
 //   nobody ever loses a turn. (Tom, 22 Dec: a leftover arrow looked ready to go and nothing was thrown.) The wind turns
