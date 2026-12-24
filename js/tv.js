@@ -8,7 +8,7 @@ import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
 import { tvLines } from './lanes.js';
 import { LANES } from './config.js';
-import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
+import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId, TICKET_MODE, ticketFor, ticketReady, ticketMissing } from './own.js';
 import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, packOf, FREE, saleDay, packState, PASS_ON_SALE } from './packs.js';
 import { track, watchErrors, flags, markTeam } from './track.js';
 import { setVoiceRate, captions, vol, setVol } from './ui.js';
@@ -165,7 +165,7 @@ let lastSent = {};
 const sentN = {};   // the number of the last screen sent to each phone: it says that number when it checks in
 // The TV's key pair for private messages (kept across refreshes and new rooms).
 let hostKeys = store.get('pg-host-keys');
-if (!hostKeys) newKeys().then(k => { hostKeys = k; if (k) store.set('pg-host-keys', k); sendViews(true); }).catch(() => {});
+if (!hostKeys) newKeys().then(k => { hostKeys = k; if (k) store.set('pg-host-keys', k); sendViews(true); if (k && SHOP && TICKET_MODE !== 'off') refreshOwn(); }).catch(() => {});
 const sendQ = {};
 const lastActN = {};
 let viewSeq = Date.now();
@@ -1364,6 +1364,15 @@ function moment() {
   if (k !== momentAt) { momentAt = k; momentNow = (SHARE_GAMES.includes(host.gameId) || s.phase === 'over') ? momentOf(host.gameId, game().meta.name, tvView(), { awards: s.phase === 'over' ? host.awards : null }) : null; }
   return momentNow;
 }
+// The play ticket that goes with a paid game's screens (js/ticket.js). One ticket stays with a game from start to
+// finish, so a newer one arriving mid-game does not send every phone its screen again.
+let tkPin = null, tkAsk = '', tkNote = '';
+function tkView() {
+  if (TICKET_MODE === 'off') return {};
+  if (tkPin?.id !== host.gameId) tkPin = { id: host.gameId, tk: '' };
+  if (!tkPin.tk) tkPin.tk = ticketFor(host.gameId);
+  return tkPin.tk ? { _tk: tkPin.tk } : {};
+}
 // Phones in a room hosted on an admin-linked screen are marked as our own testing in the admin page's counts.
 function viewFor(pid) { const v = viewFor0(pid); if (owned().admin && v && typeof v === 'object') { markTeam(); v._team = 1; } return v; }
 function viewFor0(pid) {
@@ -1379,7 +1388,7 @@ function viewFor0(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', _gameId: host.gameId, ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _need: game().meta.min, _picks: noTvGames() } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(game().CAST ? { _cast: Object.fromEntries(host.players.map(p => [p.pid, (p.face || []).slice(0, 2)])) } : {}), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(flats[pid] ? { _flat: flats[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
+  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...tkView(), ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(game().CAST ? { _cast: Object.fromEntries(host.players.map(p => [p.pid, (p.face || []).slice(0, 2)])) } : {}), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(flats[pid] ? { _flat: flats[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -3067,6 +3076,23 @@ function startGame(again) {
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
   if (locked(host.gameId)) { putAway(); host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it (20 Dec: Play again after the free try did nothing, the end screen stayed)
   if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
+  // A paid game goes out with its play ticket. One that is here already costs nothing; a free try asks the server once.
+  // 'watch' never waits for it. 'on' waits for the answer, and says so on the join screen if there is none.
+  if (ticketMissing(host.gameId) && tkAsk !== host.gameId + '!') {
+    const id = host.gameId, scr = host.screen;
+    if (tkAsk === id) return;   // already asking
+    tkAsk = TICKET_MODE === 'on' ? id : id + '!';
+    ticketReady(id).then(why => {
+      if (TICKET_MODE !== 'on') return changed();
+      if (tkAsk !== id) return;
+      tkAsk = '';
+      if (host.gameId !== id || host.screen !== scr) return;   // they went somewhere else meanwhile
+      if (!why) { tkAsk = id + '!'; return startGame(again); }
+      tkNote = why === 'used' ? '' : id; render();
+    });
+    if (TICKET_MODE === 'on') return;
+  }
+  tkNote = '';
   if (host.intro && !introOpen() && !host.intro.demoOnly) return;   // the title is still up
   // The title, then the ready screen; the game starts from there.
   if (!host.intro && readyWanted()) {
@@ -3089,6 +3115,7 @@ function startGame(again) {
   // What this TV has shown before in this game (questions, facts, puzzles…), kept apart from the room so it survives
   // new rooms and resets (Tom, 30 Nov: a Spin a Yarn fact came back a few games later).
   const prev = seenPrev(host.gameId, prev0);
+  tkPin = null; tkAsk = '';
   host.state = game().setup(host.players, Math.random, prev, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, kidsOn: !!host.settings.kids, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
   rememberSeen(host.gameId, host.state);
   openerDue = true;   // the game's first spoken line is its opener (see announce)
@@ -3711,7 +3738,7 @@ function renderLobby() {
         const side = Math.ceil(total / 2), spot = i => { const right = i % 2 === 0, j = Math.floor(i / 2), m = right ? side : total - side, t = m > 1 ? j / (m - 1) : 0.5, ang = (-58 + 116 * t) * Math.PI / 180; return [50 + (right ? 1 : -1) * 41 * Math.cos(ang), 50 + 40 * Math.sin(ang)]; };
         const seat = (i, inner, cls, attrs = '') => { const [sx, sy] = spot(i); return `<${attrs ? 'button' : 'div'} class="seat ${cls}" ${attrs} style="left:${sx.toFixed(1)}%;top:${sy.toFixed(1)}%;--d:${(i * 0.37) % 2}s">${inner}</${attrs ? 'button' : 'div'}>`; };
         return `<div class="ring n${Math.min(total, 12)}" data-naventer="[data-host=start]" data-game="${esc(host.gameId || '')}" data-theme="${esc(THEME_OF[host.gameId] || '')}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
-          <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.short || g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p>${canTry(host.gameId) ? '<p class="trynote">🎟️ Free try: one full game on this screen, on the house.</p>' : ''}<button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
+          <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.short || g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p>${tkNote === host.gameId ? '<p class="trynote">📡 This game needs the internet to start. Check the connection, then start again.</p>' : canTry(host.gameId) ? '<p class="trynote">🎟️ Free try: one full game on this screen, on the house.</p>' : ''}<button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
           ${Array.from({ length: total }, (_, i) => { const p = host.players[i]; return p
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;

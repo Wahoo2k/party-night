@@ -3,6 +3,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { FREE, ON_SALE as PACKS, SELLING, IN_APP, ANY_PACK, ANY_PACK_OUT, packOf, baseOf } from './packs.js';
 import { store, DEMO } from './ui.js';
+import { MODE, readTicket, whyNot, hostPrint, needsTicket } from './ticket.js';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const SHOP = !DEMO && (SELLING || q.has('shop'));
@@ -20,7 +21,28 @@ export const tooMany = () => busy;
 export const owned = () => own;
 // A TV that can't reach the server keeps what it last knew for a week, so a flaky connection doesn't lock a paid game.
 const fresh = () => Date.now() - (own.at || 0) < WEEK;
-const has = id => fresh() && (own.pass || own.screen || (ANY_PACK.includes(baseOf(id)) ? own.packs.length > 0 : own.packs.includes(packOf(id)?.id)));   // a free-with-any-pack game opens with any pack
+const hasByAccount = id => fresh() && (own.pass || own.screen || (ANY_PACK.includes(baseOf(id)) ? own.packs.length > 0 : own.packs.includes(packOf(id)?.id)));   // a free-with-any-pack game opens with any pack
+// Play tickets (js/ticket.js). While they are 'on', what this screen may play is what its newest ticket says, read by
+// the server's clock (skew: how far this screen's clock is from it), so a TV with the wrong date still plays.
+const serverNow = () => (Date.now() + (own.skew || 0)) / 1000;
+let factsOf = ['', null];
+const facts = t => (factsOf[0] === t ? factsOf[1] : (factsOf = [t, t ? readTicket(t) : null])[1]);
+const byTicket = (t, id) => !!t && !whyNot(facts(t), id, null, serverNow());
+// Owned means opened by a pack, a pass or an access code; a free try that is running does not count as owned.
+const ownedFacts = t => { const f = facts(t); return f && f.t ? { ...f, t: undefined } : f; };
+const has = id => (MODE === 'on' ? !!own.ticket && !whyNot(ownedFacts(own.ticket), id, null, serverNow()) : hasByAccount(id));
+export const TICKET_MODE = MODE;
+// The ticket to send with this game's screens: the newest one, or the one kept for a free try that is running.
+export const ticketFor = id => (MODE === 'off' || !needsTicket(id) ? '' : byTicket(own.ticket, id) ? own.ticket : byTicket(own.tryTk, id) ? own.tryTk : '');
+// True when this game must go out with a ticket and this screen has none for it yet.
+export const ticketMissing = id => MODE !== 'off' && SHOP && needsTicket(id) && !ticketFor(id);
+// Before a paid game starts: make sure there is a ticket for it, asking the server when there is not (a free try
+// always asks once). Answers '' when ready, 'used' when this screen's free try is over, else 'offline'.
+export async function ticketReady(id) {
+  if (MODE === 'off' || !needsTicket(id) || ticketFor(id)) return '';
+  const said = await refreshOwn(false, baseOf(id));
+  return ticketFor(id) ? '' : said === 'used' ? 'used' : 'offline';
+}
 // Each game this TV has not bought can be played once for free; after that it is locked until it is bought.
 let tried = store.get('pg-tried') || {};
 export const canTry = id => (id = baseOf(id), SHOP && !FREE.includes(id) && !has(id) && !tried[id]);
@@ -40,17 +62,27 @@ export async function useCode(code) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { error: j.error || 'That did not work. Try again.' };
     own = { ...own, screen: true, at: Date.now() }; store.set('pg-own', own);
+    if (MODE !== 'off') await refreshOwn();   // the ticket that says so
     return { until: j.until };
   } catch { return { error: 'Could not reach the server. Check the connection and try again.' }; }
 }
 // playing: true while a paid game is running here, so the server can count the account's busy screens.
-export async function refreshOwn(playing = false) {
+// want: a game this screen is about to start on its free try. Answers what the server said about that try.
+export async function refreshOwn(playing = false, want = '') {
   if (!SHOP) return own;
+  let tryIs = '';
   try {
-    const r = await fetch(PARTY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ action: 'tv', tv: tvId(), playing, name: screenName() }) });
-    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, admin: !!j.admin, packs: j.packs || [], pass: !!j.pass, screen: await screenPass(own.screen), at: Date.now() }; busy = !!j.busy; store.set('pg-own', own); }
+    const hk = MODE === 'off' ? '' : await hostPrint(store.get('pg-host-keys')?.pub).catch(() => '');
+    const r = await fetch(PARTY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ action: 'tv', tv: tvId(), playing, name: screenName(), ...(hk ? { hk } : {}), ...(hk && want ? { want } : {}) }) });
+    if (r.ok) {
+      const j = await r.json(), f = typeof j.ticket === 'string' ? readTicket(j.ticket) : null;
+      own = { linked: !!j.linked, admin: !!j.admin, packs: j.packs || [], pass: !!j.pass, screen: await screenPass(own.screen), at: Date.now(),
+        ...(f ? { ticket: j.ticket, skew: (Number(j.now) || f.i * 1000) - Date.now(), ...(f.t ? { tryTk: j.ticket } : own.tryTk ? { tryTk: own.tryTk } : {}) } : own.ticket ? { ticket: own.ticket, skew: own.skew, ...(own.tryTk ? { tryTk: own.tryTk } : {}) } : {}) };
+      busy = !!j.busy; store.set('pg-own', own);
+      if (want && j.try === 'used') { tryIs = 'used'; if (!has(want) && !tried[want]) { tried = { ...tried, [want]: Date.now() }; store.set('pg-tried', tried); } }
+    }
   } catch { /* offline: keep what we knew */ }
-  return own;
+  return want ? tryIs : own;
 }
 // g: the locked game that sent them, so the admin page can tell which games sell.
 // From a store app the code opens the same page in its link-only form: sign in and link, with nothing for sale.

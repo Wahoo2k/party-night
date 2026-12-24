@@ -2,6 +2,7 @@
 // Called from the website (signed in, with the user's token) and from the TV (with only its own TV id).
 // Tables live in the "party" schema and are reachable only from here.
 import postgres from "npm:postgres@3.4.5";
+import { loadKey, makeTicket, okGame, okPrint, ownedFrom } from "./ticket.js";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -60,15 +61,32 @@ async function userOf(req: Request) {
 // What an account can play right now: packs bought outright, and whether a pass is running.
 async function owned(userId: string) {
   const rows = await sql`select item, status, period_end from party.purchases where user_id = ${userId} and status in ('paid','active','past_due')`;
-  const packs = new Set<string>(); let pass = false, passEnds: string | null = null, passItem: string | null = null;
-  for (const r of rows) {
-    if (r.item === "everything") PACKS.forEach((p) => packs.add(p));
-    else if (r.item === "bundle") LAUNCH.forEach((p) => packs.add(p));
-    else if (PACKS.includes(r.item)) packs.add(r.item);
-    else if (r.item === "pass_night") { if (r.period_end && new Date(r.period_end).getTime() > Date.now() && !pass) { pass = true; passEnds = r.period_end; passItem = r.item; } }   // a weekend pass: paid once, ends on its date
-    else if (r.status !== "paid" && (!r.period_end || new Date(r.period_end).getTime() > Date.now() - 3 * 864e5)) { pass = true; passEnds = r.period_end; passItem = r.item; }
-  }
-  return { packs: [...packs], pass, passEnds, passItem };
+  return ownedFrom(rows, PACKS, LAUNCH) as { packs: string[]; pass: boolean; passEnds: string | null; passItem: string | null };
+}
+// The play ticket (ticket.js): what this screen may play, signed, for the phones in its room. Made only when the
+// screen sends the print of its own key (hk) and the signing key is set; older screens get the answer they always got.
+const signer = loadKey(Deno.env.get("PARTY_TICKET_KEY") || "");
+const MAX_TRIES = 80;   // more games than exist: one screen cannot fill the table
+async function ticketFor(tv: string, b: Record<string, unknown>, own: Awaited<ReturnType<typeof owned>> | null) {
+  const key = await signer;
+  if (!key || !okPrint(b.hk)) return {};
+  let screenUntil: string | null = null, tryGame: string | null = null, tryFrom: string | null = null;
+  try {
+    const [p] = await sql`select until from party.tv_passes where tv_id = ${tv} and until > now()`;
+    screenUntil = p?.until || null;
+    // A free try: the first ask for a game on a screen starts it; party.tries remembers when.
+    if (okGame(b.want) && !own?.pass && !screenUntil) {
+      const [{ n }] = await sql`select count(*)::int as n from party.tries where tv_id = ${tv}`;
+      if (n < MAX_TRIES) await sql`insert into party.tries (tv_id, game) values (${tv}, ${b.want as string}) on conflict do nothing`;
+      const [t] = await sql`select first_at from party.tries where tv_id = ${tv} and game = ${b.want as string}`;
+      if (t) { tryGame = b.want as string; tryFrom = t.first_at; }
+    }
+  } catch (e) { console.error("ticket lookups", e); }
+  const now = Date.now();
+  const made = await makeTicket(key, { hk: b.hk, own, screenUntil, tryGame, tryFrom, now });
+  if (!made) return {};
+  // try: "open" while this screen's free try of the game it asked about is running, "used" once it is over.
+  return { ticket: made.ticket, now, ...(tryGame ? { try: made.facts.t === tryGame ? "open" : "used" } : {}) };
 }
 const stripe = async (path: string, form: Record<string, string>, version?: string) => {
   const r = await fetch("https://api.stripe.com/v1/" + path, { method: "POST", headers: { Authorization: `Bearer ${STRIPE}`, "Content-Type": "application/x-www-form-urlencoded", ...(version ? { "Stripe-Version": version } : {}) }, body: new URLSearchParams(form) });
@@ -99,14 +117,15 @@ Deno.serve(async (req) => {
       const [row] = playing
         ? await sql`update party.tvs set seen_at = now(), playing_at = now(), label = coalesce(label, ${name}) where tv_id = ${tv} returning user_id`
         : await sql`update party.tvs set seen_at = now(), label = coalesce(label, ${name}) where tv_id = ${tv} returning user_id`;
-      if (!row) return json(req, { linked: false, packs: [], pass: false });
+      if (!row) return json(req, { linked: false, packs: [], pass: false, ...(await ticketFor(tv, b, null)) });
       // One purchase covers PLAY_AT_ONCE screens playing paid games at the same moment. A screen beyond that is
       // told so; it finishes the game it is in and cannot start another paid one until a screen frees up.
       const [others] = await sql`select count(*)::int as n from party.tvs where user_id = ${row.user_id} and tv_id <> ${tv} and playing_at > now() - interval '3 minutes'`;
       // A screen linked to an admin account also shows the held-back packs (for testing before their release).
       const [adm] = await sql`select 1 from party.admins a join auth.users u on lower(u.email) = a.email where u.id = ${row.user_id}`;
       const atOnce = adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE;
-      return json(req, { linked: true, admin: !!adm, ...(await owned(row.user_id)), busy: others.n >= atOnce, atOnce });
+      const own = await owned(row.user_id);
+      return json(req, { linked: true, admin: !!adm, ...own, busy: others.n >= atOnce, atOnce, ...(await ticketFor(tv, b, own)) });
     }
     // Survey games send what real players typed, so the boards can be rebuilt from real answers. Only counts are
     // kept: the question, the answer as typed (lower case, 30 characters at most), which board answer it matched,

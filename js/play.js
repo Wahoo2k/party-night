@@ -5,6 +5,7 @@ import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
+import { TICKETS } from './config.js';
 import { phoneLine } from './lanes.js';
 import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
 import { buzz, toApp } from './sfx.js';
@@ -122,7 +123,7 @@ function onMessage(m) {
       const d = await unseal(await sharedKey(keys.priv, hp), m.enc);
       if (!d || d.n < lastN) return;
       lastN = d.n; hostPub = hp;
-      onMessage({ t: 'view', to: pid, view: d.view });
+      viaKey = hp; try { onMessage({ t: 'view', to: pid, view: d.view }); } finally { viaKey = null; }
     }).catch(() => {});
     return;
   }
@@ -157,7 +158,37 @@ function updateCard(id) {
   const b = app.querySelector('#updnow'); if (b) b.onclick = () => { b.disabled = true; updateFor(id, true); };
 }
 const typingNow = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+// Play tickets (js/ticket.js): a paid game's screens come with the server's signed note that this TV may play it, and
+// the phone reads it once, when the game starts. Free games carry none and are never held. 'watch' only counts.
+let tk = null;   // the ticket code, fetched only while tickets are in use
+if (TICKETS !== 'off') import('./ticket.js').then(m => { if (m.MODE !== 'off') tk = m; }).catch(() => {});
+let viaKey = null, tkOk = '', tkNo = '', tkBusy = '', tkWait = null;
+const tkTold = new Set();
+function ticketGate(v, from) {
+  const g = v && typeof v.game === 'string' && known(v.game) && !OUTSIDE.includes(v.phase) && v.phase !== 'intro' ? v.game : '';
+  if (!g || v.phase === 'over' || !tk.needsTicket(g)) { tkOk = ''; tkNo = ''; tkWait = null; return true; }
+  const key = g + '|' + code, t = typeof v._tk === 'string' ? v._tk : '', ask = key + '|' + t + '|' + (from ? from.x : '');
+  if (tkOk === key) return true;
+  if (tkNo === ask) return false;   // the same answer as a moment ago: the card is already up
+  tkWait = v;
+  if (tkBusy === ask) return false;
+  tkBusy = ask;
+  (async () => {
+    const f = t ? await tk.checkTicket(t) : null, hk = from ? await tk.hostPrint(from) : '';
+    return !t ? 'none' : !f ? 'sign' : !hk ? 'plain' : tk.whyNot(f, g, hk);
+  })().catch(() => 'error').then(why => {
+    if (tkBusy !== ask) return;
+    tkBusy = '';
+    if (why && !tkTold.has(g + why)) { tkTold.add(g + why); track('ticket', { g, label: why }); }
+    const w = tkWait; tkWait = null;
+    if (!why || tk.MODE !== 'on') { tkOk = key; if (w) show(w); return; }
+    tkNo = ask;
+    app.innerHTML = '<div class="panel"><h2>Not ready on this screen</h2><p class="say">The TV has to check in before it can play this game. Ask the host to go back to the games list and start it again.</p></div>';
+  });
+  return false;
+}
 function show(v) {
+  if (tk && !ticketGate(v, viaKey)) return;
   const pick = v._gameId || v.game;
   if (v.phase === 'lobby') { if (v._gameId && !known(v._gameId) && !typingNow()) updateFor(v._gameId); }   // picked but not started: the best moment to update
   else if (v.game && !known(v.game) && !OUTSIDE.includes(v.phase)) { waitingView = null; return updateCard(v.game); }
