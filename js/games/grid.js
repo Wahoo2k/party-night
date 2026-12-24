@@ -379,6 +379,8 @@ function wordPop(last) {
 }
 // The phone keeps the word being traced between redraws.
 let cur = { key: '', path: [], lastK: 0 }, tickAt = { key: '', t: 0 };
+// The bar at the top of the phone when there is nothing to tap: what to do now, not "Watch the TV".
+export const phoneHelp = v => v.phase === 'ready' ? { wait: true, calm: true, bar: '✋ Get ready' } : null;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = v.solo ? `<h2>Game over</h2><p class="say">You scored ${v.score.toLocaleString()} points.</p>` : `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }

@@ -370,6 +370,8 @@ export function renderTV(v, el) {
 
 let draft = { key: '', list: ['', '', ''] };
 let snipeDraft = '';   // the waiting team's half-typed guess survives redraws
+// The bar at the top of the phone when there is nothing to tap: what to do now, not "Watch the TV".
+export const phoneHelp = v => v.phase === 'ready' && v.isGiver && !v.startOk ? { wait: true, calm: true, bar: "🎤 You're up next" } : null;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   const tn = v.teamNames || TEAMS, short = n => String(n).replace(/^Team\s+/i, '');   // the teams' own names (review 7 Dec: always "Sun · Moon")

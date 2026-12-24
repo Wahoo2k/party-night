@@ -424,7 +424,7 @@ export function phoneHelp(v) {
   const steps = ['Night: everyone looks only at their own phone and taps a name, in silence.', 'Morning: the TV says who the wolves got. Everyone talks out loud about who seems suspicious.', 'Vote: tap who should leave. The most votes is out, and their role is shown.', 'Repeat until one side wins.'];
   if (!v.alive && v.phase !== 'over') return { wait: true, now: 'You are out. Watch quietly. No hints to the living!', goal, role, steps };
   const now = { roles: 'Press and HOLD the card to see your secret role. Hide your screen. Then tap “I’ve seen it”.', night: v.saw ? 'You have your answer. Remember it and wait for morning.' : { W: 'Tap who the wolves remove tonight. Agree with your pack.', S: 'Tap one player to find out if they are a werewolf.', D: 'Tap one player to protect tonight.', V: 'Tap who you suspect. Everyone taps, so your choice stays secret.' }[v.role], day: 'Talk out loud with everyone: who is lying? Tap Ready to vote when you are done talking.', vote: 'Tap the player you want voted out.', verdict: 'Watch the TV to see who was voted out.' }[v.phase];
-  return { now, wait: v.phase === 'day' || v.phase === 'verdict' || (v.phase === 'night' && !!v.saw), goal, role, steps };
+  return { now, ...(v.phase === 'day' ? { bar: '🗣️ Talk it out' } : {}), wait: v.phase === 'day' || v.phase === 'verdict' || (v.phase === 'night' && !!v.saw), goal, role, steps };
 }
 
 // Who has to be Ready before the day's talk ends: the living.

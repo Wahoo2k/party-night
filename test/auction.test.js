@@ -20,6 +20,8 @@ G.act(s, 'b', { type: 'bid', amount: 50 }, t); assert.equal(s.high.pid, 'a');   
 G.act(s, 'b', { type: 'bid', amount: 60 }, t + 1000); assert.equal(s.high.pid, 'b'); assert.equal(s.deadline, t + 1000 + G.TIMES.going);   // a raise restarts the count
 G.tick(s, t + 1000 + G.TIMES.going * 0.4); assert.equal(s.call, 1); G.tick(s, t + 1000 + G.TIMES.going * 0.7); assert.equal(s.call, 2);
 G.act(s, 'c', { type: 'out' }, t); G.act(s, 'd', { type: 'out' }, t); assert.equal(s.phase, 'bid'); G.act(s, 'a', { type: 'out' }, t);   // everyone else is out: sold at once
+{ const w = G.setup(ps); G.hostAct(w, 'next', t); for (let i = 1; i <= G.WAR; i++) G.act(w, i % 2 ? 'a' : 'b', { type: 'bid', amount: i * 10 }, t);
+  assert.equal(w.deadline, t + G.TIMES.war); G.tick(w, t + G.TIMES.war * 0.7); assert.equal(w.call, 2); G.tick(w, t + G.TIMES.war); assert.equal(w.phase, 'sold'); }   // a bidding war: a shorter count
 assert.equal(s.phase, 'sold'); assert.equal(s.sold.to, 'b'); assert.equal(s.cash.b, 940); assert.equal(s.items.b.length, 1);
 assert.ok(G.inspect(s, 'a').stars === G.NO_CORE);                                             // bought nothing: no must-have
 // head to head: each build is in two matchups, the pair cannot vote, the votes pick the winner

@@ -8243,3 +8243,13 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - The Moon Diamond: the case file's clues and lists larger (admin look).
 - Customers too: larger inspection lines and lot tags in Going Once, the pattern in Pattern Parrot, suspects in Odd Hand Out (up to four), distances in Map Dart; the first-game tip is larger everywhere.
 - Checked: unit tests; browser tests of Warmer Colder, Face Down and Fair Point; pictures at 1280x720 and phones at 375x667. Not checked: a real TV or phone.
+
+## 24 Dec: phones that say what to do, quicker bidding wars, larger results (all-63 round, batch 4)
+- The bar at the top of the phone said "Watch the TV" while the game wanted something else. Now: Color Fetch "Your move" from GO (not only once
+  "I found it" lights up); Odd Hand Out "Your secret card" and "Talk it out"; Werewolf's day and Category Crasher's talk "Talk it out"; Inner Clock and
+  Tile Trail "Get ready"; Name Jar's next clue-giver "You're up next". Fill in the Funny no longer says "the room is still voting" while the result is on the TV.
+- Going Once: after 6 raises on one lot the count after each bid is 5 s instead of 7.5 s ("Bidding war! Quick now…"). One lot had run 45 seconds at $10 a time.
+- Rope a Point: no full-screen Time's up clip after a pull (it hid who won it, up to nine times a game); verdict names and the mic drop line larger.
+- Admin look: Draw What I Say copies, Mix-Up Monster votes and Medal Rush's players (5 to 7) larger. Crowded Floe: names, "holds" and the count that cracked it larger,
+  and the names of those who fell stay readable. Mix-Up Monster's bots never reuse a name in a game.
+- **Checked:** 118 unit test files; clock, grid, funny and imposter browser tests; phone pictures of Color Fetch and Odd Hand Out at 390x844; TV pictures. Not checked: a real TV or phone, sound.

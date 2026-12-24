@@ -26,7 +26,7 @@ export const DEBATES = 5;   // the most debates in one game from nine players
 export const MUD_MS = 1700;   // the losing side goes through the mud before the verdict is read out
 export const TIMES = { topic: 6000, write: 40000, pick: 10000, pull: 8000, after: 4000, verdict: 8500 };
 export const PTS = { line: 200, win: 500, crowd: 100 };
-export const TIMESUP_CLIP = ['write', 'pull'];   // the pick runs straight on into the pull
+export const TIMESUP_CLIP = ['write'];   // the pull always runs out: a full-screen clock hid who won it, up to nine times a game (24 Dec)
 
 // Silly topics with two sides. Nothing political, religious or mean; both sides should be fun to argue.
 export const TOPICS = [

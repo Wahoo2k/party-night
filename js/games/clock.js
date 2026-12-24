@@ -204,7 +204,7 @@ export function renderTV(v, el) {
 }
 // What to do now (review 7 Dec): wait for GO with your thumb ready, then one tap.
 export function phoneHelp(v) {
-  if (v.phase === 'ready') return { wait: true, calm: true, now: v.tw?.down && !v.tw.used ? 'Double down if you\'re sure. Then wait for GO.' : 'Get your thumb over STOP. Wait for GO.' };
+  if (v.phase === 'ready') return { wait: true, calm: true, bar: '✋ Get ready', now: v.tw?.down && !v.tw.used ? 'Double down if you\'re sure. Then wait for GO.' : 'Get your thumb over STOP. Wait for GO.' };
   if (v.phase === 'run') return v.stopped ? { wait: true, now: 'Stopped. Watch the TV.' } : { calm: true, now: `Count to ${v.target} in your head, then tap STOP.` };
   return null;
 }

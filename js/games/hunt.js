@@ -195,8 +195,8 @@ export function phoneView(s, pid) {
 }
 // The line at the top of the phone (DESIGN rule 13).
 export function phoneHelp(v) {
-  if (v.phase === 'get') return { wait: true, calm: true, now: 'Get ready to run!' };
-  if (v.phase === 'go') return v.found ? { wait: true } : { now: 'Run and touch it, then tap!' };
+  if (v.phase === 'get') return { wait: true, calm: true, bar: '🏃 Get ready to run!' };
+  if (v.phase === 'go') return v.found ? { wait: true } : { must: true, now: 'Run and touch it, then tap!' };
   if (v.phase === 'done') return { wait: true };
   return null;
 }
