@@ -37,6 +37,11 @@ for (let g = 0; g < 250; g++) {
   }
   if (st.phase !== 'over') fails++;
 }
+// one climber left (three or more playing): the clock drops to fifteen seconds, once, and the TV names them
+{ const ps = ['a', 'b', 'c'].map(x => ({ pid: x, name: x.toUpperCase() })), st = G.setup(ps), t0 = st.deadline - G.TIMES.type;
+  G.act(st, 'a', { type: 'done' }, t0 + 5000); assert.equal(G.tvView(st, t0 + 5000).left, 55);
+  G.act(st, 'b', { type: 'done' }, t0 + 6000); assert.equal(st.deadline, t0 + 6000 + G.TIMES.last); assert.equal(G.tvView(st, t0 + 6000).solo, 'C'); assert.equal(G.phoneView(st, 'c').solo, true);
+  G.act(st, 'c', { type: 'guess', text: LISTS[st.lists[0]].items[0][0] }, t0 + 9000); assert.equal(st.deadline, t0 + 6000 + G.TIMES.last); }
 console.log('tower fails', fails); process.exit(fails ? 1 : 0);
 // US-content filter: no U.S.-only lists when opts.noUS
 for (let g = 0; g < 50; g++) { const s2 = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { noUS: true, long: true }); assert.ok(s2.lists.every(i => !LISTS[i].us)); assert.equal(s2.lists.length, 7); }

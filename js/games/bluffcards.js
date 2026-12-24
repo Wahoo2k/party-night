@@ -237,8 +237,9 @@ export function renderTV(v, el) {
   const stepOf = name => v.steps?.findIndex(x => x.name === name) ?? -1;
   const seat = p => {
     const f = v.phase === 'reveal' ? freeOf(p.name) : null, k = v.phase === 'reveal' ? stepOf(p.name) : -1, st = k >= 0 ? v.steps[k] : null;
-    const stack = v.phase === 'call' && p.played ? `<div class="ldstack">${Array.from({ length: p.played }, (_, k) => back('', `--k:${k}`)).join('')}<b>${p.played}</b></div>`
-      : v.phase === 'play' && p.played ? '<div class="ldstack ready">✓</div>'
+    // The claim is what the room argues about, so it stands in the seat in words (24 Dec: a 1 in the corner before).
+    if (v.phase === 'call' && p.played) return `<div class="ldseat claims ${p.count <= 1 ? 'low' : ''}"><i class="ldsface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><div class="ldclaim"><small>says</small>${p.played} ${esc(p.played === 1 && v.one ? v.one : v.rank)}</div><span>${p.count} left in hand</span></div>`;
+    const stack = v.phase === 'play' && p.played ? '<div class="ldstack ready">✓</div>'
       : st ? `<div class="ldgot ${st.lied ? 'lie' : 'true'}" style="animation-delay:${1200 + (k + 1) * TIMES.step - 150 - ago}ms">${st.lied ? 'Caught!' : 'Honest'}</div>`
       : f ? `<div class="ldgot ${f.lied ? 'lie' : 'true'}" style="animation-delay:${tailAt - ago}ms">${f.lied ? 'Got away!' : 'Honest'}</div>` : '';
     return `<div class="ldseat ${v.phase === 'play' && p.played ? 'in' : ''} ${p.count <= 1 ? 'low' : ''}"><i class="ldsface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 10) }, () => '<i></i>').join('')}</div><span>${p.count} card${p.count === 1 ? '' : 's'}</span>${stack}</div>`;

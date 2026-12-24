@@ -8232,3 +8232,14 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   (`couldSay`, s.missed, s.could).
 - Hue Knew?: "The sun in a child's drawing?" no longer has a capital on every word.
 - Checked: unit tests, browser pictures at 1280x720 in the customer look and the admin look. Not checked: a real TV.
+
+## 24 Dec: gameplay round, batch 3 (less waiting, clearer results)
+- Warmer Colder: every guesser's phone, the Mole's too, holds a question to ask out loud, a different one each and new every minute (`ASKS`, 14 categories).
+  The Mole's phone now says "Your move" and buzzes like everyone else's: before, its silence and "Watch the TV" bar could give the Mole away.
+- Top of the List: with three or more playing, once one climber is left the clock drops to 15 s and the TV names them (it could be 50 s of watching).
+- Face Down: while the room decides who to call, each seat says the claim in words ("says 2 Kings"); it was a small number in the corner. Result tags larger.
+- Somewhere Between: the clue is the biggest thing on the TV, the clock steps down (admin look).
+- Fair Point: votes and faces larger; the verdict stamp no longer covers the points or the opinion.
+- The Moon Diamond: the case file's clues and lists larger (admin look).
+- Customers too: larger inspection lines and lot tags in Going Once, the pattern in Pattern Parrot, suspects in Odd Hand Out (up to four), distances in Map Dart; the first-game tip is larger everywhere.
+- Checked: unit tests; browser tests of Warmer Colder, Face Down and Fair Point; pictures at 1280x720 and phones at 375x667. Not checked: a real TV or phone.

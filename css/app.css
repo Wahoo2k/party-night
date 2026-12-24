@@ -1200,7 +1200,7 @@ body.finalround:not(.phone)::after{content:'FINAL ROUND';position:fixed;right:-7
 .ceremony.nightawards p{animation-delay:3s}
 
 /* ---------- first-game coach, extra game moments ---------- */
-.guide{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:#2a2466;border-left:6px solid #ffcf6b;font-size:clamp(16px,calc(1.4*var(--vw,1vw)),22px);line-height:1.35}
+.guide{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:#2a2466;border-left:6px solid #ffcf6b;font-size:clamp(18px,calc(1.7*var(--vw,1vw)),30px);line-height:1.35}
 .guide b{color:#ffcf6b;margin-right:8px;white-space:nowrap}
 .quip{display:grid;gap:6px;margin:14px 0;padding:16px 20px;border-radius:16px;background:#f4e9c1;color:#0e1230;max-width:720px;transform:rotate(-1deg)}
 .quip small{font-weight:700;opacity:.7}.quip b{font:800 clamp(22px,calc(2.4*var(--vw,1vw)),38px)/1.15 Outfit,sans-serif}.quip span{font-weight:700}
@@ -7202,3 +7202,23 @@ body.onstage[data-game=whosaid] .wsst b{font-size:clamp(26px,calc(3.1*var(--vw,1
 body.onstage[data-game=whosaid] .wsst:has(>.wsstamp){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:14px;padding-right:clamp(110px,calc(11*var(--vw,1vw)),190px)}
 body.onstage[data-game=whosaid] .wsst:has(>.wsstamp)>small{grid-column:1/-1}
 body.onstage[data-game=whosaid] .wsst .fa-voters{margin:0;max-width:calc(20*var(--vw,1vw));flex-wrap:wrap;justify-content:flex-end}
+/* Going Once: the lot's tags and the client's verdict on each piece, large enough for the back of the room. */
+body.onstage[data-game=auction]:not(.world) .golot p span,body.onstage[data-game=auction]:not(.world) .golot .gomust{font-size:clamp(18px,calc(1.8*var(--vw,1vw)),32px)}
+body.onstage[data-game=auction]:not(.world) .goinsp{gap:8px}
+body.onstage[data-game=auction]:not(.world) .goline{font-size:clamp(20px,calc(2.1*var(--vw,1vw)),38px);padding:8px 18px}
+body.onstage[data-game=auction]:not(.world) .goinsp:has(.goline:nth-child(5)) .goline{font-size:clamp(17px,calc(1.7*var(--vw,1vw)),30px);padding:5px 16px}
+/* Pattern Parrot: the pattern everybody was trying to keep, large when it is shown again. */
+body.onstage[data-game=copycat]:not(.world) .cc-result .ccseq span{width:128px;height:128px;font-size:74px}
+body.onstage[data-game=copycat]:not(.world) .cc-result .ccseq:has(span:nth-child(7)) span{width:96px;height:96px;font-size:54px}
+/* Odd Hand Out: up to four suspects, larger cards. */
+body.onstage[data-game=faker]:not(.world) .fksus:not(:has(>:nth-child(5)))>div{min-width:190px;padding:16px 20px;font-size:1.25em}
+body.onstage[data-game=faker]:not(.world) .fksus:not(:has(>:nth-child(5))) .lchip{width:clamp(70px,calc(13*var(--vh,1vh)),150px);height:clamp(70px,calc(13*var(--vh,1vh)),150px)}
+body.onstage[data-game=faker]:not(.world) .fksus:not(:has(>:nth-child(5))) .vslam .sfmini{width:clamp(32px,calc(3.6*var(--vw,1vw)),56px)}
+/* Map Dart: how far off everyone was. */
+body.onstage[data-game=pindrop] .pdrow span{font-size:21px;font-weight:700}
+/* Warmer Colder: a question to ask out loud on every guesser's phone. */
+.whask{margin:12px 0;padding:10px 14px;border-radius:14px;background:#0004;font:800 21px/1.25 Outfit,sans-serif}.whask small{display:block;margin-bottom:2px;font:700 13px/1.2 Outfit,sans-serif;opacity:.75}
+/* Face Down: what each player says they put down, in words, while the room decides who to call. */
+.ldseat .ldclaim{grid-column:1/-1;padding:4px 12px;border-radius:12px;background:#fffdf4;color:#b3261e;font:900 clamp(22px,calc(2.1*var(--vw,1vw)),38px)/1.15 Rubik,Outfit,sans-serif;white-space:nowrap}
+.ldseat .ldclaim small{margin-right:7px;color:#1b1147;font:700 .6em/1 Outfit,sans-serif}.ldseat.claims span{grid-column:1/-1}
+body .stage .ldseat .ldgot{font-size:clamp(20px,calc(1.8*var(--vw,1vw)),32px);top:-24px;z-index:1}

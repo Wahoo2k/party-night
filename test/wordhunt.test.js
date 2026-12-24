@@ -24,5 +24,12 @@ assert.equal(JSON.stringify(G.tvView(s)).includes(s.options[0].word), false);
   for (const k of ['yes', 'maybe', 'warmer', 'off', 'colder', 'close', 'warmer']) G.act(t, t.host, { type: 'token', t: k }, now);
   assert.deepEqual(t.log, ['yes', 'warmer', 'colder', 'warmer']); assert.equal(t.tokens.warmer, 2);
   G.act(t, ps.find(p => p.pid !== t.host).pid, { type: 'token', t: 'yes' }, now); assert.equal(t.log.length, 4, 'only the Host answers'); }
+// every guesser (the Mole too) has a question of their own to ask, new each minute; the Host has none
+{ const ps = Array.from({ length: 12 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), now = Date.now();
+  const { WORDS } = await import('../js/games/imposter.js');
+  for (const c of Object.keys(WORDS)) { assert.ok(G.ASKS[c]?.length >= 11, c); assert.equal(new Set(G.ASKS[c]).size, G.ASKS[c].length, c); }
+  const t = G.setup(ps); G.act(t, t.host, { type: 'word', i: 0 }, now);
+  const asks = () => ps.filter(p => p.pid !== t.host).map(p => G.phoneView(t, p.pid).ask), a = asks(); assert.equal(new Set(a).size, 11);
+  assert.equal(G.phoneView(t, t.host).ask, undefined); G.tick(t, now + 61000); assert.notDeepEqual(asks(), a); }
 console.log('fails', fails, { caught, escaped, lost });
 process.exit(fails ? 1 : 0);
