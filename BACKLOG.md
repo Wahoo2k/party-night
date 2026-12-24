@@ -8276,4 +8276,7 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   first shows its part of the whole map, a little soft, until its own picture lands. A browser that can't do this keeps the drawing.
 - Also measured on the onn (admin look, two runs) after PR 87: Nice Try lost 1.1 to 1.2 s to stalls in 50 s, was 3.1 s.
 - Checked: unit tests; text sizes and places the same as main in both looks; world, US and Europe maps look the same side by
-  side; the fallback with the worker blocked. Not checked yet: the onn with this change.
+  side; the fallback with the worker blocked.
+- On the onn after release (50 s, 8 bots): admin look 51.0 and 50.3 fps, longest freeze 0.35 and 0.58 s (was 42 to 44 fps, 0.9 to
+  1.1 s). Customer look, one run: 53.5 fps, longest 0.2 s (was 52, 0.45 s).
+- Lob Squad on the onn with 8 bots: longest stall 0.3 s in 50 s, so nothing changed there. The 30 fps result step was with ten.
