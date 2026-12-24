@@ -111,7 +111,7 @@ export const CATEGORIES = [
     { q: 'Which appliance keeps food cold?', a: ['Refrigerator', 'Fridge'], lv: 'easy', us: false },
     { q: 'What do you use to suck up dust and crumbs from the carpet?', a: ['Vacuum', 'Vacuum cleaner', 'Hoover'], lv: 'easy', us: false },
     { q: 'Which tool turns screws?', a: ['Screwdriver'], lv: 'easy', us: false },
-    { q: 'What is the room at the top of a house, just under the roof, called?', a: ['Attic'], lv: 'easy', us: false },
+    { q: 'What is the room at the top of a house, just under the roof, called?', a: ['Attic', 'Loft'], lv: 'easy', us: false },
   ] },
   { name: 'Math Class', lv: 'easy', clues: [
     { q: 'How many sides does a triangle have?', a: ['3', 'Three'], lv: 'easy', us: false },
@@ -123,7 +123,7 @@ export const CATEGORIES = [
     { q: 'Which insect makes honey?', a: ['Bee', 'Honeybee', 'Honey bee'], lv: 'easy', us: false },
     { q: 'How many legs does a spider have?', a: ['8', 'Eight'], lv: 'easy', us: false },
     { q: 'What does a caterpillar turn into?', a: ['Butterfly', 'Moth'], lv: 'easy', us: false },
-    { q: 'Which glowing beetle lights up summer nights?', a: ['Firefly', 'Lightning bug'], lv: 'easy', us: false },
+    { q: 'Which glowing beetle lights up summer nights?', a: ['Firefly', 'Lightning bug', 'Glow worm', 'Glowworm'], lv: 'easy', us: false },
   ] },
   { name: 'Holidays', lv: 'easy', clues: [
     { q: 'On which holiday do people carve pumpkins?', a: ['Halloween'], lv: 'easy', us: false },
@@ -205,7 +205,7 @@ export const CATEGORIES = [
   ] },
   { name: 'Music Makers', lv: 'easy', clues: [
     { q: 'Which small four-stringed instrument is linked with Hawaii?', a: ['Ukulele', 'Uke'], lv: 'easy', us: false },
-    { q: 'Which instrument has six strings that you strum?', a: ['Guitar'], lv: 'easy', us: false },
+    { q: 'Which instrument did Louis Armstrong famously play?', a: ['Trumpet', 'Cornet'], lv: 'easy', us: false },
     { q: 'Who is the person who leads an orchestra?', a: ['Conductor', 'Maestro'], lv: 'easy', us: false },
     { q: 'Which four-member British band was known as the Fab Four?', a: ['Beatles', 'The Beatles'], lv: 'easy', us: false },
   ] },
@@ -399,7 +399,7 @@ export const CATEGORIES = [
     { q: 'Penicillin, the first antibiotic, was found growing as what?', a: ['Mould', 'Mold', 'A mould', 'A mold'], lv: 'standard', us: false },
   ] },
   { name: 'By the Numbers', lv: 'standard', clues: [
-    { q: 'How many keys are on a standard piano?', a: ['88', 'Eighty-eight'], lv: 'standard', us: false },
+    { q: 'How many zeros are in one billion?', a: ['9', 'Nine'], lv: 'standard', us: false },
     { q: 'How many degrees do the angles of any triangle add up to?', a: ['180'], lv: 'standard', us: false },
     { q: 'How many sides does a dodecagon have?', a: ['12', 'Twelve'], lv: 'standard', us: false },
     { q: 'What number does the Roman numeral D stand for?', a: ['500', 'Five hundred'], lv: 'standard', us: false },
@@ -534,7 +534,7 @@ export const CATEGORIES = [
   ], us: false },
   { name: "Across Africa", lv: 'standard', clues: [
     { q: 'What is the capital of Egypt?', a: ['Cairo'], lv: 'standard', us: false },
-    { q: 'In which country do the pyramids of Giza stand?', a: ["Egypt"], lv: 'standard', us: false },
+    { q: 'Which country has the city of Marrakesh?', a: ["Morocco"], lv: 'standard', us: false },
     { q: 'What is the large island off Africa\'s southeast coast?', a: ["Madagascar"], lv: 'standard', us: false },
     { q: 'What is the capital of Kenya?', a: ["Nairobi"], lv: 'standard', us: false },
   ], us: false },
@@ -647,7 +647,7 @@ export const CATEGORIES = [
     { q: 'Which Englishwoman is often called the first computer programmer?', a: ["Ada Lovelace","Lovelace","Ada"], lv: 'standard', us: false },
   ], us: false },
   { name: "On the Menu", lv: 'standard', clues: [
-    { q: 'Which bean is chocolate made from?', a: ["Cocoa","Cacao","Cocoa bean","Cacao bean"], lv: 'standard', us: false },
+    { q: 'Which country is famous for maple syrup?', a: ["Canada"], lv: 'standard', us: false },
     { q: 'What is the hot green paste served with sushi?', a: ["Wasabi"], lv: 'standard', us: false },
     { q: 'What is the creamy Italian dish of slowly stirred rice?', a: ["Risotto"], lv: 'standard', us: false },
     { q: 'Which white Greek cheese is kept in brine?', a: ["Feta"], lv: 'standard', us: false },
@@ -689,7 +689,7 @@ export const CATEGORIES = [
     { q: 'What is the coldest possible temperature, about minus 273 degrees Celsius, called?', a: ["Absolute zero", '0 Kelvin', 'Zero Kelvin'], lv: 'standard', us: false },
   ], us: false },
   { name: "Kitchen Chemistry", lv: 'standard', clues: [
-    { q: 'Which metal has the chemical symbol Au?', a: ["Gold"], lv: 'standard', us: false },
+    { q: 'What is the main gas in natural gas?', a: ["Methane"], lv: 'standard', us: false },
     { q: 'What is the chemical name for table salt?', a: ["Sodium chloride","NaCl"], lv: 'standard', us: false },
     { q: 'What is the pH of pure water?', a: ["7","Seven"], lv: 'standard', us: false },
     { q: 'What is the chemical name for baking soda?', a: ['Sodium bicarbonate', 'Bicarbonate of soda', 'Sodium hydrogen carbonate', 'Bicarbonate'], lv: 'standard', us: false },
@@ -708,7 +708,7 @@ export const CATEGORIES = [
   ], us: false },
   { name: "Clocks and Calendars", lv: 'standard', clues: [
     { q: 'What is a period of ten years called?', a: ["Decade","A decade"], lv: 'standard', us: false },
-    { q: 'How many days are in a leap year?', a: ["366"], lv: 'standard', us: false },
+    { q: 'How many hours are in a week?', a: ["168"], lv: 'standard', us: false },
     { q: 'Which month is named after Julius Caesar?', a: ["July"], lv: 'standard', us: false },
     { q: 'Which part of London does zero degrees longitude run through?', a: ["Greenwich"], lv: 'standard', us: false },
   ], us: false },
@@ -909,7 +909,7 @@ export const CATEGORIES = [
     { q: 'Which snake-haired woman\'s look turned people to stone?', a: ["Medusa"], lv: 'hard', us: false },
     { q: 'What half-man, half-bull was kept in the labyrinth?', a: ["Minotaur","The Minotaur"], lv: 'hard', us: false },
     { q: 'Who was the one-eyed chief of the Norse gods?', a: ["Odin"], lv: 'hard', us: false },
-    { q: 'Across which river of the Greek underworld were the dead ferried?', a: ["Styx","The Styx","River Styx"], lv: 'hard', us: false },
+    { q: 'Across which river of the Greek underworld were the dead ferried?', a: ["Styx","The Styx","River Styx","Acheron","The Acheron","River Acheron"], lv: 'hard', us: false },
   ], us: false },
   { name: "Money Matters", lv: 'hard', clues: [
     { q: 'What is the word for a general rise in prices?', a: ["Inflation", 'Price inflation'], lv: 'hard', us: false },
