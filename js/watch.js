@@ -71,9 +71,12 @@ function onMessage(m) {
   offset = m.now - Date.now();
   // A TV in a browser shows prices on a locked game. Inside a store app its picture leaves that screen out.
   app.innerHTML = IN_APP && /class="[^"]*\bunlock\b/.test(m.html) ? '<div class="panel"><h2>The host is choosing a game</h2></div>' : clean(m.html);
-  document.body.className = String(m.cls || '').replace(/[^\w -]/g, '').replace(/\btv\b/, baseCls);
+  // The rendered place, its dark plates and its clips stay on the TV (they are big downloads): the drawn look here.
+  document.body.className = String(m.cls || '').replace(/[^\w -]/g, '').replace(/(^| )(world|lit|clipson|bgvid|titling)(?= |$)/g, '').replace(/\btv\b/, baseCls);
   document.body.dataset.theme = String(m.theme || '').replace(/[^a-z]/g, '');
   document.body.dataset.game = gameId = String(m.game || '').replace(/[^a-z]/g, '');
+  // Some games keep their styles in a file of their own (css/knock.css, css/bracket.css…): the TV names the ones it uses.
+  for (const n of Array.isArray(m.css) ? m.css.slice(0, 40) : []) if (/^[a-z]{1,20}$/.test(n) && !document.getElementById('wcss-' + n)) document.head.append(Object.assign(document.createElement('link'), { id: 'wcss-' + n, rel: 'stylesheet', href: `css/${n}.css` }));
   deadline = +m.deadline || 0; paused = !!m.paused; barOn = !!m.bar;
   // While the TV's clock stands still (the host is explaining, or the game is paused) this one shows the same time
   // and waits too; it used to keep counting down and ran several seconds ahead of the TV.

@@ -2583,7 +2583,13 @@ async function warmClips(id) {
 function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = false) {
   let c = clipOf(id); if (c && id.startsWith('title:')) c = { ...c, title: true };
   if (!c || !clipsOn() || momEl) return false;
-  if (c.bare) live = '';
+  const words = live; if (c.bare) live = '';
+  // Someone far away (watch.html) has no clips: they get the drawn card with the same words, once the clip is really playing.
+  const remoteCard = () => {
+    if (!words) return; const t = document.createElement('template'); t.innerHTML = words;
+    const b = [...t.content.querySelectorAll('b')].map(x => x.textContent.trim()).filter(Boolean); if (!b.length) return;
+    tap.fn?.('titleCard', [b.join(' vs '), t.content.querySelector('span')?.textContent || '', `th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, id.startsWith('title:') ? art(host.gameId, ICONS[host.gameId]) : '']);
+  };
   const el = document.createElement('div');
   el.className = 'momclip'; el.dataset.clip = id;
   // The clip and its live text sit in one 16:9 frame that fits inside any window (Tom, 16 Dec: in a desktop browser
@@ -2604,7 +2610,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = fal
   const vsGo = () => { if (!title) return; document.querySelectorAll('.vsslam').forEach(o => o.getAnimations?.({ subtree: true }).forEach(a => { a.currentTime = 1200; })); document.body.classList.remove('titling'); };
   let started = false;
   const end = () => { if (momEl !== el) return; if (!started) onFail?.(); else onEnd?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
-  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); remoteCard(); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
     // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
     // moved twice a second and looked like lag).
     if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
@@ -2613,7 +2619,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = fal
   const still = () => {
     if (started || momEl !== el) return; started = true;
     const im = new Image(); im.className = 'momstill'; im.alt = '';
-    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); onStart?.(c.ms); setTimeout(end, Math.max(c.ms, c.ms + hold - 1500)); };
+    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); remoteCard(); onStart?.(c.ms); setTimeout(end, Math.max(c.ms, c.ms + hold - 1500)); };
     im.onerror = () => { started = false; note('failed'); end(); }; im.src = titleStill(id);
     setTimeout(() => { if (momEl === el && !im.isConnected) { started = false; note('failed'); end(); } }, 2500);
   };
@@ -3743,7 +3749,8 @@ function shareScreen(force) {
     clone.querySelectorAll('.pvstage').forEach(e => (e.innerHTML = ''));   // the lobby's moving preview stays on the TV
     clone.querySelectorAll('.clock').forEach(c => (c.textContent = ''));     // each screen runs its own clock from the deadline
     const b = document.body;
-    const meta = { cls: b.className, theme: b.dataset.theme || '', game: b.dataset.game || '', deadline: host.state?.deadline || 0, paused: !!host.paused, hold: openHold || host.paused ? app.querySelector('.clock')?.textContent || '' : '', bar: !document.getElementById('tbar')?.hidden, status: statusEl.textContent };
+    const meta = { cls: b.className, theme: b.dataset.theme || '', game: b.dataset.game || '', deadline: host.state?.deadline || 0, paused: !!host.paused, hold: openHold || host.paused ? app.querySelector('.clock')?.textContent || '' : '', bar: !document.getElementById('tbar')?.hidden, status: statusEl.textContent,
+      css: [...document.querySelectorAll('link[rel=stylesheet]')].map(l => /\/css\/([a-z]+)\.css/.exec(l.href)?.[1]).filter(n => n && !['app', 'fonts', 'reel', 'world', 'plates', 'wipes'].includes(n)) };   // the games' own styles, by name
     const html = clone.innerHTML, key = html + JSON.stringify(meta);
     if (!force && key === lastScreen) return;
     lastScreen = key;
