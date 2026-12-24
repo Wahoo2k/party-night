@@ -45,7 +45,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 
 // ---------- answer checking ----------
 const NUM = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };
-const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+const norm = t => String(t || '').toLowerCase().replace(/π/g, 'pi').normalize('NFKD').replace(/\p{M}/gu, '')
   .replace(/^\s*(what|who|where)\s+(is|are|was|were)\s+/, '')
   .replace(/\b(the|a|an)\b/g, ' ').replace(/[^a-z0-9 ]/g, ' ')
   .split(/\s+/).filter(Boolean).map(w => NUM[w] || w).join(' ');
@@ -55,9 +55,21 @@ function lev(a, b) {
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
+// Words that only say what kind of thing the answer is ("Lake Victoria", "the Nile River", "Mt Fuji") don't decide it.
+const KIND = /\b(river|lake|mount|mt|mountain|sea|ocean|desert|island|islands|city|country|planet|moon|sir|dr|king|queen|emperor|president|general|captain|saint|st|tree|bird|fish|bone|gas|acid|god|goddess|language|ancient|modern|its|it|is|i|think|called|colou?r)\b/g;
+const bare = x => x.replace(KIND, ' ').replace(/\s+/g, ' ').trim();
+// Real things one or two letters from an answer: typing one of these is a wrong answer, not a slip (24 Dec: "North Dakota"
+// passed for South Dakota, "Austria" for Australia, "Manet" for Monet). Every other answer in the bank counts as one too.
+const OTHERS = ['North Dakota', 'North Carolina', 'Austria', 'Zambia', 'Manet', 'Meiosis', 'Slovakia', 'Slovenia', 'Niger', 'Iraq', 'Paraguay', 'Mercury', 'Magnesium', 'Manganese', 'Fluorine', 'Chlorine', 'Barium', 'Radium', 'Chloride', 'Fluoride',
+  'Clarinet', 'Cornet', 'Violin', 'Viola', 'Reflection', 'Numerator', 'Synonym', 'Acronym', 'Isotherm', 'Euripides', 'Micro', 'Milli', 'Meteor', 'Mauritius', 'Mauritania', 'Dominica', 'Malawi', 'Chad', 'Suriname', 'Sweden', 'Latvia', 'Lithuania', 'Liberia', 'Libya', 'Syria', 'Algeria', 'Guinea', 'Ghana', 'Guyana', 'Prussia', 'Russia', 'Rwanda', 'Burundi', 'Bahrain', 'Vienna', 'Venice', 'Verona', 'Geneva', 'Genoa', 'Tunisia', 'Mongolia', 'Moldova', 'Jamaica', 'Armenia', 'Romania', 'Albania', 'Bolivia', 'Alligator', 'Minotaur', 'Centaur'];
+let REAL = null;
+const isOther = t => (REAL ||= new Set([...[...CATEGORIES.flatMap(c => c.clues), ...FINALS].flatMap(q => q.a), ...OTHERS].map(norm))).has(t);
 export function isRight(text, accepted) {
   const t = norm(text);
   if (!t) return false;
+  const same = accepted.map(norm), tb = bare(t);
+  if (tb && same.some(x => { const b = bare(x); return b && (tb === b || tb === b + 's' || tb + 's' === b); })) return true;
+  if (isOther(t) && !same.includes(t) && !same.includes(t + 's') && !same.some(x => x + 's' === t)) return false;
   return accepted.some(a => {
     const x = norm(a);
     if (t === x || t === x + 's' || t + 's' === x) return true;

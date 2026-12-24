@@ -1,7 +1,7 @@
 // Brain Teasers: a mix of quick puzzles on the TV. Word pictures (rebus: "STAND over I" = "I understand"), emoji
 // phrases, anagrams, say-it-out-loud sound-alikes, and mystery pictures that start blurred or zoomed in and slowly
 // clear. Everyone types the answer. Faster is worth more. A hint appears halfway through.
-export const REV = '2026-12-19-out';   // three wrong guesses, full points in 10 s (phones show "out")
+export const REV = '2026-12-24-close';   // a close guess costs nothing (was '2026-12-19-out')   // three wrong guesses, full points in 10 s (phones show "out")
 import { esc, burnPts } from '../ui.js';
 import { quote } from '../reel.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
@@ -158,7 +158,34 @@ export const FULL_MS = 10000, MAX_WRONG = 3;   // 19 Dec review picks: full poin
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
-export const isRight = (p, text) => { const n = norm(text); return !!n && [p.a, ...(p.alt || [])].some(x => norm(x) === n); };
+// 24 Dec: a thumb slip cost one of the three guesses ("once upon a tme"), and so did an answer one word short. Now one slip in
+// a word of 7 letters or more counts as right (two from 14), and so do a plural and a missing "the". "Close" costs no guess.
+const small = t => norm(String(t || '').toLowerCase().replace(/\b(the|a|an|my|your|of)\b/g, ' '));
+function slips(a, b, max) {   // letters missed, added, wrong or two swapped
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// Other everyday names for a few pictures and phrases.
+const ALSO = { Firehouse: ['fire station'], Doghouse: ['kennel'], 'Rocket ship': ['spaceship', 'rocket'], Airplane: ['aeroplane'], 'Long underwear': ['long johns'], Scooter: ['moped'], Honeybee: ['bee'], Sailboat: ['sailing boat'], 'Fire truck': ['fire engine'], Drum: ['snare drum'], Donut: ['donuts', 'doughnuts'], 'Man overboard': ['overboard'], 'Sleeping under the stars': ['sleep under the stars'], 'Reading between the lines': ['reading in between the lines'], 'Working under pressure': ['work under pressure'], 'Growing pains': ['growing pain'], 'Mixed feelings': ['mixed emotions'], 'Broken heart': ['heartbroken'] };
+const ways = p => [p.a, ...(p.alt || []), ...(ALSO[p.a] || [])];
+export function judge(p, text) {
+  const n = norm(text), m = small(text); if (!n) return 'no';
+  if (ways(p).some(x => { const a = norm(x), b = small(x); return n === a || (m && m === b) || (a.length > 3 && (n === a + 's' || a === n + 's')); })) return 'right';
+  // Another puzzle's answer is a real answer, not a slip ("sea lion" for "sea line").
+  const other = PUZZLES.some(q => q !== p && norm(q.a) === n);
+  if (!other && ways(p).some(x => { const a = norm(x), max = a.length >= 14 ? 2 : a.length >= 7 ? 1 : 0; return max && slips(n, a, max) <= max; })) return 'right';
+  // Close: one slip in a shorter word, or most of a longer phrase.
+  if (!other && norm(p.a).length >= 4 && norm(p.a).length < 7 && n.length > 3 && p.k !== 'anagram' && slips(n, norm(p.a), 1) <= 1) return 'close';
+  const cut = t => String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2 && !['the', 'and', 'you', 'your'].includes(w)), want = cut(p.a), got = cut(text);
+  return want.length > 1 && want.filter(w => got.includes(w)).length >= Math.max(1, Math.ceil(want.length / 2)) && want.length <= 5 ? 'close' : 'no';
+}
+export const isRight = (p, text) => judge(p, text) === 'right';
 // The hint: first letter of each word, the rest as blanks.
 const hint = a => a.split(' ').map(w => w[0] + w.slice(1).replace(/[A-Za-z0-9]/g, '_')).join('   ');
 
@@ -193,7 +220,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return s;
 }
 const P = s => PUZZLES[s.list[Math.min(s.r, s.list.length - 1)]];
-function ready(s, now) { s.solved = []; s.gained = {}; s.tries = {}; s.wrong = {}; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
+function ready(s, now) { s.solved = []; s.gained = {}; s.tries = {}; s.wrong = {}; s.near = {}; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
 function reveal(s, now) {
   // The puzzle's own points went in as each player solved it; the twists are settled on top of those here.
   const extra = twSettle(s, Object.fromEntries(s.players.map(p => [p.pid, { right: s.solved.includes(p.pid), pts: s.gained[p.pid] || 0 }])));
@@ -207,7 +234,10 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'solve' || a.type !== 'guess' || s.scores[pid] === undefined || s.solved.includes(pid) || twFrozen(s, pid, now)) return s;
   if ((s.wrong?.[pid] || 0) >= MAX_WRONG) return s;
   s.tries[pid] = (s.tries[pid] || 0) + 1;
-  if (isRight(P(s), a.text)) {
+  const call = judge(P(s), a.text);
+  s.near = { ...s.near, [pid]: call === 'close' };
+  if (call === 'close') { s.miss = { pid, n: (s.miss?.n || 0) + 1 }; return s; }   // most of it: try again, no guess lost
+  if (call === 'right') {
     const left = Math.min(1, Math.max(0, s.deadline - now) / TIMES.solve);   // capped: Relaxed or Timers Off stretch the deadline
     const pts = burnPts(worth(s), s.deadline - now);
     if (!s.solved.length) s.fastFirst = left > 0.82;   // solved in the first few seconds: the host teases them (2 Dec, Tom)
@@ -277,7 +307,7 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid, now = Date.now()) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
-  const v = { phase: s.phase, round: s.round, score: s.scores[pid], solved: s.solved.includes(pid), gained: s.gained[pid] || 0, tries: s.tries[pid] || 0, out: (s.wrong?.[pid] || 0) >= MAX_WRONG, wrongLeft: MAX_WRONG - (s.wrong?.[pid] || 0) };
+  const v = { phase: s.phase, round: s.round, score: s.scores[pid], solved: s.solved.includes(pid), gained: s.gained[pid] || 0, tries: s.tries[pid] || 0, out: (s.wrong?.[pid] || 0) >= MAX_WRONG, wrongLeft: MAX_WRONG - (s.wrong?.[pid] || 0), near: !!s.near?.[pid] };
   if (s.phase === 'solve') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.hint = hinted(s, now) ? hint(P(s).a) : null; v.worth = worth(s); if (pid.startsWith('bot-')) v._answer = P(s).a; }
   if (s.phase === 'reveal') v.answer = P(s).a;
   if (s.phase === 'over') { const r = ranking(s); v.first = r[0].score === s.scores[pid] && r[0].score > 0; v.tied = v.first && topNames(r).length > 1; v.winLine = winnerLine(r); }
@@ -313,7 +343,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = '';
   if (v.phase === 'ready') h = '<h2>Get ready…</h2>';
-  else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>${twPhoneHtml(v.tw)}` : v.out ? `<h2>Out of guesses</h2><p class="say">Three misses on this one. Watch the TV for the answer.</p>${twPhoneHtml(v.tw)}` : `<p class="rbask">${esc(v.ask || '')}</p>${twPhoneHtml(v.tw)}<div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="What does it say?" required><button class="btn">Guess <small class="rbworth">for <b data-burn="${v.worth}">${burnPts(v.worth, TIMES.solve - (Date.now() - (v.start || Date.now()))).toLocaleString()}</b></small></button></form>${v.tries && Date.now() - wrongAt < 2500 ? '<p class="lose">Not that. Try again!</p>' : ''}`;
+  else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>${twPhoneHtml(v.tw)}` : v.out ? `<h2>Out of guesses</h2><p class="say">Three misses on this one. Watch the TV for the answer.</p>${twPhoneHtml(v.tw)}` : `<p class="rbask">${esc(v.ask || '')}</p>${twPhoneHtml(v.tw)}<div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="${/what is it/i.test(v.ask || '') ? 'What is it?' : 'What does it say?'}" required><button class="btn">Guess <small class="rbworth">for <b data-burn="${v.worth}">${burnPts(v.worth, TIMES.solve - (Date.now() - (v.start || Date.now()))).toLocaleString()}</b></small></button></form>${v.tries && (v.near || Date.now() - wrongAt < 2500) ? `<p class="${v.near ? 'win' : 'lose'}">${v.near ? 'So close! Check the spelling, or say the whole thing.' : 'Not that. Try again!'}</p>` : ''}`;
   else if (v.phase === 'reveal') h = `<h2 class="${v.solved ? 'win' : ''}">${esc(v.answer)}</h2><p class="say">${v.solved ? `+${v.gained}` : v.gained < 0 ? `${v.gained}` : 'Next time!'}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}`;
   else if (v.phase === 'over') h = `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || 'Thanks for playing!')}</h2>`;
   el.innerHTML = h + `<p class="muted small">Score: ${v.score.toLocaleString()}</p>`;

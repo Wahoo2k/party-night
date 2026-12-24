@@ -43,6 +43,16 @@ export const BANK = [
   'A crab', 'A porcupine', 'A giraffe', 'A chameleon', 'A raccoon', 'A lobster', 'A hippo', 'An ostrich',
 ];
 export const TEAMS = ['Team Sun', 'Team Moon'];
+// A silent guess counts by the last name too ("Einstein" for Albert Einstein, "Santa" for Santa Claus), as it would out loud.
+const FIRST = { santaclaus: 'santa', kingtut: 'tutankhamun', thelochnessmonster: 'nessie', bigfoot: 'sasquatch', ayeti: 'abominable snowman', amailcarrier: 'mailman', ajanitor: 'cleaner', aflightattendant: 'stewardess', ahippo: 'hippopotamus', acourtjester: 'jester' };
+export function nameMatch(guess, name) {
+  if (typedMatch(guess, name)) return true;
+  const n = String(name || '').trim(), also = FIRST[n.toLowerCase().replace(/[^a-z]/g, '')];
+  if (also && typedMatch(guess, also)) return true;
+  const w = n.split(/\s+/), last = w[w.length - 1];
+  // Two or three names in capitals is a person; "A mad scientist", "The Mona Lisa" and "Snow White" are not.
+  return w.length > 1 && w.length < 4 && w.every(x => /^[A-Z]/.test(x)) && !/^(a|an|the|old|little|big|king|queen|captain|mother|father|jack|snow|sleeping|peter|robin)$/i.test(w[0]) && last.length > 3 && typedMatch(guess, last);
+}
 const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did
 export const ROUNDS = [
   { name: 'Describe it', rule: 'Say anything except the name itself.', short: 'Describe' },
@@ -190,7 +200,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   } else if (s.phase === 'turn' && a.type === 'snipe' && s.teamOf[pid] !== playing(s) && s.card !== null) {
     // Guess along (review 19 Dec, Tom's pick): the waiting team types silent guesses. The first right one for a name
     // scores their team a point, once per name per turn.
-    const ok = typedMatch(a.text, s.names[s.card]), other = 1 - playing(s);
+    const ok = nameMatch(a.text, s.names[s.card]), other = 1 - playing(s);
     s.snipes ||= {};
     (s.snipeTry ||= {})[pid] = { text: String(a.text || '').slice(0, 40), ok: ok && !s.snipes[s.card], card: s.card };
     if (ok && !s.snipes[s.card]) { s.snipes[s.card] = pid; s.teamScore[other]++; (s.roundPts ||= [0, 0])[other]++; (s.snipePts ||= [0, 0])[other]++; event(s, 'snipe'); }

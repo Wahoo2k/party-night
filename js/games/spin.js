@@ -165,6 +165,17 @@ const cleanTyped = t => String(t || '').toUpperCase().replace(/[^A-Z '&-]/g, '')
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const letters = a => [...new Set(a.replace(/[^A-Z]/g, '').split(''))];
 const cleanSolve = t => String(t || '').toUpperCase().replace(/[^A-Z]/g, '');
+// A long phrase typed on a phone in a hurry may hold one slip of the thumb (24 Dec): a letter missed, doubled or two swapped,
+// in 10 letters or more. A different letter is a different answer and stays wrong, and so is a missing or extra S.
+export function solves(text, answer) {
+  const t = cleanSolve(String(text || '').replace(/&/g, ' and ')), a = cleanSolve(String(answer || '').replace(/&/g, ' and '));
+  if (!t || t === a) return !!t;
+  if (a.length < 10 || Math.abs(t.length - a.length) > 1) return false;
+  let i = 0; while (i < a.length && t[i] === a[i]) i++;
+  if (t.length === a.length) return t[i] === a[i + 1] && t[i + 1] === a[i] && t.slice(i + 2) === a.slice(i + 2);
+  const [long, short] = t.length > a.length ? [t, a] : [a, t];
+  return long[i] !== 'S' && long.slice(i + 1) === short.slice(i);
+}
 const valueOf = w => (w === 'wipe' ? WIPE_VALUE : w === 'bonus' ? BONUS_VALUE : w);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
@@ -223,7 +234,7 @@ export function settle(s, now = Date.now()) {
     const c = s.picks[p.pid] || { type: 'pass' }, row = { pid: p.pid, type: c.type, letter: c.letter || '', n: 0, gain: 0 };
     if (c.type === 'letter') { row.n = count(s, c.letter); row.gain = row.n * val; if (!row.n && s.wedge === 'wipe') { row.wiped = s.cash[p.pid]; s.cash[p.pid] = 0; } }
     else if (c.type === 'vowel') { row.n = count(s, c.letter); row.gain = row.n * halfPay(val); }
-    else if (c.type === 'solve') { row.right = cleanSolve(c.text) === cleanSolve(pz.a); row.text = String(c.text || '').slice(0, 40); if (row.right) solvers.push(p.pid); else row.gain = -WRONG_SOLVE; }
+    else if (c.type === 'solve') { row.right = solves(c.text, pz.a); row.text = String(c.text || '').slice(0, 40); if (row.right) solvers.push(p.pid); else row.gain = -WRONG_SOLVE; }
     s.cash[p.pid] = Math.max(0, s.cash[p.pid] + row.gain);
     rows.push(row);
   }
@@ -272,7 +283,7 @@ function toFinalReveal(s, now) {
   f.order = [...s.players].sort((a, b) => s.total[a.pid] - s.total[b.pid]).map(p => p.pid);
   for (const pid of f.order) {
     const bet = Math.max(0, Math.min(maxBet(s, pid), Math.floor(+f.bet[pid] || 0)));
-    const right = !!f.ans[pid] && cleanSolve(f.ans[pid]) === cleanSolve(pz.a);
+    const right = !!f.ans[pid] && solves(f.ans[pid], pz.a);
     const mult = f.ans[pid] != null ? f.mult[pid] || 1 : 1;
     f.done[pid] = { right, bet, mult, nobet: f.bet[pid] == null, delta: right ? bet * mult : -Math.min(bet, s.total[pid]) };
   }
@@ -312,7 +323,7 @@ function startSolve(s, pid, now) {
 function finishSolve(s, text, now, timeUp = false) {
   const pid = s.solver, pz = puzzle(s), t = cleanTyped(text);
   s.solver = null;
-  if (t && cleanSolve(t) === cleanSolve(pz.a)) {
+  if (t && solves(t, pz.a)) {
     const before = { ...s.cash };
     s.cash[pid] += SOLVE_BONUS; s.solvedBy = [pid];
     s.result = { rows: [{ pid, type: 'solve', right: true, text: t, n: 0, gain: SOLVE_BONUS, letter: '' }], solved: true, before };

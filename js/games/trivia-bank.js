@@ -44,18 +44,18 @@ export const CATEGORIES = [
     { q: 'What is the largest organ of the human body?', a: ['Skin'], lv: 'easy', us: false },
     { q: 'What is the colored part of your eye called?', a: ['Iris'], lv: 'easy', us: false },
     { q: 'How many bones are in an adult human body?', a: ['206'], lv: 'easy', us: false },
-    { q: 'What is the longest bone in the human body?', a: ['Femur', 'Thigh bone', 'Thighbone'], lv: 'easy', us: false },
+    { q: 'What is the longest bone in the human body?', a: ['Femur', 'Thigh bone', 'Thighbone', 'Thigh'], lv: 'easy', us: false },
   ] },
   { name: 'History', lv: 'easy', clues: [
-    { q: 'Which ancient people built the pyramids at Giza?', a: ['Egyptians', 'Egyptian', 'Ancient Egyptians'], lv: 'easy', us: false },
-    { q: 'Which famous ship sank in 1912 after hitting an iceberg?', a: ['Titanic', 'RMS Titanic'], lv: 'easy', us: false },
+    { q: 'Which ancient people built the pyramids at Giza?', a: ['Egyptians', 'Egyptian', 'Ancient Egyptians', 'Egypt'], lv: 'easy', us: false },
+    { q: 'Which famous ship sank in 1912 after hitting an iceberg?', a: ['Titanic', 'RMS Titanic', 'SS Titanic'], lv: 'easy', us: false },
     { q: 'In what year did Columbus first reach the Americas?', a: ['1492'], lv: 'easy', us: false },
     { q: 'Which of the Seven Wonders of the Ancient World is the only one still standing?', a: ['Great Pyramid of Giza', 'Great Pyramid', 'Pyramid of Giza', 'Pyramids', 'Pyramid'], lv: 'easy', us: false },
   ] },
   { name: 'Word Play', lv: 'easy', clues: [
     { q: 'What do you call a word that means the opposite of another word?', a: ['Antonym'], lv: 'easy', us: false },
     { q: 'What do you call a word that reads the same backward and forward, like "racecar"?', a: ['Palindrome'], lv: 'easy', us: false },
-    { q: 'What do you call words that sound alike but mean different things, like "pair" and "pear"?', a: ['Homophones', 'Homophone'], lv: 'easy', us: false },
+    { q: 'What do you call words that sound alike but mean different things, like "pair" and "pear"?', a: ['Homophones', 'Homophone', 'Homonyms', 'Homonym'], lv: 'easy', us: false },
     { q: 'What do you call a word made by rearranging another word\'s letters, like "listen" and "silent"?', a: ['Anagram'], lv: 'easy', us: false },
   ] },
   { name: 'Science', lv: 'easy', clues: [
@@ -67,7 +67,7 @@ export const CATEGORIES = [
   { name: 'Music', lv: 'easy', clues: [
     { q: 'Which instrument usually has 88 keys?', a: ['Piano'], lv: 'easy', us: false },
     { q: 'How many strings are on a standard guitar?', a: ['6', 'Six'], lv: 'easy', us: false },
-    { q: 'Which singer is known as the "King of Pop"?', a: ['Michael Jackson', 'Jackson'], lv: 'easy', us: false },
+    { q: 'Which singer is known as the "King of Pop"?', a: ['Michael Jackson', 'Jackson', 'MJ'], lv: 'easy', us: false },
     { q: 'Who composed the "Moonlight Sonata"?', a: ['Beethoven', 'Ludwig van Beethoven'], lv: 'easy', us: false },
   ] },
   { name: 'World Capitals', lv: 'easy', clues: [
@@ -109,7 +109,7 @@ export const CATEGORIES = [
   ] },
   { name: 'Around the House', lv: 'easy', clues: [
     { q: 'Which appliance keeps food cold?', a: ['Refrigerator', 'Fridge'], lv: 'easy', us: false },
-    { q: 'What do you use to suck up dust and crumbs from the carpet?', a: ['Vacuum', 'Vacuum cleaner'], lv: 'easy', us: false },
+    { q: 'What do you use to suck up dust and crumbs from the carpet?', a: ['Vacuum', 'Vacuum cleaner', 'Hoover'], lv: 'easy', us: false },
     { q: 'Which tool turns screws?', a: ['Screwdriver'], lv: 'easy', us: false },
     { q: 'What is the room at the top of a house, just under the roof, called?', a: ['Attic'], lv: 'easy', us: false },
   ] },
@@ -139,7 +139,7 @@ export const CATEGORIES = [
   ] },
   { name: 'In the Kitchen', lv: 'easy', clues: [
     { q: 'Popcorn is made from which kind of grain?', a: ['Corn', 'Maize'], lv: 'easy', us: false },
-    { q: 'Pasta comes from which country\'s cooking tradition?', a: ['Italy'], lv: 'easy', us: false },
+    { q: 'Pasta comes from which country\'s cooking tradition?', a: ['Italy', 'Italian'], lv: 'easy', us: false },
     { q: 'Which yellow spread is churned from cream?', a: ['Butter'], lv: 'easy', us: false },
     { q: 'What is the Japanese dish of vinegared rice, often with raw fish, called?', a: ['Sushi'], lv: 'easy', us: false },
   ] },
@@ -147,7 +147,7 @@ export const CATEGORIES = [
     { q: 'What is the tall iron tower in Paris called?', a: ['Eiffel Tower', 'The Eiffel Tower'], lv: 'easy', us: false },
     { q: 'What is the ancient stone arena in the middle of Rome called?', a: ['Colosseum', 'The Colosseum', 'Coliseum'], lv: 'easy', us: false },
     { q: 'What are the ancient stone tombs of the Egyptian pharaohs called?', a: ['Pyramids', 'The Pyramids', 'Pyramid'], lv: 'easy', us: false },
-    { q: 'What is the marble tomb in India that an emperor built for his wife?', a: ['Taj Mahal', 'The Taj Mahal'], lv: 'easy', us: false },
+    { q: 'What is the marble tomb in India that an emperor built for his wife?', a: ['Taj Mahal', 'The Taj Mahal', 'Taj'], lv: 'easy', us: false },
   ] },
   { name: 'Colors', lv: 'easy', clues: [
     { q: 'What color do you get when you mix blue and yellow?', a: ['Green'], lv: 'easy', us: false },
@@ -157,7 +157,7 @@ export const CATEGORIES = [
   ] },
   { name: 'Things That Go', lv: 'easy', clues: [
     { q: 'What do you call a vehicle with two wheels that you pedal?', a: ['Bicycle', 'Bike'], lv: 'easy', us: false },
-    { q: 'What do you call a train that runs under a city\'s streets?', a: ['Subway', 'Underground', 'Metro', 'Tube', 'Subway train'], lv: 'easy', us: false },
+    { q: 'What do you call a train that runs under a city\'s streets?', a: ['Subway', 'Underground', 'Metro', 'Tube', 'Subway train', 'The tube', 'The underground', 'Tube train', 'Underground train'], lv: 'easy', us: false },
     { q: 'Which brothers made the first powered airplane flight?', a: ['Wright', 'Wright brothers', 'The Wright brothers'], lv: 'easy', us: false },
     { q: 'Which famous German airship burned in 1937?', a: ['Hindenburg', 'The Hindenburg'], lv: 'easy', us: false },
   ] },
@@ -188,13 +188,13 @@ export const CATEGORIES = [
   { name: 'Planet Earth', lv: 'easy', clues: [
     { q: 'What is the tallest mountain on Earth above sea level?', a: ['Everest', 'Mount Everest', 'Mt. Everest', 'Mt Everest'], lv: 'easy', us: false },
     { q: 'What is the largest hot desert on Earth?', a: ['Sahara', 'The Sahara', 'Sahara Desert'], lv: 'easy', us: false },
-    { q: 'What is the imaginary line around the middle of the Earth called?', a: ['Equator', 'The Equator'], lv: 'easy', us: false },
+    { q: 'What is the imaginary line around the middle of the Earth called?', a: ['Equator', 'The Equator', 'Equator line'], lv: 'easy', us: false },
     { q: 'What is the layer of gases that surrounds the Earth called?', a: ['Atmosphere', 'The atmosphere'], lv: 'easy', us: false },
   ] },
   { name: 'Inventions', lv: 'easy', clues: [
     { q: 'Who is famous for inventing a practical light bulb?', a: ['Thomas Edison', 'Edison'], lv: 'easy', us: false },
     { q: 'Which invention is Alexander Graham Bell known for?', a: ['Telephone', 'Phone', 'The telephone'], lv: 'easy', us: false },
-    { q: 'Which book-printing machine is Johannes Gutenberg known for?', a: ['Printing press', 'The printing press', 'Press'], lv: 'easy', us: false },
+    { q: 'Which book-printing machine is Johannes Gutenberg known for?', a: ['Printing press', 'The printing press', 'Press', 'Printer', 'Printing machine'], lv: 'easy', us: false },
     { q: 'Which toy of interlocking plastic bricks comes from Denmark?', a: ['Lego', 'Legos', 'LEGO bricks'], lv: 'easy', us: false },
   ] },
   { name: 'Fruits & Veggies', lv: 'easy', clues: [
@@ -206,7 +206,7 @@ export const CATEGORIES = [
   { name: 'Music Makers', lv: 'easy', clues: [
     { q: 'Which small four-stringed instrument is linked with Hawaii?', a: ['Ukulele', 'Uke'], lv: 'easy', us: false },
     { q: 'Which instrument has six strings that you strum?', a: ['Guitar'], lv: 'easy', us: false },
-    { q: 'Who is the person who leads an orchestra?', a: ['Conductor'], lv: 'easy', us: false },
+    { q: 'Who is the person who leads an orchestra?', a: ['Conductor', 'Maestro'], lv: 'easy', us: false },
     { q: 'Which four-member British band was known as the Fab Four?', a: ['Beatles', 'The Beatles'], lv: 'easy', us: false },
   ] },
   { name: 'U.S. States', lv: 'easy', clues: [
@@ -236,7 +236,7 @@ export const CATEGORIES = [
   { name: 'Board Games & Toys', lv: 'easy', clues: [
     { q: 'In which board game do you buy streets, build hotels and collect money for passing Go?', a: ['Monopoly'], lv: 'easy', us: false },
     { q: 'In which game do you say "checkmate"?', a: ['Chess'], lv: 'easy', us: false },
-    { q: 'What is the cube puzzle with six colored sides called?', a: ['Rubik\'s Cube', 'Rubiks Cube', 'Rubik\'s', 'Rubix cube'], lv: 'easy', us: false },
+    { q: 'What is the cube puzzle with six colored sides called?', a: ['Rubik\'s Cube', 'Rubiks Cube', 'Rubik\'s', 'Rubix cube', 'Rubix', 'Rubiks'], lv: 'easy', us: false },
     { q: 'Which word game is played with lettered tiles on a board?', a: ['Scrabble'], lv: 'easy', us: false },
   ] },
   { name: 'Explorers', lv: 'easy', clues: [
@@ -254,14 +254,14 @@ export const CATEGORIES = [
   { name: 'Sports Rules', lv: 'easy', clues: [
     { q: 'How many players does a basketball team have on the court?', a: ['5', 'Five'], lv: 'easy', us: false },
     { q: 'In tennis, what is a score of zero called?', a: ['Love'], lv: 'easy', us: false },
-    { q: 'In soccer, which player is the only one allowed to use their hands in play?', a: ['Goalkeeper', 'Goalie', 'Keeper'], lv: 'easy', us: false },
+    { q: 'In soccer, which player is the only one allowed to use their hands in play?', a: ['Goalkeeper', 'Goalie', 'Keeper', 'Goaltender', 'Goal keeper'], lv: 'easy', us: false },
     { q: 'How many holes are in a standard round of golf?', a: ['18', 'Eighteen'], lv: 'easy', us: false },
   ] },
   { name: 'Time & Calendar', lv: 'easy', clues: [
     { q: 'How many days are in a week?', a: ['7', 'Seven'], lv: 'easy', us: false },
     { q: 'Which month has the fewest days?', a: ['February'], lv: 'easy', us: false },
     { q: 'How many minutes are in an hour?', a: ['60', 'Sixty'], lv: 'easy', us: false },
-    { q: 'What do you call a year with 366 days?', a: ['Leap year', 'A leap year'], lv: 'easy', us: false },
+    { q: 'What do you call a year with 366 days?', a: ['Leap year', 'A leap year', 'Leap'], lv: 'easy', us: false },
   ] },
   { name: 'Under the Sea', lv: 'easy', clues: [
     { q: 'Which sea creature has eight arms?', a: ['Octopus'], lv: 'easy', us: false },
@@ -279,12 +279,12 @@ export const CATEGORIES = [
     { q: 'Who painted the Mona Lisa?', a: ['Leonardo da Vinci', 'da Vinci', 'Leonardo'], lv: 'easy', us: false },
     { q: 'Which Dutch painter made "The Starry Night"?', a: ['Vincent van Gogh', 'van Gogh'], lv: 'easy', us: false },
     { q: 'What is the art of folding paper into shapes called?', a: ['Origami'], lv: 'easy', us: false },
-    { q: 'What do you call a picture an artist makes of themself?', a: ['Self-portrait', 'Self portrait'], lv: 'easy', us: false },
+    { q: 'What do you call a picture an artist makes of themself?', a: ['Self-portrait', 'Self portrait', 'Selfportrait'], lv: 'easy', us: false },
   ] },
   { name: 'Tech Time', lv: 'easy', clues: [
-    { q: 'Which company makes the iPhone?', a: ['Apple'], lv: 'easy', us: false },
+    { q: 'Which company makes the iPhone?', a: ['Apple', 'Apple Computer', 'Apple Inc'], lv: 'easy', us: false },
     { q: 'Which key do you press to make a space between words?', a: ['Space bar', 'Spacebar', 'Space'], lv: 'easy', us: false },
-    { q: 'Who is the video game plumber who wears a red cap?', a: ['Mario', 'Super Mario'], lv: 'easy', us: false },
+    { q: 'Who is the video game plumber who wears a red cap?', a: ['Mario', 'Super Mario', 'Mario Brothers', 'Mario Bros'], lv: 'easy', us: false },
     { q: '"WWW" stands for World Wide what?', a: ['Web'], lv: 'easy', us: false },
   ] },
   { name: 'Flags', lv: 'easy', clues: [
@@ -369,10 +369,10 @@ export const CATEGORIES = [
     { q: 'Which busy, dam-building animal is the national animal of Canada?', a: ['Beaver', 'Beavers', 'The beaver'], lv: 'standard', us: false },
   ] },
   { name: 'Food of the World', lv: 'standard', clues: [
-    { q: 'Which country does paella come from?', a: ['Spain'], lv: 'standard', us: false },
-    { q: 'Spicy fermented cabbage is a staple of which country\'s cooking?', a: ['Korea', 'South Korea', 'North Korea'], lv: 'standard', us: false },
+    { q: 'Which country does paella come from?', a: ['Spain', 'Spanish'], lv: 'standard', us: false },
+    { q: 'Spicy fermented cabbage is a staple of which country\'s cooking?', a: ['Korea', 'South Korea', 'North Korea', 'Korean'], lv: 'standard', us: false },
     { q: 'What chemical in chili peppers often gives spicy food its heat?', a: ['Capsaicin'], lv: 'standard', us: false },
-    { q: 'Which country does the dish called fondue come from?', a: ['Switzerland'], lv: 'standard', us: false },
+    { q: 'Which country does the dish called fondue come from?', a: ['Switzerland', 'Swiss'], lv: 'standard', us: false },
   ] },
   { name: 'Countries Then and Now', lv: 'standard', clues: [
     { q: 'Which country was once known in the West as Persia?', a: ['Iran'], lv: 'standard', us: false },
@@ -473,7 +473,7 @@ export const CATEGORIES = [
   ] },
   { name: 'Bones and Blood', lv: 'hard', clues: [
     { q: 'What is the medical name for the collarbone?', a: ['Clavicle'], lv: 'hard', us: false },
-    { q: 'What is the medical name for the tailbone?', a: ['Coccyx'], lv: 'hard', us: false },
+    { q: 'What is the medical name for the tailbone?', a: ['Coccyx', 'Coccyx bone'], lv: 'hard', us: false },
     { q: 'What is the largest artery in the body?', a: ['Aorta', 'The aorta'], lv: 'hard', us: false },
     { q: 'Which bone, in the throat, is the only one in the body not joined to any other bone?', a: ['Hyoid', 'Hyoid bone'], lv: 'hard', us: false },
   ] },
@@ -484,9 +484,9 @@ export const CATEGORIES = [
     { q: 'What is a male duck called?', a: ['Drake', 'A drake'], lv: 'hard', us: false },
   ] },
   { name: 'Rulers', lv: 'hard', clues: [
-    { q: 'Who was the founder and first khan of the Mongol Empire?', a: ['Genghis Khan', 'Chinggis Khan', 'Temujin'], lv: 'hard', us: false },
+    { q: 'Who was the founder and first khan of the Mongol Empire?', a: ['Genghis Khan', 'Chinggis Khan', 'Temujin', 'Genghis'], lv: 'hard', us: false },
     { q: 'Who was the first emperor of a unified China, buried with the Terracotta Army?', a: ['Qin Shi Huang', 'Qin Shi Huangdi', 'Shi Huangdi'], lv: 'hard', us: false },
-    { q: 'Which boy pharaoh\'s tomb did Howard Carter find in 1922?', a: ['Tutankhamun', 'Tutankhamen', 'King Tut', 'Tut'], lv: 'hard', us: false },
+    { q: 'Which boy pharaoh\'s tomb did Howard Carter find in 1922?', a: ['Tutankhamun', 'Tutankhamen', 'King Tut', 'Tut', 'King Tutankhamun', 'Tutankamun', 'King Tutankhamen'], lv: 'hard', us: false },
     { q: 'Which British queen reigned for 63 years, from 1837 to 1901?', a: ['Victoria', 'Queen Victoria'], lv: 'hard', us: false },
   ] },
   { name: 'Hard Currency', lv: 'hard', clues: [
@@ -542,7 +542,7 @@ export const CATEGORIES = [
     { q: 'Which flightless bird is a national symbol of New Zealand?', a: ["Kiwi"], lv: 'standard', us: false },
     { q: 'Which Australian city is famous for its harbour Opera House?', a: ['Sydney'], lv: 'standard', us: false },
     { q: 'Which island state lies south of the Australian mainland?', a: ["Tasmania"], lv: 'standard', us: false },
-    { q: 'What is the great sandstone rock in the middle of Australia called?', a: ["Uluru","Ayers Rock"], lv: 'standard', us: false },
+    { q: 'What is the great sandstone rock in the middle of Australia called?', a: ["Uluru","Ayers Rock", 'Ayres Rock', 'Ayers'], lv: 'standard', us: false },
   ], us: false },
   { name: "Wild Kingdom", lv: 'standard', clues: [
     { q: 'What is the largest member of the deer family?', a: ['Moose', 'Elk'], lv: 'standard', us: false },
@@ -569,10 +569,10 @@ export const CATEGORIES = [
     { q: 'What is the tallest kind of tree in the world?', a: ["Redwood","Coast redwood","Sequoia","Coastal redwood"], lv: 'standard', us: false },
   ], us: false },
   { name: "Health Check", lv: 'standard', clues: [
-    { q: 'Which vitamin is citrus fruit famous for?', a: ["Vitamin C","C"], lv: 'standard', us: false },
+    { q: 'Which vitamin is citrus fruit famous for?', a: ["Vitamin C","C", 'Vit C'], lv: 'standard', us: false },
     { q: 'What is the medical name for the windpipe?', a: ['Trachea'], lv: 'standard', us: false },
-    { q: 'What is the hardest substance in the human body?', a: ["Enamel","Tooth enamel"], lv: 'standard', us: false },
-    { q: 'Which blood type is known as the universal donor?', a: ["O negative","O-","O","Type O","O neg"], lv: 'standard', us: false },
+    { q: 'What is the hardest substance in the human body?', a: ["Enamel","Tooth enamel", 'Teeth enamel', 'Enamel on teeth'], lv: 'standard', us: false },
+    { q: 'Which blood type is known as the universal donor?', a: ["O negative","O-","O","Type O","O neg", 'O minus'], lv: 'standard', us: false },
   ], us: false },
   { name: "Weather Watch", lv: 'standard', clues: [
     { q: 'Which instrument measures air pressure?', a: ["Barometer"], lv: 'standard', us: false },
@@ -595,7 +595,7 @@ export const CATEGORIES = [
   { name: "The Ancient World", lv: 'standard', clues: [
     { q: 'Which ancient city was famous for its Hanging Gardens?', a: ['Babylon'], lv: 'standard', us: false },
     { q: 'Which Greek city-state was famous for its warriors?', a: ["Sparta"], lv: 'standard', us: false },
-    { q: 'Which people built Machu Picchu?', a: ["Inca","Incas","The Inca","The Incas"], lv: 'standard', us: false },
+    { q: 'Which people built Machu Picchu?', a: ["Inca","Incas","The Inca","The Incas", 'Incan', 'Incans'], lv: 'standard', us: false },
     { q: 'Which general from Carthage crossed the Alps with elephants?', a: ["Hannibal"], lv: 'standard', us: false },
   ], us: false },
   { name: "Kings and Queens", lv: 'standard', clues: [
@@ -630,7 +630,7 @@ export const CATEGORIES = [
   ], us: false },
   { name: "Words and Languages", lv: 'standard', clues: [
     { q: 'What is the main language of Austria?', a: ['German'], lv: 'standard', us: false },
-    { q: 'What do you call a person who speaks two languages fluently?', a: ['Bilingual'], lv: 'standard', us: false },
+    { q: 'What do you call a person who speaks two languages fluently?', a: ['Bilingual', 'Bilinguist'], lv: 'standard', us: false },
     { q: 'Which language has the most native speakers?', a: ["Mandarin","Mandarin Chinese","Chinese"], lv: 'standard', us: false },
     { q: 'Which alphabet is used to write Russian?', a: ["Cyrillic","The Cyrillic alphabet"], lv: 'standard', us: false },
   ], us: false },
@@ -654,7 +654,7 @@ export const CATEGORIES = [
   ], us: false },
   { name: "Olympic Gold", lv: 'standard', clues: [
     { q: 'Which swimmer has won the most Olympic gold medals?', a: ['Michael Phelps', 'Phelps'], lv: 'standard', us: false },
-    { q: 'In which sport do athletes perform on a pommel horse?', a: ['Gymnastics', 'Artistic gymnastics'], lv: 'standard', us: false },
+    { q: 'In which sport do athletes perform on a pommel horse?', a: ['Gymnastics', 'Artistic gymnastics', 'Gym', 'Gymnast'], lv: 'standard', us: false },
     { q: 'Which city hosted the 2024 Summer Olympics?', a: ['Paris'], lv: 'standard', us: false },
     { q: 'Which Jamaican holds the world record for the 100 metres?', a: ["Usain Bolt","Bolt"], lv: 'standard', us: false },
   ], us: false },
@@ -686,7 +686,7 @@ export const CATEGORIES = [
     { q: 'What is the bending of light as it passes from air into water called?', a: ['Refraction'], lv: 'standard', us: false },
     { q: 'How many colors are traditionally counted in a rainbow?', a: ["7","Seven"], lv: 'standard', us: false },
     { q: 'What is the word for faster than the speed of sound?', a: ["Supersonic"], lv: 'standard', us: false },
-    { q: 'What is the coldest possible temperature, about minus 273 degrees Celsius, called?', a: ["Absolute zero"], lv: 'standard', us: false },
+    { q: 'What is the coldest possible temperature, about minus 273 degrees Celsius, called?', a: ["Absolute zero", '0 Kelvin', 'Zero Kelvin'], lv: 'standard', us: false },
   ], us: false },
   { name: "Kitchen Chemistry", lv: 'standard', clues: [
     { q: 'Which metal has the chemical symbol Au?', a: ["Gold"], lv: 'standard', us: false },
@@ -894,10 +894,10 @@ export const CATEGORIES = [
     { q: 'What do you call a restaurant\'s wine expert?', a: ["Sommelier"], lv: 'hard', us: false },
   ], us: false },
   { name: "Sporting Greats", lv: 'hard', clues: [
-    { q: 'What color is the leader\'s jersey in the Tour de France?', a: ["Yellow"], lv: 'hard', us: false },
+    { q: 'What color is the leader\'s jersey in the Tour de France?', a: ["Yellow", 'Yellow jersey'], lv: 'hard', us: false },
     { q: 'What is the track and field contest of ten events called?', a: ["Decathlon"], lv: 'hard', us: false },
     { q: 'Which Brazilian won three World Cups?', a: ["Pelé","Pele"], lv: 'hard', us: false },
-    { q: 'Which trophy is awarded to the champions of the National Hockey League?', a: ["Stanley Cup","The Stanley Cup"], lv: 'hard', us: false },
+    { q: 'Which trophy is awarded to the champions of the National Hockey League?', a: ["Stanley Cup","The Stanley Cup", 'Stanley'], lv: 'hard', us: false },
   ], us: false },
   { name: "Silver Screen", lv: 'hard', clues: [
     { q: 'Which silent star\'s best-known character was the Little Tramp?', a: ["Charlie Chaplin","Chaplin"], lv: 'hard', us: false },
@@ -912,7 +912,7 @@ export const CATEGORIES = [
     { q: 'Across which river of the Greek underworld were the dead ferried?', a: ["Styx","The Styx","River Styx"], lv: 'hard', us: false },
   ], us: false },
   { name: "Money Matters", lv: 'hard', clues: [
-    { q: 'What is the word for a general rise in prices?', a: ["Inflation"], lv: 'hard', us: false },
+    { q: 'What is the word for a general rise in prices?', a: ["Inflation", 'Price inflation'], lv: 'hard', us: false },
     { q: 'What do the letters GDP stand for?', a: ["Gross domestic product"], lv: 'hard', us: false },
     { q: 'Which Scot wrote "The Wealth of Nations"?', a: ["Adam Smith","Smith"], lv: 'hard', us: false },
     { q: 'Which British economist argued governments should spend their way out of slumps?', a: ["John Maynard Keynes","Keynes"], lv: 'hard', us: false },

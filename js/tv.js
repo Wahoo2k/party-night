@@ -1858,7 +1858,7 @@ function twWatch() {
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
-  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: ${t.jamCfg || t.sharp ? 'one more of each twist' : 'an extra Double down'}!`, tone: 'win', land: 'coins' }); }
+  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `A boost for ${nm(t.underdog)}: +1 ${t.jamCfg || t.sharp ? 'of each twist' : 'Double down'}!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
   if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot(downShot(e)), t.each); });
   const ek = 'e' + t.n;

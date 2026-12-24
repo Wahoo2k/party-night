@@ -8209,3 +8209,15 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Every game: a full room scoring at once shares about 30 flying coins instead of 60 (`coinBurst`, js/fx.js).
 - Category Crasher: points rise from the player's face, not over their clues. Hint Squad: "on fire" comes up below the score
   line. House Divided: no stray "..." under an offer with two catches.
+## 24 Dec: the games accept what people really type
+- Crowd Pleaser: of 1,802 everyday answers written for its 114 questions, half got NOPE ("tortilla chips", "it's raining"). About 760 wordings
+  added, small words ignored, and the longest fitting answer wins ("mint chocolate chip" was scored as Chocolate). An answer that is already up
+  costs no miss: the same player tries again on the same clock. A full board waits 2 s longer so the host finishes the line.
+- Trivia Board: kind words are optional ("Nile River", "Mount Everest"), about 50 more accepted answers. A real answer one or two letters away no longer
+  passes as a typo (Austria for Australia, North Dakota for South Dakota, Manet for Monet: `OTHERS`).
+- Flicker Phrase: one missed, extra or swapped letter is forgiven in a solve of 10 letters or more. Name Jar: last names count in the silent guesses.
+  Top of the List: "Mount", "Lake" and "Saint" are optional, two-letter state names count.
+- Brain Teasers: a thumb slip counts as right in longer answers; a near miss costs none of the three guesses and the phone says so. Pictures ask
+  "What is it?" (it said "What does it say?").
+- The boost banner fits on the TV with the player's name in ("A boost for Tom: +1 Double down!"; it was cut off).
+- test/typed.test.js. Checked: unit tests, both new phone messages at 375x667. Not checked: a real TV or phone, sound.

@@ -24,7 +24,10 @@ export const TIMES = { type: 60000, step: 1300, result: 6000 };
 export const worth = k => 50 + 50 * (k + 1);   // floor 1 (top) 100 … floor 10 550
 
 // Loose matching: case, accents, spaces and "the" don't matter; one slip in a longer word is fine.
-export const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '');
+export const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^the\s+/, '').replace(/^(mt|mount|lake|saint|st)\b\.?\s+/, '').replace(/[^a-z0-9]/g, '');
+// Two-letter names for U.S. states count in any list of states ("NY", "TX"), where that isn't another answer already.
+const STATES = { alabama: 'al', alaska: 'ak', arizona: 'az', arkansas: 'ar', california: 'ca', colorado: 'co', connecticut: 'ct', delaware: 'de', florida: 'fl', georgia: 'ga', hawaii: 'hi', idaho: 'id', illinois: 'il', maryland: 'md', massachusetts: 'ma', michigan: 'mi', montana: 'mt', nevada: 'nv', newhampshire: 'nh', newjersey: 'nj', newmexico: 'nm', newyork: 'ny', northcarolina: 'nc', ohio: 'oh', oklahoma: 'ok', oregon: 'or', pennsylvania: 'pa', rhodeisland: 'ri', southcarolina: 'sc', southdakota: 'sd', tennessee: 'tn', texas: 'tx', utah: 'ut', vermont: 'vt', virginia: 'va', washington: 'wa', westvirginia: 'wv', wisconsin: 'wi', wyoming: 'wy' };
+const words = (list, it) => (/states/i.test(list.title) && STATES[norm(it[0])] ? [...it, STATES[norm(it[0])]] : it);
 function near(a, b) {
   if (a === b) return true;
   if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
@@ -36,7 +39,7 @@ function near(a, b) {
 export function floorFor(list, guess, have = []) {
   const g = norm(guess); if (!g) return -1;
   // An answer typed exactly right counts as itself before one slip is forgiven ("2 Samuel" is not "1 Samuel").
-  const match = ok => list.items.map((it, k) => (it.some(x => ok(norm(x))) ? k : -1)).filter(k => k >= 0);
+  const match = ok => list.items.map((it, k) => (words(list, it).some(x => ok(norm(x))) ? k : -1)).filter(k => k >= 0);
   const exact = match(x => x === g), hits = exact.length ? exact : match(x => near(x, g));
   const fresh = hits.find(k => !have.includes(k));
   return fresh ?? (hits.length ? -2 : -1);   // -2: right, but already found
