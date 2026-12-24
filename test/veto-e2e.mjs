@@ -14,7 +14,7 @@ await me.waitForSelector("text=You're in");
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');   // Sketch Telephone needs four (4 to 12)
 await tv.click('[data-host=settings]'); await tv.click('[data-host="set:games"]'); await tv.click('[data-host=kids]'); await tv.click('[data-host=menu]');   // the kids switch lives under Settings
 await tv.evaluate(() => document.querySelector('.gcard[data-game=sketch]').click()); await tv.click('[data-host=start]');
-await me.waitForSelector('#skt');
+await me.waitForSelector('#skt', { timeout: 20000 });   // the game's title plays first
 await me.fill('#skt', 'A dumb walrus'); await me.click('#skf [type=submit]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 const s1 = await st();
