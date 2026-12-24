@@ -976,3 +976,9 @@ body.world.onstage[data-game=control]:not(.phone) .stage .crnotes p{margin:0;dis
 /* House Divided: the small print of a result, larger (24 Dec) */
 body.world.onstage[data-game=split]:not(.phone) .stage .spstage>.say{font-size:30px}body.world.onstage[data-game=split]:not(.phone) .stage .reads .read{font-size:22px;padding:4px 14px}body.world.onstage[data-game=split]:not(.phone) .stage .spwho .sfmini{width:44px;height:44px}
 body.world.onstage[data-game=split]:not(.phone) .stage .sppair h3{font-size:38px}body.world.onstage[data-game=split]:not(.phone) .stage .sppair .spbar{margin-top:44px}body.world.onstage[data-game=split]:not(.phone) .stage .sppair .spstage .small{font-size:28px}
+/* The Moon Diamond's last page: names were dark on dark, small, with half the page empty (23 Dec, the onn) */
+body.world.onstage[data-game=mystery]:not(.phone) .stage .panel:has(>.mmtruth)>h2{margin:26px 0 0;text-align:center;font-size:64px}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .mmtruth{margin:16px 0 20px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmtruth p{font-size:36px;line-height:1.3}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes{max-width:none;gap:10px 16px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes:has(>:nth-child(6)){grid-template-columns:1fr 1fr}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .mmv{font-size:32px;color:#fff}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmv small{font-size:22px}
+body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes:has(>:nth-child(6)) .mmv{padding:6px 10px;gap:10px}body.world.onstage[data-game=mystery]:not(.phone) .stage .mmvotes:has(>:nth-child(6)) .mmv small{font-size:19px}

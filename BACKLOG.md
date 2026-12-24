@@ -8261,3 +8261,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Top of the List: the climbers' names, counts and points are larger when up to six play. Deep Cut: names and depth labels a size up.
 - Double downs, every game: two that end the same way share one card, and a second card is shorter, so the answer is covered for about half as long.
 - Checked: unit tests, the browser tests for Hint Squad and Letter Lists, TV pictures at 3 to 6 players in the browser. Not checked: a real TV, a real phone, sound.
+
+## 24 Dec: play-test of all games, batch 17 (last pictures from the onn)
+- The Moon Diamond's last page: player names were dark on a dark row, so nobody could read who got what. White now, larger, in two
+  columns from six players, with the title on the paper (css/plates.css, PLATES_V 10).
+- Name Jar: the turn clock no longer touches its ring.
+- Checked on the onn: all 63 games started with ten players (or the game's most), no crashes. Name Jar did not reach its last screen in
+  11 minutes with bots; it does in the browser.
