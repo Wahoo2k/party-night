@@ -410,9 +410,9 @@ export function renderPhone(v, el, send) {
 }
 // The line at the top of the phone (DESIGN rule 7): what to do now.
 export function phoneHelp(v) {
-  if (v.phase === 'read') return { wait: true, calm: true, now: "Keep it secret. Don't do it yet." };
+  if (v.phase === 'read') return { wait: true, calm: true, bar: '🤫 Your secret card', now: "Keep it secret. Don't do it yet." };
   if (v.phase === 'go') return v.goNow ? { now: 'Do it now, then freeze.' } : { wait: true, calm: true, now: 'Get ready… not yet!' };
-  if (v.phase === 'talk') return { wait: true, now: 'Stay frozen. Who did something else?' };
+  if (v.phase === 'talk') return { wait: true, bar: '🗣️ Talk it out', now: 'Stay frozen. Who did something else?' };
   if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think had the odd one.' };
   return v.phase === 'result' ? { wait: true } : null;
 }

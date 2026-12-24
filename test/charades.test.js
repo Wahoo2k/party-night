@@ -11,7 +11,7 @@ for (let g = 0; g < 800; g++) {
     t += 3000; G.tick(s, t);
   }
   if (s.phase !== 'over') fails++;
-  assert.equal(s.turns, Math.min(12, n >= G.PAIRS_AT ? Math.floor(n / 2) : n));
+  assert.equal(s.turns, n <= G.SMALL ? n * 2 : Math.min(12, n >= G.PAIRS_AT ? Math.floor(n / 2) : n));
   assert.deepEqual(s.groups.flat().sort(), players.map(p => p.pid).sort());   // everyone in exactly one group
 }
 const ps = [0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }));
@@ -36,3 +36,9 @@ assert.equal(s.scores[other], 1); assert.equal(s.scores[actor], 1);
 }
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);
+
+// 24 Dec (Tom): with 3 or 4 players everyone acts twice; Short stays at once each. An empty chair never eats somebody else's second turn.
+for (const n of [3, 4, 5]) { const q = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })); assert.equal(G.setup(q).turns, n <= G.SMALL ? n * 2 : n); assert.equal(G.setup(q, Math.random, null, { short: true }).turns, n); }
+{ const q = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(q), gone = s.groups[1][0], did = {}; let k = 0;
+  while (s.phase !== 'over' && k++ < 60) { const who = G.turnOf(s)[0]; if (who === gone) { G.skipTurn(s); continue; } if (s.phase === 'ready') did[who] = (did[who] || 0) + 1; G.hostAct(s, 'next'); }
+  assert.equal(s.phase, 'over'); for (const p of q) assert.equal(did[p.pid] || 0, p.pid === gone ? 0 : 2, p.pid); }

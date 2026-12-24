@@ -557,6 +557,8 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ip-${v.phase}">${h}</div><div class="side">${scores}${votes}</div></div>`;
 }
 
+// The bar at the top of the phone when there is nothing to tap: what to do now, not "Watch the TV".
+export const phoneHelp = v => v.phase === 'discuss' && v.readyVote ? { wait: true, bar: '🗣️ Talk it out' } : v.phase === 'roles' && v.ready ? { wait: true, bar: '🤫 Your secret word' } : null;
 export function renderPhone(v, el, send) {
   // The word (or "you're the imposter") sits under a hold-to-peek chip all round, the same chip on every phone (C129).
   const peek = (imp) => `<p class="muted">Category: <b>${esc(v.category)}</b></p>${peekChip('Hold to see your word', v.isImposter ? `<b class="lose">${imp}</b>` : `Word: <b>${esc(v.word)}</b>`)}`;

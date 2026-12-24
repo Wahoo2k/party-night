@@ -33,7 +33,7 @@ export const PROMPTS = [
   'The offer: you get a lifetime supply of your favorite candy. The catch: ____.', 'The offer: you can control the weather. The catch: ____.', 'The offer: you get to live on the Moon for a year. The catch: ____.',
   'The offer: you get a personal chef. The catch: ____.', 'The offer: you can pause time whenever you like. The catch: ____.', 'The offer: you never get stuck in traffic again. The catch: ____.', 'The offer: you get a free house. The catch: ____.', 'The offer: you can eat dessert for every meal. The catch: ____.', 'The offer: you win front-row concert tickets for life. The catch: ____.', 'The offer: you never have to do chores again. The catch: ____.', 'The offer: you get a robot that does your work. The catch: ____.', 'The offer: you can teleport anywhere. The catch: ____.', 'The offer: you always find a parking spot. The catch: ____.', 'The offer: you get to be on your favorite TV show. The catch: ____.', 'The offer: you can breathe underwater. The catch: ____.', 'The offer: you get an extra hour every day. The catch: ____.', 'The offer: you never lose your keys or phone again. The catch: ____.', 'The offer: you get free flights forever. The catch: ____.', 'The offer: you can remember everything you read. The catch: ____.', 'The offer: you get to be the boss tomorrow. The catch: ____.', 'The offer: you win a year off work, paid. The catch: ____.', 'The offer: you get a puppy that never grows up. The catch: ____.', 'The offer: you can always tell when someone is lying. The catch: ____.', 'The offer: you get the perfect singing voice. The catch: ____.', 'The offer: you never feel cold again. The catch: ____.', 'The offer: you get a treehouse mansion. The catch: ____.',
   // 5 Dec, content depth run
-  'The offer: you can fly. The catch: only ____.', 'The offer: you get a private jet. The catch: ____.', 'The offer: you can eat anything and it is always delicious. The catch: ____.',
+  'The offer: you never lose a sock again. The catch: ____.', 'The offer: you get a private jet. The catch: ____.', 'The offer: you can eat anything and it is always delicious. The catch: ____.',
   'The offer: you get a butler for life. The catch: ____.', 'The offer: you win a mansion. The catch: ____.', 'The offer: you get a talking dog. The catch: ____.',
   'The offer: you are the best in the world at one sport. The catch: ____.', 'The offer: you never have to wait in line again. The catch: ____.', 'The offer: you get a second home at the beach. The catch: ____.',
   'The offer: you can see one day into the future. The catch: ____.', 'The offer: you get a week off every month. The catch: ____.', 'The offer: you can run as fast as a car. The catch: ____.',
@@ -121,11 +121,12 @@ export const PROMPTS = [
   'The offer: a neighbor offers you their pool for the summer. The catch: ____.',
   'The offer: you get a personal ice cream machine. The catch: ____.', 'The offer: you never get a paper cut again. The catch: ____.', 'The offer: you always win the coin toss. The catch: ____.', 'The offer: you get a goldfish that grants small wishes. The catch: ____.', 'The offer: you can walk on water. The catch: ____.', 'The offer: you can talk to plants. The catch: ____.',
 ];
-const FILL = ['you have to wear a clown nose every day', 'you can only eat soup', 'you must sing everything you say', 'a goose follows you everywhere', 'you lose your sense of taste', 'you have to move to Antarctica', 'your phone only plays polka music', 'you sneeze glitter', 'you have to wear socks on your hands', 'every Tuesday you turn into a frog', 'you can never use the internet again', 'your hair turns bright green'];
+const FILL = ['you have to wear a clown nose every day', 'you can only eat soup', 'you must sing everything you say', 'a goose follows you everywhere', 'you lose your sense of taste', 'you have to move to Antarctica', 'your phone only plays polka music', 'you sneeze glitter', 'you have to wear socks on your hands', 'every Tuesday you turn into a frog', 'you can never use the internet again', 'your hair turns bright green',
+  'you can never sit in the front seat again', 'you have to give a speech every morning', 'everything you drink is lukewarm', 'you have to walk backward on weekends', 'a marching band follows you to work', 'you can only whisper', 'you have to answer every phone call you get', 'your shoes are always a little wet', 'you have to hug everyone you meet', 'your alarm goes off at 4 a.m. every day', 'you can never have dessert again', 'you have to share your bed with three big dogs', 'every song you hear is the birthday song', 'you must tell everyone your age right away', 'you can only wear one outfit for the rest of your life', 'your neighbor gets twice as much', 'you have to eat breakfast in the shower', 'you always smell a little like onions', 'you must do a cartwheel before every meal', 'a parrot repeats everything you say', 'you have to give up pizza', 'you can only leave the house at night', 'your mom reads all your messages', 'you have to do everyone\'s dishes for a year', 'you always have one sock missing', 'you can never use an elevator again', 'you laugh whenever someone is sad', 'you have to wear a cape in public', 'you can only watch one movie, forever', 'a stranger picks your haircuts', 'you have to take the stairs on your hands', 'it rains on you once a day', 'you can never win a board game again', 'you have to name your next pet Kevin', 'you must dance whenever a door opens', 'your chair always squeaks'];
 // Read a friend (Tom, 30 Nov): after voting, guess how one other voter voted (a different one each question). Right: +READ.
 export const READ = 200;
 export const PREDICT = 200;   // the writer calls the yes count exactly (C132)
-export const REV = '2026-12-19-pairs';   // 19 Dec: two writers per offer above 8 players
+export const REV = '2026-12-24-ideas';   // 19 Dec: two writers per offer above 8 players
 // Above PAIR_AT players two writers get the same offer and the room votes on both catches side by side (review pick
 // 48: 12 players took about 9 minutes). No friend reads and no audience in that mode: two votes is enough per screen.
 export const PAIR_AT = 8;
@@ -169,6 +170,10 @@ function startRound(s, now, rnd) {
   } else s.items = s.players.map(p => ({ pid: p.pid, prompt: draw(), fill: null }));
   const fair = targetsFor(s.players.length - 1), other = fair.filter(t => t !== s.target), pool = other.length ? other : fair;
   s.target = pool[Math.floor(rnd() * pool.length)];
+  // Three ready-made catches each, dealt so no two players hold the same one. Every phone used to pick from a list of 12
+  // on its own, and two identical catches could meet on one offer (24 Dec).
+  const deal = shuffle(FILL.filter(f => !s.dealt?.includes(f)), rnd), each = Math.min(3, Math.floor(deal.length / s.players.length)) || 1;
+  s.ideas = Object.fromEntries(s.players.map((p, i) => [p.pid, deal.slice(i * each, i * each + each)])); s.dealt = Object.values(s.ideas).flat();
   s.k = 0; s.votes = {}; s.result = null;
   s.phase = 'write'; s.round++; s.deadline = now + TIMES.write;
 }
@@ -179,7 +184,7 @@ const cur = s => (s.pairs ? s.items.filter(it => it.g === s.groups[s.k]) : [s.it
 const full = (s, it) => PROMPTS[it.prompt].replace('____', it.fill);
 
 function toVote(s, now, rnd) {
-  s.items.forEach(it => { if (!it.fill) { it.fill = FILL[Math.floor(rnd() * FILL.length)]; it.auto = true; } });
+  s.items.forEach(it => { if (!it.fill) { it.fill = s.ideas?.[it.pid]?.[0] || any(FILL, rnd); it.auto = true; } });
   if (s.pairs) s.groups = shuffle([...new Set(s.items.map(it => it.g))], rnd); else s.items = shuffle(s.items, rnd);
   s.k = 0;
   vote(s, now);
@@ -280,7 +285,7 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.sent) return { type: 'fill', text: own(v, 'fill|' + v.parts.join(), () => {
     if (/only\s*$/.test(v.parts[0])) return any(ONLY, rnd);
     const want = v.voters ? v.aim / v.voters : 0.5, near = (bank().CATCH || []).filter(c => Math.abs(c[0] - want) <= 0.2 && !lately.includes(c[1]));
-    const pick = near.length ? any(near, rnd)[1] : any(FILL, rnd);
+    const pick = near.length ? any(near, rnd)[1] : v.ideas?.[0] || any(FILL, rnd);
     lately.push(pick); if (lately.length > 16) lately.shift();
     return pick;
   }) };
@@ -310,7 +315,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, score: s.scores[pid], tword: TARGET_WORDS[s.target], aim: targetCount(s.target, s.players.length - 1), voters: s.players.length - 1 };
-  if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; }
+  if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; v.ideas = s.ideas?.[pid] || []; }
   if (s.pairs && (s.phase === 'vote' || s.phase === 'result')) {
     v.pair = true; v.parts = PROMPTS[item(s).prompt].split('____');
     v.sides = cur(s).map((it, side) => ({ fill: it.fill, mine: it.pid === pid, voted: s.pv[side][pid] ?? null, ...(s.phase === 'result' ? { r: s.result.sides[side] } : {}) }));
@@ -371,7 +376,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#spf');
-  if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { inp.value = FILL[Math.floor(Math.random() * FILL.length)]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fill', text: t }); }); }; }
+  if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { const ideas = v.ideas?.length ? v.ideas : FILL; inp.value = ideas[(ideas.indexOf(inp.value) + 1) % ideas.length]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fill', text: t }); }); }; }
   el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1', ...(b.dataset.side ? { side: +b.dataset.side } : {}) })));
   el.querySelectorAll('[data-r]').forEach(b => (b.onclick = () => send({ type: 'read', yes: b.dataset.r === '1' })));
   el.querySelectorAll('[data-pred]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-pred]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type: 'pred', n: +b.dataset.pred }); }));

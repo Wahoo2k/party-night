@@ -158,6 +158,7 @@ const deckIdx = kind => CARDS.map((_, i) => i).filter(i => kind === 'hard' ? i >
 
 export const REV = '2026-12-19-hand';   // "I got it!" hands up (was '2026-12-08-pairs')   // pairs act together at 13+ (C113)
 export const PAIRS_AT = 13;
+export const SMALL = 4;   // up to 4 players everyone acts twice, except in a Short game (Tom, 24 Dec)
 export const TIMES = { ready: 25000, turn: 50000, turnEnd: 8000 };   // 8 Dec: the turn's result plays in beats
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -175,7 +176,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const had = (prev?.seenIdx || []).filter(i => i < CARDS.length), fo = { order: freshFirst(deckIdx(kind), had, rnd), seenIdx: had };
   return {
     seenIdx: fo.seenIdx, deckKind: kind,
-    game: 'charades', players: order, groups, turns: Math.min(groups.length, opts.short ? 5 : 12), turn: 0, round: 0,
+    game: 'charades', players: order, groups, turns: !opts.short && order.length <= SMALL ? groups.length * 2 : Math.min(groups.length, opts.short ? 5 : 12), turn: 0, round: 0,
     scores: Object.fromEntries(order.map(p => [p.pid, 0])),
     deck: fo.order.slice().reverse(), card: null, log: [], lastTurn: null,
     phase: 'ready', deadline: Date.now() + TIMES.ready, eventId: 0, lastEvent: null,

@@ -1,6 +1,6 @@
 // Sketch Sprint: one player draws a word on their phone and the drawing appears live on the TV. Everyone else races to
 // type what it is. The faster you get it, the more you score, and the artist scores for every player who gets it.
-// Everyone draws once (C133; at 9-12 players the turns are 45 s). A finder who got it bets +50 on whether the whole room
+// Everyone draws once, or twice with 3 or 4 players (C133; at 9-12 players the turns are 45 s). A finder who got it bets +50 on whether the whole room
 // gets it too (C134), so nobody sits idle.
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
@@ -88,6 +88,7 @@ export function judge(guess, word) { const g = norm(guess), w = norm(word); if (
 export const pointsAt = (ms, total = TIMES.draw) => 100 + Math.round(200 * Math.max(0, 1 - ms / total) / 10) * 10;
 export const ARTIST_EACH = 50;
 export const BET = 50;
+export const SMALL = 4;   // up to 4 players everyone draws twice, except in a Short game (Tom, 24 Dec)
 export const BIG = 9, BIG_DRAW = 45000;   // from 9 players every turn is 45 s, so everyone can draw (C133)
 export const REV = '2026-12-19-four';   // picture choices after 20 s (was '2026-12-08-bet')
 // The word as blanks. A letter is filled in at half time and another at three quarters.
@@ -100,7 +101,8 @@ export function hint(word, frac) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const order = shuffle(players.map(p => p.pid), rnd).slice(0, opts.short ? Math.min(players.length, 4) : players.length);
+  const once = shuffle(players.map(p => p.pid), rnd).slice(0, opts.short ? Math.min(players.length, 4) : players.length);
+  const order = !opts.short && players.length <= SMALL ? [...once, ...once] : once;
   // a new deck puts the words this TV hasn't offered first, then the ones offered longest ago (14 Dec)
   const usedWords = (prev?.usedWords || []).filter(i => i < WORDS.length);
   let deck = (prev?.deck || []).filter(i => i < WORDS.length); if (deck.length < order.length * 3) deck = freshFirst(WORDS.map((_, i) => i), usedWords, rnd);

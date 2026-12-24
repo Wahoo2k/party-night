@@ -60,7 +60,7 @@ console.log('absent: ok');
   const C = await import('../js/games/charades.js'), ps = ['a', 'b', 'c', 'd'].map(x => ({ pid: x, name: x })), s = C.setup(ps, () => 0.3);
   const gone = s.groups[1][0], seen = []; let t = Date.now();
   for (let k = 0; k < 60 && s.phase !== 'over'; k++) { t += 100000; if (C.turnOf(s)[0] === gone) { seen.push(s.turn); C.skipTurn(s, t); } else C.hostAct(s, 'next', t); }
-  assert.equal(s.phase, 'over'); assert.deepEqual(seen, [1, 3]);
+  assert.equal(s.phase, 'over'); assert.deepEqual(seen, [1, 3, 7]);   // the last one: with 4 players everyone acts twice (24 Dec)
   // Sketch Telephone: a chain goes past an empty chair with its last words, never in the last step, and pays only people who did something.
   const K = await import('../js/games/sketch.js'), z = K.setup(ps, () => 0.3), here = z.players.slice(1).map(p => p.pid);
   while (z.phase !== 'reveal') { for (const pid of here) K.act(z, pid, z.phase === 'draw' ? { type: 'draw', strokes: [{ c: 1, w: 1, p: [1, 1, 5, 5] }] } : { type: 'text', text: 'word ' + z.step + pid }); if (z.phase !== 'reveal') K.hostAct(z, 'next'); }

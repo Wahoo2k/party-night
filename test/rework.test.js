@@ -87,7 +87,7 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
 { // Sketch Sprint: four picture choices after 20 s (half points, one pick), then the end gallery and its award.
   const G = await import('../js/games/dash.js');
   const s = G.setup(ps(3), () => 0.3); let t = Date.now();
-  for (let r = 0; r < 3; r++) {
+  for (let r = 0; r < 6; r++) {   // three players draw twice each (24 Dec)
     const art = s.order[s.i]; G.act(s, art, { type: 'word', i: 0 }, t);
     G.act(s, art, { type: 'draw', strokes: [{ c: 0, p: [10, 10, 50, 50, 60, 70] }] }, t);
     G.tick(s, t + G.CHOICE_AT + 10); assert.equal(s.fourOpen, true);
@@ -98,7 +98,7 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
     G.act(s, g[1], { type: 'guess', text: s.word }, t + G.CHOICE_AT + 30);
     G.hostAct(s, 'next', t + 90000); t += 100000;
   }
-  assert.equal(s.phase, 'gallery'); assert.equal(s.gallery.length, 3);
+  assert.equal(s.phase, 'gallery'); assert.equal(s.gallery.length, 6);
   const own = i => s.gallery[i].pid;
   for (const p of s.players) { const i = s.gallery.findIndex(g => g.pid !== p.pid && g.pid === s.gallery[0].pid) >= 0 && own(0) !== p.pid ? 0 : 1; G.act(s, p.pid, { type: 'gvote', i }, t); }
   assert.equal(s.phase, 'over'); const aw = G.endAwards(s); assert.ok(aw.length <= 1);

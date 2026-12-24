@@ -25,7 +25,9 @@ export const BIG = 7;   // 8 Dec (Tom, C158): from this many players, 12 lots an
 export const START = 1000, STEP = 10, RAISES = [10, 50, 100], STAR_PTS = 100, VOTE_PTS = 100, WIN_PTS = 100, VOTE_STARS = 2, CASH_PER_PT = 10, NO_CORE = -3, FLAW = -2, COMBO = 2;
 // open: how long a lot waits for a first bid. going: the count after each bid (once at 2/3, twice at 1/3).
 // 19 Dec review: brief 9 s cut the welcome line's last words with the first lot (about 1.2 s short).
-export const TIMES = { brief: 10800, open: 11000, going: 7500, sold: 5000, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
+// war: a bidding war (WAR raises on one lot) gets the shorter count: $10 at a time, one lot ran 45 seconds (24 Dec).
+export const WAR = 6;
+export const TIMES = { brief: 10800, open: 11000, going: 7500, war: 5000, sold: 5000, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const round10 = x => Math.round(x / STEP) * STEP;
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
@@ -61,6 +63,7 @@ export function inspect(s, pid) {
   if (!mine.some(x => x.core && !x.flaw)) { stars += NO_CORE; lines.push({ icon: '🚫', name: T.missing, n: NO_CORE, note: '', bad: true }); }
   return { stars, lines };
 }
+const countMs = s => (s.raises >= WAR ? TIMES.war : TIMES.going);
 function openLot(s, now) { s.high = null; s.bids = {}; s.outs = {}; s.call = 0; s.raises = 0; s.sold = null; s.phase = 'bid'; s.round++; s.deadline = now + TIMES.open; }
 // Who could still raise: not the one holding the bid, not out, and with the money for the smallest raise.
 const canRaise = (s, pid) => pid !== s.high?.pid && !s.outs[pid] && s.cash[pid] >= (s.high ? s.high.amount + STEP : STEP);
@@ -109,7 +112,7 @@ export function act(s, pid, a, now = Date.now()) {
     // A live bid: it must beat the bid on the table, be affordable, and not be a raise against yourself.
     const amount = round10(Number(a.amount)), floor = s.high ? s.high.amount + STEP : STEP;
     if (!(amount >= floor) || amount > s.cash[pid] || s.high?.pid === pid) return s;
-    s.high = { pid, amount }; (s.bids ||= {})[pid] = amount; s.raises++; s.call = 0; delete s.outs[pid]; s.ev = (s.ev || 0) + 1; s.deadline = now + TIMES.going;
+    s.high = { pid, amount }; (s.bids ||= {})[pid] = amount; s.raises++; s.call = 0; delete s.outs[pid]; s.ev = (s.ev || 0) + 1; s.deadline = now + countMs(s);
     if (!s.players.some(p => canRaise(s, p.pid))) close(s, now);            // nobody left who can answer
   } else if (s.phase === 'bid' && a.type === 'out' && s.high?.pid !== pid && !s.outs[pid]) {
     s.outs[pid] = true;
@@ -133,7 +136,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
   // "Going once… going twice…": the count is called out as the time after the last bid runs down.
-  if (s.phase === 'bid' && s.high) { const left = s.deadline - now, call = left <= TIMES.going / 3 ? 2 : left <= (TIMES.going * 2) / 3 ? 1 : 0; if (call > s.call) { s.call = call; s.ev = (s.ev || 0) + 1; } }
+  if (s.phase === 'bid' && s.high) { const left = s.deadline - now, full = countMs(s), call = left <= full / 3 ? 2 : left <= (full * 2) / 3 ? 1 : 0; if (call > s.call) { s.call = call; s.ev = (s.ev || 0) + 1; } }
   if (s.phase === 'duel' && !voters(s).length && now >= s.deadline - TIMES.duel + 6000) return closeDuel(s, now), s;   // nobody to vote: show it, then let the stars decide
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
@@ -235,7 +238,7 @@ export function renderTV(v, el) {
   const table = rows => `<div class="gofinal">${rows.map((r, i) => `<div class="gorow ${i === 0 ? 'win' : ''}" data-beat="${rows.length - i}"><b>${esc(r.name)}</b><span class="gohaul">${haulHtml(r.items)}</span><em>${r.stars} ★${r.wins ? ` · ${r.wins} matchup${r.wins === 1 ? '' : 's'} won` : ''}${r.votes ? ` · ${r.votes} vote${r.votes === 1 ? '' : 's'}` : ''}${r.cash ? ` · ${$(r.cash * CASH_PER_PT)} left` : ''}</em><strong>${r.total.toLocaleString()}</strong></div>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.rows.map(r => ({ name: r.name, score: r.total })), undefined, n => `${n} built the best ${v.brief.build.replace(/^(an?|the) /, '')}!`))}</h2>${table(v.rows).replace(/ data-beat="\d+"/g, '')}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else if (v.phase === 'brief') h = `<p class="cat">The job</p><h2 class="gotitle">Build ${esc(v.brief.build)}</h2>${briefHtml(v.brief)}<p class="tsrule"><b>Everyone has ${$(START)}. ${v.of} lots are coming up, sold to the highest bidder.</b><span>Stars for quality and for each thing the client asked for. Some lots are junk in disguise. Do not miss the must-have. Then the builds go head to head.</span></p><button class="btn ghost" data-host="next">Start the sale</button>`;
-  else if (v.phase === 'bid') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<div class="golive ${v.call ? 'call' + v.call : ''}" data-k="${v.n}.${v.raises}">${v.high ? `<b class="goprice">${$(v.high.amount)}</b><span class="gohigh">🔨 ${esc(v.high.name)} has it</span><em class="gocall">${v.call === 2 ? 'Going twice…' : v.call === 1 ? 'Going once…' : 'Any more bids?'}</em>` : `<b class="goprice dim">${$(STEP)}</b><span class="gohigh">to open</span><em class="gocall">Who will start the bidding? <span class="clock small ${v.left <= 4 ? 'hurry' : ''}">${v.left}</span></em>`}</div>${briefHtml(v.brief)}<button class="btn ghost" data-host="next">Bring the hammer down</button>`;
+  else if (v.phase === 'bid') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<div class="golive ${v.call ? 'call' + v.call : ''}" data-k="${v.n}.${v.raises}">${v.high ? `<b class="goprice">${$(v.high.amount)}</b><span class="gohigh">🔨 ${esc(v.high.name)} has it</span><em class="gocall">${v.call === 2 ? 'Going twice…' : v.call === 1 ? 'Going once…' : v.raises >= WAR ? 'Bidding war! Quick now…' : 'Any more bids?'}</em>` : `<b class="goprice dim">${$(STEP)}</b><span class="gohigh">to open</span><em class="gocall">Who will start the bidding? <span class="clock small ${v.left <= 4 ? 'hurry' : ''}">${v.left}</span></em>`}</div>${briefHtml(v.brief)}<button class="btn ghost" data-host="next">Bring the hammer down</button>`;
   else if (v.phase === 'sold') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}${v.to ? hammerHtml(v) : '<p class="ausold">No bids. Nobody wanted it.</p>'}${v.to && v.raises > 3 ? `<p class="muted center">${v.raises} bids. That one got heated.</p>` : ''}<button class="btn ghost" data-host="next">${v.n < v.of ? 'Next lot' : 'To the inspection'}</button>`;
   else if (v.phase === 'inspect') {
     const L = v.result.lines;

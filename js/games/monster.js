@@ -88,8 +88,12 @@ export function act(s, pid, a, now = Date.now()) {
     if (s.order.every(p => s.done[s.phase][p])) hostAct(s, 'next', now);
   } else if (s.phase === 'name' && a.type === 'name') {
     const m = monsters(s).find(x => x.namer === pid && !s.names[x.k]); if (!m) return s;
-    const t = String(a.text || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}<>{}\[\]\\`]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 32);
+    let t = String(a.text || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}<>{}\[\]\\`]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 32);
     if (!t || isRude(t)) return s;
+    // Two monsters with one name can't be told apart in the parade: a bot takes one nobody has used this game.
+    const same = x => (s.nameLog || []).includes(x.toLowerCase());
+    if (String(pid).startsWith('bot-') && same(t)) t = BOT_NAMES.find(x => !same(x)) || t;
+    (s.nameLog ||= []).push(t.toLowerCase());
     s.names[m.k] = { text: t };
     if (monsters(s).every(x => s.names[x.k])) toVote(s, now);
   } else if (s.phase === 'vote' && a.type === 'vote' && s.votes[pid] === undefined) {
@@ -144,7 +148,7 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
-const BOT_NAMES = ['Gary', 'Sir Wobbles', 'The Thing From Tuesday', 'Big Kevin', 'Noodle Knees', 'Captain Lumps', 'Mrs. Fangs', 'Trevor the Terrible', 'Snorkel', 'Duchess Drool'];
+const BOT_NAMES = ['Gary', 'Sir Wobbles', 'The Thing From Tuesday', 'Big Kevin', 'Noodle Knees', 'Captain Lumps', 'Mrs. Fangs', 'Trevor the Terrible', 'Snorkel', 'Duchess Drool', 'Professor Drip', 'Uncle Tentacle', 'Lady Grumble', 'Pickles', 'Count Hiccup', 'Wobbleton', 'Auntie Claw', 'Doctor Mumbles', 'Barnaby', 'Princess Stomp', 'Old Gregor', 'Toothy Steve', 'Madame Blink', 'Kevin Two', 'Lumpy Joe'];
 export function botAct(v, rnd = Math.random) {
   if (PARTS.includes(v.phase) && !v.done && rnd() < 0.2) return { type: 'draw', strokes: [...GUIDE[v.phase], ...botDoodle(rnd)] };
   if (v.phase === 'name' && v.toName && !v.named && rnd() < 0.3) return { type: 'name', text: BOT_NAMES[Math.floor(rnd() * BOT_NAMES.length)] };

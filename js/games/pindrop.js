@@ -693,12 +693,38 @@ function homeBox(w) { const R = REGIONS[w]; if (!R || w === 'world') return [0, 
 function mapDefs() { if (typeof document === 'undefined' || document.getElementById('pdworld')) return; document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="pdworld"><path class="pdland" d="${MAP.LAND}"/><path class="pdriver" d="${MAP.RIVERS || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g></defs></svg>`); }
 // wrap: also draw the world once to the left and once to the right, so a reveal can look across the date line.
 const mapSvg = (box, inside = '', cls = '', wrap = false) => (mapDefs(), `<svg class="pdmap ${cls}" data-keep="map" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="${wrap ? -1010 : -10}" y="-10" width="${wrap ? 3020 : 1020}" height="520" class="pdsea"/>${real() ? `<path class="pdgrid" transform="scale(${K} 1)" d="${GRID}"/>` : ''}<g transform="scale(${K} 1)">${wrap ? '<use href="#pdworld" x="-1000"/><use href="#pdworld" x="1000"/>' : ''}<use href="#pdworld"/></g>${inside}</svg>`);
+// On the TV the map is a picture, painted once by js/games/mapworker.js and kept, so a clock ticking, a score rising or the
+// screen resizing never paints the outlines again (24 Dec: that froze the onn box for up to a second). Where the browser
+// can't do that, it stays the drawing above.
+let painter = null, jobs = 0; const wanted = new Map(), pics = new Map();
+const canPaint = () => { if (painter !== null) return !!painter; if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof document === 'undefined') return painter = false;
+  const fail = () => { painter = false; wanted.clear(); document.dispatchEvent(new Event('cc-changed')); };
+  try { painter = new Worker(new URL('./mapworker.js', import.meta.url), { type: 'module' }); painter.onerror = fail;
+    painter.onmessage = ({ data }) => { const w = wanted.get(data.id); wanted.delete(data.id); if (!w) return; pics.set(w.key, { pic: data.pic, box: w.box }); for (const k of pics.keys()) { if (pics.size <= 3) break; if (k !== homeKey) { pics.get(k).pic.close(); pics.delete(k); } } document.querySelectorAll('canvas.pdmap').forEach(c => { if (c._want === w.key) show(c); }); };
+  } catch { painter = false; } return !!painter; };
+let homeKey = '';
+// SIDE: without the frame the map's box can be wider than the map, and the sides show what lies beside it. So the picture
+// is painted that much wider, and css crops it to the box (object-fit), whatever size the box ends up.
+const picSize = box => real() ? [1600, Math.round(1600 * box[3] / box[2])] : [2304, 640];
+const mapPic = (box, cls = '', wrap = false, [w, h] = picSize(box)) => canPaint() ? `<canvas class="pdmap ${cls}" data-keep="map" width="${w}" height="${h}" style="aspect-ratio:${(box[2] / box[3]).toFixed(4)};object-fit:cover" data-box="${box.map(n => +n.toFixed(2)).join(' ')}" data-k="${K}"${wrap ? ' data-wrap="1"' : ''} aria-hidden="true"></canvas>` : mapSvg(box, '', cls, wrap);
+function show(c) { const p = pics.get(c._want); if (!p) return; const g = c.getContext('2d'); g.drawImage(p.pic, 0, 0, c.width, c.height); c._done = true; }
+// Ask for the picture of every map just drawn. Until it lands, a close-up shows its part of the whole map, a little soft.
+function paintMaps(el) { if (!el.querySelectorAll) return; el.querySelectorAll('canvas.pdmap').forEach(c => { if (c._want) return;
+  const s = getComputedStyle(c), va = (n, d) => s.getPropertyValue(n).trim() || d, k = +c.dataset.k, b = c.dataset.box.split(' ').map(Number), px = c.height / (c.clientHeight || c.height);
+  const bw = b[3] * c.width / c.height, box = [b[0] - (bw - b[2]) / 2, b[1], bw, b[3]], home = c.closest('.pdreveal') === null;
+  const look = { sea: s.backgroundColor, land: va('--pdl', '#f3ead0'), edge: va('--pdlb', '#6b8a5a'), water: va('--pdw', '#8fd0f2'), river: va('--pdw', '#7fbfe6'), border: va('--pdb', '#7d6a45'), borderW: +va('--pdbw', 1.1), state: va('--pds', '#b3a27c'), stateW: +va('--pdsw', .5), dash: va('--pdsd', '3 2') === 'none' ? [] : [3, 2], riverW: +va('--pdrw', .7), grid: '#f3cf7a47' };
+  const job = { W: c.width, H: c.height, box, K: k, wrap: !!c.dataset.wrap, grid: real() ? GRID : '', px, look }, key = JSON.stringify([box.map(n => Math.round(n * 10)), k, look, job.wrap]);
+  c._want = key; if (home) homeKey = key;
+  if (pics.has(key)) return show(c);
+  const base = pics.get(homeKey); if (base && !home) { const B = base.box, q = base.pic, r = q.width / B[2], t = q.height / B[3]; c.getContext('2d').drawImage(q, (box[0] - B[0]) * r, (box[1] - B[1]) * t, box[2] * r, box[3] * t, 0, 0, c.width, c.height); }
+  if (![...wanted.values()].some(j => j.key === key)) { const id = ++jobs; wanted.set(id, { key, box }); painter && painter.postMessage({ ...job, id }); }
+}); }
 // Lines of latitude and longitude every 15 degrees, under the land.
 const GRID = Array.from({ length: 73 }, (_, i) => `M${((i - 24) * 1000 / 24).toFixed(1)} 0V500`).join('') + Array.from({ length: 11 }, (_, i) => `M-1000 ${((i + 1) * 500 / 12).toFixed(1)}H2000`).join('');
 // The reveal: the map on a layer of its own, with the pins in a see-through copy on top, so the pins dropping in
 // one by one repaint only the pins and not the whole world map each frame (3 Dec smoothness check: 21 fps → see BACKLOG).
 const lay = box => `<div class="pdlay" style="--ar:${(box[2] / box[3]).toFixed(3)}">`;
-const mapLayers = (box, inside, cls = '', wrap = false, over = '') => `${lay(box)}${mapSvg(box, '', cls, wrap)}<svg class="pdover" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inside}</svg>${over}</div>`;
+const mapLayers = (box, inside, cls = '', wrap = false, over = '', pic = true) => `${lay(box)}${pic ? mapPic(box, cls, wrap) : mapSvg(box, '', cls, wrap)}<svg class="pdover" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inside}</svg>${over}</div>`;
 // A box around some points, with room to spare: never tighter than `min` wide and never past the home box.
 // wrap: the points may lie past the map's left or right edge (the world drawn again there), so the box may too.
 function boxAround(points, home, wrap = false, tight = 0.26) {
@@ -736,7 +762,7 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'place') {
     h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq"><span>${v.icon}</span><div><small>${v.where0 === 'usa' ? 'Where in the United States is' : v.where0 === 'europe' ? 'Where in Europe is' : 'Where in the world is'}</small><b>${esc(v.what)}?</b></div><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
-      ${ready ? (big ? lay(home) : '') + mapSvg(home, '', v.where0 !== 'world' ? 'region' : '') + (big ? '</div>' : '') : '<div class="pdwait">Unrolling the map…</div>'}
+      ${ready ? (big ? lay(home) : '') + mapPic(home, v.where0 !== 'world' ? 'region' : '') + (big ? '</div>' : '') : '<div class="pdwait">Unrolling the map…</div>'}
       <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>
       ${twTvHtml(v.tw, false)}<p class="muted center">Drop your pin on your phone, then lock it in.</p><button class="btn ghost" data-host="next">Show the answer</button>`;
   }
@@ -770,6 +796,7 @@ export function renderTV(v, el) {
   // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} knows the world!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pd">${h}</div>${scores}</div>`;
+  paintMaps(el);
 }
 
 // The phone's map: tap to drop the pin, drag to move the map, pinch (or + and −) to zoom. The view survives redraws.
@@ -875,7 +902,7 @@ export function reel(s) {
     const [what, where, lat, lon] = ALL[m.p], W = s.where === 'world' ? wrapPoints([lon, lat], [m.at]) : { target: [lon, lat], ats: [m.at], wrap: false };
     const T = W.target, A = W.ats[0], near = m.kind === 'near', box = boxAround([T, A], home, W.wrap, near ? 0.08 : 0.26), spot = q => `left:${((X(q[0]) - box[0]) / box[2] * 100).toFixed(2)}%;top:${((Y(q[1]) - box[1]) / box[3] * 100).toFixed(2)}%`, mi = miles(m.d);
     const pin = `<i class="rpin" style="${spot(A)};${at(800)}"><img src="art/pindrop/pin-0.webp?v=1" alt=""></i><i class="rpin dart" style="${spot(T)};${at(1700)}"><img src="art/pindrop/dart.webp?v=1" alt=""></i>`;
-    const map = mapLayers(box, `<line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(T[0])}" y2="${Y(T[1])}" class="pdline"/>`, 'zoomed' + (s.where !== 'world' ? ' region' : ''), W.wrap, pin);
+    const map = mapLayers(box, `<line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(T[0])}" y2="${Y(T[1])}" class="pdline"/>`, 'zoomed' + (s.where !== 'world' ? ' region' : ''), W.wrap, pin, false);
     return { kind: 'map', ms: 4600, beats: [[800, 'pop'], [1700, 'stamp'], [2350, near ? 'cheer' : 'groan']],
       html: `${kicker(near ? 'The closest pin of the game' : 'The worst miss')}<div class="rq rin" style="${at(250)}">Where is ${esc(what)}?</div><div class="rmap" style="${at(2000)}">${map}</div>
         <div class="rside"><div class="rin" style="${at(500)}">${face(who, near ? 'happy' : 'sad')}</div><b class="rin" style="${at(500)}">${esc(who)}</b><strong class="rslam" style="${at(2300)}">${mi < 1 ? 'Dead on!' : mi.toLocaleString()}</strong><span class="rin" style="${at(2400)}">${mi < 1 ? '' : `mile${mi === 1 ? '' : 's'} away`}</span><span class="rin" style="${at(2600)}">It is in ${esc(where)}</span></div>` };

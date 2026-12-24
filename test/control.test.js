@@ -32,6 +32,9 @@ for (const n of [2, 5, 8]) for (let i = 0; i < 50; i++) { const st = G.setup(Arr
   G.hostAct(st, 'next', t2); assert.equal(st.phase, 'debrief');
   assert.equal(G.tvView(st, t2).scores.find(x => x.pid === p1).score, G.PTS.caller, 'they land when it ends');
 }
+// The end of a shift names whoever helped with the most orders; a three-way tie names nobody.
+{ const f = { players: ['a', 'b', 'c'].map(x => ({ pid: x, name: x.toUpperCase() })), busy: { a: 4, b: 2 } };
+  if (G.starOf(f).who.join() !== 'A' || G.starOf({ ...f, busy: { a: 3, b: 3, c: 3 } }) || G.starOf({ ...f, busy: {} })) { console.log('control star wrong'); process.exit(1); } }
 let fails = 0;
 for (let g = 0; g < 150; g++) {
   const n = 2 + (g % 7), pl = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

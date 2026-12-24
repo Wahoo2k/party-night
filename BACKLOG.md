@@ -8255,3 +8255,45 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - The Moon Diamond: the case file's clues and lists larger (admin look).
 - Customers too: larger inspection lines and lot tags in Going Once, the pattern in Pattern Parrot, suspects in Odd Hand Out (up to four), distances in Map Dart; the first-game tip is larger everywhere.
 - Checked: unit tests; browser tests of Warmer Colder, Face Down and Fair Point; pictures at 1280x720 and phones at 375x667. Not checked: a real TV or phone.
+
+## 24 Dec: phones that say what to do, quicker bidding wars, larger results (all-63 round, batch 4)
+- The bar at the top of the phone said "Watch the TV" while the game wanted something else. Now: Color Fetch "Your move" from GO (not only once
+  "I found it" lights up); Odd Hand Out "Your secret card" and "Talk it out"; Werewolf's day and Category Crasher's talk "Talk it out"; Inner Clock and
+  Tile Trail "Get ready"; Name Jar's next clue-giver "You're up next". Fill in the Funny no longer says "the room is still voting" while the result is on the TV.
+- Going Once: after 6 raises on one lot the count after each bid is 5 s instead of 7.5 s ("Bidding war! Quick now…"). One lot had run 45 seconds at $10 a time.
+- Rope a Point: no full-screen Time's up clip after a pull (it hid who won it, up to nine times a game); verdict names and the mic drop line larger.
+- Admin look: Draw What I Say copies, Mix-Up Monster votes and Medal Rush's players (5 to 7) larger. Crowded Floe: names, "holds" and the count that cracked it larger,
+  and the names of those who fell stay readable. Mix-Up Monster's bots never reuse a name in a game.
+- **Checked:** 118 unit test files; clock, grid, funny and imposter browser tests; phone pictures of Color Fetch and Odd Hand Out at 390x844; TV pictures. Not checked: a real TV or phone, sound.
+
+## 24 Dec: every game clearer and better paced, batch 5
+- Letter Lists and Hint Squad with bots: bots no longer say the same word as each other all the time (`apart` in `js/games/bot-brain.js`). In simulated games with 3 bots, Letter Lists boxes that score went from 21% to 53%, so games reach the target instead of running out of rounds. Hint Squad words with an echo went from 78% to about 36%.
+- Control Room: the "Shift over" screen names who helped with the most orders and quotes one order that was missed.
+- House Divided: 36 more ready-made catches (48 now); "Stuck? Give me one", time-outs and bots deal different ones to each player. Result text larger.
+- Top of the List: the climbers' names, counts and points are larger when up to six play. Deep Cut: names and depth labels a size up.
+- Double downs, every game: two that end the same way share one card, and a second card is shorter, so the answer is covered for about half as long.
+- Checked: unit tests, the browser tests for Hint Squad and Letter Lists, TV pictures at 3 to 6 players in the browser. Not checked: a real TV, a real phone, sound.
+
+## 24 Dec: play-test of all games, batch 17 (last pictures from the onn)
+- The Moon Diamond's last page: player names were dark on a dark row, so nobody could read who got what. White now, larger, in two
+  columns from six players, with the title on the paper (css/plates.css, PLATES_V 10).
+- Name Jar: the turn clock no longer touches its ring.
+- Checked on the onn: all 63 games started with ten players (or the game's most), no crashes. Name Jar did not reach its last screen in
+  11 minutes with bots; it does in the browser.
+
+## 24 Dec: Map Dart's map is painted once (TV, everyone)
+- On the onn (admin look, 8 bots) the screen froze for up to 1.1 s at a time and ran at 42 fps. Cause: the page painted 700 KB of
+  map outlines again whenever the map moved or changed size. With the map hidden: 53 fps, longest freeze 0.2 s.
+- js/games/mapworker.js now paints the map on a thread of its own; js/games/pindrop.js keeps the picture and shows that. A close-up
+  first shows its part of the whole map, a little soft, until its own picture lands. A browser that can't do this keeps the drawing.
+- Also measured on the onn (admin look, two runs) after PR 87: Nice Try lost 1.1 to 1.2 s to stalls in 50 s, was 3.1 s.
+- Checked: unit tests; text sizes and places the same as main in both looks; world, US and Europe maps look the same side by
+  side; the fallback with the worker blocked.
+- On the onn after release (50 s, 8 bots): admin look 51.0 and 50.3 fps, longest freeze 0.35 and 0.58 s (was 42 to 44 fps, 0.9 to
+  1.1 s). Customer look, one run: 53.5 fps, longest 0.2 s (was 52, 0.45 s).
+- Lob Squad on the onn with 8 bots: longest stall 0.3 s in 50 s, so nothing changed there. The 30 fps result step was with ten.
+
+## 24 Dec: a second turn each in small rooms (Tom's pick)
+- Sketch Sprint and Picture Charades: with 3 or 4 players everyone draws or acts twice (Short: still once). Reverses C133 for small rooms only.
+- How to play for Sketch Sprint no longer says "Everyone draws once": no new recording needed, the other lines are as recorded.
+- Checked: unit tests (turn counts, nobody twice running, somebody who left does not cost others their second turn) and both games' browser tests. Not checked: a real TV or phone.

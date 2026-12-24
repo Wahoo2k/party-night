@@ -18,6 +18,16 @@ export function own(v, key, make) {
   if (!memo.has(k)) { memo.set(k, make()); trim(memo, 800); }
   return memo.get(k);
 }
+// Two bots reading one short list keep saying the same thing, which costs the room in games where matches cancel. `apart`
+// picks something no bot has said yet for this key. Used up: undefined, or a repeat one time in `again` (24 Dec).
+const taken = new Map();
+export function apart(v, key, list, rnd = Math.random, again = 0.12) {
+  if (!v._seed) return any(list, rnd);   // a question about the view, not a bot answering
+  if (!taken.has(key)) { taken.set(key, new Set()); trim(taken, 200); }
+  const gone = taken.get(key), fresh = list.filter(w => !gone.has(w)), from = fresh.length ? fresh : rnd() < again ? list : [];
+  const w = from[Math.floor(rnd() * from.length)]; if (w !== undefined) gone.add(w);
+  return w;
+}
 // How good this bot is, from -0.15 (hopeless) to 0.15 (sharp), the same all night. Added to its chance of being right.
 export const skill = v => { if (!v._seed) return 0; let h = 7; for (const c of String(v._seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ((h % 101) / 100) * 0.3 - 0.15; };
 // Does this bot know the answer to this question? Decided once per question.

@@ -49,7 +49,7 @@ function brief(s, now, rnd = Math.random) {
   const cfg = SHIFTS[Math.min(s.sh, SHIFTS.length - 1)], names = shuffle([...NAMES], rnd), kinds = Object.keys(KINDS);
   s.panels = {}; let k = 0;
   for (const p of s.players) s.panels[p.pid] = Array.from({ length: cfg.controls }, (_, i) => { const kind = i === 0 ? 'switch' : i === 1 ? 'button' : kinds[Math.floor(rnd() * kinds.length)]; return { id: `c${k}`, name: names[k++ % names.length], kind, v: kind === 'switch' ? 0 : kind === 'button' ? 0 : 1 }; });
-  s.orders = {}; s.hull = 4 + s.players.length; s.maxHull = s.hull; s.shiftDone = 0; s.shiftFail = 0; s.broke = false;   // the ratings, full again each shift (hull in the code)
+  s.orders = {}; s.hull = 4 + s.players.length; s.maxHull = s.hull; s.shiftDone = 0; s.shiftFail = 0; s.busy = {}; s.broke = false;   // the ratings, full again each shift (hull in the code)
   s.phase = 'brief'; s.round++; s.deadline = now + (s.sh === 0 ? TIMES.firstBrief : TIMES.brief); // 19 Dec review: the first briefing line runs about 10.5 s
 }
 const cfgOf = s => SHIFTS[Math.min(s.sh, SHIFTS.length - 1)];
@@ -83,6 +83,7 @@ function check(s, now, rnd) {
     const c = s.panels[o.owner]?.find(x => x.id === o.id); if (!c || !met(c, o)) continue;
     s.scores[pid] += PTS.caller; s.scores[o.owner] += PTS.doer; s.shiftDone++; s.total.done++;
     s.called[pid] = (s.called[pid] || 0) + 1; s.did[o.owner] = (s.did[o.owner] || 0) + 1;
+    for (const x of [pid, o.owner]) (s.busy ||= {})[x] = (s.busy[x] || 0) + 1;
     s.log = { done: s.log.done + 1, fail: s.log.fail, last: 'done' };
     newOrder(s, pid, now, rnd);
   }
@@ -145,11 +146,18 @@ export function botAct(v, rnd = Math.random) {
   return { type: 'set', id: w.id, v: w.want };
 }
 
+// Who had a hand in the most orders this shift, called or carried out. Nobody when three or more share it.
+export function starOf(s) {
+  const n = Math.max(0, ...Object.values(s.busy || {})), who = s.players.filter(p => n && s.busy[p.pid] === n);
+  return n > 1 && who.length < 3 ? { who: who.map(p => p.name), n } : null;
+}
+
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, sh: s.sh + 1, of: s.shifts, controls: cfgOf(s).controls, hull: s.hull, maxHull: s.maxHull, done: s.shiftDone, fail: s.shiftFail, total: s.total, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), broke: !!s.broke };
   // Points wait for the end of the shift and land together. One at a time, ten players score nearly every second, and the
   // coins, bouncing faces and changing places never stopped (34 frames a second on the onn, 23 Dec).
   if (s.phase === 'shift' && s.before) v.scores = ranking({ ...s, scores: { ...s.scores, ...s.before } });
+  if (s.phase === 'debrief') { v.star = starOf(s); v.blooper = reelOf({ bloopers: (s.bloopers || []).filter(b => b.sh === s.sh) })[0] || null; }
   if (s.phase === 'over') v.reel = reelOf(s);
   if (s.phase === 'shift') v.crew = s.players.map(p => { const o = s.orders[p.pid]; return { name: p.name, n: o?.n || 0, at: o?.at || 0, ms: o?.ms || 1, target: o ? nameOf(s, o.owner) : '' }; });
   return v;
@@ -206,7 +214,7 @@ export function renderTV(v, el) {
       <div class="crcrew ${n > 8 ? 'cr5' : n <= 3 ? 'crow1' : ''}" style="--n:${n <= 3 ? n : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5};--rows:${n <= 3 ? 1 : 2}">${v.crew.map(c => `<div class="crmate"><i class="sfmini" data-face="${esc(c.name)}"></i><b>${esc(c.name)}</b><small>${c.target ? `needs ${esc(c.target)}` : ''}</small><div class="crbar"><i style="animation-duration:${c.ms}ms;animation-delay:-${barDelay(c, now)}ms" data-k="${c.n}"></i></div></div>`).join('')}</div>
       <p class="crshout">SHOUT YOUR ORDERS!</p><button class="btn ghost" data-host="next">End the shift</button>`;
   }
-  if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 && v.done ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div>${big ? `<div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(4)}</div>` : ''}<button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
+  if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 && v.done ? 'Perfect shift!' : 'Shift over'}</h2>${v.star || v.blooper ? `<div class="crnotes">${v.star ? `<p>${v.star.who.map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}<span><b>${v.star.who.map(esc).join(' & ')}</b> helped with ${v.star.n} orders${v.star.who.length > 1 ? ' each' : ''}</span></p>` : ''}${v.blooper ? `<p class="bad"><span><small>MISSED</small> “${esc(v.blooper.text)}”</span></p>` : ''}</div>` : ''}<div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div>${big ? `<div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(4)}</div>` : ''}<button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><p class="say">The crew did ${v.total.done} orders, with ${v.total.fail} bloopers on air.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cr ${big && v.phase !== 'over' ? `bare cr${v.phase} ${v.broke ? 'off' : ''}` : ''}">${h}</div>${scores}</div>`;
 }

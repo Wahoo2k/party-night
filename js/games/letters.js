@@ -5,6 +5,7 @@ import { quote } from '../reel.js';
 import { isRude } from '../names.js';
 import { line, winnerLine } from './say.js';
 import { BOT_BANK } from './letters-bank.js';
+import { apart, own } from './bot-brain.js';
 import { freshFirst, remember } from './cards.js';
 
 // The game's own stylesheet (css/letters.css) and rendered pieces (art/letters/), added once on any page that loads the game.
@@ -96,10 +97,12 @@ const BANK = {
   'A musical instrument': 'Accordion Banjo Cello Drum - Flute Guitar Harp - - Keyboard Lute Mandolin - Oboe Piano Recorder Saxophone Trumpet Whistle',
 };
 // 8 Dec (C148): every category has a bank (letters-bank.js); a bot picks at random among the answers for its letter
-// (either letter in the wild round), so two bots seldom type the same thing.
+// (either letter in the wild round), or leaves the box empty.
 const bankFor = cat => [...new Set([...(BOT_BANK[cat] || '').split(' '), ...(BANK[cat] || '').replace('Apple pie', 'Apple_pie').split(' ')].filter(w => w && w !== '-').map(w => w.replace(/_/g, ' ')))];
 export const botWords = (cat, L) => bankFor(cat).filter(w => startsWith(w, L));
-const botWord = (cat, L, rnd = Math.random) => { const ws = botWords(cat, L); return ws.length ? ws[Math.floor(rnd() * ws.length)] : ''; };
+// The bank holds one or two answers for most letters, so three bots cancelled each other in most boxes (one box in five scored)
+// and took the person's answer with them. A bot now leaves an answer another bot has used this round, nearly always (24 Dec).
+const botWord = (v, cat, round, rnd = Math.random) => apart(v, 'letters|' + round + '|' + cat, botWords(cat, v.letter), rnd) || '';
 
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -232,7 +235,8 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.done) {
-    return { type: 'answers', final: true, list: v.categories.map(c => (rnd() < 0.85 ? botWord(c, v.letter, rnd) : '')) };
+    const round = v.letter + v.categories.join();
+    return { type: 'answers', final: true, list: own(v, 'letters|' + round, () => v.categories.map(c => (rnd() < 0.85 ? botWord(v, c, round, rnd) : ''))) };   // own: the TV asks once a second
   }
   if (v.phase === 'review' && !v.vetoed) {
     const odd = (v.grid || []).flatMap((col, c) => col.filter(o => o.status === 'ok' && o.text.length <= 2).map(o => ({ c, who: o.pid })));
