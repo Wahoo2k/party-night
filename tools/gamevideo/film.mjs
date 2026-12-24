@@ -30,7 +30,8 @@ if (!script.play) await ctx.route('**/js/play.js*', async r => { const res = awa
 // A script can fix what the game deals (its fact, prompt or drawing) by changing the served game file: [file, from, to].
 const files = new Map(); for (const [file, from, to] of script.patch || []) files.set(file, [...(files.get(file) || []), [from, to]]);
 for (const [file, list] of files) await ctx.route('**/' + file + '*', async r => { const res = await r.fetch(); let t = await res.text(); for (const [from, to] of list) { if (!t.includes(from)) errs.push('patch missed in ' + file); t = t.replace(from, () => to); } await r.fulfill({ response: res, body: t }); });
-await ctx.addInitScript({ content: `window.__SEED = ${script.seed || 1}; window.__film = 1;\n` + SHIM });
+// Still pictures for the website's front page: NOFINGER=1 leaves the finger out (tools/promo/README.md).
+await ctx.addInitScript({ content: `window.__SEED = ${script.seed || 1}; window.__film = 1; window.__nofinger = ${!!process.env.NOFINGER};\n` + SHIM });
 const watch = (p, w) => { p.on('pageerror', e => errs.push(w + ' ' + e.message.slice(0, 200))); };
 const tv = await ctx.newPage(); watch(tv, 'tv');
 const OWN = JSON.stringify({ linked: true, packs: [], pass: true, admin: !!script.held, at: 1796000000000 });
@@ -94,7 +95,7 @@ await ph.evaluate(([t, bt]) => { const fix = css => css.replace(/env\(safe-area-
 await ph.fill('#name', script.me); await ph.click('#join', { timeout: 3000 }).catch(e => errs.push('join ' + e.message.slice(0, 80))); 
 await ph.evaluate(() => { const cap = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = function (id) { try { cap.call(this, id); } catch {} };   // the finger is not a real pointer
   const f = document.createElement('div'); f.id = '__fg'; f.style.cssText = 'position:fixed;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.38);border:3px solid rgba(255,255,255,.95);box-shadow:0 3px 14px rgba(0,0,0,.45);z-index:2147483647;pointer-events:none;opacity:0'; document.documentElement.append(f); let p = [195, 760], d = false;
-  window.__finger = (x, y, down) => { if (x != null) p = [x, y]; if (down != null) d = down; f.style.opacity = 1; f.style.transform = `translate(${p[0]}px,${p[1]}px) scale(${d ? 0.72 : 1})`; f.style.background = d ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.38)'; }; });
+  window.__finger = (x, y, down) => { if (x != null) p = [x, y]; if (down != null) d = down; f.style.opacity = window.__nofinger ? 0 : 1; f.style.transform = `translate(${p[0]}px,${p[1]}px) scale(${d ? 0.72 : 1})`; f.style.background = d ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.38)'; }; });
 for (let i = 0; i < 10; i++) { await stepAll(100); await new Promise(r => setTimeout(r, 40)); }
 await tv.addStyleTag({ content: '#vetobar, #joinqr, .cpods ~ p, .fpsbox, #fpsmeter, [data-host=next] { visibility: hidden !important; }' });
 await tv.evaluate(([id, others]) => { document.querySelector(`.gcard[data-game=${id}]`).click(); const h = window.__host; window.__game().meta.noBots = false; others.forEach((n, i) => h.players.push({ pid: 'bot-v' + i, name: n, bot: true })); window.__asCustomer = true; window.__changed(); }, [id, script.others]);

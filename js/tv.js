@@ -142,15 +142,15 @@ function shout(name, at = 0) {
 }
 // The new look (24 Dec, Tom: "Turn on"): the rendered scenes, titles, clips, winners' stages and highlight reels are for every TV.
 // Set LOOK_OUT to false to put customers back on the drawn look. A customer who picks Less motion, or Smooth mode "Always",
-// keeps the drawn look, and so does the website demo. ?oldlook shows it on any screen that isn't admin-linked.
+// keeps the drawn look. The website demo shows the new look too (it shows what a buyer gets). ?oldlook shows the drawn look on any screen that isn't admin-linked.
 // Still admin-linked screens only, until Tom has judged them: the crowd shouts and the rendered wipes between rounds (trialOn).
 const LOOK_OUT = true;
 // Out You Go's trapdoors are on the attorney list (22 Dec): customers keep its drawn look, and no reel, until that is settled.
 const LOOK_HOLD = new Set(['knockout']);
-const lookOut = () => LOOK_OUT && !LOOK_HOLD.has(host?.gameId) && !DEMO && !tq.has('oldlook') && smooth.mode !== 'on' && !host?.settings?.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lookOut = () => LOOK_OUT && !LOOK_HOLD.has(host?.gameId) && !tq.has('oldlook') && smooth.mode !== 'on' && !host?.settings?.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const trialOn = () => (owned().admin || tq.has('clips')) && clipsOn();
 const celebOn = () => (owned().admin || tq.has('celeb') || lookOut()) && !tq.has('noceleb');
-const clipsOn = () => (owned().admin || tq.has('clips') || lookOut()) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clipsOn = () => (owned().admin || tq.has('clips') || lookOut()) && !tq.has('noclips') && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let momEl = null;
 let lounge = null;
 let fxEl = null;
