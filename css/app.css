@@ -3181,7 +3181,7 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .shart{display:block;width:100%;height:auto;max-height:58vh}
 .shside{display:grid;gap:10px;justify-items:center;text-align:center;min-width:0}
 .shlead{margin:0;font:700 clamp(18px,calc(2.2*var(--vw,1vw)),34px)/1.2 'DM Sans',sans-serif;opacity:.8}
-.panel.sh h2.shq{margin:0;font:800 clamp(34px,calc(5*var(--vw,1vw)),84px)/1.05 Outfit,sans-serif;text-transform:capitalize}
+.panel.sh h2.shq{margin:0;font:800 clamp(34px,calc(5*var(--vw,1vw)),84px)/1.05 Outfit,sans-serif}.panel.sh h2.shq::first-letter{text-transform:uppercase}
 .shreal{width:min(100%,calc(26*var(--vw,1vw)));height:calc(7*var(--vw,1vw));min-height:56px;border-radius:18px;border:5px solid #221a3a}
 .shpicks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;width:100%}
 .shpk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;background:#f4f1e6;color:#221a3a;font:700 clamp(15px,calc(1.7*var(--vw,1vw)),26px)/1.2 'DM Sans',sans-serif;animation:rise .4s both}
@@ -7177,3 +7177,28 @@ body.world.onstage[data-game=bluff] .bestlie{background:#1c0f16e6}
 .finalcount.inplace h2{color:#ffe9a8;text-shadow:0 4px 0 #0009,0 6px 24px #000c}.finalcount.inplace .fcrow{background:#0b0d1cd9;box-shadow:inset 0 0 0 2px #ffffff1f}
 /* Crowd Pleaser with two to four people: the instructions stand beside the board (23 Dec). */
 .side .cwhat{padding:4px 6px;text-align:left}.side .cwhat .say{font-size:27px;line-height:1.2;margin:4px 0 8px}.side .cwhat .muted{font-size:20px;margin:6px 0}
+
+/* 24 Dec, gameplay round: the moment of a round reads from across the room.
+   Freeze Dance: the one word that matters fills the panel (it was 44 px on a 1280 TV). */
+body.onstage:not(.world)[data-game=freeze] .stage>.panel h2.center{font:900 calc(11*var(--vw,1vw))/1 Rubik,system-ui,sans-serif;margin:.12em 0 0;white-space:nowrap}
+body.onstage:not(.world)[data-game=freeze] .fzfloor:not(.many) .fzdancer{width:calc(8.6*var(--vw,1vw))}
+/* A to Boom: what would have saved you, under the round's result. */
+.potatostage .pcould p{margin:2px 0;font:600 1.5rem/1.25 Outfit,sans-serif;color:#d9c6a8}.potatostage .pcould b{color:#ffc83d}
+/* Nice Try: the finished board has the answers large, with who fell for each beside it instead of on a line of its own. */
+body.onstage[data-game=bluff] .yb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px}
+body.onstage[data-game=bluff] .yb .ybtext{font-size:clamp(26px,calc(2.9*var(--vw,1vw)),50px)}
+body.onstage[data-game=bluff] .yb .ybpick{margin:0;max-width:calc(17*var(--vw,1vw));justify-content:flex-end}
+body.onstage[data-game=bluff] .yb .ybtag{grid-column:1/-1;margin-top:2px;font-size:clamp(16px,calc(1.5*var(--vw,1vw)),26px)}
+.side .cwhat .crt{display:block;white-space:nowrap}
+body.world .side .cwhat{background:#0b0a16cc;border-radius:14px;padding:12px 16px}
+/* Flicker Phrase: the puzzle everybody is reading takes the room there is, tiles as large as the longest row allows. */
+body.onstage[data-game=spin] .stage{--stage-w:1440}
+body.onstage[data-game=spin] .pboard{--tw:min(calc(var(--pw,890px)/var(--n,14) - 8px),calc(300px/var(--rows,2) - 8px),92px)}body.world[data-game=spin] .pboard{--pw:790px}
+body.onstage[data-game=spin] .pboard .ptile{width:var(--tw);height:calc(var(--tw)*1.24);font-size:calc(var(--tw)*.74)}
+/* Who Said That?, two truths and a lie: the answers large, who picked each beside it, so the cards keep their size at the reveal. */
+body.onstage[data-game=whosaid] .wsstmts{max-width:1080px}
+body.onstage[data-game=whosaid] .wsst small{font-size:clamp(16px,calc(1.6*var(--vw,1vw)),26px);opacity:.75}
+body.onstage[data-game=whosaid] .wsst b{font-size:clamp(26px,calc(3.1*var(--vw,1vw)),52px);line-height:1.1}
+body.onstage[data-game=whosaid] .wsst:has(>.wsstamp){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:14px;padding-right:clamp(110px,calc(11*var(--vw,1vw)),190px)}
+body.onstage[data-game=whosaid] .wsst:has(>.wsstamp)>small{grid-column:1/-1}
+body.onstage[data-game=whosaid] .wsst .fa-voters{margin:0;max-width:calc(20*var(--vw,1vw));flex-wrap:wrap;justify-content:flex-end}

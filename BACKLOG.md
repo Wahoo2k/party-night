@@ -8221,3 +8221,14 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   "What is it?" (it said "What does it say?").
 - The boost banner fits on the TV with the player's name in ("A boost for Tom: +1 Double down!"; it was cut off).
 - test/typed.test.js. Checked: unit tests, both new phone messages at 375x667. Not checked: a real TV or phone, sound.
+
+## 24 Dec: gameplay round, the moment of a round reads from across the room
+- Freeze Dance: DANCE! and FREEZE! fill the panel (they were 44 px on a 1280 TV) and the dancers are larger.
+- Flicker Phrase: the puzzle's letters are as large as the longest row allows, about 1.3 to 1.7 times before.
+- Crowd Pleaser: what to do stands beside the board in every room size (it was two to four people only), so the board is about a quarter larger.
+- Nice Try: the finished board has the answers about half as large again, with who fell for each beside it.
+- Who Said That?, two truths and a lie: larger answers; who picked each stands beside it.
+- A to Boom: a round ends with two words for the letters nobody had ("J could have been jog or jump rope"); a player who went out sees theirs on the phone
+  (`couldSay`, s.missed, s.could).
+- Hue Knew?: "The sun in a child's drawing?" no longer has a capital on every word.
+- Checked: unit tests, browser pictures at 1280x720 in the customer look and the admin look. Not checked: a real TV.
