@@ -19,7 +19,7 @@ export const meta = {
 
 // The Host's four answers (8 Dec, C052): yes and no for the question, warmer and colder for where the room is heading.
 export const TOKENS = { yes: 'Yes', no: 'No', warmer: 'Warmer', colder: 'Colder' };
-export const REV = '2026-12-19-private';   // 19 Dec: private guesses (type 'pguess')   // the Host's phone sends the new answers
+export const REV = '2026-12-24-ask';   // 19 Dec: private guesses (type 'pguess')   // the Host's phone sends the new answers
 export const TIMES = { pick: 30000, ask: 240000, vote: 45000, end: 10000 };
 const POOL = Object.entries(WORDS).flatMap(([cat, w]) => Object.keys(w).map(word => ({ cat, word })));
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -42,6 +42,26 @@ function start(s, now, rnd) {
   s.found = null; s.votes = {}; s.result = null;
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
+
+// A question to ask out loud on every guesser's phone, the Mole's too, a different one each and new every minute
+// (24 Dec: with four minutes on the clock, rooms ran out of things to ask and quiet players never started).
+export const ASKS = {
+  Animals: ['Could you keep it as a pet?', 'Is it bigger than a person?', 'Does it live in water?', 'Can it fly?', 'Does it have fur?', 'Would you see it on a farm?', 'Is it dangerous?', 'Does it have four legs?', 'Would you see it at a zoo?', 'Does it eat meat?', 'Is it slow?'],
+  Food: ['Is it sweet?', 'Do you eat it hot?', 'Do you eat it with your hands?', 'Is it a whole meal?', 'Is it healthy?', 'Is it crunchy?', 'Would you have it for breakfast?', 'Is there cheese in it?', 'Would a kid ask for it?', 'Can you make it at home?', 'Does it grow?'],
+  Places: ['Is it indoors?', 'Do you pay to get in?', 'Would you go there on vacation?', 'Is it loud?', 'Do people work there?', 'Is there one in most towns?', 'Would kids like it?', 'Is it outdoors?', 'Could you sleep there?', 'Would you dress up for it?', 'Is it hot there?'],
+  Jobs: ['Do they wear a uniform?', 'Do they work outside?', 'Do they work with their hands?', 'Is it dangerous?', 'Do they help people?', 'Do they need years of school?', 'Would you call one to your house?', 'Do they work at night?', 'Do they use a vehicle?', 'Do kids want to be one?', 'Do they work with an audience?'],
+  Sports: ['Is there a ball?', 'Is it a team sport?', 'Do you play it indoors?', 'Do you need a racket, a bat or a stick?', 'Is it in the Olympics?', 'Do you get wet?', 'Could you do it alone?', 'Is there a lot of running?', 'Do people get hurt?', 'Do you need special shoes?', 'Is there a net?'],
+  'Around the house': ['Is it in the kitchen?', 'Does it plug in?', 'Can one person lift it?', 'Do you use it every day?', 'Is it in the bathroom?', 'Is it soft?', 'Does it make a noise?', 'Is it bigger than a chair?', 'Do you use it to clean?', 'Does it have a door?', 'Could you break it by dropping it?'],
+  Things: ['Would it fit in a pocket?', 'Does it use electricity?', 'Is it a toy?', 'Do you use it outside?', 'Is it made of metal?', 'Is it heavy?', 'Would you find one in most homes?', 'Do you use it with your hands?', 'Does it make a noise?', 'Does it move?', 'Is it expensive?'],
+  Holidays: ['Is it in winter?', 'Do you get presents?', 'Is there special food?', 'Do kids get the day off school?', 'Do you dress up?', 'Is it the same date every year?', 'Does the whole country celebrate it?', 'Is there music?', 'Are there decorations?', 'Is it about one person?', 'Do you stay up late?'],
+  Weather: ['Is it cold?', 'Is it wet?', 'Is it dangerous?', 'Would you stay home?', 'Does it make a noise?', 'Can you see it?', 'Is it windy?', 'Does it happen in summer?', 'Is it pretty?', 'Would you need an umbrella?', 'Is it over quickly?'],
+  Movies: ['Is it scary?', 'Is it for kids?', 'Is it set in the past?', 'Is there fighting?', 'Could it be a cartoon?', 'Could it happen in real life?', 'Is it set in space?', 'Is there singing?', 'Would you dress up as one?', 'Is it funny?', 'Does somebody get chased?'],
+  Music: ['Can you hold it in one hand?', 'Do you blow into it?', 'Does it have strings?', 'Do you hit it?', 'Is it loud?', 'Does it plug in?', 'Would you see it in an orchestra?', 'Do kids learn it?', 'Does it need more than one person?', 'Is it bigger than a person?', 'Is there singing?'],
+  School: ['Is it a person?', 'Is it something you carry?', 'Do kids look forward to it?', 'Is it in the classroom?', 'Does it happen every day?', 'Is it made of paper?', 'Do teachers use it?', 'Does it make you nervous?', 'Is it outside?', 'Do you do it with friends?', 'Is it a place?'],
+  Vehicles: ['Does it have wheels?', 'Does it have an engine?', 'Does it fly?', 'Does it go on water?', 'Can a kid ride it?', 'Does it carry more than two people?', 'Do you need a license?', 'Is it fast?', 'Would you see one in a city?', 'Is it for work?', 'Do you have to steer it?'],
+  Clothes: ['Do you wear it in winter?', 'Do you wear it on your feet?', 'Do you wear it to bed?', 'Is it dressy?', 'Does it have sleeves?', 'Do you wear it on your head?', 'Would you wear it at the beach?', 'Does it have buttons?', 'Do kids wear it?', 'Do you wear it in the rain?', 'Would you wear it to work?'],
+};
+const askFor = (s, pid) => { const L = ASKS[s.word?.cat] || ASKS.Things, i = s.players.filter(p => p.pid !== s.host).findIndex(p => p.pid === pid); return L[(i + 3 * (s.pmin || 0)) % L.length]; };
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const voters = s => s.players.map(p => p.pid);
@@ -152,6 +172,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'ask' && role === 'host') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.tokens = s.tokens; v.asked = s.log.length; }
   if (s.phase === 'vote') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.voted = s.votes[pid] || null; v.found = s.found; }
   if (s.phase === 'ask' && role === 'player') { const mine = s.pg?.[pid] || []; v.pg = mine.map(g => g.text); v.pgLocked = mine.some(g => g.m === s.pmin); }
+  if (s.phase === 'ask' && role !== 'host') v.ask = askFor(s, pid);
   if (s.phase === 'end') { v.early = (s.result.early || []).includes(pid); v.caught = s.result.caught; v.foundIt = s.result.found; v.mole = nameOf(s, s.mole); }
   if (s.phase === 'over') { const me = s.scores[pid]; v.place = s.players.filter(p => s.scores[p.pid] > me).length + 1; v.tied = s.players.filter(p => s.scores[p.pid] === me).length > 1; }
   return v;
@@ -187,6 +208,9 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${big ? `bare wh${v.phase}` : ''}">${big ? thermometer(v) : ''}${h}</div>${scores}</div>`;
 }
 
+// The Mole's phone says "Your move" like every other guesser's, so a glance at the bar gives nobody away (24 Dec).
+export function phoneHelp(v) { return v.phase === 'ask' && v.role === 'mole' ? { must: true, calm: true } : null; }
+const starter = v => (v.ask ? `<p class="whask"><small>One to ask</small>“${esc(v.ask)}”</p>` : '');
 let picking = false;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
@@ -194,8 +218,8 @@ export function renderPhone(v, el, send) {
   let h = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
   if (v.phase === 'pick') h += v.role === 'host' ? `<h2>You're the Host! Pick a secret word</h2><div class="opts">${v.options.map((o, i) => `<button class="opt" data-w="${i}"><b>${esc(o.word)}</b> <small class="muted">${esc(o.cat)}</small></button>`).join('')}</div>` : v.role === 'mole' ? '<div class="role mole"><h2>🤫 You are the Mole</h2><p>You\'ll see the secret word. Help the group find it, but don\'t get caught!</p></div>' : `<h2>${esc(v.host)} is picking a word…</h2><p class="say">You're a regular player. Get ready to ask questions.</p>`;
   else if (v.phase === 'ask' && v.role === 'host') h += picking ? `<h2>Who said it?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-by="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" id="back">Back</button>` : `<p class="muted">Secret word</p><div class="tcard2"><div class="tword">${esc(v.word)}</div></div><div class="whbtns">${Object.entries(TOKENS).map(([k, label]) => `<button class="wht ${k}" data-t="${k}">${label}</button>`).join('')}</div><button class="btn" id="got">🎉 Someone said it!</button>`;
-  else if (v.phase === 'ask' && v.role === 'mole') h += `<div class="role mole"><h2>🤫 Mole</h2><p>The word is <b>${esc(v.word)}</b>. Nudge the group toward it, but blend in!</p></div>`;
-  else if (v.phase === 'ask') h += `<h2>Ask ${esc(v.host)} questions!</h2><p class="say">Category: <b>${esc(v.cat)}</b>. Yes-or-no questions, out loud.</p><div class="whpg"><p><b>🔒 Secret guess</b> · one a minute, +1 if you're right before anyone says it</p>${v.pgLocked ? `<p class="muted">Locked in. A new guess opens next minute.</p>` : `<form id="pgf"><input id="pgt" maxlength="24" autocomplete="off" placeholder="Your guess…"><button class="btn" type="submit">Lock it</button></form>`}${v.pg?.length ? `<p class="muted small">So far: ${v.pg.map(esc).join(', ')}</p>` : ''}</div>`;
+  else if (v.phase === 'ask' && v.role === 'mole') h += `<div class="role mole"><h2>🤫 Mole</h2><p>The word is <b>${esc(v.word)}</b>. Nudge the group toward it, but blend in!</p></div>${starter(v)}`;
+  else if (v.phase === 'ask') h += `<h2>Ask ${esc(v.host)} questions!</h2><p class="say">Category: <b>${esc(v.cat)}</b>. Yes-or-no questions, out loud.</p>${starter(v)}<div class="whpg"><p><b>🔒 Secret guess</b> · one a minute, +1 if you're right before anyone says it</p>${v.pgLocked ? `<p class="muted">Locked in. A new guess opens next minute.</p>` : `<form id="pgf"><input id="pgt" maxlength="24" autocomplete="off" placeholder="Your guess…"><button class="btn" type="submit">Lock it</button></form>`}${v.pg?.length ? `<p class="muted small">So far: ${v.pg.map(esc).join(', ')}</p>` : ''}</div>`;
   else if (v.phase === 'vote') h += v.voted ? '<h2>Vote in!</h2>' : `<h2>Who was the Mole?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'end') h += `<h2>${v.role === 'mole' ? (v.caught ? 'You got caught!' : v.foundIt ? 'You got away with it!' : 'Nobody found it…') : v.caught ? 'Mole caught!' : v.foundIt ? `${esc(v.mole)} fooled you!` : "Time's up!"}</h2><p class="say">The word was <b>${esc(v.word)}</b>.</p>${v.early ? '<p class="win">🔒 Your secret guess was right! +1</p>' : ''}`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2>`;

@@ -87,6 +87,18 @@ function keepLocal(c, text) {
 // A real answer for a test or demo player: the bots' own short lists first, then the big lists once they are in.
 const botPick = (c, letter, used, rnd) => botWord(c, letter, used, rnd) || (() => { const pool = (LISTS?.get(c) || []).filter(w => w[0].toUpperCase() === letter && !used.includes(w.toLowerCase())); return pool.length ? pool[Math.floor(rnd() * pool.length)] : null; })();
 
+// What would have saved them (24 Dec): two answers for a letter that went off, shown once the round is over. From the bots' short
+// lists first, then the big ones; none for a category where anything goes, or a letter with nothing listed.
+export function couldSay(c, letter, used = []) {
+  if (OPEN.has(c)) return [];
+  const said = new Set(used.map(compact)), out = [];
+  for (const w of [...(knownWords(c) || []), ...(LISTS?.get(c) || [])]) {
+    const k = compact(w); if (!k || k[0].toUpperCase() !== letter || w.length > 18 || said.has(k)) continue;
+    said.add(k); out.push(w); if (out.length === 2) break;
+  }
+  return out;
+}
+
 export const meta = {
   id: 'potato',
   name: 'A to Boom',
@@ -226,7 +238,7 @@ function ready(s, now, rnd) {
   const order = shuffle(s.players.map(p => p.pid), rnd);
   if (order.length >= LANES_AT) { s.lanes = [0, 1].map(k => freshLane({ k, phase: 'wait', round: 0, deadline: 0 }, order.filter((_, i) => i % 2 === k))); s.order = order; s.alive = [...order]; }
   else { delete s.lanes; freshLane(s, order); }
-  s.survivor = null; s.survivors = []; s.out = null; ocClear(s);
+  s.survivor = null; s.survivors = []; s.out = null; s.missed = {}; s.could = []; ocClear(s);
   s.phase = 'ready'; s.round++; s.deadline = now + (s.r ? TIMES.ready : TIMES.firstReady); // 19 Dec review: the rules line runs about 15 s
 }
 const holder = L => L.alive[L.turn % L.alive.length];
@@ -269,7 +281,7 @@ function settle(s, L, now) {
 function boom(s, L, now) {
   const pid = holder(L);
   ocSettle(s, [pid], L.since ?? now, CALL, (p, n) => { s.scores[p] += n; });
-  L.out = { pid, letter: LETTERS[L.li % 26] }; s.outs[pid]++; L.lb++;
+  L.out = { pid, letter: LETTERS[L.li % 26] }; (s.missed ||= {})[pid] = L.out.letter; s.outs[pid]++; L.lb++;
   L.alive = L.alive.filter(p => p !== pid);
   if (L.turn >= L.alive.length) L.turn = 0;   // the next player in order takes the same letter
   L.phase = 'boom'; L.round++; L.deadline = now + TIMES.boom; event(s, L, 'boom');
@@ -297,6 +309,8 @@ function endRound(s, now) {
     if (L.survivor) (s.reel ||= []).push({ kind: 'last', c: s.cats[s.r], pid: L.survivor, n, out: L.order.filter(p => p !== L.survivor) }); }
   s.survivors = lanesOf(s).map(L => L.survivor).filter(Boolean);
   s.survivor = s.lanes ? s.survivors[0] || null : s.survivor;
+  const words = lanesOf(s).flatMap(L => L.words.filter(x => !x.struck)), used = words.map(x => x.text);
+  s.could = [...new Set(Object.values(s.missed || {}))].map(l => ({ L: l, w: couldSay(cat(s), l, used), got: words.some(x => x.L === l) })).filter(x => x.w.length);
   s.phase = 'roundEnd'; s.round++; s.deadline = now + TIMES.roundEnd;
 }
 // One lane's clock ran out (or the host pressed on).
@@ -432,7 +446,7 @@ function laneView(s, L) {
 export function tvView(s, now = Date.now()) {
   const one = laneView(s, s.lanes ? s.lanes[0] : s);
   return {
-    ...one, phase: s.phase, r: s.r + 1, of: s.cats.length, cat: cat(s),
+    ...one, phase: s.phase, ...(s.phase === 'roundEnd' ? { could: (s.could || []).filter(x => !x.got).slice(-2) } : {}), r: s.r + 1, of: s.cats.length, cat: cat(s),
     ...(s.lanes ? { lanes: s.lanes.map(L => laneView(s, L)), order: s.lanes.flatMap(L => laneView(s, L).order), survivors: (s.survivors || []).map(p => nameOf(s, p)), survivor: s.phase === 'roundEnd' ? (s.survivors || []).map(p => nameOf(s, p)).join(' & ') || null : null, out: null } : {}),
     scores: ranking(s).map(r => ({ name: r.name, score: r.score })), eventId: s.eventId, pts: pointsFor(one.li),
   };
@@ -461,6 +475,7 @@ export function phoneView(s, pid, now = Date.now()) {
     ...(s.lanes ? { k: L.k, two: true, done: L.phase === 'done' } : {}),
   };
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'roundEnd' && s.missed?.[pid]) v.could = (s.could || []).find(x => x.L === s.missed[pid]) || null;
   if (calling(s) && !openOf(s).includes(pid)) v.oc = ocPhone(s, pid, openOf(s), q => nameOf(s, q), CALL, 'Call it: who goes boom next?');
   if (v.oc && !lanesOf(s).some(L => L.phase === 'boom')) v.oc.lastRight = false;   // "You called it!" shows while the boom is on screen
   if (isBot(pid) && v.holding) v.held = (now - L.since) / 1000;
@@ -511,7 +526,7 @@ export function renderTV(v, el) {
   if (v.phase === 'check' && v.check) h = `<p class="pkick">${esc(v.cat)}</p><div class="pcheck"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b><h2>Does it fit?</h2><p class="say">Everyone else: vote on your phone. <span class="pcheckn">${v.check.in} of ${v.check.of} in</span></p></div>${ladder}${seats}`;
   if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><div class="pkout"><i class="pkscorch"></i><span class="kostamp">Out</span><div class="kocard"><i class="ipbig" data-face="${esc(v.out.name)}"></i><b>${esc(v.out.name)}</b></div></div><h2>${v.out.word ? `“${esc(v.out.word)}” doesn't fit. ` : ''}${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2>${calledHtml(v.out.called)}</div>${ladder}${seats}`;
   // The round's result in beats (js/ui.js resultBeat): the survivor large, the line, then +500 before it lands on the chip.
-  if (v.phase === 'roundEnd') h = `${v.survivor ? resultBeat({ kick: v.cat, who: v.survivors?.length ? v.survivors : v.survivor, line: v.survivors?.length > 1 ? 'Last ones standing!' : 'Last one standing!', pts: SURVIVE }) : `<p class="pkick">${esc(v.cat)}</p><h1 class="win">All the way to Z!</h1>`}${v.lanes ? '' : ladder + words}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'roundEnd') h = `${v.survivor ? resultBeat({ kick: v.cat, who: v.survivors?.length ? v.survivors : v.survivor, line: v.survivors?.length > 1 ? 'Last ones standing!' : 'Last one standing!', pts: SURVIVE }) : `<p class="pkick">${esc(v.cat)}</p><h1 class="win">All the way to Z!</h1>`}${v.lanes ? '' : ladder + words}${v.could?.length ? `<div class="pcould" data-beat="4">${v.could.map(x => `<p>${x.L} could have been <b>${x.w.map(esc).join('</b> or <b>')}</b></p>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h1 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} wins`))}</h1>${ladder}`;
   const scores = `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   el.innerHTML = `<div class="stage potatostage ${v.phase}"><div class="panel">${h}</div>${scores}</div>`;
@@ -565,7 +580,7 @@ export function renderPhone(v, el, send) {
     else if (v.check.voted) h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>${v.check.voted === 'yes' ? '✓ You said it fits' : '✗ You said it doesn\'t fit'}</h2><p class="say">Waiting for the others.</p>`;
     else h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>Does it fit?</h2>${pick2([{ d: 'data-fit="1"', pic: 'tick', t: 'Fits', tone: 'good' }, { d: 'data-fit="0"', pic: 'cross', t: 'Doesn\'t fit', tone: 'bad' }])}`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>${v.outWord ? `<p class="say">The room said “${esc(v.outWord)}” doesn't fit.</p>` : ''}${ocHtml(v.oc)}`;
-  else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
+  else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>${v.could ? `<p class="say">You went out on ${v.could.L}. ${v.could.w.map(w => `“${esc(w)}”`).join(' or ')} would have saved you.</p>` : ''}`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   clearInterval(phoneTimer);

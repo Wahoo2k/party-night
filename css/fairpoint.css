@@ -36,19 +36,20 @@ body[data-game=fairpoint]:not(.phone),.pvbox[data-game=fairpoint],.ring[data-gam
 .fpline.lost{opacity:.62;transition:opacity .5s}
 /* The votes: each voter's character drops into the pile under the side they picked. */
 .fppile{display:grid;gap:6px;border-top:2px dashed #e9dcc044;padding-top:8px}
-.fptag{display:flex;align-items:center;gap:8px;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px)/1 Outfit,sans-serif;color:var(--dim)}
+.fptag{display:flex;align-items:center;gap:8px;font:800 clamp(18px,calc(2*var(--vw,1vw)),36px)/1 Outfit,sans-serif;color:var(--dim)}
 .fptag b{font:400 clamp(24px,calc(2.8*var(--vw,1vw)),50px)/1 Anton,Impact,sans-serif;color:#fff}
-.fpfaces{display:flex;flex-wrap:wrap;gap:6px;min-height:clamp(30px,calc(3*var(--vw,1vw)),52px)}
+.fpfaces{display:flex;flex-wrap:wrap;gap:6px;min-height:clamp(40px,calc(4*var(--vw,1vw)),70px)}
 .fpvote{animation:fpland .45s cubic-bezier(.3,1.7,.5,1) both}
 @keyframes fpland{0%{transform:translateY(-60px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
-.fpwho{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 clamp(16px,calc(1.7*var(--vw,1vw)),30px)/1.1 Outfit,sans-serif}
+.fpwho{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 clamp(20px,calc(2.1*var(--vw,1vw)),38px)/1.1 Outfit,sans-serif}
 .fpwho em{font:900 clamp(20px,calc(2.3*var(--vw,1vw)),42px)/1 Rubik,Outfit,sans-serif;font-style:normal;color:#8ff0c0}
 .fpdd{font:700 clamp(12px,calc(1.2*var(--vw,1vw)),22px)/1 Outfit,sans-serif;padding:4px 10px;border-radius:99px;background:#ffffff1a}
 .fpdd.ok{color:#8ff0c0}.fpdd.no{color:#ff8fa0}
 /* The stamp: red ink, slammed across the middle once the votes are in. */
 .fpstamp{position:absolute;left:50%;top:46%;z-index:3;font:400 clamp(34px,calc(4.6*var(--vw,1vw)),86px)/1 Anton,Impact,sans-serif;font-style:normal;letter-spacing:.04em;color:#e2483d;border:.08em solid currentColor;border-radius:.12em;padding:.06em .3em;background:#f3ead7e8;transform:translate(-50%,-50%) rotate(-8deg);white-space:nowrap;pointer-events:none;animation:fpstamp .42s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 10px 30px #0008}
-.fpstamp.oncard{left:auto;top:auto;right:-2%;bottom:8%;transform:rotate(-8deg);font-size:clamp(26px,calc(3.2*var(--vw,1vw)),60px);animation-name:fpstamp2}
-.fpstamp.split{top:-2%}
+.fpstamp.oncard{left:auto;top:auto;right:-2%;bottom:-16%;transform:rotate(-8deg);font-size:clamp(26px,calc(3.2*var(--vw,1vw)),60px);animation-name:fpstamp2}
+.fpline.fc .fpstamp.oncard{right:auto;left:0}
+.fpstamp.split{top:72%}
 .fpstamp.nope{color:#2f5fd0}.fpstamp.split{color:#7a6a3a}
 @keyframes fpstamp{0%{transform:translate(-50%,-50%) rotate(-8deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1);opacity:1}}
 .fpafter{min-height:1.3em}

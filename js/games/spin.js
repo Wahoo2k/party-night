@@ -622,7 +622,7 @@ export function renderTV(v, el) {
   // were blue, then the tiles turned and only then the money went up). Each tile turns over, then its money flies;
   // the chips change once the last coin has landed.
   const doneAt = plan ? plan.total + TURN_PAUSE + Math.max(0, n - 1) * TURN_MS + 600 + 900 : 0;
-  const boardHtml = `<div class="pboard neon" data-owntime data-dingsound="flicker" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''}>${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
+  const boardHtml = `<div class="pboard neon" data-owntime data-dingsound="flicker" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''} style="--n:${Math.max(6, ...v.rows.map(r => r.length))};--rows:${v.rows.length}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   // Each chip: total points (banked plus this puzzle) and, under it, this puzzle's points on its own (flag 130). In a
   // reveal the puzzle line shows what the player had and swaps to the new amount when the letters are done.

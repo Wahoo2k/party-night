@@ -8234,3 +8234,24 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   drawn before the screen is covered, 0.45 to 0.75 s to cover, 1.3 to 1.6 s in all); no holes at 1920x1080, 1024x768 and 2560x1080
   (tools/wipefilm.mjs CHECK=1). Not checked: a real TV (the onn), sound by ear.
 - Speed on this Mac slowed 6 times: 60 frames a second in four of them; Nice Try an even 30, which its own screen showed before the wipe too (cause not found).
+## 24 Dec: gameplay round, the moment of a round reads from across the room
+- Freeze Dance: DANCE! and FREEZE! fill the panel (they were 44 px on a 1280 TV) and the dancers are larger.
+- Flicker Phrase: the puzzle's letters are as large as the longest row allows, about 1.3 to 1.7 times before.
+- Crowd Pleaser: what to do stands beside the board in every room size (it was two to four people only), so the board is about a quarter larger.
+- Nice Try: the finished board has the answers about half as large again, with who fell for each beside it.
+- Who Said That?, two truths and a lie: larger answers; who picked each stands beside it.
+- A to Boom: a round ends with two words for the letters nobody had ("J could have been jog or jump rope"); a player who went out sees theirs on the phone
+  (`couldSay`, s.missed, s.could).
+- Hue Knew?: "The sun in a child's drawing?" no longer has a capital on every word.
+- Checked: unit tests, browser pictures at 1280x720 in the customer look and the admin look. Not checked: a real TV.
+
+## 24 Dec: gameplay round, batch 3 (less waiting, clearer results)
+- Warmer Colder: every guesser's phone, the Mole's too, holds a question to ask out loud, a different one each and new every minute (`ASKS`, 14 categories).
+  The Mole's phone now says "Your move" and buzzes like everyone else's: before, its silence and "Watch the TV" bar could give the Mole away.
+- Top of the List: with three or more playing, once one climber is left the clock drops to 15 s and the TV names them (it could be 50 s of watching).
+- Face Down: while the room decides who to call, each seat says the claim in words ("says 2 Kings"); it was a small number in the corner. Result tags larger.
+- Somewhere Between: the clue is the biggest thing on the TV, the clock steps down (admin look).
+- Fair Point: votes and faces larger; the verdict stamp no longer covers the points or the opinion.
+- The Moon Diamond: the case file's clues and lists larger (admin look).
+- Customers too: larger inspection lines and lot tags in Going Once, the pattern in Pattern Parrot, suspects in Odd Hand Out (up to four), distances in Map Dart; the first-game tip is larger everywhere.
+- Checked: unit tests; browser tests of Warmer Colder, Face Down and Fair Point; pictures at 1280x720 and phones at 375x667. Not checked: a real TV or phone.

@@ -20,7 +20,7 @@ export const meta = {
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const STRIKES = 3, FINAL = 2;
-export const TIMES = { type: 60000, step: 1300, result: 6000 };
+export const TIMES = { last: 15000, type: 60000, step: 1300, result: 6000 };
 export const worth = k => 50 + 50 * (k + 1);   // floor 1 (top) 100 … floor 10 550
 
 // Loose matching: case, accents, spaces and "the" don't matter; one slip in a longer word is fine.
@@ -59,7 +59,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 }
 const L = s => LISTS[s.lists[s.i]];
 const last = s => s.i === s.lists.length - 1;
-function begin(s, now) { s.phase = 'type'; s.found = {}; s.misses = {}; s.done = {}; s.log = {}; s.step = 0; s.result = null; s.round++; s.deadline = now + TIMES.type; }
+function begin(s, now) { s.phase = 'type'; s.found = {}; s.misses = {}; s.done = {}; s.log = {}; s.solo = null; s.step = 0; s.result = null; s.round++; s.deadline = now + TIMES.type; }
 const finders = (s, k) => s.players.filter(p => (s.found[p.pid] || []).includes(k)).map(p => p.pid);
 function toReveal(s, now) {
   const k2 = last(s) ? FINAL : 1, gain = Object.fromEntries(s.players.map(p => [p.pid, 0]));
@@ -88,7 +88,10 @@ export function act(s, pid, a, now = Date.now()) {
     else { s.misses[pid] = (s.misses[pid] || 0) + 1; log.push({ t, ok: false }); }
     if (log.length > 14) log.shift();
   } else return s;
-  if (s.players.every(p => out(s, p.pid))) toReveal(s, now);
+  if (s.players.every(p => out(s, p.pid))) { toReveal(s, now); return s; }
+  // One climber left: fifteen seconds more, not the whole clock (24 Dec: up to 50 s of everyone else watching).
+  const left = s.players.filter(p => !out(s, p.pid));
+  if (s.players.length > 2 && left.length === 1 && !s.solo) { s.solo = left[0].pid; s.deadline = Math.min(s.deadline, now + TIMES.last); }
   return s;
 }
 export function hostAct(s, a, now = Date.now()) {
@@ -141,6 +144,7 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const l = L(s), v = { phase: s.phase, n: s.i + 1, of: s.lists.length, double: last(s), title: l.title, hint: l.hint, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'type') {
+    if (s.solo) v.solo = s.players.find(p => p.pid === s.solo)?.name;
     v.floors = Array.from({ length: 10 }, (_, k) => finders(s, k).length);   // how many found each floor: no answers yet
     v.players = s.players.map(p => ({ name: p.name, found: (s.found[p.pid] || []).length, misses: s.misses[p.pid] || 0, out: out(s, p.pid) }));
   }
@@ -155,6 +159,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const l = L(s), v = { phase: s.phase, n: s.i + 1, of: s.lists.length, title: l.title, hint: l.hint, double: last(s), score: s.scores[pid], mine: s.found[pid] || [], misses: s.misses[pid] || 0, out: out(s, pid), log: s.log[pid] || [] };
+  if (s.phase === 'type' && s.solo === pid) v.solo = true;
   v.myAnswers = v.mine.map(k => ({ k, a: l.items[k][0] }));   // only what this player found themselves
   if (l.items.every(x => /^[\d,]+$/.test(x[0]))) v.num = true;   // a list of numbers gets the number keypad (Nice Try's flag 148, carried over 14 Dec)
   if (s.phase === 'type' && String(pid).startsWith('bot-')) v._items = l.items.map(x => x[0]);
@@ -173,7 +178,7 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'type') {
     h = `${head}<div class="twrow">${tower(k => `<div class="twfloor ${v.floors[k] ? 'lit' : ''}" data-pop="${v.floors[k] ? `tw${v.n}-${k}-${v.floors[k]}` : ''}"><b>${k + 1}</b><span>${v.floors[k] ? `found by ${v.floors[k]}` : ''}</span></div>`)}
-      <div class="twside"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><div class="twplayers">${v.players.map(p => `<div class="${p.out ? 'out' : ''}"><i class="sfmini" data-face="${esc(p.name)}"></i><span>${esc(p.name)}</span><b>${p.found}</b><em>${'✕'.repeat(p.misses)}${'·'.repeat(Math.max(0, 3 - p.misses))}</em></div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Stop the clock</button>`;
+      <div class="twside"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p>${v.solo ? `<p class="say twsolo"><b>${esc(v.solo)}</b> is the last climber!</p>` : ''}<div class="twplayers">${v.players.map(p => `<div class="${p.out ? 'out' : ''}"><i class="sfmini" data-face="${esc(p.name)}"></i><span>${esc(p.name)}</span><b>${p.found}</b><em>${'✕'.repeat(p.misses)}${'·'.repeat(Math.max(0, 3 - p.misses))}</em></div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Stop the clock</button>`;
   }
   if (v.phase === 'reveal' || v.phase === 'result') {
     h = `${head}<div class="twrow">${tower(k => { const f = v.floors[k]; return f ? `<div class="twfloor open ${f.who.length ? 'got' : 'miss'} ${f.now ? 'now' : ''} ${f.who.length === 1 && v.scores.length > 1 ? 'solo' : ''}"><b>${k + 1}</b><span>${esc(f.a)}</span><div class="twwho">${f.who.slice(0, 8).map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}${f.who.length > 8 ? `<small>+${f.who.length - 8}</small>` : ''}</div><em>${f.who.length ? `${f.who.length === 1 && v.scores.length > 1 ? '×2 ' : ''}${f.pts}` : 'nobody'}</em></div>` : `<div class="twfloor dark"><b>${k + 1}</b><span></span></div>`; })}
@@ -193,7 +198,7 @@ export function renderPhone(v, el, send) {
     const lastLog = v.log[v.log.length - 1];
     el.innerHTML = `<p class="muted">List ${v.n} of ${v.of} · ${esc(v.hint)}</p><p class="tq small">${esc(v.title)}</p>
       <form id="twf" class="twform"><input id="twi" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="numeric" placeholder="Type a number…"' : 'autocapitalize="words" placeholder="Type an answer…"'} value="${esc(typed.t)}"><button class="btn">Go</button></form>
-      <p class="twlast ${lastLog ? (lastLog.ok ? 'ok' : 'no') : ''}">${lastLog ? (lastLog.again ? `“${esc(lastLog.t)}”: you have that one` : lastLog.ok ? `✓ “${esc(lastLog.t)}” is up there!` : `✕ “${esc(lastLog.t)}” isn't on the list`) : 'Three wrong guesses and you\'re out.'}</p>
+      <p class="twlast ${lastLog ? (lastLog.ok ? 'ok' : 'no') : ''}">${lastLog ? (lastLog.again ? `“${esc(lastLog.t)}”: you have that one` : lastLog.ok ? `✓ “${esc(lastLog.t)}” is up there!` : `✕ “${esc(lastLog.t)}” isn't on the list`) : v.solo ? 'Last one climbing: 15 seconds!' : 'Three wrong guesses and you\'re out.'}</p>
       ${strikes}${mine}<button class="linkbtn" id="twdone">I'm out of ideas</button>`;
     const f = el.querySelector('#twf'), i = el.querySelector('#twi');
     // The keyboard stays up between guesses and while the screen redraws (same as the typed guesses elsewhere).
