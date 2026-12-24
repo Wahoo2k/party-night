@@ -8305,7 +8305,7 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - The clip timing counts for the admin page still come from admin-linked screens only, so nothing new is collected from customers.
 - tools/reelshots.mjs takes CUSTOMER=1; test/reel-e2e.mjs checks that a customer gets a reel in Nice Try, none in Out You Go and none with Less motion.
 - A remote screen (📺 Show TV, watch.html) gets no clips, so it lost the title and round cards: the TV now sends it the drawn card with the same words when a clip starts. It keeps the drawn look (no rendered place), and now loads the styles of games that keep them in a file of their own (Hands Up's seesaw was unstyled there since 22 Dec, for everyone).
-- Checked: unit tests; the browser tests; 16 whole games as a customer with five players (title to next-game vote, no page errors); every customer game's reel and winner screen at 1280x720; the remote screen next to the TV in three games. test/moments-e2e.mjs (the sad face in Inner Clock) fails with the old look too, so it is not from this. test/voice-e2e.mjs too. Not checked: the customer look on a real TV today, a real phone, sound by ear.
+- Checked: unit tests; the browser tests; 16 whole games as a customer with five players (title to next-game vote, no page errors); every customer game's reel and winner screen at 1280x720; the remote screen next to the TV in three games. test/moments-e2e.mjs and test/voice-e2e.mjs failed with the old look too: the tests were out of date, not the games (see below). Not checked: the customer look on a real TV today, a real phone, sound by ear.
 ## 24 Dec: one more real choice in eleven games (Tom picked all 11 from the strategy list)
 - Face Down: three liar calls a game each, shown on the phone and at each seat; "I believe everyone" is free.
 - GOAT Toss: before each toss after your first in a turn, throw three goats or only two (safer, smaller).
@@ -8322,3 +8322,7 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Tried in simulations first: Face Down, GOAT Toss, Deep Cut, Top of the List, Letter Lists, Sort It Out, Rock Paper, Lob Squad. Not simulated: Tile Trail, Sketch Sprint, Somewhere Between.
 - Checked: unit tests; browser tests of the games touched that have one; every phone screen at 375x667 with ten players (nothing scrolls); whole games of all 11 with six players in the browser.
   Not checked: a real TV, a real phone, sound, real people.
+
+## 24 Dec: two browser tests brought up to date (no change to the games)
+- test/moments-e2e.mjs looked for the words "avatar sad" in the picture's address, but in Smooth mode faces are baked into plain pictures. The sad face does show.
+- test/voice-e2e.mjs clicked a game card that now sits below the screen, and listened for clips the sound engine now plays itself. The recorded lines do play, and never a player's name.
