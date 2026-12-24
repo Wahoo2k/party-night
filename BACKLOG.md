@@ -8183,3 +8183,6 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   score in the light is readable to its edge. Mystery: the clock clears the paper clip.
 - Played in the browser with the fewest players each allows, 32 games: all reached the end, no page errors. Pull It Off:
   test/dares-e2e.mjs passes. Not checked: a real phone, sound. The onn pass of all games is still running.
+
+## 23 Dec: host lines for four unreleased games
+- Medal Rush, Bump Off, Bridge Out and Slow Getaway: 160 silent lines added to the recording list (Tom picked "Four games now"; Groan Town and Lob Squad wait for the credits on 27 Dec).
