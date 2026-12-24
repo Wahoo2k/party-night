@@ -8185,4 +8185,4 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   test/dares-e2e.mjs passes. Not checked: a real phone, sound. The onn pass of all games is still running.
 
 ## 23 Dec: host lines for four unreleased games
-- Medal Rush, Bump Off, Bridge Out and Slow Getaway: 160 silent lines added to the recording list (Tom picked "Four games now"; Groan Town and Lob Squad wait for the credits on 27 Dec).
+- Medal Rush, Bump Off, Bridge Out and Slow Getaway: 160 silent lines recorded, none failed, 2,117 credits (about 0.44 a character) (Tom picked "Four games now"; Groan Town and Lob Squad wait for the credits on 27 Dec).
