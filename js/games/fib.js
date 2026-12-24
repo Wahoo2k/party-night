@@ -71,6 +71,9 @@ export function hostAct(s, a, now = Date.now()) {
   return s;
 }
 export function tick(s, now = Date.now()) {
+  // The first statement is read when it comes up, after the welcome and the countdown (the clock, and so this tick, wait
+  // for those). It used to follow the welcome while the TV still said "First statement coming up" (24 Dec).
+  if (s.phase === 'ask' && s.n === 1 && !s.read) { s.read = true; s.lastEvent = 'read'; s.eventId = (s.eventId || 0) + 1; return s; }
   // The reveal in order (review 7 Dec): the answer cards, then a drumroll, then the verdict with the host's line. The
   // shared shell moves settleAt later by the time the cards take, so the drumroll starts as the cards finish.
   if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) {
@@ -91,7 +94,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 export function narration(s) {
   if (s.phase === 'ask') {
     const lead = s.n === 1 ? 'Welcome to Real or Rubbish! True or false? Keep getting them right to build a streak.' : twSayAsk(s) ? twSayAsk(s) : s.n === s.max ? 'Last one. Streaks still count.' : say(['Next one.', 'Try this.', 'How about this one?', 'Here we go.', 'True or false?'], s.n);
-    return `${lead} ${STATEMENTS[s.q][0]}`;
+    return s.n === 1 ? lead : `${lead} ${STATEMENTS[s.q][0]}`;   // the first one is read by cueEvent 'read'
   }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
@@ -103,6 +106,7 @@ function verdictLine(s) {
   return `${verdict} ${note}${twSayReveal(s) ? ' ' + twSayReveal(s) : ''}${got.length > 2 && !right ? ' Nobody got that one.' : got.length > 2 && right === got.length ? ' Too easy.' : ''}`;
 }
 export function cueEvent(s) {
+  if (s.phase === 'ask' && s.lastEvent === 'read' && s.n === 1) return { id: s.eventId, say: STATEMENTS[s.q][0] };
   if (s.phase !== 'reveal' || !s.eventId) return null;
   if (s.lastEvent === 'drum' && !s.settled) return { id: s.eventId, sound: 'drumroll' };
   if (s.lastEvent === 'settle' && s.settled) return { id: s.eventId, say: verdictLine(s) };

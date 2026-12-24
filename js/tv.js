@@ -763,7 +763,7 @@ function runCallouts(v) {
   });
   co.timers.push(setTimeout(() => { co.box?.remove(); co.box = null; document.body.classList.remove('calling'); document.dispatchEvent(new CustomEvent('cc-callout-end')); }, plan.total + 200));
   co.tick = setInterval(() => { holdScores(); if (!co.box) clearInterval(co.tick); }, 60);   // the chips count up as coins land
-  sendViews();
+  setTimeout(sendViews, 0);   // after this draw has held the scores back (holdScores): sent from here, every phone had the result under the first card (24 Dec)
 }
 
 // Design rules 2 and 3 (see DESIGN.md), for every game at once.
@@ -791,13 +791,13 @@ function holdScores() {
   if (changed.length && !ss.until) {
     // A reveal that runs to its own plan says how long it takes (data-scorewait, ms): Flicker Phrase's letters light up call by
     // call, and the scores used to land after 2.6 s, before most of them (Tom's flag 128, 5 Dec).
-    const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const els = [...app.querySelectorAll('[data-beat]')], last = els.find(e => +e.dataset.beat === Math.max(...els.map(x => +x.dataset.beat || 1)) && e.hasAttribute('data-spot')); return els.length ? beatSpan(els) + (last ? spotHold(last) - 400 : 500) : 2600; })() : 0;
+    const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return coLeft() + own; const els = [...app.querySelectorAll('[data-beat]')], last = els.find(e => +e.dataset.beat === Math.max(...els.map(x => +x.dataset.beat || 1)) && e.hasAttribute('data-spot')); return els.length ? coLeft() + beatSpan(els) + (last ? spotHold(last) - 400 : 500) : 2600; })() : 0;   // the beats start after any answer cards: without coLeft() a phone named who said it before the TV did (Who Said That?, 24 Dec)
     // Something on screen is still moving (GOAT Toss's goats in the air: a view's busyUntil), or a title card covers the
     // screen: the points wait for it, in any phase (review 7 Dec: the chips and "takes the lead" came before the goats landed).
     let busy = 0; try { const bu = +game().tvView(host.state, now)?.busyUntil || 0; if (bu > now) busy = bu - now + 400; } catch {}
     if (document.querySelector('.tcard')) busy = Math.max(busy, 2600);
     ss.until = now + Math.max(wait, busy, coLeft() ? coLeft() + 900 : 0);
-    if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, ss.until - now + 30);
+    if (ss.until > now) { phoneHold = ss.until; heldPhase = host.state.phase; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, ss.until - now + 30);
       // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
       // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Flicker Phrase's Solve it
       // looked live and did nothing; Tom, 6 Dec).
@@ -889,7 +889,7 @@ function flashLead(name) {
   const el = document.createElement('div'); el.className = 'leadflag'; el.innerHTML = '<b></b> takes the lead!'; el.querySelector('b').textContent = name;
   document.body.append(el); setTimeout(() => el.remove(), 2600);
 }
-let phoneHold = 0; window.__ss = () => ({ ...scoreShow, now: Date.now(), phoneHold });
+let phoneHold = 0, heldPhase = ''; window.__ss = () => ({ ...scoreShow, now: Date.now(), phoneHold });
 window.__st = () => host.state;   // tests and screenshots read the phase
 window.__sent = pid => sentN[pid];   // tests compare it with the phone's window.__view()
 // A game that moves its own players between updates (Pie Panic) asks for a full update when something only it saw
@@ -1516,6 +1516,8 @@ const remotePid = () => (host.settings.remote === false ? null : host.players.fi
 
 function sendViews(force) {
   if (!room) return;
+  // Next pressed in the middle of a reveal: the phones are needed for the next question, so nothing holds them back.
+  { const ph = host.state?.phase; if (phoneHold && ph && ph !== heldPhase && ph !== 'over' && !REVEALISH.test(ph)) phoneHold = 0; }
   if (!force && phoneHold && Date.now() < phoneHold && !host.paused) return;   // a reveal is still playing on the TV: phones hear the outcome when it has finished
   try { trackScores(); } catch (e) { reportFault(e); }
   if (kidBoosted) { kidBoosted = false; setTimeout(changed, 30); }   // the TV shows the kid bonus too

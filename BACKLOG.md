@@ -8348,3 +8348,13 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   Anything over 22 letters is small now (`toast` in js/play.js, `.ptoast.long` in css/app.css). Scores stay big.
 - `tools/gamevideo`: a corner camera, `finish` in a script, and a player's failing script no longer stops the filmed phone.
 - Checked: both fixes in the filmed pictures (390 wide phone page, TV page). No real phone.
+
+## 24 Dec: three fixes found while filming the videos
+- Real or Rubbish: the host read the first statement while the TV still said "First statement coming up…". It is read when it comes up
+  now, after the welcome and the countdown (`tick` and `cueEvent` 'read' in js/games/fib.js).
+- Who Said That?: phones had the result under the first answer card, before the TV showed who it was. `runCallouts` (js/tv.js) sent the
+  phones their screens before the scores were held back, in every game that turns answer cards (Trivia Board, Somewhere Between, Closest
+  Wins…). Phones hear it now when the TV's reveal has played, cards included; pressing Next in the middle of a reveal lets them go at once.
+- Pull It Off: the box in the TV's corner is sized to the screen (its text is nearly twice as big on a 1920-wide TV) and covers a score chip or two while a claim is open, css/app.css `#sidebox`.
+- Checked: whole games of Real or Rubbish, Who Said That?, Trivia Board, Somewhere Between and the stopwatch game, TV beside phone at each step, and Pull It Off
+  filmed again. No real TV or phone.
