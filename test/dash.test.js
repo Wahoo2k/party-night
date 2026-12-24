@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import * as G from '../js/games/dash.js';
 assert.equal(new Set(G.WORDS).size, G.WORDS.length); assert.ok(G.WORDS.length >= 150);
-assert.equal(G.judge('Cats', 'cat'), 'right'); assert.equal(G.judge('ice-cream!', 'ice cream'), 'right'); assert.equal(G.judge('girafe', 'giraffe'), 'close'); assert.equal(G.judge('dog', 'cat'), 'wrong'); assert.equal(G.judge('soccer', 'soccer ball'), 'close'); assert.equal(G.judge('', 'cat'), 'wrong');
+assert.equal(G.judge('Cats', 'cat'), 'right'); assert.equal(G.judge('ice-cream!', 'ice cream'), 'right'); assert.equal(G.judge('girafe', 'giraffe'), 'close'); assert.equal(G.judge('dog', 'cat'), 'wrong'); assert.equal(G.judge('polar', 'polar bear'), 'close'); assert.equal(G.judge('', 'cat'), 'wrong');
 assert.equal(G.pointsAt(0), 300); assert.equal(G.pointsAt(G.TIMES.draw), 100); assert.ok(G.pointsAt(35000) < 300 && G.pointsAt(35000) > 100);
 assert.equal(G.hint('ice cream', 0).join(''), '___ _____'); assert.equal(G.hint('giraffe', 0.6).filter(c => c !== '_').length, 1); assert.equal(G.hint('giraffe', 0.8).filter(c => c !== '_').length, 2);
 for (let g = 0; g < 150; g++) {
@@ -37,4 +37,8 @@ G.tick(s, t + 73000); assert.equal(G.phoneView(s, art).pts, 100); assert.equal(G
   const b0 = s.scores[guessers[0]];
   G.hostAct(s, 'next', t + 5000); assert.equal(s.result.all, false); assert.deepEqual(s.result.betWon, [guessers[0]]);
   assert.equal(s.scores[guessers[0]] - b0, s.got[guessers[0]].pts + G.BET); }
+// 24 Dec: another everyday name for the same thing is right, and the four choices never hold two right answers.
+for (const [g, w] of [['bike', 'bicycle'], ['Plane', 'airplane'], ['TV', 'television'], ['burgers', 'hamburger'], ['sofa', 'couch'], ['rubber duck', 'bathtub duck']]) assert.equal(G.judge(g, w), 'right', g);
+for (const w of Object.keys(G.ALSO)) assert.ok(G.WORDS.includes(w), w);
+for (const w of G.WORDS) { const s = G.setup(ps); s.choices = [w, w, w]; G.act(s, s.order[0], { type: 'word', i: 0 }); assert.equal(new Set(s.four).size, 4, w); assert.equal(s.four.filter(x => G.judge(x, w) === 'right').length, 1, w); }
 console.log('ok dash');

@@ -63,8 +63,27 @@ function near(a, b) {   // one letter out (added, missing or wrong), for words l
   while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
   return d + (a.length - i) + (b.length - j) <= 1;
 }
+// Another everyday name for the same thing is right too (24 Dec: "bike" for bicycle was a flat no, and "plane" for airplane
+// said "check your spelling").
+export const ALSO = {
+  bicycle: ['bike', 'push bike'], television: ['tv', 'telly'], airplane: ['plane', 'aeroplane', 'jet'], hamburger: ['burger', 'cheeseburger'], donut: ['doughnut'],
+  'soccer ball': ['soccer', 'football'], 'french fries': ['fries', 'chips'], couch: ['sofa', 'settee'], fridge: ['refrigerator'], motorcycle: ['motorbike'],
+  phone: ['telephone', 'cell phone', 'smartphone', 'mobile', 'mobile phone', 'iphone'], rabbit: ['bunny', 'bunny rabbit'], pajamas: ['pyjamas', 'pjs'],
+  'fire truck': ['fire engine'], 'ladder truck': ['fire truck', 'fire engine'], 'bathtub duck': ['rubber duck', 'rubber ducky', 'bath duck', 'rubber duckie'], bathtub: ['bath', 'tub'],
+  toilet: ['potty', 'loo'], boat: ['ship'], taxi: ['cab', 'taxi cab'], barbecue: ['bbq', 'barbeque', 'grill'], lawnmower: ['mower'], dinosaur: ['dino', 't rex', 'tyrannosaurus'],
+  lightning: ['lightning bolt', 'thunderbolt'], 'flip-flops': ['sandals'], sneakers: ['running shoes', 'tennis shoes', 'trainers'], glasses: ['eyeglasses', 'spectacles', 'specs'],
+  suitcase: ['luggage'], popsicle: ['ice pop', 'ice lolly'], lollipop: ['sucker', 'lolly'], money: ['cash', 'dollar', 'dollar bill'], 'treasure chest': ['treasure', 'chest'],
+  'magic wand': ['wand'], 'light bulb': ['bulb'], flashlight: ['torch'], 'spider web': ['web', 'cobweb'], mailbox: ['letterbox', 'post box'], 'teddy bear': ['teddy'],
+  "jack-o'-lantern": ['pumpkin', 'carved pumpkin', 'halloween pumpkin'], hippo: ['hippopotamus'], rhino: ['rhinoceros'], sled: ['sleigh', 'toboggan'], tornado: ['twister', 'cyclone'],
+  'gingerbread man': ['gingerbread', 'gingerbread cookie'], 'fishing rod': ['fishing pole'], stairs: ['staircase', 'steps'], crocodile: ['alligator', 'croc', 'gator'], turtle: ['tortoise'],
+  'roller skates': ['skates', 'rollerskate', 'rollerblades'], jeans: ['pants', 'trousers'], mittens: ['gloves'], glove: ['mitten'], watch: ['wristwatch'], seesaw: ['teeter totter'],
+  carousel: ['merry go round'], canoe: ['kayak'], vampire: ['dracula'], elevator: ['lift'], garage: ['car garage'], ladybug: ['ladybird'], microphone: ['mic'], 'ferris wheel': ['big wheel'],
+  boot: ['wellies'], 'ice cream': ['ice cream cone'], cupcake: ['muffin'], skeleton: ['bones'], beach: ['seaside'], sword: ['blade'], picnic: ['picnic basket'], stocking: ['christmas stocking'],
+  'magnet': ['horseshoe magnet'], envelope: ['letter', 'mail'], bee: ['bumblebee', 'honeybee'], moon: ['crescent moon', 'crescent'], comet: ['shooting star', 'meteor'], spaghetti: ['pasta', 'noodles'],
+  noodles: ['ramen', 'spaghetti'], coffee: ['coffee cup'], medal: ['gold medal'], island: ['desert island'], leaf: ['maple leaf'], cannon: ['canon'], saw: ['hand saw'], broom: ['broomstick'],
+};
 // 'right', 'close' or 'wrong'
-export function judge(guess, word) { const g = norm(guess), w = norm(word); if (!g) return 'wrong'; if (g === w || stem(g) === stem(w)) return 'right'; return near(g, w) || (g.length >= 4 && (w.includes(g) || g.includes(w))) ? 'close' : 'wrong'; }
+export function judge(guess, word) { const g = norm(guess), w = norm(word); if (!g) return 'wrong'; if (g === w || stem(g) === stem(w) || (ALSO[word] || []).some(x => stem(x) === stem(g))) return 'right'; return near(g, w) || (g.length >= 4 && (w.includes(g) || g.includes(w))) ? 'close' : 'wrong'; }
 // Points for a right guess: 300 at the start, falling to 100 as the time runs out.
 export const pointsAt = (ms, total = TIMES.draw) => 100 + Math.round(200 * Math.max(0, 1 - ms / total) / 10) * 10;
 export const ARTIST_EACH = 50;
@@ -104,9 +123,12 @@ function toPick(s, now) {
 function toDraw(s, now, word) {
   s.word = word; s.phase = 'draw'; s.round++; s.startAt = now; s.deadline = now + (s.drawMs || TIMES.draw);
   // Picture choices (review 19 Dec, Tom's pick): after CHOICE_AT, anyone still guessing may pick from four words instead
-  // of typing, for half points, one pick. Three other words, taken from the word list by a hash of this word.
+  // of typing, for half points, one pick. Three other words from near it in the list, which is grouped by kind, so a cat is
+  // offered with other animals (24 Dec: "cat, passport, volcano, yoga" gave it away). Never another name for the same thing.
   let h = 0; for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const others = []; for (let k = 1; others.length < 3 && k < 40; k++) { const w = WORDS[(h + k * 97) % WORDS.length]; if (w !== word && !others.includes(w)) others.push(w); }
+  const at = WORDS.indexOf(word), others = [], ring = []; for (let k = 1; k <= 24; k++) ring.push(at + k, at - k);
+  const near8 = ring.map(i => WORDS[i]).filter(w => w && judge(w, word) === 'wrong' && judge(word, w) === 'wrong').slice(0, 8);
+  for (let k = 0; others.length < 3 && near8.length; k++) others.push(near8.splice((h >> (k * 4)) % near8.length, 1)[0]);
   const four = [word, ...others]; s.four = four.map((w, i) => [w, (h >> (i * 3)) & 7]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   s.fourOpen = false; s.picked4 = {};
 }
@@ -314,7 +336,7 @@ export function renderPhone(v, el, send) {
   // redraw only when a guess has come back, so typing is never interrupted
   if (el.querySelector('#ddf') && typed.tries === v.tries && !!el.querySelector('.ddfour') === !!v.four) return;
   typed.tries = v.tries;
-  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check your spelling.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p>${v.four ? `<div class="ddfour"><p class="muted small">Stuck? Pick one for half points (one try)</p><div class="opts">${v.four.map((w, i) => `<button class="opt" data-four="${i}">${esc(w)}</button>`).join('')}</div></div>` : ''}`;
+  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check the spelling, or say the whole name.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p>${v.four ? `<div class="ddfour"><p class="muted small">Stuck? Pick one for half points (one try)</p><div class="opts">${v.four.map((w, i) => `<button class="opt" data-four="${i}">${esc(w)}</button>`).join('')}</div></div>` : ''}`;
   el.querySelectorAll('[data-four]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-four]').forEach(x => (x.disabled = true)); send({ type: 'pick4', i: +b.dataset.four }); }));
   const f = el.querySelector('#ddf'), inp = f.querySelector('#ddi'); inp.oninput = () => { typed.text = inp.value; }; inp.focus();
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; typed.text = ''; inp.value = ''; send({ type: 'guess', text: t }); };

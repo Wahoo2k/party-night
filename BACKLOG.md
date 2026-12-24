@@ -8186,3 +8186,18 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 
 ## 23 Dec: host lines for four unreleased games
 - Medal Rush, Bump Off, Bridge Out and Slow Getaway: 160 silent lines recorded, none failed, 2,117 credits (about 0.44 a character) (Tom picked "Four games now"; Groan Town and Lob Squad wait for the credits on 27 Dec).
+
+## 24 Dec: gameplay round on the customer games that score lowest for fun
+- Noise Complaint: three hands in four held no sound that said anything about the secret (six random ones out of 130). js/games/sound-fit.js lists
+  the sounds that suit each of the 565 situations; every hand, swapped ones included, now holds at least as many as the round asks for, the more telling ones
+  first (a scream fits everything). Short in about 1 hand in 100, all in Mash-ups or big rooms. A new situation needs its line there (test/sound.test.js).
+- Noise Complaint: when everybody had guessed, the answer came up before the second sound was heard; the noise now plays to its end. After the answer it
+  plays once more (3.9 s in, 1.8 s apart), so each noise takes about 2 s longer, the Mash-up 4 s. A bot picks fitting sounds four times in five.
+- Sketch Sprint: another everyday name counts ("bike", "plane", "TV", "sofa", "rubber duck": `ALSO`). The four choices after 20 s are words of the same kind
+  (cat: giraffe, bird, penguin) in place of any words, which gave the answer away.
+- GOAT Toss with three or more: "Need" on the phone counts the score to beat once somebody has banked past 120 (it said 0). The TV says who has it and marks
+  who could win by banking; the bank button says when it takes the lead. How the goats landed was 12 px on a 1280 TV, now 15 to 20 as seen; three
+  players fill the row.
+- Asked Tom: a second turn each in Sketch Sprint and Picture Charades with 3 or 4 players (reverses C133 for small rooms).
+- Checked: unit tests, whole four-player games in the browser as a customer with two phones (375x667, 360x740 or 390x844), GOAT Toss's new lines at 3, 4 and 9 players. Not checked:
+  a real TV or phone, sound by ear, whether people find the hands easier.

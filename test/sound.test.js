@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import * as G from '../js/games/sound.js';
 import { CARDS, PROMPTS } from '../js/games/sound-bank.js';
+import { fitsOf, FIT_LINES } from '../js/games/sound-fit.js';
 assert.equal(new Set(CARDS.map(c => c[0])).size, CARDS.length); CARDS.forEach(c => assert.ok(/^(guess|noise)-[a-z]+$/.test(c[0]) && c[1] && c[2], c[0]));
 assert.equal(new Set(PROMPTS).size, PROMPTS.length);
 for (let g = 0; g < 150; g++) {
@@ -23,9 +24,21 @@ ps.forEach(p => G.act(s, p.pid, { type: 'pick', cards: s.hands[p.pid].slice(0, 2
 const maker = s.order[0], right = s.options.indexOf(s.secret[maker]), others = ps.map(p => p.pid).filter(p => p !== maker);
 G.act(s, maker, { type: 'guess', i: right }, t); assert.equal(s.guesses[maker], undefined);              // not your own
 G.act(s, others[0], { type: 'guess', i: right }, t); G.act(s, others[1], { type: 'guess', i: (right + 1) % 4 }, t);
+assert.equal(s.phase, 'guess', 'the noise plays to its end first'); G.tick(s, t + G.listenMs(s) + 50);
 assert.equal(s.phase, 'show');
 assert.equal(s.scores[others[0]], G.GUESS_PTS); assert.equal(s.scores[others[1]], 0); assert.equal(s.scores[maker], G.MAKER_PTS);
 { const s2 = G.setup(ps); s2.n = s2.max; assert.equal(G.need(s2), 3); }
+// 24 Dec: every situation has sounds that fit, and every hand, swapped hands included, holds enough of them.
+{
+  assert.equal(FIT_LINES, PROMPTS.length); PROMPTS.forEach((p, i) => assert.ok(fitsOf(i).length >= 5 && fitsOf(i).every(c => CARDS[c]), p));
+  const fit = (s, p) => s.hands[p].filter(c => fitsOf(s.secret[p]).includes(c)).length; let low = 0, n = 0; const by = [0, 0, 0, 0];
+  for (let g = 0; g < 400; g++) {
+    const ps = Array.from({ length: 3 + (g % 8) }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), s = G.setup(ps); if (g % 3 === 0) { s.n = s.max - 1; s.phase = 'show'; s.at = s.order.length; ps.forEach(p => (s.picks[p.pid] = [])); G.hostAct(s, 'next', Date.now()); assert.equal(G.need(s), 3); }
+    for (const p of ps) { n++; if (fit(s, p.pid) < G.need(s)) low++; if (g % 2) { G.act(s, p.pid, { type: 'swap' }); n++; if (fit(s, p.pid) < G.need(s)) { low++; by[fit(s, p.pid)]++; } } }
+    const held = Object.values(s.hands).flat(); assert.equal(new Set(held).size, held.length, 'a sound is in one hand only'); assert.ok(Object.values(s.hands).every(h => h.length === G.HAND)); assert.ok(!held.some(c => s.deck.includes(c)), 'nor in the deck');
+  }
+  assert.ok(low / n < 0.05, `${low} of ${n} hands could not say it`); console.log('hands short of fitting sounds', low, 'of', n, by.join());
+}
 console.log('ok sound');
 
 // 9 Dec (Tom): 3 rounds by default, Long 4, Short 1; only the last is the Mash-up.

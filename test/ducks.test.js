@@ -103,3 +103,13 @@ console.log('games ok, fails', fails, 'avg turns/game', (turns / 2000).toFixed(1
 console.log('twists ok', { bust: !!e.last.bust });
 }
 process.exit(fails ? 1 : 0);
+
+// 24 Dec: once somebody has banked past the target, everyone still in needs one more than they have.
+{
+  const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p })), s = G.setup(ps); const t = Date.now();
+  s.scores = { a: 130, b: 90, c: 20 }; s.tg.round = 5; s.tg.wave = 2; s.tg.step = 'wave'; s.tg.pens.a.state = 'banked'; s.tg.pens.b.pts = 40; s.tg.pens.c.pts = 30;
+  assert.equal(G.phoneView(s, 'b', t).target, 131); assert.deepEqual(G.tvView(s, t).beat, { names: ['a'], score: 130 }); assert.equal(G.tvView(s, t).pens.find(p => p.name === 'b').canWin, false);
+  s.tg.pens.b.pts = 41; assert.equal(G.tvView(s, t).pens.find(p => p.name === 'b').canWin, true);
+  s.scores.a = 100; assert.equal(G.phoneView(s, 'b', t).target, G.TARGET); assert.equal(G.tvView(s, t).beat, null);
+  console.log('ok the score to beat');
+}

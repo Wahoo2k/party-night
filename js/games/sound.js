@@ -11,6 +11,7 @@ import { winnerLine, winnerSay } from './say.js';
 import { rec } from '../recorded.js';
 import { voterFaces } from '../reveal.js';
 import { CARDS, PROMPTS } from './sound-bank.js';
+import { fitsOf, telling } from './sound-fit.js';
 import { freshFirst, remember } from './cards.js';
 
 export const meta = {
@@ -23,7 +24,8 @@ export const meta = {
 };
 
 export const REV = '2026-12-05-guess';
-export const TIMES = { pick: 40000, intro: 2500, second: 3200, guess: 12000, show: 6800 };   // show: the reveal's beats (about 3.6 s), then a moment to laugh
+export const TIMES = { pick: 40000, intro: 2500, second: 3200, guess: 12000, show: 6800, replay: 3900, again: 1800 };   // show: the reveal's beats (about 3.6 s), then the noise once more, now that everyone knows (24 Dec)
+export const showMs = s => Math.max(TIMES.show, TIMES.replay + (need(s) - 1) * TIMES.again + 3000);
 export const HAND = 6, GUESS_PTS = 100, MAKER_PTS = 100, OPTIONS = 4;
 export const need = s => (s.n >= s.max && s.max > 1 ? 3 : 2);
 const mult = s => (s.n >= s.max && s.max > 1 ? 2 : 1);
@@ -49,14 +51,32 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 }
 function draw(s, rnd) { if (!s.deck.length) { const held = new Set(Object.values(s.hands).flat()); s.deck = shuffle(available().filter(i => !held.has(i)), rnd); } return s.deck.pop(); }
 function prompt(s, rnd) { if (!s.pool.length) s.pool = freshFirst(PROMPTS.map((_, i) => i), s.usedPrompts, rnd).reverse(); const k = s.pool.pop(); if (s.usedPrompts) s.usedPrompts = remember(s.usedPrompts, [k], PROMPTS.length); return k; }
+// Every hand can say something about its secret: at least as many telling sounds as the round asks for (24 Dec: of six
+// random sounds out of 130, three hands in four held none). The rest stay random. `not`: sounds just handed back.
+function suit(s, pid, rnd, not = [], trade = false) {
+  const h = s.hands[pid], fits = fitsOf(s.secret[pid]), ok = new Set(available()), taken = new Set(Object.values(s.hands).flat());
+  const want = telling(s.secret[pid], rnd).filter(c => ok.has(c) && !taken.has(c)).sort((a, b) => not.includes(a) - not.includes(b));   // handed-back ones only when nothing else fits
+  while (h.filter(c => fits.includes(c)).length < need(s) && want.length) {
+    const out = h.findIndex(c => !fits.includes(c)), c = want.shift(), at = s.deck.indexOf(c); if (out < 0) break;
+    if (at >= 0) s.deck.splice(at, 1); s.deck.unshift(h[out]); h[out] = c;
+  }
+  // Still short: trade for one that is only filler in somebody else's hand (while dealing, before anyone has looked).
+  if (trade) for (const c of telling(s.secret[pid], rnd)) {
+    if (h.filter(x => fits.includes(x)).length >= need(s)) break;
+    const q = s.players.map(p => p.pid).find(x => x !== pid && s.hands[x].includes(c) && !fitsOf(s.secret[x]).includes(c)), out = h.findIndex(x => !fits.includes(x));
+    if (q !== undefined && out >= 0) { s.hands[q][s.hands[q].indexOf(c)] = h[out]; h[out] = c; }
+  }
+  shuffle(h, rnd);
+}
 function ask(s, now, rnd) {
   awayRound(s); s.n++; s.picks = {}; s.secret = {}; s.order = []; s.at = 0; s.result = null;
   s.players.forEach(({ pid }) => { s.secret[pid] = prompt(s, rnd); const h = s.hands[pid]; while (h.length < HAND) { const c = draw(s, rnd); if (c === undefined) break; h.push(c); } });
+  s.players.forEach(({ pid }) => suit(s, pid, rnd, [], true));
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
 function toGuess(s, now, rnd) {
   const made = s.players.map(p => p.pid).filter(pid => s.picks[pid] || !away(s, pid));   // nobody guesses a noise from somebody who walked away
-  s.players.forEach(({ pid }) => { if (!s.picks[pid]) s.picks[pid] = s.hands[pid].slice(0, need(s)); });
+  s.players.forEach(({ pid }) => { if (!s.picks[pid]) { const f = fitsOf(s.secret[pid]); s.picks[pid] = [...s.hands[pid]].sort((a, b) => f.includes(b) - f.includes(a)).slice(0, need(s)); } });
   s.order = shuffle(made, rnd); s.at = 0;
   startGuess(s, now, rnd);
 }
@@ -84,7 +104,7 @@ function show(s, now) {
   const before = { ...s.scores }; s.players.forEach(p => (s.scores[p.pid] += got[p.pid]));
   s.result = { pid, right, hits, got, before };
   (s.reel ||= []).push({ by: pid, q: s.secret[pid], cards: s.picks[pid].slice(), hits, of: s.players.length - 1 });   // for the highlight reel
-  s.phase = 'show'; s.round++; s.deadline = now + TIMES.show;
+  s.phase = 'show'; s.round++; s.deadline = now + showMs(s);
 }
 function after(s, now, rnd) {
   if (s.at + 1 < s.order.length) { s.at++; return startGuess(s, now, rnd); }
@@ -102,11 +122,12 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   } else if (s.phase === 'pick' && a.type === 'swap' && !s.picks[pid] && s.swapped[pid] !== s.n) {
     s.swapped[pid] = s.n; const old = s.hands[pid]; s.hands[pid] = [];
     while (s.hands[pid].length < HAND) { const c = draw(s, rnd); if (c === undefined) break; s.hands[pid].push(c); }
-    s.deck.unshift(...old);
+    suit(s, pid, rnd, old); s.deck.unshift(...old.filter(c => !s.hands[pid].includes(c)));
   } else if (s.phase === 'guess' && a.type === 'guess' && s.guesses[pid] === undefined && pid !== s.order[s.at]) {
     const i = Number(a.i); if (!Number.isInteger(i) || i < 0 || i >= s.options.length) return s;
     s.guesses[pid] = i;
-    if (s.players.every(p => p.pid === s.order[s.at] || s.guesses[p.pid] !== undefined)) show(s, now);
+    // A quick room had the answer up before the second sound was heard: the noise always plays to its end (24 Dec).
+    if (s.players.every(p => p.pid === s.order[s.at] || s.guesses[p.pid] !== undefined)) { const heardAt = (s.listenAt || 0) + listenMs(s); if (now >= heardAt) show(s, now); else s.deadline = heardAt; }
   }
   return s;
 }
@@ -142,7 +163,7 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'pick' && !v.picked && v.hand) { const h = shuffle(v.hand.map(c => c.id), rnd); return { type: 'pick', cards: h.slice(0, v.need || 2) }; }
+  if (v.phase === 'pick' && !v.picked && v.hand) { const h = shuffle(v.hand.map(c => c.id), rnd); if (v._fit && rnd() < 0.8) h.sort((a, b) => v._fit.includes(b) - v._fit.includes(a)); return { type: 'pick', cards: h.slice(0, v.need || 2) }; }
   if (v.phase === 'guess' && !v.mine && v.guess === null && v.options) return { type: 'guess', i: v._right !== undefined && rnd() < 0.45 ? v._right : Math.floor(rnd() * v.options.length) };
   return null;
 }
@@ -165,7 +186,7 @@ export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, n: s.n, max: s.max, final: s.n >= s.max && s.max > 1, need: need(s), score: s.scores[pid] };
   if (s.phase === 'over') { { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); } return v; }
-  if (s.phase === 'pick') { v.secret = PROMPTS[s.secret[pid]]; v.canSwap = s.swapped[pid] !== s.n; v.hand = s.hands[pid].map(card).map(({ file, ...c }) => c); v.picked = s.picks[pid] ? s.picks[pid].map(i => CARDS[i][1]) : null; }
+  if (s.phase === 'pick') { v.secret = PROMPTS[s.secret[pid]]; v.canSwap = s.swapped[pid] !== s.n; v.hand = s.hands[pid].map(card).map(({ file, ...c }) => c); v.picked = s.picks[pid] ? s.picks[pid].map(i => CARDS[i][1]) : null; if (String(pid).startsWith('bot-')) v._fit = fitsOf(s.secret[pid]); }
   if (s.phase === 'guess' || s.phase === 'show') {
     const maker = s.order[s.at]; v.mine = maker === pid; v.at = s.at; v.count = s.order.length; v.options = s.options.map(k => PROMPTS[k]);
     if (s.phase === 'guess') { v.guess = s.guesses[pid] ?? null; if (String(pid).startsWith('bot-')) v._right = s.options.indexOf(s.secret[maker]); }
@@ -174,13 +195,14 @@ export function phoneView(s, pid) {
   return v;
 }
 
-// The TV is the speaker: each pair plays first sound, then second. The winning pair plays once more on the reveal.
+// The TV is the speaker: each pair plays first sound, then second. After the answer it plays once more, closer together: now
+// everyone knows what it was, which is when it is funny.
 let heard = { key: '', timers: [] };
-function playPair(key, files, startIn) {
+function playPair(key, files, startIn, gap = TIMES.second) {
   if (heard.key === key) return;
   heard.timers.forEach(clearTimeout); heard = { key, timers: [] };
   if (!key) return;
-  import('../sfx.js').then(m => files.forEach((f, i) => heard.timers.push(setTimeout(() => { if (heard.key === key) { m.play(f); document.querySelector(`.nccard[data-i="${i}"]`)?.classList.add('on'); } }, Math.max(0, startIn) + i * TIMES.second)))).catch(() => {});
+  import('../sfx.js').then(m => files.forEach((f, i) => heard.timers.push(setTimeout(() => { if (heard.key === key) { m.play(f); const c = document.querySelector(`.nccard[data-i="${i}"]`); if (c?.classList.contains('on')) { c.classList.remove('on'); void c.offsetWidth; } c?.classList.add('on'); } }, Math.max(0, startIn) + i * gap)))).catch(() => {});
 }
 // The right answer's own sound lands with its beat (js/tv.js shows data-beat 1 at 0.9 s), once per noise.
 let sndKey = '';
@@ -204,7 +226,7 @@ export function renderTV(v, el) {
     // the guesses' faces slam onto the options, then the right one lights up (beat 1), whose noise it was (beat 2) and
     // the points (beat 3). The panel keeps the guessing screen's size.
     const opts = `<div class="ncopts" ${!guessing ? 'data-beat="1" data-beat-class="lit"' : ''}>${v.options.map((o, i) => `<div class="ncoption ${!guessing && i === v.right ? 'isright' : ''}"><em>${L[i]}</em><span>${esc(o)}</span>${!guessing ? voterFaces(v.byOpt[i], '0.3s') : ''}</div>`).join('')}</div>`;
-    if (!guessing) revealSound(`s${v.n}.${v.at}`, v.hits);
+    if (!guessing) { revealSound(`s${v.n}.${v.at}`, v.hits); setTimeout(() => playPair(`s${v.n}.${v.at}`, v.combo.cards.map(c => c.file), TIMES.replay, TIMES.again), 0); }
     const res = guessing ? '' : `<div class="ncres"><span class="ncby" data-beat="2"><i class="ncface" data-face="${esc(v.maker)}"></i><span>It was <b>${esc(v.maker)}</b>'s noise</span></span><b class="ncpts ${v.hits ? '' : 'none'}" data-beat="3">${v.hits ? `${v.hits} got it · +${v.makerGot}` : 'Nobody got it'}</b></div>`;
     h = `${head}<p class="ncwho">${guessing ? 'What is going on here?' : 'What was going on?'}</p>${pairHtml(v.combo, true, guessing ? start : 0)}${opts}${guessing ? `<p class="muted center">Guess on your phone <span class="clock small">${v.left}</span></p>${roster}<button class="btn ghost" data-host="next">Show the answer</button>` : `${res}<button class="btn ghost" data-host="next">Next</button>`}`;
   }
@@ -220,7 +242,7 @@ export function renderPhone(v, el, send) {
     if (v.picked) { el.innerHTML = `<p class="muted">Your secret</p><h2 class="ncpq">${esc(v.secret)}</h2><h2>Locked in</h2><p class="say">${v.picked.map(esc).join(' <b>+</b> ')}</p><p class="muted">Keep it secret. Everyone will guess what it was.</p>`; return; }
     const key = 'n' + v.n; if (chosen.key !== key) chosen = { key, cards: [] };
     chosen.cards = chosen.cards.filter(c => v.hand.some(h => h.id === c));
-    el.innerHTML = `<p class="muted">${v.final ? '🎛️ Mash-up · three sounds · double points' : 'Your secret situation · two sounds, in order'}</p><h2 class="ncpq">🤫 ${esc(v.secret)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === v.need ? '' : 'disabled'}>${chosen.cards.length === v.need ? 'Use these' : `Pick ${v.need - chosen.cards.length} more`}</button>${v.canSwap ? '<button class="btn ghost small" id="ncswap">🔄 New sounds (once a round)</button>' : ''}<p class="muted small nchint">Make it guessable: you score for everyone who gets it.</p>`;
+    el.innerHTML = `<p class="muted">${v.final ? '🎛️ Mash-up · three sounds · double points' : 'Your secret situation · two sounds, in order'}</p><h2 class="ncpq">🤫 ${esc(v.secret)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === v.need ? '' : 'disabled'}>${chosen.cards.length === v.need ? 'Use these' : `Pick ${v.need - chosen.cards.length} more`}</button>${v.canSwap ? '<button class="btn ghost small" id="ncswap">🔄 New sounds (once a round)</button>' : ''}<p class="muted small nchint">Some of these fit your secret. You score for everyone who gets it.</p>`;
     el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => { const c = +b.dataset.c, i = chosen.cards.indexOf(c); if (i >= 0) chosen.cards.splice(i, 1); else if (chosen.cards.length < v.need) chosen.cards.push(c); else chosen.cards[v.need - 1] = c; renderPhone(v, el, send); }));
     el.querySelector('#ncgo').onclick = () => { if (chosen.cards.length === v.need) send({ type: 'pick', cards: chosen.cards.slice() }); };
     el.querySelector('#ncswap')?.addEventListener('click', e => { e.currentTarget.disabled = true; chosen.cards = []; send({ type: 'swap' }); });
@@ -253,4 +275,5 @@ export function addPlayer(s, p) {
   if (!seat(s, p)) return;
   s.secret[p.pid] = prompt(s, Math.random); const h = (s.hands[p.pid] = []);
   while (h.length < HAND) { const c = draw(s, Math.random); if (c === undefined) break; h.push(c); }
+  suit(s, p.pid, Math.random);
 }

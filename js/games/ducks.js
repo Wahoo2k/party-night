@@ -108,6 +108,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 export const TOGETHER_MIN = 3;   // two players take turns, head to head
 export const TG = { first: 10000, choose: 10000, anim: 2600, show: 2000, roundEnd: 3800 };
 const newPen = () => ({ pts: 0, state: 'in', choice: null, last: null, got: 0, lost: 0, kept: 0, tossed: false });
+// What a player's score has to reach to win this round: the target, or one more than whoever has already banked past it
+// (24 Dec: phones said "Need 0" while somebody else sat on 130).
+export const goalFor = (s, pid, sc = s.scores) => Math.max(TARGET, 1 + Math.max(0, ...s.order.filter(q => q !== pid).map(q => sc[q])));
 const tgIn = s => s.order.filter(pid => s.tg.pens[pid].state === 'in');
 const tgEvent = (s, name) => { s.eventId++; s.lastEvent = name; };
 function tgStartRound(s, now, rnd = Math.random) {
@@ -326,7 +329,7 @@ export function cueEvent(s) {
 export function botAct(v, rnd = Math.random) {
   if (v.tg && v.tg.dareAt?.length && rnd() < 0.15) return { type: 'dare', target: v.tg.dareAt[Math.floor(rnd() * v.tg.dareAt.length)].pid };
   if (v.tg?.oc) { const c = ocBot(v.tg.oc, rnd); if (c) return c; }
-  if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= TARGET || v.tg.pts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' }; }
+  if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= v.target || v.target === TARGET && v.tg.pts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' }; }
   if (v.phase === 'turn' && !v.myTurn && v.canDare && !v.busy && v.theirTurnPts >= 20 && rnd() < 0.12) return { type: 'dare' };
   if (v.phase !== 'turn' || !v.myTurn || v.busy || v.ending) return null;
   if (v.forced) return { type: 'toss' };
@@ -345,12 +348,14 @@ export const tense = s => s.phase === 'turn' && Object.values(s.scores || {}).so
 
 export function tvView(s, now = Date.now()) {
   if (s.mode === 'together') {
-    const g = s.tg;
+    const g = s.tg, sc = g.pre && now < g.pre.until ? g.pre.scores : s.scores, m = s.twist === 'double' ? 2 : 1, top = Math.max(...s.order.map(q => sc[q]));
+    const lead = s.phase === 'turn' && g.step !== 'roundEnd' && top >= TARGET && tgIn(s).length ? s.order.filter(q => sc[q] === top) : [];
     return {
+      beat: lead.length ? { names: lead.map(q => nameOf(s, q)), score: top } : null,
       phase: s.phase, target: TARGET, mode: 'together', twist: s.twist || null, eventId: s.eventId,
       round: g.round, wave: g.wave, step: g.step, animating: now < s.busyUntil, busyUntil: s.busyUntil,
       left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
-      pens: s.order.map(pid => { const p = g.pens[pid]; return { name: nameOf(s, pid), pts: p.pts, state: p.state, bankKey: p.state === 'banked' ? p.bankKey : '', chosen: !!p.choice, sat: !!p.sat, tossed: p.tossed, got: p.got, lost: p.lost, kept: p.kept, dared: p.dared ? nameOf(s, p.dared) : '', last: p.last && { a: p.last.a, b: p.last.b, c: p.last.c, name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile, double: !!p.last.double } }; }),
+      pens: s.order.map(pid => { const p = g.pens[pid]; return { name: nameOf(s, pid), pts: p.pts, canWin: g.step === 'wave' && g.wave > 1 && p.state === 'in' && p.pts > 0 && s.scores[pid] + p.pts * m >= goalFor(s, pid), state: p.state, bankKey: p.state === 'banked' ? p.bankKey : '', chosen: !!p.choice, sat: !!p.sat, tossed: p.tossed, got: p.got, lost: p.lost, kept: p.kept, dared: p.dared ? nameOf(s, p.dared) : '', last: p.last && { a: p.last.a, b: p.last.b, c: p.last.c, name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile, double: !!p.last.double } }; }),
       board: board(s, g.pre && now < g.pre.until ? g.pre.scores : s.scores), winner: s.winner ? nameOf(s, s.winner) : null,
       ...(s.phase === 'over' ? { scores: finalScores(s) } : {}),
     };
@@ -377,7 +382,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (!P(s, pid)) return { phase: 'spectate' };
   if (s.mode === 'together') {
     const g = s.tg, p = g.pens[pid], held = p.tossed && g.pre && now < g.pre.until;   // in the air: what you had before the toss
-    const v = { phase: s.phase, target: TARGET, score: held ? g.pre.scores[pid] : s.scores[pid], twist: s.twist || null, eventId: s.eventId, busy: now < s.busyUntil,
+    const v = { phase: s.phase, target: goalFor(s, pid, held ? g.pre.scores : s.scores), score: held ? g.pre.scores[pid] : s.scores[pid], twist: s.twist || null, eventId: s.eventId, busy: now < s.busyUntil,
       tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, sat: !!p.sat, chosen: !!p.choice, choice: p.choice, dares: s.dares?.[pid] || 0, dareAt: tgDareable(s, pid, now).map(q => ({ pid: q, name: nameOf(s, q), got: g.pens[q].got })), daredBy: p.dared ? nameOf(s, p.dared) : '', pts: held ? g.pre.pts[pid] : p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
       won: s.winner === pid, winner: s.winner ? nameOf(s, s.winner) : null };
     // Call it (9 Dec): banked or out, call who butts heads next while the others keep tossing.
@@ -536,11 +541,11 @@ export function renderTV(v, el) {
       const flying = p.tossed && v.step === 'land' && !landed;
       const goats = p.last ? `<div class="gpgoats ${p.tossed && v.step === 'land' ? 'drop' : ''}" data-owntime style="--d:${-since + (i % 4) * 90}ms">${goatPair(p.last.a, p.last.b, p.last.c)}</div>` : `<div class="gpgoats gpidle">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div>`;
       const what = flying ? '<small class="gpwhat">…</small>' : p.sat ? '<small class="gpwhat">Sitting out</small>' : p.state === 'banked' ? `<small class="gpwhat win" data-coin="${esc(p.name)}" data-coinat="200" data-ck="${esc(p.bankKey)}">Banked +${p.got}</small>` : p.state === 'bust' ? `<small class="gpwhat lose">Butt heads!${p.lost ? ` −${p.lost}` : ''}${p.kept ? ` kept ${p.kept}` : ''}</small>` : p.state === 'pile' ? '<small class="gpwhat lose">Goat pile! Back to 0</small>' : p.last ? `<small class="gpwhat">${esc(p.last.name)}${p.last.pts ? ` +${p.last.pts}` : ''}</small>` : '<small class="gpwhat">Swipe up to toss</small>';
-      const chip = p.dared && p.state === 'in' && v.step === 'wave' ? `<i class="gpchip dare">🔁 ${esc(p.dared)}: one more!</i>` : p.state === 'in' && v.step === 'wave' ? `<i class="gpchip ${p.chosen ? 'ok' : ''}">${p.chosen ? '✓ ready' : 'deciding…'}</i>` : '<i class="gpchip none">&nbsp;</i>';   // the chip's row stays, so the pens never change size
+      const chip = p.dared && p.state === 'in' && v.step === 'wave' ? `<i class="gpchip dare">🔁 ${esc(p.dared)}: one more!</i>` : p.state === 'in' && v.step === 'wave' ? `<i class="gpchip ${p.chosen ? 'ok' : p.canWin ? 'hot' : ''}">${p.chosen ? '✓ ready' : p.canWin ? '🔥 could win it' : 'deciding…'}</i>` : '<i class="gpchip none">&nbsp;</i>';   // the chip's row stays, so the pens never change size
       return `<div class="gpen ${flying ? 'in' : p.state} ${p.state === 'in' && p.last && p.last.double && landed ? 'gold' : ''}"><h4>${esc(p.name)}</h4>${chip}${goats}${what}<b class="gppts">${p.state === 'in' && !flying ? p.pts : p.sat ? '' : p.state === 'banked' ? '✓' : flying ? '' : '✗'}</b></div>`;
     };
     const legend = `<div class="glegend">${[['bust', 'left', 'right', 'Butt heads', 'out', 'lose'], ['nap', 'left', 'left', 'Nap time', `${NAP}`, '', 'left'], ['back', 'back', '', 'Hooves up', '3'], ['stand', 'stand', '', 'On all fours', '6'], ['nose', 'nose', '', 'Nose dive', '12'], ['horn', 'horn', '', 'Horn stand', '25'], ['pair', 'nose', 'nose', 'Two alike', `+${PAIR}`], ['herd', 'stand', 'stand', 'Herd', `+${HERD}`, '', 'stand'], ['pile', 'left', 'left', 'Goat pile', 'back to 0', 'lose']].map(([k, a, b, n, p, c, d]) => `<div class="gl ${c || ''}"><span class="glpic ${k === 'pile' ? 'pile' : ''}">${goatPair(a, b, d)}</span><small>${n}</small><b>${p}</b></div>`).join('')}</div>`;
-    h = `<div class="ghead"><h2>Round ${v.round} · ${head}</h2>${v.step === 'wave' ? `<span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span>` : '<span class="clock small" style="visibility:hidden">0</span>'}</div>${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}
+    h = `<div class="ghead"><h2>Round ${v.round} · ${head}</h2>${v.step === 'wave' ? `<span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span>` : '<span class="clock small" style="visibility:hidden">0</span>'}</div>${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}${v.beat ? `<p class="gtwist hot">🔥 ${esc(v.beat.names.join(' and '))} ${v.beat.names.length > 1 ? 'have' : 'has'} ${v.beat.score}. Beat it now, or it's over!</p>` : ''}
       <div class="gpens n${Math.min(10, v.pens.length)}" data-dingkey="bank ${v.round}.${v.wave}.${v.pens.filter(p => p.state === 'banked').length}">${v.pens.map(pen).join('')}</div>${legend}<button class="btn ghost" data-host="next" ${v.animating ? 'style="visibility:hidden"' : ''}>${v.step === 'wave' ? 'Go now' : 'Next'}</button>`;
   } else if (v.phase === 'turn') {
     const last = v.last;
@@ -591,7 +596,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'You are the G.O.A.T.!' : `${esc(v.winner)} is the G.O.A.T.`}</h2><p class="say">You finished with ${v.score}.</p>`;
   else if (v.tg) {
     const t = v.tg, mult = v.twist === 'double' ? 2 : 1, dbl = v.twist === 'double' ? '<p class="say win">✨ Double or nothing! Bank for double. Butt heads costs you 10.</p>' : '';
-    const bar = `<div class="turnbar"><div><small>This round</small><b>${t.pts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - t.pts * mult)}</b></div></div>`;
+    const bar = `<div class="turnbar"><div><small>This round</small><b>${t.pts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - t.pts * mult)}</b></div></div>`, wins = t.pts > 0 && v.score + t.pts * mult >= v.target;
     // "One more!" (C075): for anyone not deciding right now, while someone who just banked can be sent back in.
     const dare = t.dareAt?.length && (t.state !== 'in' || t.chosen || t.step === 'land') ? `<div class="twlist gdare"><small>🔁 One more! Make someone who just banked toss again. Once a game.</small>${t.dareAt.map(x => `<button class="twt" data-dareat="${esc(x.pid)}">${esc(x.name)} <small>(banked ${x.got})</small></button>`).join('')}</div>` : '';
     if (t.sat) h = `<h2>Welcome back!</h2><p class="say">You were away, so you sit this round out. You are in again next round.</p>${bar}${ocHtml(t.oc)}`;
@@ -601,7 +606,7 @@ export function renderPhone(v, el, send) {
     else if (t.step === 'roundEnd') h = `<h2>Round over</h2>${bar}`;
     else h = `<h2>${t.wave === 1 ? 'Toss your goats!' : 'Toss again, or bank?'}</h2>${dbl}${t.last ? `<p class="say">${esc(t.last.name)}${t.last.pts ? ` +${t.last.pts}` : ''}</p>` : ''}
       <div class="swipe" id="swipe" data-pad><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div><b>Swipe up to toss</b><small>or tap</small></div>${bar}
-      ${t.wave > 1 ? `<button class="btn" data-bank>Bank ${t.pts * mult} points</button>` : ''}
+      ${t.wave > 1 ? `<button class="btn" data-bank>Bank ${t.pts * mult} points${wins ? ' and take the lead 🔥' : ''}</button>` : ''}
       ${t.wave === 1 ? `<p class="muted">Everyone tosses at once. Two goats lying face to face butt heads: you lose this round's points.</p>` : ''}`;
   }
   else if (!v.myTurn) h = `<h2>${esc(v.who)} is tossing</h2><p class="say">Their turn so far: <b>${v.theirTurnPts}</b>${v.twist === 'double' ? ' · double or nothing' : ''}</p>${v.forcedBy ? `<p class="say">😈 ${esc(v.forcedBy)} made them toss again!</p>` : ''}<p class="muted">Your score: ${v.score} of ${v.target}</p>${v.daresLeft ? `<button class="btn ghost" data-dare ${v.canDare ? '' : 'disabled'}>🔁 One more! Make them toss again <b class="twleft">1 left</b></button><p class="muted small">Once a game. They cannot bank until they toss again.${v.canDare ? '' : ' You can use it once they have points this turn.'}</p>` : v.mode ? '' : '<button class="btn ghost twb used" disabled>🔁 One more! <b class="twleft">used</b></button>'}`;
