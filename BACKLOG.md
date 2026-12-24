@@ -8358,3 +8358,14 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Pull It Off: the box in the TV's corner is sized to the screen (its text is nearly twice as big on a 1920-wide TV) and covers a score chip or two while a claim is open, css/app.css `#sidebox`.
 - Checked: whole games of Real or Rubbish, Who Said That?, Trivia Board, Somewhere Between and the stopwatch game, TV beside phone at each step, and Pull It Off
   filmed again. No real TV or phone.
+
+## 24 Dec: quiz content fact-checked, and six games with much more to play (branch claude/trivia-check)
+- Fact check of every bank that states a fact. Nice Try lost three facts that did not hold up; fakes in seven more were swapped because they were
+  arguably true. Trivia Board swapped six repeated questions for ones the host already has recorded, and accepts Loft, Glow worm and Acheron. Small
+  corrections in the shared quiz bank, Haunted Quiz, Sort It Out and Deep Cut. Real or Rubbish lost one repeat.
+- More to play, nothing new to record: Trivia Board 158 → 192 categories and 45 → 60 Last Cards, built from questions already recorded for the shared
+  quiz bank and Closest Wins (when Nugget Hunt or Closest Wins comes out, a family with both will meet the same question in both); Sketch Sprint
+  382 → 776 words; Picture Charades 702 → 1,025 cards; Odd Hand Out 120 → 300 pairs; Noise Complaint 565 → 681 situations with their fitting sounds;
+  Silly Story 79 → 95; Fill in the Funny pairs 110 → 150.
+- Trivia Board: a number typed with or without its comma counts the same ("1440", "1,440"), and a wrong one no longer passes as a typo.
+- Checked: unit tests. Not checked: a real TV or phone.

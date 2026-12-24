@@ -969,7 +969,7 @@ export const CATEGORIES = [
   ] },
   { name: "Shapes and Sides", lv: 'easy', clues: [
     { q: "Which shape is perfectly round?", a: ["Circle","A circle"], lv: 'easy', us: false },
-    { q: "Which shape has four equal sides?", a: ["Square","A square"], lv: 'easy', us: false },
+    { q: "Which shape has four equal sides?", a: ["Square","A square","Rhombus","Diamond"], lv: 'easy', us: false },
     { q: "How many sides does a pentagon have?", a: ["5","Five"], lv: 'easy', us: false },
     { q: "How many sides does a hexagon have?", a: ["6","Six"], lv: 'easy', us: false },
   ] },
@@ -999,7 +999,7 @@ export const CATEGORIES = [
   ] },
   { name: "Out There", lv: 'easy', clues: [
     { q: "Which planet do we live on?", a: ["Earth","Planet Earth","The Earth"], lv: 'easy', us: false },
-    { q: "What do you use to see the stars up close?", a: ["Telescope","A telescope"], lv: 'easy', us: false },
+    { q: "What do you use to see the stars up close?", a: ["Telescope","A telescope","Binoculars"], lv: 'easy', us: false },
     { q: "Which planet is known for its Great Red Spot?", a: ["Jupiter"], lv: 'easy', us: false },
     { q: "What is the smallest planet in our solar system?", a: ["Mercury"], lv: 'easy', us: false },
   ] },

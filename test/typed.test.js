@@ -29,6 +29,7 @@ assert.equal(C.match('it is chocolate', ice), 0);
 // Trivia Board: kind words are optional, a neighbour is not a typo.
 assert.ok(T.isRight('the nile river', ['Nile'])); assert.ok(T.isRight('australa', ['Australia']));
 assert.ok(!T.isRight('Austria', ['Australia'])); assert.ok(!T.isRight('North Dakota', ['South Dakota'])); assert.ok(!T.isRight('Manet', ['Monet']));
+assert.ok(T.isRight('1440', ['1,440'])); assert.ok(T.isRight('1,440', ['1440'])); assert.ok(!T.isRight('1,240', ['1,440']));   // a comma in a number is not a slip
 
 // Flicker Phrase: one slip in a long phrase, never a different letter.
 assert.ok(solves('once upon a tme', 'ONCE UPON A TIME')); assert.ok(!solves('once upon a dime', 'ONCE UPON A TIME'));

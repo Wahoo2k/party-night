@@ -76,7 +76,6 @@ export const STATEMENTS = [
   ['Mars is the closest planet to the Sun.', false, 'Mercury is.'],
   ['A koala is a kind of bear.', false, 'It is a marsupial, like a kangaroo.'],
   ['There are 52 states in the United States.', false, 'There are 50.'],
-  ['The Atlantic is the largest ocean on Earth.', false, 'The Pacific is.'],
   ['Sharks are mammals.', false, 'They are fish.'],
   ['Toronto is the capital of Canada.', false, 'It is Ottawa.'],
   ['Thomas Edison invented the telephone.', false, 'The patent went to Alexander Graham Bell.'],
