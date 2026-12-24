@@ -8221,3 +8221,16 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   "What is it?" (it said "What does it say?").
 - The boost banner fits on the TV with the player's name in ("A boost for Tom: +1 Double down!"; it was cut off).
 - test/typed.test.js. Checked: unit tests, both new phone messages at 375x667. Not checked: a real TV or phone, sound.
+
+## 24 Dec: wipes made for one game each (admin-linked TVs only)
+- Tom: the wipes between rounds weren't landing (timing), and "perhaps they could have been more customized to each game". The five games that wipe
+  now have their own: Nice Try (a case file slides up and is stamped), Real or Rubbish (the jewel wall and the dented bin meet), Deep Cut (five rock
+  layers slide in from both sides), Nugget Hunt (the mine caves in), Sketch Sprint (four pencils race across). The red curtain is only the
+  fallback for a game with WIPE_TO and no row in `WIPES`. When a wipe may play has not changed (after a round, at most every 3 minutes).
+- Three stages, each waiting for the one before to really finish: covers, the new round is drawn, a short beat, leaves. Still pictures moved by
+  css/wipes.css. Pictures: tools/clips/gamewipes.py, tools/gamewipes.sh. `?clips&wipegap=5` to test.
+- Customers see what they saw before (the light streak). No other game gets a wipe until Tom has seen the film of these five.
+- Checked: unit tests; e2e of Nice Try, Real or Rubbish, Nugget Hunt and Sketch Sprint; real bot games of all five (tools/wipeshots.mjs: the new round is never
+  drawn before the screen is covered, 0.45 to 0.75 s to cover, 1.3 to 1.6 s in all); no holes at 1920x1080, 1024x768 and 2560x1080
+  (tools/wipefilm.mjs CHECK=1). Not checked: a real TV (the onn), sound by ear.
+- Speed on this Mac slowed 6 times: 60 frames a second in four of them; Nice Try an even 30, which its own screen showed before the wipe too (cause not found).
