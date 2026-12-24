@@ -2662,18 +2662,37 @@ function loungeBg(on) {
   v.addEventListener('error', drop, { once: true }); v.addEventListener('emptied', () => { if (v.isConnected && !v.getAttribute('src')) drop(); });
   v.addEventListener('canplay', () => { if (momEl) { document.body.classList.add('bgvid'); return; } v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}); }, { once: true });
 }
-// The wipe between rounds: a theater curtain closes, the new round is drawn behind it, and it opens (a still picture that
-// css/app.css slides, so it costs a TV little). Without clips it is the light streak (flash 'wipe').
-// 22 Dec (Tom: only after a round, and somewhat infrequent; popcorn doesn't match the games): a wipe plays only where a
-// game says a new round opens (WIPE_TO: the steps that open one), only coming from the last round's result, never next to
-// a round card or the standings, and at most once every 3 minutes, counted from the start of the game. A game without
-// WIPE_TO never wipes. Popcorn, cushions, paint, tiles and the color band are gone. ?wipegap=5 for testing (seconds).
-const WIPE_GAP = (+tq.get('wipegap') || 180) * 1000;
+// The wipe between rounds, on trial (clipsOn): something from the game's own set covers the screen, the new round is drawn
+// behind it, and it leaves (WIPES: still pictures that css/wipes.css slides, so it costs a TV little). Without clips it is
+// the light streak (flash 'wipe').
+// 22 Dec (Tom: only after a round, and somewhat infrequent): a wipe plays only where a game says a new round opens (WIPE_TO:
+// the steps that open one), only coming from the last round's result, never next to a round card or the standings, and at
+// most once every 3 minutes, counted from the start of the game. A game without WIPE_TO never wipes.
+// 24 Dec (Tom: "more customized to each game"): one of its own for each game that has WIPE_TO. A game with WIPE_TO and no row
+// here closes the red curtain. `i` marks pictures that travel together. snd: [stage, sound, ms after the stage starts].
+// ?wipegap=5 for testing (seconds).
+const WIPE_GAP = (+tq.get('wipegap') || 180) * 1000, WIPES_V = 1;
+const WIPES = {
+  bluff: { pics: ['file', 'mark', 'stamp'], group: 2, snd: [['in', 'whoosh', 0], ['mid', 'stamp', 190]] },
+  fib: { pics: ['real', 'rubbish'], snd: [['in', 'whoosh', 80], ['mid', 'thud', 0]] },
+  deepcut: { pics: ['0', '1', '2', '3', '4'], snd: [['in', 'whoosh', 0], ['mid', 'thud', 0]] },
+  gold: { pics: ['fall'], snd: [['in', 'stampede', 120]] },
+  dash: { pics: ['0', '1', '2', '3'], snd: [['in', 'scribble', 0]] },
+};
 function dropWipe() { wipe.el?.remove(); wipe.el = null; wipe.ready = false; }
 function loadWipe() {
-  const el = document.createElement('div'), img = '<img src="art/clips/wipes/curtain.webp?v=2" alt="">';
-  el.className = 'wipeclip'; el.innerHTML = img + img; wipe.el = el; document.body.append(el);
-  Promise.all([...el.children].map(m => m.decode())).then(() => { if (wipe.el === el) wipe.ready = true; }, () => { if (wipe.el === el) dropWipe(); });
+  const el = document.createElement('div'), id = host.gameId, own = WIPES[id], curtain = '<img src="art/clips/wipes/curtain.webp?v=2" alt="">';
+  const pics = own?.pics.map((n, i) => `<img class="p${i}" style="--i:${i}" src="art/clips/wipes/${id}-${n}.webp?v=${WIPES_V}" alt="">`);
+  el.className = own ? 'gamewipe' : 'wipeclip'; wipe.el = el;
+  el.innerHTML = own ? `<div class="gw gw-${id}">${own.group ? `<i>${pics.slice(0, own.group).join('')}</i>` : ''}${pics.slice(own.group || 0).join('')}</div>` : curtain + curtain;
+  document.body.append(el);
+  let css = document.getElementById('css-wipes'), styled = 1;
+  if (own && !css) {
+    css = Object.assign(document.createElement('link'), { id: 'css-wipes', rel: 'stylesheet', href: `css/wipes.css?v=${WIPES_V}` });
+    styled = new Promise((ok, no) => { css.onload = ok; css.onerror = () => { css.remove(); no(); }; }); document.head.append(css);
+  }
+  if (own) warmSounds(own.snd.map(x => x[1]));
+  Promise.all([styled, ...[...el.querySelectorAll('img')].map(m => m.decode())]).then(() => { if (wipe.el === el) wipe.ready = true; }, () => { if (wipe.el === el) dropWipe(); });
 }
 function roundWipe() {
   const s = host.state, to = game().WIPE_TO, now = Date.now();
@@ -2683,15 +2702,21 @@ function roundWipe() {
   if (!to.includes(s.phase) || !REVEALISH.test(wipe.from) || momEl || document.querySelector('.tcard, .standings, .ceremony')) return;
   if (!clipsOn()) { wipe.at = now; return flash('wipe'); }
   if (!wipe.ready) return;
-  // Each half waits for the one before: the page redraws when the curtain has really closed, and the curtain opens when
-  // the new round is really on screen. It used to run on a fixed clock (redraw at 0.32 s, gone from 0.5 s), so on a slow
-  // TV the old screen came back from behind the wipe and then changed.
-  const el = wipe.el, first = el.firstElementChild; wipe.at = now; wipe.hold = now + 1500;
-  let shut = false;
-  const closed = () => { if (shut) return; shut = true; wipe.hold = 0; render(); requestAnimationFrame(() => requestAnimationFrame(() => { el.className = 'wipeclip out'; })); };
-  first.addEventListener('animationend', () => { if (shut) { if (wipe.el === el) dropWipe(); } else closed(); });
-  el.classList.add('in');
-  setTimeout(closed, 1500); setTimeout(() => { if (wipe.el === el) dropWipe(); }, 4000);   // a page whose animations don't run
+  // Each stage waits for the one before: the page redraws when the screen is really covered, and the wipe leaves when the new
+  // round is really on screen. It used to run on a fixed clock (redraw at 0.32 s, gone from 0.5 s), so on a slow TV the old
+  // screen came back from behind the wipe and then changed.
+  const el = wipe.el, own = WIPES[host.gameId]; wipe.at = now; wipe.hold = now + 1500;
+  // Start a stage; `then` runs when its last picture has stopped, or after `most` ms on a page whose animations don't run.
+  const stage = (name, most, then) => {
+    let done = false; const go = () => { if (!done) { done = true; if (wipe.el === el) then(); } };
+    el.classList.add(name);
+    own?.snd.forEach(([at, id, ms]) => { if (at === name) setTimeout(() => { if (sfx.on && wipe.el === el) play(id); }, ms); });
+    const run = el.getAnimations?.({ subtree: true }) || [];
+    if (run.length) Promise.all(run.map(a => a.finished)).then(go, go);
+    setTimeout(go, most);
+  };
+  const drawn = () => { wipe.hold = 0; render(); requestAnimationFrame(() => requestAnimationFrame(() => stage('mid', 1200, () => stage('out', 1500, dropWipe)))); };
+  stage('in', 1500, drawn);
 }
 // Right and wrong answer stings (16 Dec, on trial): rendered on black and laid over the game with 'screen' blending,
 // so black is see-through and the reveal stays readable. 'right' replaces the drawn confetti and streamers of a

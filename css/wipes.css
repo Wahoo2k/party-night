@@ -1,0 +1,68 @@
+/* Wipes made for one game each (24 Dec, on trial: loaded only on TVs that show the rendered clips; WIPES in js/tv.js,
+   pictures from tools/clips/gamewipes.py). Still pictures that only slide, turn or grow, so the TV never redraws them.
+   in: they arrive and cover the whole screen (the page redraws only then). mid: a beat while covered. out: they leave.
+   The classes add up (in, then mid, then out), so a picture keeps its last place. */
+.gamewipe{position:fixed;inset:0;overflow:hidden;z-index:58;pointer-events:none;visibility:hidden}
+.gamewipe.in{visibility:visible}
+.gw{--w:max(100vw,177.8vh);--h:max(100vh,56.25vw);position:absolute;left:calc(50vw - var(--w)/2);top:calc(50vh - var(--h)/2);width:var(--w);height:var(--h)}   /* 16:9, big enough to fill any screen */
+.gw img,.gw i{position:absolute;display:block;max-width:none;will-change:transform}
+
+/* Nice Try: a leather case file slides up and shuts out the desk, gets stamped, and is whisked away. */
+.gw-bluff i{inset:0}
+.gw-bluff .p0{left:-5.2%;top:-7.4%;width:110.4%;will-change:auto}
+.gw-bluff .p1{left:27%;top:32.9%;width:46%;opacity:0}
+.gw-bluff .p2{left:24.2%;top:27.1%;width:51.6%;opacity:0}
+.in .gw-bluff i{animation:gwfile .46s cubic-bezier(.2,.75,.25,1) both}
+.mid .gw-bluff i{animation:gwfilehit .64s linear both}
+.mid .gw-bluff .p1{animation:gwmark .64s linear both}
+.mid .gw-bluff .p2{animation:gwstamp .64s linear both}
+.out .gw-bluff i{animation:gwfileo .46s cubic-bezier(.6,0,.85,.5) both}
+@keyframes gwfile{from{transform:translateY(112%) rotate(5deg)}to{transform:none}}
+@keyframes gwfilehit{0%,34%{transform:none}40%{transform:translateY(1.4%) scale(.995)}52%,100%{transform:none}}
+@keyframes gwmark{0%,35%{opacity:0}36%,100%{opacity:1}}
+@keyframes gwstamp{0%{opacity:0;transform:translateY(-40%) scale(2)}10%{opacity:1}35%,46%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.5,0,.8,.5)}100%{opacity:1;transform:translateY(-190%) scale(1.5)}}
+@keyframes gwfileo{from{transform:none}to{transform:translateY(-114%) rotate(-4deg)}}
+
+/* Real or Rubbish: the jewel comes down, the bin comes up, and their slanted edges lock. */
+.gw-fib .p0{left:0;top:0;width:65.7%;z-index:1}
+.gw-fib .p1{left:33.9%;top:-.2%;width:66.2%}
+.in .gw-fib .p0{animation:gwdown .46s cubic-bezier(.35,.15,.7,.85) both}
+.in .gw-fib .p1{animation:gwup .46s cubic-bezier(.35,.15,.7,.85) both}
+.mid .gw-fib{animation:gwlock .36s ease-out both}
+.out .gw-fib .p0{animation:gwdowno .46s cubic-bezier(.5,0,.8,.5) both}
+.out .gw-fib .p1{animation:gwupo .46s cubic-bezier(.5,0,.8,.5) both}
+@keyframes gwdown{from{transform:translateY(-104%)}to{transform:none}}
+@keyframes gwup{from{transform:translateY(104%)}to{transform:none}}
+@keyframes gwdowno{from{transform:none}to{transform:translateY(-104%)}}
+@keyframes gwupo{from{transform:none}to{transform:translateY(104%)}}
+@keyframes gwlock{0%,100%{transform:none}22%{transform:scale(1.03)}55%{transform:scale(1.006)}}
+
+/* Deep Cut: the layers of the cliff slide in from both sides, and on out the other way. */
+.gw-deepcut img{left:-3.65%;width:107.3%}
+.gw-deepcut .p0{top:0}.gw-deepcut .p1{top:13.98%}.gw-deepcut .p2{top:33.89%}.gw-deepcut .p3{top:54.72%}.gw-deepcut .p4{top:74.63%}
+.in .gw-deepcut img{animation:gwleft .44s calc(var(--i)*.05s) cubic-bezier(.25,.6,.3,1) both}
+.in .gw-deepcut img:nth-child(even){animation-name:gwright}
+.mid .gw-deepcut{animation:gwlock .2s ease-out both}
+.out .gw-deepcut img{animation:gwlefto .44s calc((4 - var(--i))*.05s) cubic-bezier(.6,0,.85,.5) both}
+.out .gw-deepcut img:nth-child(even){animation-name:gwrighto}
+@keyframes gwleft{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes gwright{from{transform:translateX(100%)}to{transform:none}}
+@keyframes gwlefto{from{transform:none}to{transform:translateX(100%)}}
+@keyframes gwrighto{from{transform:none}to{transform:translateX(-100%)}}
+
+/* Nugget Hunt: the mine caves in, settles, and falls away. */
+.gw-gold .p0{left:-1.04%;top:-22.2%;width:102.1%}
+.in .gw-gold .p0{animation:gwfall .44s cubic-bezier(.4,.15,.8,.8) both}
+.mid .gw-gold .p0{animation:gwquake .34s linear both}
+.out .gw-gold .p0{animation:gwfallo .5s cubic-bezier(.55,0,.85,.5) both}
+@keyframes gwfall{from{transform:translateY(-85%)}to{transform:none}}
+@keyframes gwquake{0%,100%{transform:none}18%{transform:translateY(-1.1%)}42%{transform:translateY(.7%)}68%{transform:translateY(-.4%)}}
+@keyframes gwfallo{from{transform:none}to{transform:translateY(88%)}}
+
+/* Sketch Sprint: four pencils race down their lanes and scribble the screen full; the scribble runs out after them. */
+.gw-dash img{left:-8.5%;width:140.63%}
+.gw-dash .p0{top:-2.78%;--d:.04s}.gw-dash .p1{top:22.22%;--d:.17s}.gw-dash .p2{top:47.22%;--d:0s}.gw-dash .p3{top:72.22%;--d:.11s}
+.in .gw-dash img{animation:gwrace .56s var(--d) cubic-bezier(.35,.1,.6,1) both}
+.out .gw-dash img{animation:gwraceo .5s var(--d) cubic-bezier(.45,0,.8,.6) both}
+@keyframes gwrace{from{transform:translateX(-95%)}to{transform:none}}
+@keyframes gwraceo{from{transform:none}to{transform:translateX(80%)}}
