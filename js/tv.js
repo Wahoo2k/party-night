@@ -1802,7 +1802,7 @@ function callShot(x, ban) {
   document.body.classList.add('twhold');
   const calm = document.body.classList.contains('calm');
   const faces = ban.querySelectorAll('.twface'), slot = ban.querySelector('.twslot');
-  const from = faces[0], to = x.to ? faces[1] : slot;
+  const from = x.both ? slot : faces[0], to = x.to && !x.both ? faces[1] : slot;   // both: two players, one outcome; neither did it to the other
   setTimeout(() => {
     const ctr = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
     const a = from ? ctr(from) : ctr(slot), b = to ? ctr(to) : a;
@@ -1817,11 +1817,11 @@ function callShot(x, ban) {
     ], { duration: calm ? 1 : CALL_FLY, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
     anim.onfinish = () => {
       fly.classList.add('hit'); if (to) replayClass(to, 'twhit');
-      if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); else if (x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop');
+      if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.from && (!x.to || x.both)) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop');
       if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake');
       ban.classList.add('told'); if (x.line) say(x.line);
       setTimeout(() => fly.remove(), 500);
-      setTimeout(() => { ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, CALL_READ);
+      setTimeout(() => { ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, x.read || CALL_READ);
     };
   }, 450);
 }
@@ -1871,10 +1871,13 @@ function twWatch() {
     for (const e of t.events) noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
     const big = [...t.events].sort((x, y) => (y.n || 0) - (x.n || 0) || (y.ok ? 1 : 0) - (x.ok ? 1 : 0));
     const show = big.length > 2 ? big.slice(0, 1) : big;
-    for (const e of show) {
+    // Two double downs that went the same way share one card, and a second card is shorter: two full ones hid the answer for ten seconds (24 Dec).
+    const pair = show.length === 2 && show.every(e => e.kind === 'down' && e.ok === show[0].ok) ? show : null;
+    if (pair) { const [a, b] = pair, amt = e => `${nm(e.pid)} ${e.n ? (e.ok ? '+' : '−') + e.n : '0'}`; shot({ ...downShot(a), to: nm(b.pid), both: true, text: a.ok ? 'Two double downs paid!' : 'Two double downs missed', sub: `They had to ${t.bar}. ${a.n || b.n ? `${amt(a)}, ${amt(b)}.` : 'Nothing to lose yet.'}` }); }
+    for (const [i, e] of (pair ? [] : show).entries()) {
       if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : (e.n ? `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}` : `${nm(e.pid)} backed the wrong horse`), tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
       else if (e.revenge) shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
-      else if (e.kind === 'down') shot(downShot(e));
+      else if (e.kind === 'down') shot(i ? { ...downShot(e), hold: 3700, read: CALL_READ - 1600 } : downShot(e));
       else shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok && !e.n ? `${nm(e.pid)} beat ${nm(e.target)}, who had nothing to steal` : e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
     }
     if (big.length > 2) shot({ hold: 1600, self: true, icon: '🎲', text: `…and ${big.length - 1} more twists settled. Check the scores!`, land: 'coins' });

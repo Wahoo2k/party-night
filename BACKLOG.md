@@ -8253,3 +8253,11 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Admin look: Draw What I Say copies, Mix-Up Monster votes and Medal Rush's players (5 to 7) larger. Crowded Floe: names, "holds" and the count that cracked it larger,
   and the names of those who fell stay readable. Mix-Up Monster's bots never reuse a name in a game.
 - **Checked:** 118 unit test files; clock, grid, funny and imposter browser tests; phone pictures of Color Fetch and Odd Hand Out at 390x844; TV pictures. Not checked: a real TV or phone, sound.
+
+## 24 Dec: every game clearer and better paced, batch 5
+- Letter Lists and Hint Squad with bots: bots no longer say the same word as each other all the time (`apart` in `js/games/bot-brain.js`). In simulated games with 3 bots, Letter Lists boxes that score went from 21% to 53%, so games reach the target instead of running out of rounds. Hint Squad words with an echo went from 78% to about 36%.
+- Control Room: the "Shift over" screen names who helped with the most orders and quotes one order that was missed.
+- House Divided: 36 more ready-made catches (48 now); "Stuck? Give me one", time-outs and bots deal different ones to each player. Result text larger.
+- Top of the List: the climbers' names, counts and points are larger when up to six play. Deep Cut: names and depth labels a size up.
+- Double downs, every game: two that end the same way share one card, and a second card is shorter, so the answer is covered for about half as long.
+- Checked: unit tests, the browser tests for Hint Squad and Letter Lists, TV pictures at 3 to 6 players in the browser. Not checked: a real TV, a real phone, sound.

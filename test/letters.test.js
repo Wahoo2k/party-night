@@ -52,5 +52,12 @@ for (let g = 0; g < 1500; g++) {
   }
   if (st.phase !== 'over') { if (!fails) console.log('stuck', st.phase); fails++; }
 }
+// Three bots at one table: most boxes score. They used to cancel each other in four boxes out of five (24 Dec). Asked every
+// second, as the TV does, a bot keeps its list.
+{ const pl = [0, 1, 2].map(i => ({ pid: 'bot-' + i, name: 'B' + i })); let ok = 0, n = 0;
+  for (let g = 0; g < 30; g++) { const st = G.setup(pl), t = Date.now(), lists = {};
+    for (let k = 0; k < 4; k++) for (const p of pl) { const v = G.phoneView(st, p.pid, t); v._seed = p.pid + g; const a = JSON.stringify(G.botAct(v).list); if (lists[p.pid] && lists[p.pid] !== a) { fails++; console.log('a bot changed its list'); } lists[p.pid] = a; }
+    const all = pl.map(p => JSON.parse(lists[p.pid])); all[0].forEach((_, c) => { const col = all.map(l => l[c]).filter(Boolean); n += 3; ok += col.filter(w => col.filter(x => x === w).length === 1).length; }); }
+  if (ok / n < 0.4) { fails++; console.log('bots cancel each other', ok / n); } }
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);
