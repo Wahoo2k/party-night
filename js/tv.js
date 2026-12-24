@@ -135,12 +135,22 @@ const SHOUTS = { bluff: ['crowd-lie', 'crowd-nicetry'], straight: ['crowd-busted
 document.addEventListener('cc-shout', e => shout(e.detail?.name, e.detail?.at || 0));
 let lastShout = { name: '', at: 0 };
 function shout(name, at = 0) {
-  if (!sfx.on || !clipsOn() || !hasSound(name)) return;
+  if (!sfx.on || !trialOn() || !hasSound(name)) return;
   const due = Date.now() + Math.max(0, at); if (lastShout.name === name && Math.abs(due - lastShout.at) < 900) return;   // two winners' stamps at once: one shout
   lastShout = { name, at: due };
   const id = host.gameId; setTimeout(() => { if (host.gameId === id && host.state) play(name, { loud: true, wait: 1500 }); }, Math.max(0, at));
 }
-const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The new look (24 Dec, Tom: "Turn on"): the rendered scenes, titles, clips, winners' stages and highlight reels are for every TV.
+// Set LOOK_OUT to false to put customers back on the drawn look. A customer who picks Less motion, or Smooth mode "Always",
+// keeps the drawn look, and so does the website demo. ?oldlook shows it on any screen that isn't admin-linked.
+// Still admin-linked screens only, until Tom has judged them: the crowd shouts and the rendered wipes between rounds (trialOn).
+const LOOK_OUT = true;
+// Out You Go's trapdoors are on the attorney list (22 Dec): customers keep its drawn look, and no reel, until that is settled.
+const LOOK_HOLD = new Set(['knockout']);
+const lookOut = () => LOOK_OUT && !LOOK_HOLD.has(host?.gameId) && !DEMO && !tq.has('oldlook') && smooth.mode !== 'on' && !host?.settings?.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const trialOn = () => (owned().admin || tq.has('clips')) && clipsOn();
+const celebOn = () => (owned().admin || tq.has('celeb') || lookOut()) && !tq.has('noceleb');
+const clipsOn = () => (owned().admin || tq.has('clips') || lookOut()) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let momEl = null;
 let lounge = null;
 let fxEl = null;
@@ -2347,7 +2357,7 @@ function coopCeremony() {
   const el = document.createElement('div'); el.className = 'ceremony coopend';
   el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
   // The set itself gives up, or gloats (23 Dec, admin TVs, on trial; tools/clips/coop.py): it stands at the left, the score beside it.
-  const base = `art/celeb/scene/coop-${win ? 'win' : 'lose'}`, scene = COOP_SCENE && (owned().admin || tq.has('celeb')) && !tq.has('noceleb') && !document.body.classList.contains('lite');
+  const base = `art/celeb/scene/coop-${win ? 'win' : 'lose'}`, scene = COOP_SCENE && celebOn() && !document.body.classList.contains('lite');
   let vid = null;
   if (scene) {
     el.classList.add('cscene'); el.style.backgroundImage = `url(${base}.jpg?v=1)`; const box = document.createElement('div'); box.className = 'cwords'; box.append(...el.childNodes); el.append(box);
@@ -2403,7 +2413,7 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 // so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
 // are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
 const WIN_SCENE = new Set(['lob', 'bumpoff', 'bridge', 'getaway', 'medals', 'groan', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'fairpoint', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
-const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
+const sceneOn = () => WIN_SCENE.has(host.gameId) && celebOn();
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
 // Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
 // file runs on into its own movement played backwards, so from this second (the scene's stage lights at full) to the end is a
@@ -2416,7 +2426,7 @@ function warmEnd() {
   const a = END_ART[THEME_OF[host.gameId]];
   if (a) { const im = new Image(); im.src = `art/win-${a}.jpg`; im.decode?.().catch(() => {}); warmEnd.img = im; }
   if (sceneOn()) SCENE_ART().forEach(u => { const i = new Image(); i.src = u; i.decode?.().catch(() => {}); });
-  if ((owned().admin || tq.has('celeb')) && !tq.has('noceleb')) fetch(winSrc()).then(r => r.blob()).catch(() => {});
+  if (celebOn()) fetch(winSrc()).then(r => r.blob()).catch(() => {});
 }
 // Once the ceremony covers the screen, the game underneath stops being drawn (cerfull), so the box only draws the
 // ceremony; it comes back as the ceremony starts to fade out.
@@ -2424,7 +2434,7 @@ function coverUp(el) { setTimeout(() => { if (el.isConnected && !el.classList.co
 function uncover() { document.body.classList.remove('cerfull'); }
 // The highlight reel (js/reel.js), between the podium and the final results. On trial on admin-linked screens, or ?reel;
 // ?noreel turns it off. reelOf() is called as the podium opens, so its pictures are there when the podium closes.
-const reelOn = () => (owned().admin || tq.has('reel')) && !tq.has('noreel');
+const reelOn = () => (owned().admin || tq.has('reel') || lookOut()) && !tq.has('noreel');
 function reelOf() {
   if (!reelOn() || !game().reel) return null;
   try { const r = buildReel(game().reel(host.state)); if (r) warmReel(r); return r; } catch (e) { console.warn('reel', e); return null; }
@@ -2446,7 +2456,7 @@ function playReel(r) {
 }
 // A game the whole room plays as one squad (Hint Squad, squadEnd in the game): no podium, everyone on one wide stage, the score
 // in the light above them (23 Dec, admin TVs, on trial; c_crewend in tools/clips/coop.py).
-const squadOn = () => !!game().squadEnd && !coopOn() && (owned().admin || tq.has('celeb')) && !tq.has('noceleb') && !document.body.classList.contains('lite');
+const squadOn = () => !!game().squadEnd && !coopOn() && celebOn() && !document.body.classList.contains('lite');
 function squadCeremony() {
   const end = game().squadEnd(tvView()), base = `art/celeb/scene/${host.gameId}`; if (!end) return false;
   ceremonyOff?.(); stopBed(); shots.length = 0; document.querySelectorAll('.twban, .twfly').forEach(x => x.remove());
@@ -2587,7 +2597,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = fal
   if (title) {
     el.classList.add('now', 'on'); if (titleReady?.id === id && titleReady.v) { got = titleReady; titleReady = null; v.replaceWith(got.v); v = got.v; }
   }
-  const t0 = performance.now(), note = how => { if (title) try { track('cliplab', { page: 'title', label: how, game: id.slice(6), n: Math.round(performance.now() - t0), d: { m: model(), ready: got ? 1 : 0 } }); } catch {} };
+  const t0 = performance.now(), note = how => { if (title && owned().admin) try { track('cliplab', { page: 'title', label: how, game: id.slice(6), n: Math.round(performance.now() - t0), d: { m: model(), ready: got ? 1 : 0 } }); } catch {} };
   document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
   // A game that opens on a "VS" card (Rope a Point) holds it until its title is over, then shows it at once.
   if (title) document.body.classList.add('titling');
@@ -2662,7 +2672,7 @@ function loungeBg(on) {
   v.addEventListener('error', drop, { once: true }); v.addEventListener('emptied', () => { if (v.isConnected && !v.getAttribute('src')) drop(); });
   v.addEventListener('canplay', () => { if (momEl) { document.body.classList.add('bgvid'); return; } v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}); }, { once: true });
 }
-// The wipe between rounds, on trial (clipsOn): something from the game's own set covers the screen, the new round is drawn
+// The wipe between rounds, on trial (trialOn): something from the game's own set covers the screen, the new round is drawn
 // behind it, and it leaves (WIPES: still pictures that css/wipes.css slides, so it costs a TV little). Without clips it is
 // the light streak (flash 'wipe').
 // 22 Dec (Tom: only after a round, and somewhat infrequent): a wipe plays only where a game says a new round opens (WIPE_TO:
@@ -2698,9 +2708,9 @@ function roundWipe() {
   const s = host.state, to = game().WIPE_TO, now = Date.now();
   if (wipe.game !== host.gameId) { wipe.game = host.gameId; wipe.at = now; dropWipe(); }
   if (!to || now - wipe.at < WIPE_GAP) return;
-  if (clipsOn() && !wipe.el) loadWipe();   // fetched a step or more ahead; not ready in time means no wipe this round
+  if (trialOn() && !wipe.el) loadWipe();   // fetched a step or more ahead; not ready in time means no wipe this round
   if (!to.includes(s.phase) || !REVEALISH.test(wipe.from) || momEl || document.querySelector('.tcard, .standings, .ceremony')) return;
-  if (!clipsOn()) { wipe.at = now; return flash('wipe'); }
+  if (!trialOn()) { wipe.at = now; return flash('wipe'); }
   if (!wipe.ready) return;
   // Each stage waits for the one before: the page redraws when the screen is really covered, and the wipe leaves when the new
   // round is really on screen. It used to run on a fixed clock (redraw at 0.32 s, gone from 0.5 s), so on a slow TV the old
@@ -2739,7 +2749,7 @@ addEventListener('cc-clip', e => { const d = e.detail || {}; if (host.state && t
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el, plain = false) {
-  if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
+  if (!celebOn()) return null;
   // The scenes' steps are at fixed heights, so tied players (and three or four teams) stand on drawn dark steps in the game's own
   // place instead (23 Dec; before, they got the old bright podium), with the live finale.
   if (plain && sceneOn() && worldOn()) { el.classList.add('placescene'); el.style.backgroundImage = `linear-gradient(#05071ab3,#05071a4d 45%,#05071ae6),url(${worldArt()})`; return null; }
@@ -3774,7 +3784,7 @@ function warmGame(id) {
     const th = THEME_OF[id] || 'night';
     try { const i = new Image(); i.src = `${wideArt(id)}?v=${boxV(id)}`; } catch {}
     warmSounds(['sting-' + th, ...(hasTheme(id) ? [] : ['bed-think-' + th, 'bed-think', 'bed-hurry'])]);
-    if (SHOUTS[id] && clipsOn()) preload(SHOUTS[id]);
+    if (SHOUTS[id] && trialOn()) preload(SHOUTS[id]);
     warmTheme(id);
     try { GAMES[id].warm?.(); } catch {}
     try { ['Pirata One', 'Bangers', 'Special Elite', 'Righteous', 'Anton', 'Fredoka'].forEach(f => document.fonts?.load?.(`700 40px "${f}"`).catch(() => {})); } catch {}
@@ -4477,7 +4487,7 @@ function logoIntro() {
   // The 3D version (14 Dec, on trial): a clip rendered ahead of time in Blender (tools/sting/), so the TV only plays a
   // video, no live 3D. Admin-linked screens and ?sting only until Tom approves it. If the clip isn't ready to play
   // within the same 2.5 s wait, or fails, the drawn version below runs instead.
-  if ((owned().admin || qs.has('sting')) && !qs.has('nosting') && !matchMedia('(prefers-reduced-motion: reduce)').matches) return logoSting(el, qs);
+  if ((owned().admin || qs.has('sting') || lookOut()) && !qs.has('nosting') && !matchMedia('(prefers-reduced-motion: reduce)').matches) return logoSting(el, qs);
   logoDrawn(el);
 }
 function logoDrawn(el) {
@@ -4535,7 +4545,7 @@ function logoSting(el, qs) {
   // empty backdrop, so starting early costs nothing. The video stays hidden until frames actually move.
   // How each opening went, for the admin page's clip table (admin-linked screens only; no names): 'intro' with
   // played or fell back, and how long the box took to start the clip.
-  const t0 = performance.now(), note = how => { try { track('cliplab', { page: 'intro', label: how, n: Math.round(performance.now() - t0), d: { m: model() } }); } catch {} };
+  const t0 = performance.now(), note = how => { if (owned().admin) try { track('cliplab', { page: 'intro', label: how, n: Math.round(performance.now() - t0), d: { m: model() } }); } catch {} };
   v.addEventListener('playing', () => {
     if (started || done || fell) return;
     started = Date.now(); el.classList.add('go'); note('played');

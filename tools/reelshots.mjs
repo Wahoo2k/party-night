@@ -1,9 +1,10 @@
+// CUSTOMER=1: the screen of somebody who isn't linked to an admin account.
 // TIE=<n> makes the first n players finish level (with POD).
 // COOP=win|lose plays the same end as one team against the TV (POD=<ms> pictures that ending).
 // Pictures of the highlight reels on the real TV page: a bot game, stopped one step before its end, played through the podium into the
 // reel, one picture near the end of each moment.  node tools/reelshots.mjs <outdir> <players> <ids...>   (local server)
 import { chromium, CHROME } from './pw.mjs';
-import { ownEverything } from '../test/_setup.mjs';
+import { ownEverything, freshCustomer } from '../test/_setup.mjs';
 import fs from 'fs';
 const [out, n, ...ids] = process.argv.slice(2), base = process.env.BASE || 'http://localhost:8765/'; fs.mkdirSync(out, { recursive: true });
 const NAMES = ['Grandma Jo', 'Ben', 'Cleo', 'Maximilian', 'Ava', 'Dax', 'Uncle Pete', 'Ivy', 'Noah', 'Priya', 'Sam', 'Zoe'];
@@ -16,7 +17,7 @@ async function one(id) {
   for (let g = 0; s.phase !== 'over' && g < 9000; g++) { last = JSON.stringify(s); for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, t), Math.random); if (a && Math.random() < 0.4) G.act(s, p.pid, a, t, Math.random); } t += 900; G.tick(s, t, Math.random); if (s.phase === 'result' && !s.deadline) { last = JSON.stringify(s); G.hostAct(s, 'next', t, Math.random); } }
   const shift = t - real(); Date.now = real;
   const { buildReel } = await import('../js/reel.js'), r = G.reel ? buildReel(G.reel(s)) : null; if (!r && !process.env.POD) return console.log(id, 'no reel this time');
-  const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(cx);
+  const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await (process.env.CUSTOMER ? freshCustomer : ownEverything)(cx);
   // AWARDS=n: that many awards on the podium (use with POD=12000)
   if (process.env.AWARDS) await cx.route('**/js/tv.js*', async r => { const res = await r.fetch(), body = await res.text(); await r.fulfill({ response: res, body: body.replace('const aw = (host.awards || [])', `const aw = [['🚀 Comeback of the game', 'was dead last, finished second'], ['💸 Should have folded', '3 double downs gone wrong'], ['🛋️ Never in doubt', 'led from the first round to the last'], ['💥 Biggest round', '+262 in one go'], ['🎯 Sharpest guesser', 'closest four times']].slice(0, ${+process.env.AWARDS}).map((a, i) => [a[0], host.players[i].name, a[1]])`) }); });
   // TIE=n: the first n players finish level (n: how many), to picture a shared step

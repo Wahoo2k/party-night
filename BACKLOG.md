@@ -8297,3 +8297,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Sketch Sprint and Picture Charades: with 3 or 4 players everyone draws or acts twice (Short: still once). Reverses C133 for small rooms only.
 - How to play for Sketch Sprint no longer says "Everyone draws once": no new recording needed, the other lines are as recorded.
 - Checked: unit tests (turn counts, nobody twice running, somebody who left does not cost others their second turn) and both games' browser tests. Not checked: a real TV or phone.
+
+## 24 Dec: the new look is on for customers (Tom: "Turn on")
+- Every TV now gets what was on trial on admin-linked TVs: rendered titles and moment clips, each game's own place behind play, the winners' stages, the highlight reels, the opening clip, the living room behind the menu and the screensaver. One switch: `LOOK_OUT` in js/tv.js.
+- Customers keep the drawn look with Less motion on, with Smooth mode set to Always, and in the website demo. A clip that isn't ready in time still falls back to the drawn version.
+- Not turned on, because Tom hasn't judged them yet: the crowd shouts and the five rendered round wipes (`trialOn`). Out You Go keeps its drawn look for customers (`LOOK_HOLD`; it is in a held pack anyway) until its trapdoors are cleared on the attorney list.
+- The clip timing counts for the admin page still come from admin-linked screens only, so nothing new is collected from customers.
+- tools/reelshots.mjs takes CUSTOMER=1; test/reel-e2e.mjs checks that a customer gets a reel in Nice Try, none in Out You Go and none with Less motion.

@@ -46,6 +46,9 @@ Add an entry there for anything you ship.
   mode (js/smooth.js) turns on by itself on a slow TV and hides decoration (`body.lite`).
 - Frame rates from Tom's real TVs: admin-linked screens log every game step (`js/fpsmeter.js`, `party.events where
   kind='fps'`, admin page "Frame rate" table) and show a corner readout (`?fps` shows it anywhere, records nothing). Where a slow step's time goes: `node tools/frametrace.mjs game:<id>:<phase>` (local server).
+- The new look (rendered scenes, titles, clips, winners' stages, highlight reels) is for every TV since 24 Dec: `LOOK_OUT` in `js/tv.js`
+  (false puts customers back on the drawn look; `?oldlook` shows it). `LOOK_HOLD` lists games customers keep the drawn look in (Out You Go,
+  until its trapdoors are cleared). `trialOn()` is what still runs on admin-linked TVs only: crowd shouts and the rendered round wipes.
 - Tester flags (🚩 on phones; Settings switch, admin-linked TVs, or `?flag`): saved as `report` events with
   `page` = 'flag <phase> r<round>'; read them on the admin page or `party.events where kind='report'`.
 - After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a
