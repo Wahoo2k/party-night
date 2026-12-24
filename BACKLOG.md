@@ -8326,3 +8326,15 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 ## 24 Dec: two browser tests brought up to date (no change to the games)
 - test/moments-e2e.mjs looked for the words "avatar sad" in the picture's address, but in Smooth mode faces are baked into plain pictures. The sad face does show.
 - test/voice-e2e.mjs clicked a game card that now sits below the screen, and listened for clips the sound engine now plays itself. The recorded lines do play, and never a player's name.
+
+## 24 Dec: a longer video for every customer game on the website (Tom)
+- Tom: the first three were "a little short", make one for every game. All 30 customer games open with a video of about 75 to 85 seconds
+  now; Nice Try, Bracket Battle and Hue Knew? are filmed again. Longer by showing more of the game (the rules in the host's recorded
+  sentences, more than one round, the finish and the podium), not by slowing down. `VIDEO` in site/site.js lists them.
+- The videos play from the media bucket (media.couchcommotion.com/site/media/gamevids), copied there by the "Media to R2" run; the site's
+  package leaves that folder out (tools/site-exclude.txt) and keeps the stills. A video that can't load gives way to the live game.
+- How: `tools/gamevideo/README.md`. The TV's own bots play the others and the filmed phone is played with a finger, so a script only says
+  which moments to keep. What is on screen is what a customer sees: no round wipes or crowd shouts that are still on trial.
+- Odd Hand Out: the task's name was dark on a dark plate and the verdict stood on the pale hands. Both can be read now (css/plates.css,
+  PLATES_V 12). Found while filming.
+- Checked: stills of every video, one a second; loudness and silent stretches measured. Not checked: the sound by ear, a real phone.

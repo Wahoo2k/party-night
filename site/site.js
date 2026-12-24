@@ -102,9 +102,12 @@ if (page === 'pricing') {
 const demoUrl = id => `../tv.html?local=1&demo=${encodeURIComponent(id)}`;
 // Games with a finished video (22 Dec, Tom): it opens first, with sound, and the live game is one press away. Made by
 // tools/gamevideo; raise a game's number when its video is replaced, so nobody is shown the old one.
-const VIDEO = { bluff: 1, bracket: 1, shade: 1 };
+const VIDEO = { fib: 1, rps: 1, quick: 1, sound: 1, clock: 1, story: 1, copycat: 1, potato: 1, bluff: 2, hunt: 1, ducks: 1, sketch: 1, memory: 1, trivia: 1, grid: 1, bowl: 1, funny: 1, faker: 1, freeze: 1, charades: 1, dash: 1, straight: 1, crowd: 1, shade: 2, whosaid: 1, bracket: 2, spin: 1, werewolf: 1, auction: 1, pindrop: 1 };
+// The videos come from the media bucket, like the recordings (js/media.js): together they are too big for the site's
+// package. .github/workflows/media.yml copies them there; tools/site-exclude.txt leaves them out here.
+const VSRC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'media/gamevids/' : 'https://media.couchcommotion.com/site/media/gamevids/';
 const liveHtml = g => `<iframe src="${demoUrl(g.id)}" title="${esc(g.name)} playing" loading="eager" tabindex="-1"></iframe><span class="live">Playing live</span>`;
-const videoHtml = g => `<video controls playsinline preload="auto" poster="media/games/${g.id}.jpg?v=${VIDEO[g.id]}" src="media/games/${g.id}.mp4?v=${VIDEO[g.id]}" aria-label="${esc(g.name)}: one round, explained"></video>`;
+const videoHtml = g => `<video controls playsinline preload="auto" poster="media/games/${g.id}.jpg?v=${VIDEO[g.id]}" src="${VSRC}${g.id}.mp4?v=${VIDEO[g.id]}" aria-label="${esc(g.name)}: one round, explained"></video>`;
 let dlg = null;
 async function watch(id) {
   const { list } = await games(), g = list.find(x => x.id === id);
@@ -124,7 +127,8 @@ async function watch(id) {
   if (!dlg.open) dlg.showModal();
   if (!VIDEO[id]) return;
   // Some browsers refuse sound without another press: the picture and its play button are there then.
-  const start = () => dlg.querySelector('video')?.play()?.catch(() => {});
+  // A network that can't reach the bucket gets the live game instead of an empty player.
+  const start = () => { const v = dlg.querySelector('video'); if (!v) return; v.onerror = () => { if (!v.isConnected) return; const b = dlg.querySelector('.wswap'); dlg.querySelector('.screen').innerHTML = liveHtml(g); b?.remove(); }; v.play()?.catch(() => {}); };
   start();
   dlg.querySelector('.wswap').onclick = e => { const scr = dlg.querySelector('.screen'), v = scr.querySelector('video'); v?.pause(); scr.innerHTML = v ? liveHtml(g) : videoHtml(g); e.target.textContent = v ? 'Watch the video' : 'Watch it play live'; if (!v) start(); };
 }

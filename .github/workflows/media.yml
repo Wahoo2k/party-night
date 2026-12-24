@@ -1,4 +1,4 @@
-# Copies the recordings (audio/sfx, audio/voice) to the Cloudflare R2 bucket that serves them at
+# Copies the recordings (audio/sfx, audio/voice) and the website's game videos (site/media/gamevids) to the Cloudflare R2 bucket that serves them at
 # media.couchcommotion.com (see js/media.js). Runs after every push that changes them, and by hand.
 # Only new or changed files are sent (compared by checksum); nothing is ever deleted from the bucket.
 # Needs three repository secrets that Tom adds: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
@@ -7,7 +7,7 @@ name: Media to R2
 on:
   push:
     branches: [main]
-    paths: ['audio/sfx/**', 'audio/voice/**', '.github/workflows/media.yml']
+    paths: ['audio/sfx/**', 'audio/voice/**', 'site/media/gamevids/**', '.github/workflows/media.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,9 @@ jobs:
             rclone copy "audio/$d" "r2:couchcommotion-media/audio/$d" --checksum --include '*.mp3' \
               --transfers 32 --header-upload 'Cache-Control: public, max-age=3600' --stats-one-line --stats 30s
           done
+          # The website asks for a video with a new ?v= when it is replaced (VIDEO in site/site.js).
+          rclone copy site/media/gamevids r2:couchcommotion-media/site/media/gamevids --checksum --include '*.mp4' \
+            --transfers 8 --header-upload 'Cache-Control: public, max-age=3600' --stats-one-line --stats 30s
       # Every recording must be in the bucket with the same checksum, or the run fails. The copy step can print
       # "NotImplemented" errors on a first upload (this rclone's follow-up question to R2, not the upload itself).
       - name: Check every file arrived
@@ -47,3 +50,4 @@ jobs:
           for d in sfx voice; do
             rclone check "audio/$d" "r2:couchcommotion-media/audio/$d" --one-way --include '*.mp3' --checkers 32
           done
+          rclone check site/media/gamevids r2:couchcommotion-media/site/media/gamevids --one-way --include '*.mp4'

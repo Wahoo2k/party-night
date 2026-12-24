@@ -739,6 +739,10 @@ body.world.onstage[data-game=debate]:not(.phone) .stage .ptsay{font-size:32px}bo
 /* Odd Hand Out: the card held up by two gloved hands */
 body.world.onstage[data-game=faker]:not(.phone) .stage{--stage-w:1440}
 body.world.onstage[data-game=faker]:not(.phone) .stage .panel{width:1400px!important;max-width:none!important}
+/* 24 Dec: the task's name was dark on the dark plate, and the verdict stood on the pale hands with nothing behind it */
+body.world.onstage[data-game=faker]:not(.phone) .stage .huntbig.ready{color:#fffdf5}
+body.world.onstage[data-game=faker]:not(.phone) .stage .fkres .rbeat .rbline{width:fit-content;margin:0 auto;padding:.14em .6em .2em;border-radius:.4em;background:#0c1a16f0}
+body.world.onstage[data-game=faker]:not(.phone) .stage .fkres .rbeat :is(.fktwin,.fkaud){width:fit-content;margin:0 auto;padding:.3em .9em;border-radius:.8em;background:#0c1a16f0;color:#fff;opacity:1}
 body.world.onstage[data-game=faker]:not(.phone) .stage .cq{max-width:none;width:1360px;min-height:330px;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;column-gap:.26em;text-align:center;padding:30px 210px 40px;border:0;border-radius:0;box-shadow:none;transform:none;background:url(../art/faker/placard.webp?v=2) center/100% 100% no-repeat;font-size:62px}
 
 /* Face Down: the card table */

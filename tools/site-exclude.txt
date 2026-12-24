@@ -29,3 +29,4 @@
 ./audio/script.json
 ./audio/script-games.json
 ./audio/narrator-script-games.md
+./site/media/gamevids
