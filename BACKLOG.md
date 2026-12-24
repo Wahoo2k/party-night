@@ -8268,3 +8268,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Name Jar: the turn clock no longer touches its ring.
 - Checked on the onn: all 63 games started with ten players (or the game's most), no crashes. Name Jar did not reach its last screen in
   11 minutes with bots; it does in the browser.
+
+## 24 Dec: Map Dart's map is painted once (TV, everyone)
+- On the onn (admin look, 8 bots) the screen froze for up to 1.1 s at a time and ran at 42 fps. Cause: the page painted 700 KB of
+  map outlines again whenever the map moved or changed size. With the map hidden: 53 fps, longest freeze 0.2 s.
+- js/games/mapworker.js now paints the map on a thread of its own; js/games/pindrop.js keeps the picture and shows that. A close-up
+  first shows its part of the whole map, a little soft, until its own picture lands. A browser that can't do this keeps the drawing.
+- Also measured on the onn (admin look, two runs) after PR 87: Nice Try lost 1.1 to 1.2 s to stalls in 50 s, was 3.1 s.
+- Checked: unit tests; text sizes and places the same as main in both looks; world, US and Europe maps look the same side by
+  side; the fallback with the worker blocked. Not checked yet: the onn with this change.
