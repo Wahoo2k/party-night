@@ -3147,7 +3147,7 @@ setInterval(() => skipBtn(true), 300);
 // (measured 30 Nov; games not listed keep 30).
 // 5 Dec: raised with the bigger lists, and games that kept only the default 30 now have their own number: each is the
 // list's size less what one long game with a full room draws, so nothing returns until nearly the whole list has been seen.
-const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 95, crew: 600, imposter: 300, bluff: 110, whosaid: 62, trivia: 110, spin: 120, crowd: 68, funny: 480,
+const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 95, crew: 600, imposter: 300, bluff: 110, whosaid: 62, trivia: 190, spin: 120, crowd: 68, funny: 480,
   deepcut: 70, estimate: 80, tower: 42, split: 270, dares: 240, charades: 170, quick: 200, rebus: 330, faker: 90, potato: 240, trapdoor: 200, debate: 240, bracket: 66,
   haunted: 76, hunt: 80, meld: 110, agents: 360, sound: 270, doodle: 290 };
 // Which parts of a game's state say what this TV has already shown (Tom, 30 Nov: no repeat questions in any game).

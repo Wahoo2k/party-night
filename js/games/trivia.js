@@ -47,7 +47,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 const NUM = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };
 const norm = t => String(t || '').toLowerCase().replace(/π/g, 'pi').normalize('NFKD').replace(/\p{M}/gu, '')
   .replace(/^\s*(what|who|where)\s+(is|are|was|were)\s+/, '')
-  .replace(/\b(the|a|an)\b/g, ' ').replace(/[^a-z0-9 ]/g, ' ')
+  .replace(/\b(the|a|an)\b/g, ' ').replace(/(\d),(?=\d{3})/g, '$1').replace(/[^a-z0-9 ]/g, ' ')
   .split(/\s+/).filter(Boolean).map(w => NUM[w] || w).join(' ');
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -130,7 +130,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     everyAns: {}, everyRes: null, calls: {}, called: [],
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
-    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-110),
+    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-190),
     usedFinals: remember(prev?.usedFinals || (prev?.finalIdx !== undefined ? [prev.finalIdx] : []), [finalIdx], FINALS.length),
     deadline: Date.now() + TIMES.pick,
     kids: Array.isArray(opts?.kids) ? opts.kids.slice(0, 20) : [],
