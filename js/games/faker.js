@@ -65,7 +65,7 @@ export const TASKS = {
     ["Stand up if you have ever worn two different socks today or yesterday","Stand up if you have ever put your shirt on backwards and not noticed"],
     ["Stand up if you have ever caught a fish","Stand up if you have ever caught a frog"],
     ["Stand up if you have ever seen a shooting star","Stand up if you have ever seen a rainbow with two arches"],
-    ["Stand up if you can whistle with your fingers","Stand up if you can snap with both hands"],
+    ["Stand up if you can touch your nose with your tongue","Stand up if you can snap with both hands"],
     ["Stand up if you have ever fallen out of bed","Stand up if you have ever woken up facing the wrong end of the bed"],
     ["Stand up if you have ever broken something and not told anyone","Stand up if you have ever blamed someone else for a mess"],
     ["Stand up if you have ever ridden a horse","Stand up if you have ever ridden a camel or an elephant"],
