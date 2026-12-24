@@ -418,7 +418,7 @@ body.world.onstage[data-game=meld]:not(.phone) .stage .mreader{position:absolute
 body.world.onstage[data-game=meld]:not(.phone) .stage .bare .guide{margin:14px 0 0}
 body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseats:has(>:nth-child(4)):not(:has(>:nth-child(5))){display:grid;grid-template-columns:repeat(4,236px);gap:18px!important}body.world.onstage[data-game=bluffcards]:not(.phone) .stage .ldseats:has(>:nth-child(4)):not(:has(>:nth-child(5))) .ldseat{min-width:0;box-sizing:border-box;padding:20px 10px 16px!important}
 /* 24 Dec: the clue is what the room talks about, so it is the biggest thing on the case; the clock steps down. */
-body.world.onstage[data-game=meld]:not(.phone) .stage .mlguess>.cq{top:62px;height:196px;display:grid;place-items:center;font-size:96px;line-height:1;white-space:normal;text-wrap:balance}
+body.world.onstage[data-game=meld]:not(.phone) .stage .mlguess>.cq{top:62px;height:196px;display:flex;flex-wrap:wrap;gap:0 .26em;align-content:center;justify-content:center;font-size:96px;line-height:1;white-space:normal;text-wrap:balance}
 body.world.onstage[data-game=meld]:not(.phone) .stage .mlguess>.clock{top:268px;font-size:76px}
 
 /* ---- mine board and trapdoors ---- */

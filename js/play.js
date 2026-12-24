@@ -819,7 +819,7 @@ function helpButton(v, help, isNew) {
   if (isNew && !localStore.get(key) && (!params.has('local') || params.has('help'))) { localStore.set(key, 1); open(); }   // automated tests skip the pop-up unless they ask for it
 }
 function toast(text, cls) {
-  const t = Object.assign(document.createElement('div'), { className: 'ptoast ' + cls, textContent: text });
+  const t = Object.assign(document.createElement('div'), { className: 'ptoast ' + cls + (text.length > 22 ? ' long' : ''), textContent: text });
   document.body.append(t); setTimeout(() => t.remove(), 1900);
 }
 

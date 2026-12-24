@@ -8338,3 +8338,13 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Odd Hand Out: the task's name was dark on a dark plate and the verdict stood on the pale hands. Both can be read now (css/plates.css,
   PLATES_V 12). Found while filming.
 - Checked: stills of every video, one a second; loudness and silent stretches measured. Not checked: the sound by ear, a real phone.
+
+## 24 Dec: found while filming the unreleased games' videos
+- Videos of the 33 unreleased games are made and kept out of this repo (every committed file is public): Tom gets them in the project's files,
+  with their scripts. To put one on the site when its game comes out: README of `tools/gamevideo`, then an entry in `VIDEO` in site/site.js.
+- Somewhere Between: a long clue broke into one word per line and ran over the clock on the TV. It wraps like a sentence now
+  (css/plates.css, PLATES_V 13).
+- Phones: a pop-up that is a whole sentence ("Claimed! Others have a few seconds to cry foul.") was set at score size and covered the screen.
+  Anything over 22 letters is small now (`toast` in js/play.js, `.ptoast.long` in css/app.css). Scores stay big.
+- `tools/gamevideo`: a corner camera, `finish` in a script, and a player's failing script no longer stops the filmed phone.
+- Checked: both fixes in the filmed pictures (390 wide phone page, TV page). No real phone.

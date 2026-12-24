@@ -50,7 +50,7 @@ export async function auto(F, script, { scout, out, shot }) {
   if (script.nora) await ph.evaluate(s => { window.__nora = (0, eval)(s); }, `(${script.nora})`);
   if (script.key) await tv.evaluate(s => { window.__key = (0, eval)(s); }, `(${script.key})`);
   if (script.pace) await tv.evaluate(([a, b]) => { window.__pace = a; window.__spread = b; }, script.pace);
-  const wins = (script.edit || []).filter(x => x.at).map((x, i) => ({ ...x, i, name: 'w' + i }));
+  const wins = (script.edit || []).map((x, i) => ({ ...x, i, name: 'w' + i })).filter(x => x.at && !/^(pre|post):/.test(x.at));   // pre: and post: shots are marked by the script itself
   // Runs after every step of the clock: which step of the game are we in, and is this a moment to keep?
   const look = async () => {
     const s = await tv.evaluate(() => { const s = window.__st?.(); const c = document.querySelector('.ceremony, #endscreen'); return s ? { p: String(s.phase), r: s.round ?? '', e: s.eventId ?? '', k: window.__key ? window.__key(s) : '', c: c ? (document.querySelector('#endscreen .after') ? 'after' : c.className || 'end') : '' } : { p: '_', r: '', e: '' }; });
@@ -74,7 +74,7 @@ export async function auto(F, script, { scout, out, shot }) {
     if (script.tick && await script.tick(F, F.step, el)) continue;   // a script's own hands, for a game a bot can't play on a phone
     // What only bots are told (the right answer, the words in a grid): borrowed from another player's view, so the phone plays well too.
     const hint = await tv.evaluate(() => { try { const h = window.__host, b = h.players.find(p => p.bot), v = window.__game().phoneView(h.state, b.pid); return Object.fromEntries(Object.entries(v || {}).filter(([k, x]) => k[0] === '_' && !['_listen', '_seed'].includes(k) && x !== undefined)); } catch { return {}; } });
-    const a = await ph.evaluate(hint => { document.querySelector('#hsok')?.click(); const P = window.__P; if (!P?.v || !P.G?.botAct || P.v._listen) return null; P.v._seed = 'nora'; for (const k in hint) if (P.v[k] === undefined) P.v[k] = hint[k]; let a = null; try { a = P.G.botAct(P.v, Math.random); } catch (e) { return { err: e.message }; } if (window.__nora) a = window.__nora(P.v, a); return a || null; }, hint);
+    const a = await ph.evaluate(hint => { document.querySelector('#hsok')?.click(); const P = window.__P; if (!P?.v || !P.G?.botAct || P.v._listen) return null; P.v._seed = 'nora'; for (const k in hint) if (P.v[k] === undefined) P.v[k] = hint[k]; let a = null; try { a = P.G.botAct(P.v, Math.random); } catch (e) { if (!window.__nora) return { err: e.message }; } if (window.__nora) a = window.__nora(P.v, a); return a || null; }, hint);
     if (!a || a.err) { if (a?.err && !fell[a.err]) { fell[a.err] = 1; F.log('phone bot: ' + a.err); } continue; }
     const id = F.step + '|' + a.type; due[id] ||= F.vt() + (a._now ? 0 : 1000 * (script.think?.[F.step] ?? script.think?.[F.step.split(':')[0]] ?? 2)); if (F.vt() < due[id]) continue;
     const { _now, ...act } = a, sig = id + JSON.stringify(act).slice(0, 200);

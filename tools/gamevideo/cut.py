@@ -12,7 +12,7 @@ FONTS = os.environ.get('FONTS', '/tmp/gv/fonts')
 F = json.load(open(D + '/film.json')); FPS = F['fps']; W, H = 1920, 1080; END = 3.6; SR = 44100
 marks = {m['name']: m for m in F['marks']}
 # Where the TV (x, y, width) and the phone (x, y, width) sit in each camera.
-CAM = {'full': ((0, 0, 1920), (2000, 90, 430)), 'tv': ((180, 34, 1560), (1990, 90, 430)), 'both': ((54, 130, 1330), (1446, 52, 420)), 'phone': ((-250, 120, 1240), (1130, -262, 620))}
+CAM = {'full': ((0, 0, 1920), (2000, 90, 430)), 'tv': ((180, 34, 1560), (1990, 90, 430)), 'both': ((54, 130, 1330), (1446, 52, 420)), 'phone': ((-250, 120, 1240), (1130, -262, 620)), 'corner': ((-1060, -640, 2840), (1990, 90, 430))}   # corner: the bottom right of the TV
 
 shots, t = [], 0.0
 for x in F['edit']:
@@ -34,7 +34,7 @@ for s in shots:
             p = f'{ROOT}/audio/voice/{c["id"]}.mp3'
             if not os.path.exists(p): print('no recording, caption only:', c['t']); p = None
             d = v[2] if len(v) > 2 and v[2] else dur(p) if p else 0.9 + 0.055 * len(c['t'])
-            VO.append(dict(t=at, d=d, p=p, text=(v[3] if len(v) > 3 and v[3] else c['t']).replace(' blank.', ' ____.') )); at += d + 0.22
+            VO.append(dict(t=at, d=d, p=p, text=(v[3] if len(v) > 3 and v[3] else c['t']).replace(' blank.', ' ____.').replace('🕵️ ', '') )); at += d + 0.22
         free = at
         if at > TOTAL - END + 0.6: print('voice runs into the end card at', round(at, 1))
 # The host's own words during the game, wherever they fit whole into a shot that has no line of ours at that moment.
@@ -105,8 +105,8 @@ def frame(i):
             if px < W and os.path.exists(f'{D}/ph/{f}'): device(im, Image.open(f'{D}/ph/{f}'), px, py, pw, round(pw * 844 / 390), round(pw / 36), round(pw * 0.12), (3, 3, 8)); iw = round(pw * 0.27); ih = round(pw * 0.07); iw, ih = round(iw * R), round(ih * R); im.paste((0, 0, 0), (round((px + pw / 2) * R - iw / 2), round((py + pw * 0.028) * R)), rounded(iw, ih, ih // 2))
         for v in VO:
             if v['t'] - 0.05 <= t < v['t'] + v['d'] + 0.2:
-                c = caption(v['text'], any(CAM['phone'][0][0] + 60 > camera(v['t'] + q * v['d'])[0][0] for q in (0, 0.25, 0.5, 0.75, 1)))
-                near = max(0, min(1, (54 - tx) / 304)); cx = W / 2 + (520 - W / 2) * near   # beside the phone when it is up close, never over its buttons
+                c = caption(v['text'], any(CAM['phone'][0][0] + 60 > k[0][0] and k[1][0] < W for k in (camera(v['t'] + q * v['d']) for q in (0, 0.25, 0.5, 0.75, 1))))
+                near = max(0, min(1, (54 - tx) / 304)) if px < W else 0; cx = W / 2 + (520 - W / 2) * near   # beside the phone when it is up close, never over its buttons
                 im.paste(c, (round(cx * R - c.width / 2), round(OH - 34 * R) - c.height), c)
         return im
     u = t - BODY; im = endimg

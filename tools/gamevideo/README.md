@@ -12,7 +12,7 @@ ElevenLabs credits). The other players are the game's own bots; the phone in the
 `scripts/<id>.mjs` is one game (played by `auto.mjs`):
 - `patch` fixes what the game deals; `nora`, `bots`, `do` and `tick` say who answers what. Whatever is left out, the bots decide.
 - `edit` is the cut, one shot a line (`kit.mjs`): `<step>:<nth> <seconds in> <length> <camera>` and the host lines over it.
-  Cameras: `full`, `tv`, `both`, `phone`. A host line must be word for word one with a clip (audio/record-list.csv).
+  Cameras: `full`, `tv`, `both`, `phone`, `corner` (the bottom right of the TV, for the small box Pull It Off shows). A host line must be word for word one with a clip (audio/record-list.csv).
 - The game plays out the same way every time until its hands or patches change; then the cut needs another look.
 - A game with no tune of its own can say `tunes` (step: recording, `title`, `*`) and `loud` (step: how much louder its own sounds are).
 - The host's hello runs over a dark curtain from about 6 seconds in: cut from the title to the first real step.
