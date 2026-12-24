@@ -8142,7 +8142,7 @@ the sounds were not heard.
 ## 23 Dec: play-test of the customer games, batch 12 (real TV)
 - A to Boom with 7 or more players (two bombs) ran at 13 to 21 fps on Tom's onn; other games there hold 50 or more. The sparks' flicker made a new
   layout and paint every frame. In Smooth mode the spark no longer flickers (it still burns down the fuse), each bomb is its own layer, and
-  the clock's text is only written when the number changes. Slowed-down desktop trace: main-thread work 5.6 s to 2.6 s of 8 s. To be measured on the onn.
+  the clock's text is only written when the number changes. Slowed-down desktop trace: main-thread work 5.6 s to 2.6 s of 8 s. Measured on the onn that evening: 21.5 to 50.3 frames a second with two bombs.
 
 ## 23 Dec: five changes from the unreleased-games play-test (Tom: "Yes go ahead")
 - Rope a Point: at most five debates (was eight), so with 11 to 16 players up to six people pull all game and debate first in the next one. Reverses C150.
@@ -8201,3 +8201,11 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Asked Tom: a second turn each in Sketch Sprint and Picture Charades with 3 or 4 players (reverses C133 for small rooms).
 - Checked: unit tests, whole four-player games in the browser as a customer with two phones (375x667, 360x740 or 390x844), GOAT Toss's new lines at 3, 4 and 9 players. Not checked:
   a real TV or phone, sound by ear, whether people find the hands easier.
+
+## 23 Dec: play-test of all games, batch 16 (what the onn showed)
+- Control Room ran at 34 frames a second through the whole shift with ten players: somebody scored nearly every second, so the
+  coins, bouncing faces and places changing never stopped, and they covered the monitors and the clock. Points now wait and
+  land together when the shift ends (`s.before`, tvView); phones still show their own score live. The countdown bars start once.
+- Every game: a full room scoring at once shares about 30 flying coins instead of 60 (`coinBurst`, js/fx.js).
+- Category Crasher: points rise from the player's face, not over their clues. Hint Squad: "on fire" comes up below the score
+  line. House Divided: no stray "..." under an offer with two catches.

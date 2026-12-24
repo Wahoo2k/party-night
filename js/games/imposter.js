@@ -519,8 +519,9 @@ export const IMPOSTER_ART = `<svg class="impart" viewBox="0 0 200 220" aria-hidd
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['discuss', 'vote', 'guess', 'result'].includes(v.phase));
   // The round's points rise off each player's row (8 Dec: phones said +3 and the TV never showed it; the score list is hidden on the TV).
+  // From the face, not the middle of the row: there the number covered the clues (23 Dec).
   const gotOf = Object.fromEntries((v.phase === 'result' ? v.scores : []).filter(x => x.gained).map(x => [x.name, x.gained]));
-  const board = `<div class="clueboard">${v.order.map((p, i) => `<div class="cluerow ${i === v.turnIndex ? 'now' : ''}"${gotOf[p.name] ? ` data-gain="+${gotOf[p.name]}" data-gain-key="ip${v.round}-${esc(p.name)}"` : ''}><i class="lchip ipface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b>${[0, 1].map(k => `<span class="clue ${p.clues[k] ? 'in' : ''}" ${p.clues[k] ? `data-pop="c${k}-${esc(p.name)}-${esc(p.clues[k])}" data-snd="stamp"` : ''}>${p.clues[k] ? esc(p.clues[k]) : ''}</span>`).join('')}</div>`).join('')}</div>`;
+  const board = `<div class="clueboard">${v.order.map((p, i) => `<div class="cluerow ${i === v.turnIndex ? 'now' : ''}"><i class="lchip ipface" data-face="${esc(p.name)}"${gotOf[p.name] ? ` data-gain="+${gotOf[p.name]}" data-gain-key="ip${v.round}-${esc(p.name)}"` : ''}></i><b>${esc(p.name)}</b>${[0, 1].map(k => `<span class="clue ${p.clues[k] ? 'in' : ''}" ${p.clues[k] ? `data-pop="c${k}-${esc(p.name)}-${esc(p.clues[k])}" data-snd="stamp"` : ''}>${p.clues[k] ? esc(p.clues[k]) : ''}</span>`).join('')}</div>`).join('')}</div>`;
   const progress = v.total ? `<div class="meter"><span style="width:${(100 * v.done) / v.total}%"></span></div><p class="muted">${v.done} of ${v.total}</p>` : '';
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${p.gained && v.phase === 'result' ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
   let h = '';

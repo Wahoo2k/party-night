@@ -16,11 +16,13 @@ export function replayClass(el, ...cls) {
 }
 
 // Coins burst out of a player's character and get pulled into their score, one rising "ding" each.
-export function coinBurst(row, d, play) {
+// scorers: how many score at this moment. A full room shares about 30 coins: ten players with six each took the onn from
+// 55 to 30-40 frames a second whenever points landed (23 Dec).
+export function coinBurst(row, d, play, scorers = 1) {
   if (!row || !row.isConnected || reduce() || !(d > 0)) return;
   if (lite()) { setTimeout(() => { if (row.isConnected) { play?.('coin1'); replayClass(row, 'fxcatch'); } }, 600); return; }
   const from = (row.querySelector('[data-who]') || row).getBoundingClientRect(), to = (row.querySelector('b') || row).getBoundingClientRect();
-  const n = Math.max(3, Math.min(9, Math.round(Math.log10(d + 1) * 2.4)));
+  const n = Math.max(3, Math.min(9, Math.round(30 / Math.max(1, scorers)), Math.round(Math.log10(d + 1) * 2.4)));
   for (let i = 0; i < n; i++) {
     const c = document.createElement('i'); c.className = 'fxcoin';
     const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2, x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;

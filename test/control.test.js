@@ -23,6 +23,15 @@ for (const n of [2, 5, 8]) for (let i = 0; i < 50; i++) { const st = G.setup(Arr
   let back = false; for (let i = 0; i < 200 && !back; i++) { play(1); back = Object.values(st.orders).some(o => o.owner === 'd'); }
   if (!back) throw new Error('a tap should bring them back');
 }
+{
+  // The TV keeps the points back until the shift ends (they land together); the phones show their own at once.
+  const st = G.setup(ps); let t2 = Date.now(); G.hostAct(st, 'next', t2);
+  const [p1, o1] = Object.entries(st.orders)[0]; G.act(st, o1.owner, { type: 'set', id: o1.id, v: o1.want }, t2);
+  assert.ok(G.tvView(st, t2).scores.every(x => x.score === 0), 'no points on the TV during a shift');
+  assert.equal(G.phoneView(st, p1).score, G.PTS.caller);
+  G.hostAct(st, 'next', t2); assert.equal(st.phase, 'debrief');
+  assert.equal(G.tvView(st, t2).scores.find(x => x.pid === p1).score, G.PTS.caller, 'they land when it ends');
+}
 let fails = 0;
 for (let g = 0; g < 150; g++) {
   const n = 2 + (g % 7), pl = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

@@ -339,7 +339,7 @@ export function renderTV(v, el) {
     // Two catches to one offer, side by side (review pick 48).
     const col = (x, i) => { const r = x.r;
       return `<div class="sppair"><div class="cq"><span class="spfill">${esc(x.fill)}</span></div><p class="muted">by ${esc(x.by)}</p>${r ? `<div class="spstage">${houseHtml(r)}${barHtml(r)}<h3 class="center ${r.pts ? 'win' : 'lose'}" data-beat="4">+${r.pts.toLocaleString()}${r.hit ? ' · On target!' : ''}</h3><p class="small center" data-beat="4">${r.pred === null ? 'No call' : `Called ${r.pred}: ${r.called ? `<b class="win">right! +${PREDICT}</b>` : 'missed'}`}</p></div>` : `<p class="small center">${x.n} voted</p>`}</div>`; };
-    h += `<p class="muted">${v.k} of ${v.of} · two catches to one offer</p><div class="cq">${esc(v.parts[0])}…</div><div class="sppairs">${v.sides.map(col).join('')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES</div>`;
+    h += `<p class="muted">${v.k} of ${v.of} · two catches to one offer</p><div class="cq" style="text-wrap:balance">${esc(v.parts[0].trim())}</div><div class="sppairs">${v.sides.map(col).join('')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES</div>`;
     h += v.phase === 'vote' ? `<p class="say center">Vote YES or NO on both. <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   } else if (v.phase === 'vote' || v.phase === 'result') {
     h += `<p class="muted">${v.k} of ${v.of} · by ${esc(v.by)}</p><div class="cq">${esc(v.parts[0])}<span class="spfill">${esc(v.fill)}</span>${esc(v.parts[1] || '')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES (${v.aim} of ${v.voters})</div>`;

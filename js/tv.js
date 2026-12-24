@@ -841,7 +841,7 @@ function holdScores() {
     // back on every chip, 20 times a second through the count-up, restyled the score row on almost every frame).
     const had = c.r.querySelector('.sgain'), gtxt = g ? (g.d > 0 ? '+' : '−') + Math.abs(g.d).toLocaleString() : '', gcls = 'sgain ' + (g?.d < 0 ? 'neg' : '');
     if (had && !(el < 2600 && had.dataset.at === String(g.at) && had.textContent === gtxt && had.className === gcls)) had.remove();
-    if (el < 2600 && g.d > 0 && !g.burst && !game().OWN_COINS) { g.burst = 1; const row = c.r; setTimeout(() => coinBurst(row, g.d, n => sfx.on && play(n)), 120); }
+    if (el < 2600 && g.d > 0 && !g.burst && !game().OWN_COINS) { g.burst = 1; const row = c.r; const many = cur.filter(x => ss.gains[x.name]?.at === g.at && ss.gains[x.name].d > 0).length; setTimeout(() => coinBurst(row, g.d, n => sfx.on && play(n), many), 120); }
     if (el < 2600) { if (!had?.isConnected) { const tag = document.createElement('small'); tag.className = gcls; tag.dataset.at = g.at; tag.textContent = gtxt; tag.style.animationDelay = `-${el}ms`; c.r.append(tag); c.r.style.setProperty('--bump', `-${el}ms`); } c.r.classList.add('sbump'); if (gainSeen[c.name] !== g.at) { gainSeen[c.name] = g.at; feel(c.name, g.d < 0 ? 'sad' : 'happy', 3000, 'avpop'); } }
     else c.r.classList.remove('sbump');
   }

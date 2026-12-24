@@ -3780,6 +3780,7 @@ body.phone .panel.tighter .callit h3{margin:2px 0 6px;font-size:17px}body.phone 
 .srow.onfire [data-who]::before{content:'🔥';position:absolute;right:-.45em;bottom:-.25em;font-size:.6em;animation:firebob 1s ease-in-out infinite;z-index:3}
 @keyframes firebob{50%{transform:translateY(-3px) scale(1.1)}}
 .srow [data-who]{position:relative}
+body[data-game=crew] .leadflag{bottom:3vh}   /* its score line sits where the banner comes up */
 .leadflag.fireflag{background:linear-gradient(90deg,#ff5a4e,#ff9a1a)}
 .leadflag.partyflag{background:linear-gradient(90deg,#2ed3b7,#1b8f7d)}
 .hat.hp0::after{content:'🎩';position:absolute;left:50%;top:0;transform:translate(-50%,-62%) rotate(-8deg);font-size:.62em;line-height:1;filter:drop-shadow(0 2px 2px #0008);pointer-events:none;z-index:2}

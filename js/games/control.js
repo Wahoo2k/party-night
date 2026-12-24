@@ -75,7 +75,7 @@ function newOrder(s, pid, now, rnd = Math.random) {
   s.orders[pid] = { id: c.id, owner: c.owner, want, text: orderText(c, want), at: now, ms: cfgOf(s).order, n: s.seq };
 }
 function startShift(s, now, rnd) { for (const p in s.missed) s.missed[p] = Math.min(s.missed[p], 1);   // one fresh chance each shift
-  s.phase = 'shift'; s.round++; s.deadline = now + TIMES.shift; for (const p of s.players) newOrder(s, p.pid, now, rnd); }
+  s.phase = 'shift'; s.before = { ...s.scores }; s.round++; s.deadline = now + TIMES.shift; for (const p of s.players) newOrder(s, p.pid, now, rnd); }
 function endShift(s, now) { s.orders = {}; s.phase = 'debrief'; s.round++; s.deadline = now + TIMES.debrief; }
 const met = (c, o) => (c.kind === 'button' ? c.pressed === o.n : c.v === o.want);
 function check(s, now, rnd) {
@@ -147,6 +147,9 @@ export function botAct(v, rnd = Math.random) {
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, sh: s.sh + 1, of: s.shifts, controls: cfgOf(s).controls, hull: s.hull, maxHull: s.maxHull, done: s.shiftDone, fail: s.shiftFail, total: s.total, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), broke: !!s.broke };
+  // Points wait for the end of the shift and land together. One at a time, ten players score nearly every second, and the
+  // coins, bouncing faces and changing places never stopped (34 frames a second on the onn, 23 Dec).
+  if (s.phase === 'shift' && s.before) v.scores = ranking({ ...s, scores: { ...s.scores, ...s.before } });
   if (s.phase === 'over') v.reel = reelOf(s);
   if (s.phase === 'shift') v.crew = s.players.map(p => { const o = s.orders[p.pid]; return { name: p.name, n: o?.n || 0, at: o?.at || 0, ms: o?.ms || 1, target: o ? nameOf(s, o.owner) : '' }; });
   return v;
@@ -188,6 +191,10 @@ export function endAwards(s) {
 // ---------- renderers ----------
 // The ratings meter (C059): bars that go dark as bloopers go out live; the ON AIR lamp sits beside it.
 const hullHtml = (h, m) => `<div class="crhull"><span class="cronair">ON AIR</span><span>Ratings</span><div>${Array.from({ length: m }, (_, i) => `<i class="${i < h ? 'ok' : ''}"></i>`).join('')}</div></div>`;
+// A countdown bar starts once per order and then runs by itself. Written with a new delay on every redraw, all of them
+// started over several times a second in a full room.
+const barAt = new Map();
+const barDelay = (c, now) => { const key = `${c.n}|${c.at}|${c.ms}`, had = barAt.get(c.name); if (had?.key === key) return had.ms; const ms = c.ms - Math.max(0, c.at + c.ms - now); barAt.set(c.name, { key, ms }); return ms; };
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   const big = document.body.classList.contains('world') && !document.body.classList.contains('phone');
@@ -196,7 +203,7 @@ export function renderTV(v, el) {
   if (v.phase === 'shift') {
     const now = Date.now(), n = v.crew.length;
     h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><div class="crtop">${hullHtml(v.hull, v.maxHull)}<div class="crcount"><b>${v.done}</b><small>done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p></div>
-      <div class="crcrew ${n > 8 ? 'cr5' : n <= 3 ? 'crow1' : ''}" style="--n:${n <= 3 ? n : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5};--rows:${n <= 3 ? 1 : 2}">${v.crew.map(c => { const left = Math.max(0, c.at + c.ms - now); return `<div class="crmate"><i class="sfmini" data-face="${esc(c.name)}"></i><b>${esc(c.name)}</b><small>${c.target ? `needs ${esc(c.target)}` : ''}</small><div class="crbar"><i style="animation-duration:${c.ms}ms;animation-delay:-${(c.ms - left)}ms" data-k="${c.n}"></i></div></div>`; }).join('')}</div>
+      <div class="crcrew ${n > 8 ? 'cr5' : n <= 3 ? 'crow1' : ''}" style="--n:${n <= 3 ? n : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5};--rows:${n <= 3 ? 1 : 2}">${v.crew.map(c => `<div class="crmate"><i class="sfmini" data-face="${esc(c.name)}"></i><b>${esc(c.name)}</b><small>${c.target ? `needs ${esc(c.target)}` : ''}</small><div class="crbar"><i style="animation-duration:${c.ms}ms;animation-delay:-${barDelay(c, now)}ms" data-k="${c.n}"></i></div></div>`).join('')}</div>
       <p class="crshout">SHOUT YOUR ORDERS!</p><button class="btn ghost" data-host="next">End the shift</button>`;
   }
   if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Off the air!' : v.fail === 0 && v.done ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>bloopers</small></div></div>${big ? `<div class="crmonitors" aria-hidden="true">${'<i></i>'.repeat(4)}</div>` : ''}<button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
