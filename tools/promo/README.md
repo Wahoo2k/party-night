@@ -15,3 +15,12 @@ cloud container cannot reach Google Fonts.
 The screens in it are `tools/promo/screens/*.jpg`. If the game's look has changed, shoot them again first with
 `node tools/promo/screens.mjs <out dir>` and copy the good ones over. Check the number of free games it names.
 The sound does not change: copy it from the old `site/media/promo.mp4` (`-map 1:a -c:a copy`).
+
+## The front page's pictures (site/shots/)
+Real screens from the two filmed games, so they follow the game's look. With the local server running:
+1. `NOFINGER=1 KEYS=6 node tools/gamevideo/film.mjs funny /tmp/f1` and the same for `pindrop /tmp/f2` (about 3 minutes, both at once is fine).
+2. Pick frames from `/tmp/f1/tv`, `/tmp/f1/ph` and so on: the TV at 1280x720 (`tv.jpg`), the laptop at 960x540 (`laptop.jpg`), three phones at
+   468 wide (`phone-1.jpg` writing, `phone-2.jpg` voting, `phone-3.jpg` the map).
+3. `node tools/promo/share.mjs` draws `share.jpg` (the picture a shared link shows) from them.
+4. Raise the `?v=` numbers in `site/index.html` (and `share.jpg` in the root `index.html`).
+The live game on the front page and "Watch it play live" are the real game, so they never need retaking.

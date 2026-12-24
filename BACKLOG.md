@@ -8358,3 +8358,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Pull It Off: the box in the TV's corner is sized to the screen (its text is nearly twice as big on a 1920-wide TV) and covers a score chip or two while a claim is open, css/app.css `#sidebox`.
 - Checked: whole games of Real or Rubbish, Who Said That?, Trivia Board, Somewhere Between and the stopwatch game, TV beside phone at each step, and Pull It Off
   filmed again. No real TV or phone.
+## 24 Dec: the website shows the games as they look now (Tom: "Does our website reflect the current look and feel?")
+- It didn't. The front page's live game and every "Watch it play live" ran the old drawn look: the website demo was left out when the new
+  look went on for customers. It shows the new look now (`lookOut` and `clipsOn` in js/tv.js no longer skip the demo).
+- Retaken in the new look: the front page's TV, laptop and three phones, the picture a shared link shows, and the 20-second promo with its still.
+  The promo's words, timing and sound are the same. How to do it again: tools/promo/README.md (new: share.html, share.mjs, NOFINGER for film.mjs).
+- Already right: the 30 game videos and their stills, the game boxes. The other pages hold no pictures of play.
+- Still old: the store screenshots in tvapp/store (the four phone ones most of all) and what Google Play shows.
+- Checked: unit tests; all 30 customer games' demos in the browser (no page errors); the front page at 1366, 820 and 390 wide. A demo now fetches
+  about 4 to 8 MB of scenes and clips in its first minute. Not checked: a real phone, the promo's sound by ear.
