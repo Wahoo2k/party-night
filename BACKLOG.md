@@ -8318,7 +8318,7 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Sketch Sprint: the third word offered is a hard one and pays the artist 100 a finder instead of 50. Guessers are not told until the result.
 - Lob Squad: Big Splat pays 75 (was 50). Somewhere Between: the clue giver sees two scales, each with its own spot, and picks one.
 - Shared: `js/games/star.js` (the star screen), `JAM_ONLY` in `js/twists.js` (a game with a jam and no Double down).
-- New host sentences are silent until recorded (credits reset 27 Dec): rebuild the list first.
+- The new host sentences are recorded (24 Dec, Tom: "Yes"), with 26 older silent ones in Lob Squad and Sort It Out: 44 clips. Still silent: five reminder sentences for Pie Panic and Groan Town, on the list for the next recording.
 - Tried in simulations first: Face Down, GOAT Toss, Deep Cut, Top of the List, Letter Lists, Sort It Out, Rock Paper, Lob Squad. Not simulated: Tile Trail, Sketch Sprint, Somewhere Between.
 - Checked: unit tests; browser tests of the games touched that have one; every phone screen at 375x667 with ten players (nothing scrolls); whole games of all 11 with six players in the browser.
   Not checked: a real TV, a real phone, sound, real people.
