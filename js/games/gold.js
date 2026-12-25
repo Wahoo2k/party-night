@@ -34,6 +34,9 @@ const L = ['A', 'B', 'C', 'D'];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function roll(rnd) { let x = rnd() * 100; for (const [k, w] of FINDS) { if ((x -= w) < 0) return k; } return 'nugget'; }
 
+// What this game is asking right now, for the TV's shared "already asked" memory (js/tv.js noteAsked).
+export const askedNow = s => s?.q?.q || null;
+
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const max = opts.short ? 6 : opts.long ? 14 : 10;   // then the Last Claim
   const ok = ([lv, i]) => usOk([EASY, MEDIUM][lv][i], opts.noUS);   // the US-content filter

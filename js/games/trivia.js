@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 import { quote } from '../reel.js';
 import { shatter } from '../knock.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
-import { freshFirst, remember } from './cards.js';
+import { freshFirst, remember, askedLast } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 import { LINES, nth, winnerLine, winnerSay, topNames } from './say.js';
 import { own, knows, skill, reply } from './bot-brain.js';
@@ -92,12 +92,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   if (level === 'hard') { const hard = all.filter(i => CATEGORIES[i].lv === 'hard' && !recent.has(i)); if (hard.length >= cols) all = hard; }
   let pool = all.filter(i => !recent.has(i));
   const old = [...recent].filter(i => all.includes(i));   // played before, oldest first: only used when fresh ones run short
-  let cats = [...shuffle(pool, rnd), ...old].slice(0, cols);
+  // Already asked tonight by one of the games that share these questions (Nugget Hunt, Haunted Quiz, Closest Wins):
+  // a category holding one of them goes to the back, so a family doesn't meet the same question twice in a night.
+  // A board deals whole categories, so this works by category, not by single clue.
+  const back = ids => askedLast(ids, i => CATEGORIES[i].clues.map(c => c.q), opts.asked);
+  let cats = [...back(shuffle(pool, rnd)), ...old].slice(0, cols);
   // Standard is half family categories (Tom, 10 Dec: "these questions are pretty hard, even the lower point values…
   // we need more easy questions"): the board's first half comes from the easy shelf, the rest from the standard one.
   if (level === 'standard') {
     const easyAll = CATEGORIES.map((c, i) => i).filter(i => CATEGORIES[i].lv === 'easy' && (!opts.noUS || !CATEGORIES[i].us));
-    const easyPick = [...shuffle(easyAll.filter(i => !recent.has(i)), rnd), ...[...recent].filter(i => easyAll.includes(i))].slice(0, Math.floor(cols / 2));
+    const easyPick = [...back(shuffle(easyAll.filter(i => !recent.has(i)), rnd)), ...[...recent].filter(i => easyAll.includes(i))].slice(0, Math.floor(cols / 2));
     cats = shuffle([...easyPick, ...cats.slice(0, cols - easyPick.length)], rnd);
   }
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
@@ -113,7 +117,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && finalFits(i));
   if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
   // The Last Card this TV showed longest ago (14 Dec: it only skipped the one before, so with about 15 a level they came back)
-  const finalIdx = freshFirst(finalsLeft, prev?.usedFinals || (prev?.finalIdx !== undefined ? [prev.finalIdx] : []), rnd)[0];
+  const finalOrder = askedLast(freshFirst(finalsLeft, prev?.usedFinals || (prev?.finalIdx !== undefined ? [prev.finalIdx] : []), rnd), i => FINALS[i].q, opts.asked);
+  const finalIdx = finalOrder[0];
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   return {
@@ -151,6 +156,9 @@ const left = s => s.tiles.flat().filter(Boolean).length;
 const final = s => FINALS[s.finalIdx];
 const readTime = text => Math.max(TIMES.readMin, 800 + text.length * TIMES.perChar);   // +0.8 s: the line starts after the cue's sound (19 Dec re-check: short questions still ran 0.5–1 s past the buzzers)   // 19 Dec review: 70 ms a letter matches the recorded host (median 67); at 45 the buzzers opened mid-question
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
+
+// What the board is asking right now, for the TV's shared "already asked" memory (js/tv.js noteAsked). Null between cards.
+export const askedNow = s => (s.cur ? clue(s)?.q : String(s.phase || '').startsWith('final') ? final(s)?.q : null) || null;
 
 function toPick(s, now) {
   s.cur = null; s.buzzer = null; s.locked = []; s.everyRes = null;

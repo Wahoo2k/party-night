@@ -1674,13 +1674,16 @@ function readyTap(pid) {
   if (who.length && who.every(x => readySet.has(x) || String(x).startsWith('bot-'))) { readyKey = ''; hostAction('next'); }
   else sendViews();
 }
-// The shared quiz bank (Nugget Hunt, Haunted Quiz): every question one of them asks is
-// remembered on this TV, so the next one doesn't ask it again soon (review #13).
-const QBANK = ['gold', 'haunted'];   // Haunted Quiz draws from the same bank since 7 Dec
+// One "already asked" memory for the games that share questions: every question any of them asks is remembered on this
+// TV, so the next one doesn't ask it again soon (review #13). Trivia Board and Closest Wins joined on 25 Dec, because
+// Trivia Board's newer categories reuse questions from the shared quiz bank and from Closest Wins, so a family that
+// played Trivia Board and then one of the others could meet the same question twice in a night.
+const QBANK = ['gold', 'haunted', 'trivia', 'estimate'];   // Haunted Quiz draws from the same bank since 7 Dec
 let lastAsked = '';
 function noteAsked() {
   const s = host.state; if (!s || !QBANK.includes(host.gameId)) return;
-  const q = s.q?.q || (Array.isArray(s.qs) ? s.qs[s.n]?.q : '') || s.asking || '';
+  // Each of these games says what it is asking right now (askedNow); the old shapes stay as a fallback.
+  const q = game()?.askedNow?.(s) || s.q?.q || (Array.isArray(s.qs) ? s.qs[s.n]?.q : '') || s.asking || '';
   if (!q || q === lastAsked) return; lastAsked = q;
   const list = (store.get('pg-asked') || []).filter(x => x !== q); list.push(q); store.set('pg-asked', list.slice(-300));
 }

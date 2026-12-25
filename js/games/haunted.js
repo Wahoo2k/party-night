@@ -192,6 +192,9 @@ export const US_ONLY = new Set(['Which bird is a symbol of the United States?', 
 // levels (js/games/ladder-bank.js; 0 = a child knows it … 4 = expert), one per round. With children in the room it
 // starts a level lower. Settings -> Kids keeps the house's own easy list (QUESTIONS above) for the whole game.
 export const PLAN = { 8: [1, 1, 1, 2, 2, 2, 3, 3], 5: [1, 2, 2, 3, 3] }, PLAN_KIDS = { 8: [0, 0, 1, 1, 1, 2, 2, 2], 5: [0, 1, 1, 2, 2] };
+// What this game is asking right now, for the TV's shared "already asked" memory (js/tv.js noteAsked).
+export const askedNow = s => s?.asking || null;
+
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const n = opts.short ? 5 : PER_GAME;   // Short (6 Dec): five questions
   let qs, seenIdx = prev?.seenIdx || [];
