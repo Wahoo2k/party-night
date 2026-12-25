@@ -98,4 +98,17 @@ console.log('fails', fails);
 }
 assert.equal(G.meta.noBots, true);
 
+// 25 Dec (Tom's flags 219 to 221): the count waits for the drawing, the last card for the votes, and people's votes beat the bots'.
+{
+  const ps = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'bot-1', name: 'Bot 1' }, { pid: 'bot-2', name: 'Bot 2' }], s = G.setup(ps, Math.random, null, {});
+  let now = 1000; while (s.phase !== 'reveal') G.hostAct(s, 'next', now);
+  const long = Array.from({ length: 30 }, () => ({ c: 1, w: 1, p: Array(40).fill(50) })); s.chains[0][1].strokes = long;
+  now = s.minAt; G.hostAct(s, 'next', now); assert.equal(s.show.k, 1);
+  const a = G.autoAt(s); assert.ok(a.from >= now + 8000, 'a long drawing takes its time'); assert.ok(a.at >= a.from + 8000); assert.ok(s.showAt > a.at);
+  while (s.show.k < s.steps - 1) { now = s.minAt; G.hostAct(s, 'next', now); }
+  const last = G.autoAt(s); assert.ok(last.at - last.from >= 15000);
+  for (const [p, yes] of [['a', true], ['b', true]]) G.act(s, p, { type: 'made', c: 0, yes }, now);
+  s.made[0]['bot-1'] = false; s.made[0]['bot-2'] = false;
+  assert.ok(G.autoAt(s).at < last.at, 'everyone has voted'); assert.deepEqual(G.madeOf(s, 0), { yes: 2, no: 0, ok: true });
+}
 process.exit(fails ? 1 : 0);

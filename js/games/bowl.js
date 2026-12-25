@@ -2,7 +2,7 @@
 // 1) describe it, 2) one word only, 3) act it out. (The old parlour game.)
 import { esc, resultBeat, payCard } from '../ui.js';
 import { quote } from '../reel.js';
-import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
+import { typedMatch, logTyped, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
 import { isRude } from '../names.js';
 import { freshFirst, remember, nextOf } from './cards.js';
 
@@ -59,7 +59,8 @@ export const ROUNDS = [
   { name: 'One word', rule: 'Just ONE word per name. Choose wisely!', short: 'One word' },
   { name: 'Act it out', rule: 'No talking! Charades only.', short: 'Act it out' },
 ];
-export const REV = '2026-12-19-skip';   // phones can skip naming (TV picks); was '2026-12-12-pay'   // the phone's own result card after each turn   // foggy turns (letters hidden on the giver's phone); bots never give clues to people
+export const ONE_WORD = 1;
+export const REV = '2026-12-25-oneskip';   // was '2026-12-19-skip'   // phones can skip naming (TV picks); was '2026-12-12-pay'   // the phone's own result card after each turn   // foggy turns (letters hidden on the giver's phone); bots never give clues to people
 export const TIMES = { callWait: 8000, submit: 90000, ready: 25000, turn: 45000, turnEnd: 8000, roundEnd: 10000 };   // 8 Dec: the result plays in beats
 const PER_PLAYER = 3;
 export const MAX_NAMES = 30;
@@ -126,7 +127,16 @@ function startRound(s, now, rnd) {
 }
 // The clue-giver's Start waits until the other team has made its Over/Under call, or 8 s (review 7 Dec: Start could
 // be pressed at once, and the call is only taken before the turn).
-function toReady(s, now) { s.phase = 'ready'; s.roundNo++; s.readyAt = now; s.startOk = false; s.deadline = now + TIMES.ready; }
+function toReady(s, now) { s.phase = 'ready'; s.roundNo++; s.readyAt = now; s.startOk = false; s.deadline = now + TIMES.ready; s.line = lineFor(s); }
+// The Over/Under number (Tom's flag 224, 25 Dec: One word opened at 6½, the average of the describing round). Names go slower
+// with one word or in mime, so turns from an easier round count for less, turns from this round count double, and the number is
+// never more than what is left in the jar.
+const PACE = [1, 0.55, 0.6];
+export function lineFor(s) {
+  let sum = 0, w = 0; for (const t of s.turnLog || []) { const k = t.round === s.round ? 2 : 1; sum += k * t.got * PACE[s.round] / PACE[t.round]; w += k; }
+  const n = w ? Math.round(sum / w) : 2;
+  return Math.max(0, Math.min(Math.max(1, n), s.bowl.length - 1)) + 0.5;
+}
 const callsIn = s => team(s, 1 - playing(s)).every(pid => s.calls?.[pid] !== undefined);
 
 function draw(s) { s.card = s.bowl.length ? s.bowl.pop() : null; }
@@ -134,7 +144,9 @@ function draw(s) { s.card = s.bowl.length ? s.bowl.pop() : null; }
 // letters... make that an infrequent type of twist"): about one turn in eight, never the night's first, the clue-giver
 // sees each name with some letters hidden. Picked from the bowl's names and the turn number, so no random draw moves.
 const hashOf = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const isFog = s => !!(s.hist?.length) && (hashOf(s.names.join('|') + '#' + s.roundNo) % 8 === 3);
+// Off since 25 Dec (Tom's flag 226: "Don't know if we want the words with the blank letters"). FOG = true brings it back.
+export const FOG = false;
+const isFog = s => FOG && !!(s.hist?.length) && (hashOf(s.names.join('|') + '#' + s.roundNo) % 8 === 3);
 // Every word keeps its first letter; about one letter in three after it becomes a blank.
 export function fogName(name) {
   const off = hashOf(String(name)) % 3;
@@ -143,7 +155,7 @@ export function fogName(name) {
 
 function endTurn(s, now) {
   const got = s.log.filter(l => l.result === 'got').length, other = 1 - playing(s);
-  const call = settleCall(s.calls, team(s, other), got, callLine(s.hist));
+  const call = settleCall(s.calls, team(s, other), got, s.line);
   if (call.right) { s.teamScore[other]++; (s.callPts ||= [0, 0])[other]++; (s.roundPts ||= [0, 0])[other]++; }
   (s.hist ||= []).push(got); s.calls = {}; s.typed = [];
   (s.turnLog ||= []).push({ round: s.round, giver: nameOf(s, giver(s)), team: playing(s), got });   // for the round's best turn
@@ -151,6 +163,7 @@ function endTurn(s, now) {
   s.lastTurn = { team: playing(s), giver: nameOf(s, giver(s)), giverPid: giver(s), log: s.log, round: s.round, call, roundPts: [...(s.roundPts || [0, 0])], id: (s.hist || []).length };
   s.giverIdx[playing(s)]++;
   s.card = null; s.fog = false;
+  if (s.aside?.length) s.bowl = [...s.aside, ...s.bowl]; s.aside = [];
   if (!s.bowl.length) {
     s.phase = 'roundEnd';
     s.deadline = now + TIMES.roundEnd + (s.round === ROUNDS.length - 1 && s.skipped ? 3000 : 0);   // room for the toughest names
@@ -188,7 +201,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (a.type === 'got') gotIt(s, now); else if (a.type === 'skip' && s.bowl.length) {
       s.log.push({ name: s.names[s.card], result: 'skip' });
       (s.skipped ||= {})[s.card] = (s.skipped[s.card] || 0) + 1;   // for the end-of-game recap (C104)
-      s.bowl.unshift(s.card);   // back to the bottom of the bowl
+      // One word (Tom's flag 225, 25 Dec): a skipped name is out for this turn, so nobody can come back to it with a second
+      // word; it goes back in the jar for the next team. In the other rounds it goes to the bottom of the bowl.
+      if (s.round === ONE_WORD) (s.aside ||= []).push(s.card); else s.bowl.unshift(s.card);
       event(s, 'skip');
       draw(s);
     }
@@ -299,9 +314,9 @@ export function tvView(s, now = Date.now()) {
     phase: s.phase, round: s.round, rounds: ROUNDS, playing: playing(s),
     teams: T(s).map((name, t) => ({ name, score: s.teamScore[t], members: team(s, t).map(p => nameOf(s, p)) })),
     giver: nameOf(s, giver(s)), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
-    inBowl: s.bowl.length + (s.card !== null ? 1 : 0), total: s.names.length, fog: s.phase === 'turn' && !!s.fog,
+    inBowl: s.bowl.length + (s.card !== null ? 1 : 0) + (s.aside?.length || 0), total: s.names.length, fog: s.phase === 'turn' && !!s.fog,
     got: s.log.filter(l => l.result === 'got').length,
-    typed: s.phase === 'turn' ? s.typed || [] : [], callLine: callLine(s.hist), callsIn: Object.keys(s.calls || {}).length,
+    typed: s.phase === 'turn' ? s.typed || [] : [], callLine: s.line, callsIn: Object.keys(s.calls || {}).length,
     // the name just guessed, shown big before it drops into the bowl (Tom, 3 Dec)
     snipes: s.phase === 'turn' ? Object.keys(s.snipes || {}).length : 0,
     lastGot: s.phase === 'turn' ? (l => (l && l.result === 'got' ? { name: l.name, n: s.log.length } : null))(s.log[s.log.length - 1]) : null,
@@ -324,7 +339,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'ready' && v.isGiver) v.startOk = !!s.startOk;
   if (s.phase === 'submit') { v.submitted = !!s.subs[pid]; v.mine = s.subs[pid] || null; return v; }
   if (s.phase === 'turn' && v.isGiver && s.card !== null) { v.card = s.fog ? fogName(s.names[s.card]) : s.names[s.card]; v.fog = !!s.fog; v.cardId = s.card; v.got = s.log.filter(l => l.result === 'got').length; v.canSkip = s.bowl.length > 0; }
-  if (s.phase === 'ready' && t !== playing(s)) { v.callLine = callLine(s.hist); v.myCall = s.calls?.[pid] ?? null; }
+  if (s.phase === 'ready' && t !== playing(s)) { v.callLine = s.line; v.myCall = s.calls?.[pid] ?? null; }
   if (s.phase === 'turn') v.fog = !!s.fog;
   if (s.phase === 'turn' && t === playing(s) && !v.isGiver) { v.canType = false;   // out loud only (Tom, 3 Dec): the clue-giver taps who got it
     v.myLast = [...(s.typed || [])].reverse().find(x => x.name === nameOf(s, pid)) || null; }
@@ -399,7 +414,7 @@ export function renderPhone(v, el, send) {
   let h = head;
   if (v.phase === 'over') h += `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Your team won!' : v.scores[0] === v.scores[1] ? 'It\'s a tie!' : 'Your team lost'}</h2>`;
   else if (v.phase === 'ready') h += v.isGiver ? `<h2>You're up!</h2><p class="say"><b>${esc(ROUNDS[v.round].name)}:</b> ${esc(ROUNDS[v.round].rule)}</p>${v.startOk ? '<button class="btn" data-start>Start (45 seconds)</button>' : '<button class="btn" disabled>Start (the other team is calling…)</button>'}` : v.teamIdx === v.playing ? `<h2>Get ready to guess!</h2><p class="say">${esc(v.giver)} is up. Shout out guesses!</p>` : `<h2>${esc(v.giver)} is up</h2><p class="say">Other team's turn. No helping!</p>`;
-  else if (v.phase === 'turn' && v.card) h += `<p class="cat">${esc(ROUNDS[v.round].name)}${v.fog ? ' · 🌫️ Foggy turn: some letters are hidden' : ''}</p><div class="tcard2 ${v.fog ? 'foggy' : ''}"><div class="tword">${esc(v.card)}</div></div>${tickerHtml(v.typed)}<div class="tbtns"><button class="btn" data-got>Got it! +1</button><button class="btn ghost" data-skip ${v.canSkip ? '' : 'disabled'}>${v.canSkip ? 'Skip · back in the jar' : 'Last name in the jar'}</button></div>${v.round === 1 && v.canSkip ? '<p class="muted small center">Said your word and they\'re stuck? Skip it. It comes back later.</p>' : ''}<p class="muted center">${v.got} so far</p>`;
+  else if (v.phase === 'turn' && v.card) h += `<p class="cat">${esc(ROUNDS[v.round].name)}${v.fog ? ' · 🌫️ Foggy turn: some letters are hidden' : ''}</p><div class="tcard2 ${v.fog ? 'foggy' : ''}"><div class="tword">${esc(v.card)}</div></div>${tickerHtml(v.typed)}<div class="tbtns"><button class="btn" data-got>Got it! +1</button><button class="btn ghost" data-skip ${v.canSkip ? '' : 'disabled'}>${v.canSkip ? (v.round === ONE_WORD ? 'Skip · gone for this turn' : 'Skip · back in the jar') : 'Last name in the jar'}</button></div>${v.round === 1 && v.canSkip ? '<p class="muted small center">Said your word and they\'re stuck? Skip it. It is gone for this turn.</p>' : ''}<p class="muted center">${v.got} so far</p>`;
   else if (v.phase === 'turn') h += v.teamIdx === v.playing ? `<h2>Guess out loud!</h2><p class="say">${v.fog ? `🌫️ Foggy turn: ${esc(v.giver)} sees some letters hidden. ` : ''}${esc(ROUNDS[v.round].rule)}</p>${typeHtml(v)}` : `<h2>${esc(v.giver)} is up</h2><p class="say">Guess along, silently. Type it before their team gets it: +1 for your team.</p><form id="snf"><input id="sni" maxlength="40" autocomplete="off" placeholder="Your secret guess"><button class="btn" type="submit">Guess</button></form>${v.snipe ? `<p class="${v.snipe.ok ? 'win' : 'muted'}">${v.snipe.ok ? `✓ ${esc(v.snipe.text)}: +1 for your team!` : `✕ ${esc(v.snipe.text)}`}</p>` : ''}${v.sniped ? `<p class="muted small">Your team has sniped ${v.sniped} this turn.</p>` : ''}`;
   else if (v.pay) h += `<h2>${v.phase === 'roundEnd' ? 'The jar is empty!' : 'Time!'}</h2>${payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub)}`;
   else h += '<h2>Check the TV</h2>';

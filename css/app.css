@@ -7304,3 +7304,7 @@ body.compact .lobby.gather .gameopts{margin:4px 0 0;gap:8px}body.compact .lobby.
 
 /* Sketch Sprint's four choices sit two by two on a short phone, so none falls below the screen (25 Dec) */
 @media (max-height:600px){.ddfour .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ddfour .opts .opt{margin:0;min-width:0}}
+
+/* 25 Dec, Tom's flags 219-232. Sketch Sprint: what kind of thing is being drawn. */
+.ddkind{width:fit-content;margin:0 0 10px;padding:4px 14px;border-radius:99px;background:#ffcf6b;color:#1b1b2f;font:800 clamp(15px,calc(1.7*var(--vw,1vw)),30px)/1.25 Outfit,sans-serif}
+body.phone .ddkind{font-size:15px;margin:0 0 8px}

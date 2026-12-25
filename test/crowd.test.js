@@ -123,4 +123,10 @@ console.log('fails', fails, 'sun/moon/tie', wins);
   G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t);
   assert.equal(s.phase, 'roundEnd'); assert.equal(s.betCall.right, false, 'they found it'); assert.equal(s.betCall.pts, 0);
 }
+// 25 Dec (Tom's flag 232): players pick their sides and team names.
+{
+  const four = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(four, Math.random, null, { teams: { a: 1, b: 1, c: 0, d: 1 }, teamNames: ['Owls', null] });
+  assert.deepEqual(s.teamOf, { a: 1, b: 1, c: 0, d: 1 }); assert.deepEqual(G.tvView(s).teams.map(t => t.name), ['Owls', 'Team Moon']);
+  const r = G.setup(four, Math.random, null, { teams: { a: 1, b: 1, c: 1, d: 1 } }); assert.equal(Object.values(r.teamOf).filter(t => t === 0).length, 2, 'nobody on a side: dealt instead');
+}
 process.exit(fails ? 1 : 0);

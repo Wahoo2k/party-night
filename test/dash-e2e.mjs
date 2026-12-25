@@ -22,7 +22,8 @@ await g2.fill('#ddi', word.toUpperCase()); await g2.click('#ddf button'); await 
 await g1.fill('#ddi', 'half typ'); await g1.waitForSelector('#ddhalf', { timeout: 40000 });
 const hidden = !(await g1.$('[data-four]')) && !(await g1.textContent('body')).includes(word), kept = await g1.inputValue('#ddi');
 if (out) await g1.screenshot({ path: out + '-offer.png' });
-await g1.click('#ddhalf'); await g1.waitForSelector('[data-four]'); const fours = await g1.$$eval('[data-four]', e => e.map(x => x.textContent)), keptToo = await g1.inputValue('#ddi');
+await tv.waitForTimeout(900); await g1.click('#ddhalf');   // a tap in its first 0.7 s is ignored
+ await g1.waitForSelector('[data-four]'); const fours = await g1.$$eval('[data-four]', e => e.map(x => x.textContent)), keptToo = await g1.inputValue('#ddi');
 if (out) await g1.screenshot({ path: out + '-four.png' });
 await g1.click(`[data-four="${fours.findIndex(w => w !== word)}"]`); await g1.waitForFunction(() => !document.querySelector('[data-four]')); if (out) await g1.screenshot({ path: out + '-missed.png' });
 const halfOk = hidden && kept === 'half typ' && keptToo === 'half typ' && fours.length === 4 && fours.includes(word);

@@ -343,8 +343,7 @@ const lowWins = () => !!game().meta.lowWins;
 // whole-room team game, removed 11 Dec. Category Crasher plays
 // several rounds and ends on the podium since 8 Dec (C046).
 const ownEnd = () => !!game().meta.ownEnd;
-// Games that end on the team podium: the team games, and Crowd Pleaser, which plays in two teams without the team-picking
-// step (meta.teamEnd; play-through, 5 Dec: it ended on a bare "Game Over" with no podium or final results).
+// Games that end on the team podium: the games where players pick sides, and any that plays in teams without it (meta.teamEnd).
 const teamEnd = () => !!game().meta.teams || !!game().meta.teamEnd;
 const ahead = (a, b) => (lowWins() ? a < b : a > b);   // is score a better than score b?
 // A final table, best first (review 7 Dec: night points, podium places and the dunce cap went by list position, so tied
@@ -695,6 +694,8 @@ function autoNext() {
   const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.show ? JSON.stringify(s.show) : ''].join('|');   // s.show: Sketch Telephone's reveal card (Tom, 10 Dec: the Next count jumped about)
   if (key !== auto.key) { const words = app.querySelector('.stage .panel')?.textContent.length || 0; auto = { key, quiet: 0, at: Date.now() + Math.min(14000, 6500 + Math.max(0, words - 120) * 30) * (host.settings.relaxed ? 1.5 : 1) }; }
   if (beats.last) auto.at = Math.max(auto.at, beats.last + 3500);
+  const own = G.autoAt?.(s, host.settings.relaxed ? 1.5 : 1);   // a game that knows better when its step has been seen (Sketch Telephone)
+  if (own) { auto.at = own.at; if (Date.now() < own.from) { auto.quiet = 0; delete btn.dataset.count; return; } }
   if (typeof s.minAt === 'number') auto.at = Math.max(auto.at, s.minAt + 500);   // the game's own shortest look at this step
   if (document.getElementById('bigreveal')) auto.at = Math.max(auto.at, Date.now() + 2500);   // a full-screen reveal is still up (or waiting to be turned)
   if (co.box) auto.at = Math.max(auto.at, co.start + co.total + 2500);   // nor before the answer cards have played   // never move on before the reveal has finished
@@ -1166,12 +1167,12 @@ function stepsFor(id) {
 }
 // The intro: before the first game of a title, the TV explains it and waits for every phone to tap Ready.
 // Team games stop before every start so players can pick sides on their phones (Tom, 30 Nov: Name Jar went
-// straight in from the next-game vote with random teams). A first play gets the rules too; later plays only the teams.
-const teamsStep = () => !!game().meta.teams && host.players.length >= 4 && host.players.filter(p => !p.bot).length >= 2 && (!tq.has('local') || tq.has('intro'));
+// straight in from the next-game vote with random teams; 25 Dec: also for one person with bots). A first play gets the rules too; later plays only the teams.
+const teamsStep = () => !!game().meta.teams && host.players.length >= 4 && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
 function teamsFor(pid) {
   if (!game().meta.teams) return {};
   const t = teamPick();
-  return { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => t[p.pid] === k).map(p => p.name) })), _team: t[pid], _teamName: teamName(t[pid]), _teamShort: [0, 1].some(k => host.players.filter(p => t[p.pid] === k).length < 2) && host.players.length >= 4 };
+  return { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => t[p.pid] === k).map(p => p.name) })), _myTeam: t[pid], _teamName: teamName(t[pid]), _teamShort: [0, 1].some(k => host.players.filter(p => t[p.pid] === k).length < 2) && host.players.length >= 4 };
 }
 // Each side needs two or more: before the game starts, move the last-listed players off a crowded side.
 function balanceTeams() {
@@ -1944,6 +1945,7 @@ function announce() {
   if (c?.title && introArt && sfx.on) play('sting-' + (THEME_OF[host.gameId] || 'night'));   // each game family opens with its own short theme
   // One player alone (6 Dec): nobody "wins", so the card and the end screen show the score instead.
   const solo1 = s.phase === 'over' && host.players.length === 1 && /wins!?$/.test(c?.sub || '') ? (() => { const r = endList()?.[0]; return r ? `${r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '')} points`.trim() : 'Nice game!'; })() : null;
+  if (g.WIPE_FROM?.includes(s.phase) && trialOn()) { wipeGame(); if (!wipe.el) loadWipe(); }   // the step before the wipe has a title card, which skips roundWipe: fetch it now
   // A round's title card is the rendered round intro on trial screens (momentClip), the drawn card if that can't play.
   // On admin TVs the drawn card (a clip that wasn't ready in time) is the game's own dark place too (23 Dec).
   const card = () => { titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); const k = worldOn() && document.querySelector('.tcard'); if (k) { k.classList.add('inplace'); k.style.background = `linear-gradient(#05071a99,#05071a66 45%,#05071acc),url(${worldArt()}) center/cover`; } };
@@ -2712,12 +2714,16 @@ function loadWipe() {
   if (own) warmSounds(own.snd.map(x => x[1]));
   Promise.all([styled, ...[...el.querySelectorAll('img')].map(m => m.decode())]).then(() => { if (wipe.el === el) wipe.ready = true; }, () => { if (wipe.el === el) dropWipe(); });
 }
+function wipeGame() { if (wipe.game !== host.gameId) { wipe.game = host.gameId; wipe.at = Date.now(); dropWipe(); } }
 function roundWipe() {
   const s = host.state, to = game().WIPE_TO, now = Date.now();
-  if (wipe.game !== host.gameId) { wipe.game = host.gameId; wipe.at = now; dropWipe(); }
-  if (!to || now - wipe.at < WIPE_GAP) return;
+  wipeGame();
+  // WIPE_FROM (Tom, 25 Dec, Fill in the Funny: a wipe after everyone has written, before the first answers): the steps a game
+  // names here open with a wipe every time, not only after a result, and without the 3-minute gap.
+  const from = game().WIPE_FROM, opens = from ? from.some(p => wipe.from.startsWith(p)) : REVEALISH.test(wipe.from);
+  if (!to || (!from && now - wipe.at < WIPE_GAP)) return;
   if (trialOn() && !wipe.el) loadWipe();   // fetched a step or more ahead; not ready in time means no wipe this round
-  if (!to.includes(s.phase) || !REVEALISH.test(wipe.from) || momEl || document.querySelector('.tcard, .standings, .ceremony')) return;
+  if (!to.includes(s.phase) || !opens || momEl || document.querySelector('.tcard, .standings, .ceremony')) return;
   if (!trialOn()) { wipe.at = now; return flash('wipe'); }
   if (!wipe.ready) return;
   // Each stage waits for the one before: the page redraws when the screen is really covered, and the wipe leaves when the new

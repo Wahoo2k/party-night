@@ -62,6 +62,22 @@ export const HARD = new Set([
   'pajamas', 'wig', 'apron', 'cape', 'earmuffs', 'slippers', 'toothpaste', 'shower', 'sleeping bag', 'burrito', 'milkshake', 'avocado', 'honey', 'ketchup', 'lemonade', 'noodles', 'onion', 'potato',
   'mosquito', 'beaver', 'sloth', 'koala', 'hamster', 'hedgehog', 'peacock', 'raccoon', 'skunk', 'moose', 'gorilla', 'rhino', 'hippo', 'swan', 'eagle', 'turkey', 'scarecrow',
 ]);
+// What kind of thing it is, shown to everyone while they guess (Tom's flag 230, 25 Dec). A new word needs a line here (test/dash.test.js).
+export const KINDS = {
+  Animal: 'cat dog fish bird snake spider elephant giraffe penguin butterfly turtle octopus shark rabbit snail bee owl frog whale dinosaur monkey lion pig cow horse duck mouse crab bat parrot camel zebra kangaroo flamingo squirrel hedgehog jellyfish ladybug caterpillar peacock mosquito koala sloth beaver dolphin lobster hamster goldfish tiger bear fox deer sheep chicken turkey eagle swan lizard crocodile starfish ant worm gorilla hippo rhino moose skunk raccoon polar_bear',
+  'Food or drink': 'pizza banana ice_cream hamburger hot_dog cupcake donut apple carrot cheese egg popcorn taco cookie watermelon pineapple sandwich pancakes lollipop spaghetti bread pear grapes strawberry cherry lemon corn pie pretzel french_fries milkshake sushi burrito cake broccoli pumpkin pancake marshmallow popsicle lemonade coffee ketchup honey avocado gingerbread_man orange potato onion noodles waffle',
+  'Gets you around': 'car bicycle airplane rocket boat train bus helicopter tractor truck motorcycle submarine hot_air_balloon sailboat scooter sled canoe ambulance fire_truck ladder_truck taxi school_bus pirate_ship elevator skateboard parachute',
+  'Building or place': 'house castle bridge lighthouse tent igloo windmill barn skyscraper pyramid garage fountain playground aquarium circus haunted_house garden',
+  'Out in nature': 'sun moon star cloud rainbow lightning tree flower mountain volcano island waterfall snowman tornado cactus mushroom leaf river beach campfire snowflake planet comet palm_tree acorn nest spider_web puddle cave desert iceberg sunrise seashell snowball icicle jungle earthquake eclipse',
+  'Something you wear': 'hat shoe sock glasses crown scarf glove tie belt boot dress mask necklace helmet pajamas button watch ring cape wig bow_tie mittens sunglasses flip-flops apron earmuffs slippers jeans sneakers headphones snorkel',
+  'Person or character': 'ghost robot pirate mermaid dragon unicorn wizard vampire astronaut clown king ninja cowboy chef baby skeleton alien zombie angel knight witch superhero juggler drummer mummy fairy giant princess queen scarecrow',
+  'Around the house': "ladder fence door chimney chair table bed lamp clock key book phone television scissors pencil toothbrush candle bucket broom flashlight bathtub toilet couch mirror fridge toaster bathtub_duck light_bulb alarm_clock paintbrush mailbox window blanket hammock chopsticks blender microwave doorbell stapler calculator newspaper calendar lawnmower sprinkler fireplace ornament stocking jack-o'-lantern lantern screwdriver crayon keyboard hammer saw stairs sink shower toothpaste",
+  'Fun and games': 'guitar drum piano balloon kite soccer_ball basketball trophy swing slide fishing_rod fireworks roller_coaster ferris_wheel trumpet violin microphone trampoline surfboard sandcastle carousel parade ballet medal bowling golf hockey yoga barbecue picnic yo-yo teddy_bear dice seesaw roller_skates magic_wand',
+  'Something you do or get': 'sneeze haircut selfie sunburn',
+  'An object': 'umbrella backpack treasure_map anchor envelope camera magnet telescope treasure_chest passport wallet compass suitcase throne sword shield cannon satellite battery wheelbarrow lunchbox sleeping_bag money',
+};
+const KIND_OF = Object.fromEntries(Object.entries(KINDS).flatMap(([k, l]) => l.split(' ').map(w => [w.replace(/_/g, ' '), k])));
+export const kindOf = w => KIND_OF[w] || '';
 export const TIMES = { pick: 12000, draw: 70000, settle: 2400, after: 6000 };
 export const CHOICE_AT = 20000, GALLERY_MS = 25000;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -102,7 +118,7 @@ const eachFor = w => (HARD.has(w) ? ARTIST_HARD : ARTIST_EACH);
 export const BET = 50;
 export const SMALL = 4;   // up to 4 players everyone draws twice, except in a Short game (Tom, 24 Dec)
 export const BIG = 9, BIG_DRAW = 45000;   // from 9 players every turn is 45 s, so everyone can draw (C133)
-export const REV = '2026-12-25-half';   // the four words wait behind a "half points" button
+export const REV = '2026-12-25-kind';   // the category on the phone; was '2026-12-25-half'   // the four words wait behind a "half points" button
 // The word as blanks. A letter is filled in at half time and another at three quarters.
 export function hint(word, frac) {
   const idx = [...word].map((ch, i) => (ch === ' ' ? -1 : i)).filter(i => i >= 0), show = new Set();
@@ -253,7 +269,7 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, artist: nameOf(s, artist(s)), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'draw') {
-    v.strokes = s.strokes; v.hint = hint(s.word, (now - s.startAt) / (s.drawMs || TIMES.draw));
+    v.strokes = s.strokes; v.kind = kindOf(s.word); v.hint = hint(s.word, (now - s.startAt) / (s.drawMs || TIMES.draw));
     v.feed = s.feed.slice(-6).map(f => ({ name: nameOf(s, f.pid), ok: !!f.ok, close: !!f.close, text: f.text || '' }));
     const last = Object.entries(s.got).sort((a, b) => b[1].ms - a[1].ms)[0]; if (last) v.lastGot = { name: nameOf(s, last[0]), pts: last[1].pts, first: Object.keys(s.got).length === 1 };
     v.got = Object.keys(s.got).length; v.guessers = s.players.length - 1; v.worth = pointsAt(now - s.startAt, s.drawMs); v.bets = Object.keys(s.bets || {}).length;
@@ -274,7 +290,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'pick' && mine) { v.choices = s.choices; v.hard = s.choices.map(w => HARD.has(w)); }
   if (s.phase === 'draw') {
     if (mine) { v.word = s.word; v.gotN = Object.keys(s.got).length; if (String(pid).startsWith('bot-')) v.botStep = s.strokes.length; }
-    else { v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : last.pick ? 'pick' : 'wrong') : ''; if (!s.got[pid]) { if (s.half?.[pid]) { v.half = true; if (s.picked4?.[pid] === undefined) v.four = s.four; } else if (s.fourOpen) v.offer = true; } v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
+    else { v.kind = kindOf(s.word); v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : last.pick ? 'pick' : 'wrong') : ''; if (!s.got[pid]) { if (s.half?.[pid]) { v.half = true; if (s.picked4?.[pid] === undefined) v.four = s.four; } else if (s.fourOpen) v.offer = true; } v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
   }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.word = s.word; v.pts = mine ? s.result.artistPts : s.got[pid]?.pts || 0; v.betWon = (s.result.betWon || []).includes(pid); if (v.betWon) v.pts += BET; } else v.score = s.result.before[pid]; }
   if (s.phase === 'gallery') { v.gallery = s.gallery.map((g, i) => ({ i, word: g.word, by: nameOf(s, g.pid), mine: g.pid === pid })); v.gvote = s.gvotes?.[pid] ?? null; }
@@ -302,7 +318,7 @@ export function renderTV(v, el) {
   if (v.phase === 'gallery') h = `<p class="cat">The gallery · vote on your phone <span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><div class="ddgal">${v.gallery.map((g, i) => `<div class="ddgcard" style="--i:${i}"><div class="ddgpic">${svgFor(g.strokes)}</div><b>${i + 1}. ${esc(g.word)}</b><small>${esc(g.name)}</small></div>`).join('')}</div><p class="muted center">${v.voted} voted</p><button class="btn ghost" data-host="next">Finish</button>`;
   if (v.phase === 'pick') h = `<p class="cat">Drawing ${v.n} of ${v.of}</p><div class="owbig"><b>${esc(v.artist)} is choosing a word…</b><span>Everyone else: get ready to guess on your phone.</span></div>`;
   if (v.phase === 'draw') h = `<p class="cat">Drawing ${v.n} of ${v.of} · ${esc(v.artist)} is drawing <span class="clock small ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>
-    <div class="ddrow"><div class="ddpic">${svgFor(v.strokes)}</div><div class="ddside"><div class="ddhint">${v.hint.map(ch => (ch === ' ' ? '<i class="sp"></i>' : `<i>${ch === '_' ? '' : esc(ch.toUpperCase())}</i>`)).join('')}</div>
+    <div class="ddrow"><div class="ddpic">${svgFor(v.strokes)}</div><div class="ddside">${v.kind ? `<p class="ddkind">${esc(v.kind)}</p>` : ''}<div class="ddhint">${v.hint.map(ch => (ch === ' ' ? '<i class="sp"></i>' : `<i>${ch === '_' ? '' : esc(ch.toUpperCase())}</i>`)).join('')}</div>
       <p class="ddmeta"><b>${v.got} of ${v.guessers}</b> got it · worth <b>${v.worth}</b> now${v.bets ? ` · ${v.bets} bet${v.bets === 1 ? '' : 's'} in` : ''}</p>
       <div class="ddfeed">${v.feed.map(f => `<div class="${f.ok ? 'ok' : f.close ? 'close' : ''}"><b>${esc(f.name)}</b> ${f.ok ? 'got it! ✓' : f.close ? 'is so close…' : `“${esc(f.text)}”`}</div>`).join('')}</div></div></div>
     <button class="btn ghost" data-host="next">Show the word</button>`;
@@ -358,13 +374,14 @@ export function renderPhone(v, el, send) {
       : v.offer ? '<p class="muted small">Stuck?</p><button class="btn ghost" type="button" id="ddhalf" style="width:100%">Show 4 choices for half points</button>' : '';
   const wire = () => {
     el.querySelectorAll('[data-four]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-four]').forEach(x => (x.disabled = true)); send({ type: 'pick4', i: +b.dataset.four }); }));
-    const hb = el.querySelector('#ddhalf'); if (hb) hb.onclick = () => { hb.disabled = true; el.querySelector('#ddi')?.blur(); send({ type: 'half' }); };   // blur: the keyboard would cover the choices
+    const hb = el.querySelector('#ddhalf'); if (hb) { const at = Date.now(); hb.onclick = () => { if (Date.now() - at < 700) return;   // it has only just appeared: that tap was meant for something else (Tom's flag 231)
+      hb.disabled = true; el.querySelector('#ddi')?.blur(); send({ type: 'half' }); }; }   // blur: the keyboard would cover the choices
   };
   // redraw only when a guess has come back, so typing is never interrupted; the help changes by itself
   const box = el.querySelector('.ddfour');
   if (el.querySelector('#ddf') && box && typed.tries === v.tries) { if (typed.help !== help) { typed.help = help; box.innerHTML = help; wire(); } return; }
   typed.tries = v.tries; typed.help = help;
-  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check the spelling, or say the whole name.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p><div class="ddfour">${help}</div>`;
+  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2>${v.kind ? `<p class="ddkind">${esc(v.kind)}</p>` : ''}<form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check the spelling, or say the whole name.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p><div class="ddfour">${help}</div>`;
   wire();
   const f = el.querySelector('#ddf'), inp = f.querySelector('#ddi'); inp.oninput = () => { typed.text = inp.value; }; if (!v.four) inp.focus();
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; typed.text = ''; inp.value = ''; send({ type: 'guess', text: t }); };

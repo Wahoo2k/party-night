@@ -16,7 +16,7 @@ for (const [id, G] of Object.entries(GAMES)) {
     if (i % 60 === 59) G.hostAct?.(s, 'next', clock, Math.random);
     if (s.phase !== was) { (into[s.phase] ??= new Set()).add(was); was = s.phase; }
   }
-  for (const p of G.WIPE_TO) assert.ok([...(into[p] || [])].some(f => REVEALISH.test(f)), `${id}: '${p}' never follows a round's result (came from ${[...(into[p] || [])]})`);
+  for (const p of G.WIPE_TO) assert.ok([...(into[p] || [])].some(f => (G.WIPE_FROM ? G.WIPE_FROM.includes(f) : REVEALISH.test(f))), `${id}: '${p}' never follows a round's result (came from ${[...(into[p] || [])]})`);
   checked++;
 }
 Date.now = realNow;

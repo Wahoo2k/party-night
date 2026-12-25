@@ -17,6 +17,8 @@ import { askSpelling, tidyCase } from '../tidy.js';
 import { PICS } from './caption.js';
 import { freshFirst, remember } from './cards.js';
 
+// The red curtain closes on the writing and opens on the first answers (Tom's flag 227, 25 Dec; roundWipe in js/tv.js).
+export const WIPE_TO = ['vote'], WIPE_FROM = ['write'];
 export const meta = {
   how: ['Your phone gives you three silly prompts. Fill in the blank as funny as you can.', 'Three answers to the same prompt go up on the TV, and everyone votes for the funniest (never your own).', 'Pair-up round: a sentence with two blanks. You fill one, a partner fills the other, and neither sees the other\'s half. Both of you score its votes.', 'Every vote is 100 points. Feeling bold? Double down on one of your answers.', 'Encore: the top answer of the night comes back, and everyone writes what came of it.'],
   id: 'funny',

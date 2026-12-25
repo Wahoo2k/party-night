@@ -206,8 +206,19 @@ function nextShow(s, now) {
   if (s.show.k === 0 || s.whole) s.round++;
   const e = s.chains[s.show.c][s.show.k];
   s.minAt = s.whole ? now + WHOLE_MS : now + (e.kind === 'draw' ? TIMES.pic : TIMES.text) + (s.show.k === 0 ? TIMES.gap : 0) + (s.show.k === s.steps - 1 ? TIMES.vote : 0);
-  s.showAt = s.minAt + TIMES.wait;
+  s.drawnAt = now + (!s.whole && e.kind === 'draw' ? replayMs(e.strokes) : 0);
+  s.showAt = Math.max(s.minAt, s.drawnAt) + TIMES.wait;
   s.eventId++;
+}
+// When the TV may press Next by itself, and from when it shows the count (js/tv.js autoNext). A drawing's count starts once it
+// has finished drawing itself (Tom's flags 219 and 220, 25 Dec: it ran out while the picture was still going), and a chain's
+// last card waits for everyone's answer, or LAST_MS.
+export const DRAWN_MS = 8000, LAST_MS = 15000;
+export function autoAt(s, relaxed = 1) {
+  if (s.phase !== 'reveal' || !s.show || s.show.verdict || s.whole) return null;
+  const from = Math.max(s.minAt || 0, s.drawnAt || 0), last = s.show.k === s.steps - 1, e = s.chains[s.show.c][s.show.k];
+  if (last) { const people = s.players.filter(p => !isBot(p.pid)), all = people.length && people.every(p => s.made?.[s.show.c]?.[p.pid] !== undefined); return { from, at: from + (all ? 4000 : LAST_MS * relaxed) }; }
+  return e.kind === 'draw' ? { from, at: from + DRAWN_MS * relaxed } : null;
 }
 // "Did it make it?" (Tom's flag 161, 14 Dec): on a chain's last card everyone says whether the end matches the start.
 // When the room moves on, the TV first stamps the verdict (its own beat), then the next chain starts.
@@ -215,7 +226,9 @@ export const VERDICT_MS = 3500;
 export const WHOLE_MS = 9000;   // a whole chain at once (9+ players): time to read it before Next works
 // The opening card of the reveal: the first step of chain 1, or (whole chains) chain 1 itself before its verdict.
 const opening = s => s.show && s.show.c === 0 && !s.show.verdict && (s.whole || s.show.k === 0);
-export const madeOf = (s, c) => { const v = Object.values(s.made?.[c] || {}); if (!v.length) return null; const yes = v.filter(Boolean).length; return { yes, no: v.length - yes, ok: yes * 2 > v.length }; };
+// The room's vote, most votes wins. Bots only count when no person has answered (Tom's flag 221: "who picks?"; rule 9).
+const isBot = pid => String(pid).startsWith('bot-');
+export const madeOf = (s, c) => { const all = Object.entries(s.made?.[c] || {}), people = all.filter(([pid]) => !isBot(pid)), v = (people.length ? people : all).map(x => x[1]); if (!v.length) return null; const yes = v.filter(Boolean).length; return { yes, no: v.length - yes, ok: yes * 2 > v.length }; };
 const workers = (s, c) => [...new Set(s.chains[c].filter(e => e && !e.late).map(e => e.by))];
 function moveOn(s, now) {
   if (s.show && s.show.k === s.steps - 1 && !s.show.verdict && madeOf(s, s.show.c)) { s.show = { ...s.show, verdict: true }; (s.madePaid ||= []).push(s.show.c); s.minAt = now + VERDICT_MS; s.showAt = s.minAt + 6000; s.eventId++; return; }
@@ -408,11 +421,13 @@ export function endBeat(v) {
   if (v.phase !== 'over' || !v.best) return null;
   return { title: 'Most loved drawing', ms: 6500, html: `<div class="skbest endbest">${svgFor(v.best.strokes)}<div>${v.best.from ? `<p class="say">“${esc(v.best.from)}”</p>` : ''}<p class="ebby"><i class="lchip" data-face="${esc(v.best.name)}"></i> by <b>${esc(v.best.name)}</b></p><p class="ebhearts">❤️ ${v.best.hearts}</p></div></div>` };
 }
+const strokeLen = st => Math.max(1, (st.p.length / 2) | 0), spanOf = total => Math.min(7, 1.5 + total / 40);
+export const replayMs = strokes => { const l = strokes || []; return l.length ? Math.round(1000 * (spanOf(l.reduce((a, st) => a + strokeLen(st), 0) || 1) + 0.05 * l.length)) : 0; };
 // since: seconds the replay has already been running (a redraw of the TV carries on from there instead of starting over).
 export function svgFor(strokes, cls = '', animate = false, since = 0) {
   const list = strokes || [];
   // Replays redraw line by line like the player drew them (Tom, 30 Nov): longer lines take longer; about 7 s in all.
-  const len = st => Math.max(1, (st.p.length / 2) | 0), total = list.reduce((a, st) => a + len(st), 0) || 1, SPAN = Math.min(7, 1.5 + total / 40);
+  const len = strokeLen, total = list.reduce((a, st) => a + len(st), 0) || 1, SPAN = spanOf(total);
   let at = 0;
   const per = Math.min(0.4, 4 / Math.max(1, list.length));
   const paths = list.map((st, i) => {
@@ -441,7 +456,7 @@ export function renderTV(v, el) {
   // The newest drawing replays line by line. Any redraw while it plays (a heart arriving, the clock) carries on from where
   // it was (Tom, 10 Dec: "the first picture gets drawn then reloads again or flickers": a redraw used to show it finished).
   if (nowKey !== drawnKey) { drawnKey = nowKey; drawnAt = Date.now(); }
-  const since = (Date.now() - drawnAt) / 1000, replay = !!nowKey && since < 9;
+  const since = (Date.now() - drawnAt) / 1000, replay = !!nowKey && since * 1000 < replayMs(v.entries[v.entries.length - 1].strokes) + 1500;
   let h = '';
   if (['write', 'draw', 'guess'].includes(v.phase)) {
     h = `<div class="skpad"><p class="cat">Step ${v.step + 1} of ${v.steps}</p><h2>${TV_TITLES[v.phase]}</h2><p class="say">${v.phase === 'write' ? 'Choose one of the ideas on your phone, or write your own. You draw it next.' : v.phase === 'draw' ? 'Check your phone. No letters or numbers in the picture!' : 'Describe the drawing on your phone in a few words.'}</p>${clock(v.left)}</div>
@@ -453,7 +468,7 @@ export function renderTV(v, el) {
     // gets its own stamp over the chain.
     const vd = v.verdict, stampV = vd ? `<em class="skmade ${vd.ok ? 'ok' : 'lost'}">${vd.ok ? `✅ It made it! +${vd.pts} each` : '❌ Lost along the way'}<small>${vd.yes} said yes · ${vd.no} said no</small></em>` : '';
     const pic = !v.last && v.entries[v.entries.length - 1].kind === 'draw';
-    h = `<p class="skread"><i class="lchip" data-face="${esc(v.owner)}"></i><span><b>${esc(v.owner)}</b>${vd ? ' started this one' : pic ? ', tell us what you see!' : ', read it out loud!'}</span><small>Chain ${v.c + 1} of ${v.chains}</small></p><div class="chainrow ${vd ? 'verdict' : ''}">${stampV}${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 && !vd ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1, since) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.pass ? 'passed on' : e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late && !e.pass ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · <span class="skh">❤️ ${e.hearts}</span>` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last && !vd ? 'now' : ''}">${vd ? (vd.ok ? `Everyone on this chain scores ${vd.pts}.` : 'No points for this chain.') : v.last ? `It started as “${esc(v.start)}”. Did it make it? ❤️ your favorite too, on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has answered</small>'}` : ''}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ Anyone taps <b>Next</b> on their phone</p>`;
+    h = `<p class="skread"><i class="lchip" data-face="${esc(v.owner)}"></i><span><b>${esc(v.owner)}</b>${vd ? ' started this one' : pic ? ', tell us what you see!' : ', read it out loud!'}</span><small>Chain ${v.c + 1} of ${v.chains}</small></p><div class="chainrow ${vd ? 'verdict' : ''}">${stampV}${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 && !vd ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1, since) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.pass ? 'passed on' : e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late && !e.pass ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · <span class="skh">❤️ ${e.hearts}</span>` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last && !vd ? 'now' : ''}">${vd ? (vd.ok ? `Everyone on this chain scores ${vd.pts}.` : 'No points for this chain.') : v.last ? `It started as “${esc(v.start)}”. Did it make it? The room votes: +1 for everyone on this chain if it did. ❤️ your favorite too${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has answered</small>'}` : ''}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ Anyone taps <b>Next</b> on their phone</p>`;
   }
   if (v.phase === 'over') {
     h = `<h2 class="win">${v.scores[0].score ? `🏆 ${esc(winnerLine(v.scores, p => p.score, n => `${n} wins with ${v.scores[0].score}!`))}` : 'Nobody scored. What a masterpiece of chaos!'}</h2><p class="muted center">A point for every ❤️, and a point for every chain you worked on that made it.</p>${v.best ? `<div class="skbest">${svgFor(v.best.strokes)}<div><p class="cat">Most loved drawing</p><p class="say">${v.best.from ? `“${esc(v.best.from)}”` : ''}</p><p>by <b>${esc(v.best.name)}</b> · ❤️ ${v.best.hearts}</p></div></div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -509,7 +524,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'reveal') {
     // Anyone taps Next (flag 161). On the chain's last card: one ❤️ for your favorite step, and "Did it make it?".
     const end = v.last && !v.verdict, hearted = v.entries.some(e => e.hearted);
-    const made = end ? `<p class="say">It started as <b>“${esc(v.start)}”</b>. Does the end match?</p><div class="row skmadebtns"><button class="btn ${v.madeIt === true ? '' : 'ghost'}" data-made="1">✅ Made it</button><button class="btn ${v.madeIt === false ? '' : 'ghost'}" data-made="0">❌ Lost it</button></div>` : '';
+    const made = end ? `<p class="say">It started as <b>“${esc(v.start)}”</b>. Does the end match? The room votes.</p><div class="row skmadebtns"><button class="btn ${v.madeIt === true ? '' : 'ghost'}" data-made="1">✅ Made it</button><button class="btn ${v.madeIt === false ? '' : 'ghost'}" data-made="0">❌ Lost it</button></div>` : '';
     const hearts = end ? `<p class="${hearted ? 'muted' : 'say'}">${hearted ? 'Your heart is in. Tap another to move it.' : 'Tap ❤️ for your favorite step.'}</p><div data-multi class="opts">${v.entries.filter(e => e.k > 0).map(e => `<button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `<span class="skthumb">${svgFor(e.strokes)}</span>${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>`).join('')}</div>` : '';
     el.innerHTML = `${v.myChain && !v.last ? '' : `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p>`}${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}${end ? '' : v.myChain && !v.verdict ? readCard(v) : '<h2>Watch the TV!</h2>'}${made}${hearts}<button class="btn solvebig" id="sknext">Next ▶</button>`;
     el.querySelector('#sknext').onclick = e => { e.currentTarget.disabled = true; send({ type: 'next' }); setTimeout(() => { const b = el.querySelector('#sknext'); if (b) b.disabled = false; }, 1500); };

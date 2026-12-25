@@ -13,7 +13,7 @@ import { bank, own, fresh, any, skill } from './bot-brain.js';
 export const meta = {
   id: 'crowd',
   name: 'Crowd Pleaser',
-  teamEnd: true,   // two teams, so it ends on the team podium (the shell's teamEnd)
+  teams: true,   // players choose their side on the join screen (Tom's flag 232, 25 Dec)
   min: 2,
   max: 16,
   blurb: 'Two teams guess the most popular answers. Two misses and the other team scrambles for the rest.',
@@ -89,12 +89,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const sameCrowd = prev?.teamOf && players.every(p => prev.teamOf[p.pid] !== undefined) && Math.abs(players.filter(p => prev.teamOf[p.pid] === 0).length * 2 - players.length) <= 1;
   const order = shuffle(players.map(p => p.pid), rnd);
   const teamOf = {};
-  if (sameCrowd) players.forEach(p => (teamOf[p.pid] = prev.teamOf[p.pid]));
+  // Teams the players chose on the join screen win, as long as nobody is left without a side to play.
+  const chosen = opts.teams && players.every(p => opts.teams[p.pid] === 0 || opts.teams[p.pid] === 1) && [0, 1].every(t => players.some(p => opts.teams[p.pid] === t));
+  if (chosen) players.forEach(p => (teamOf[p.pid] = opts.teams[p.pid]));
+  else if (sameCrowd) players.forEach(p => (teamOf[p.pid] = prev.teamOf[p.pid]));
   else order.forEach((pid, i) => (teamOf[pid] = i % 2));
   const s = {
     game: 'crowd',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     teamOf,
+    teamNames: Array.isArray(opts.teamNames) && opts.teamNames.length === 2 ? opts.teamNames.map((n, i) => String(n || TEAMS[i]).slice(0, 18)) : null,
     qs, r: 0,
     teamScore: [0, 0],
     usedQs: remember(recent, sweepQ === null ? qs : [...qs, sweepQ], QUESTIONS.length),
@@ -108,6 +112,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 }
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
+const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const team = (s, t) => s.players.filter(p => s.teamOf[p.pid] === t).map(p => p.pid);
 const question = s => QUESTIONS[s.sweep ? s.sweepQ : s.qs[s.r]];
@@ -340,17 +345,17 @@ function payFor(s, pid) {
   const t = s.teamOf[pid], got = s.got || [0, 0], mine = got[t] || 0, theirs = got[1 - t] || 0, bet = s.betCall?.team === t ? s.betCall : null;
   const key = 'cr' + (s.sweep ? 'sw' : s.r), sub = bet ? (bet.right ? `Your team's call was right! +${bet.pts}` : 'Your team\'s call missed') : '';
   if (!mine && !theirs) return { key, head: 'No points this round', pts: 0, good: false, sub };
-  return mine >= theirs ? { key, head: mine === theirs ? 'Even round!' : 'Your team took the round!', pts: mine, good: true, sub } : { key, head: `${TEAMS[1 - t]} took this one`, pts: mine, good: false, sub };
+  return mine >= theirs ? { key, head: mine === theirs ? 'Even round!' : 'Your team took the round!', pts: mine, good: true, sub } : { key, head: `${T(s)[1 - t]} took this one`, pts: mine, good: false, sub };
 }
 
 export function narration(s) {
   switch (s.phase) {
     case 'open': return s.openTry === 0 ? `${s.r === 0 ? 'Welcome! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Everyone, answer on your phone.` : 'One more try.';   // recorded; the TV says nobody matched
-    case 'scramble': return `${TEAMS[1 - s.control]}, scramble! Grab every answer you can.`;
+    case 'scramble': return `${T(s)[1 - s.control]}, scramble! Grab every answer you can.`;
     case 'sweep': return `The Sweep! Everyone, find as many answers as you can. ${question(s).q}`;   // recorded (the first two lines were Top Spot's)
-    case 'sweepEnd': return 'Here is what was left. ' + (s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`);
-    case 'roundEnd': return (s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`) + ' ' + roundReact(s);
-    case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins the game!`;
+    case 'sweepEnd': return 'Here is what was left. ' + (s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${T(s)[s.roundWinner]} takes ${s.won} points!`);
+    case 'roundEnd': return (s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${T(s)[s.roundWinner]} takes ${s.won} points!`) + ' ' + roundReact(s);
+    case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins the game!`;
   }
   return '';
 }
@@ -359,10 +364,10 @@ export function cue(s) {
   switch (s.phase) {
     case 'open': return s.openTry === 0 ? { sound: 'join', wait: 900, title: s.r === s.qs.length - 1 ? 'Final Round' : `Round ${s.r + 1}`, sub: s.r === s.qs.length - 1 ? 'Double points!' : 'Everyone answers!' } : { sound: 'vote', wait: 500 };
     case 'play': return { sound: 'safe', wait: 600 };
-    case 'scramble': return { sound: 'twist', wait: 1200, listen: 3000, title: 'Scramble!', sub: `${TEAMS[1 - s.control]}: grab what's left`, tone: 'blood' };
+    case 'scramble': return { sound: 'twist', wait: 1200, listen: 3000, title: 'Scramble!', sub: `${T(s)[1 - s.control]}: grab what's left`, tone: 'blood' };
     case 'sweep': return { sound: 'fanfare', wait: 1200, title: 'The Sweep', sub: 'Bonus round: both teams, every answer you can', tone: 'blood' };
     case 'roundEnd': case 'sweepEnd': return { sound: s.roundWinner === null ? 'death' : 'win', wait: 900, sayAt: RESULT_AT };   // the line lands with the result beat (rule 2)
-    case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins!`, tone: 'dawn', fx: 'confetti' };
+    case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins!`, tone: 'dawn', fx: 'confetti' };
   }
   return null;
 }
@@ -409,7 +414,7 @@ export function tvView(s, now = Date.now()) {
     phase: s.phase === 'sweepEnd' ? 'roundEnd' : s.phase, r: s.sweep ? s.qs.length + 1 : s.r + 1, rounds: s.qs.length, double: mult(s) === 2, sweep: s.sweep,
     q: question(s).q,
     board: boardOf(s, s.phase === 'roundEnd' || s.phase === 'sweepEnd' || s.phase === 'over'),
-    teams: TEAMS.map((name, t) => ({ name, score: s.teamScore[t], members: team(s, t).map(p => nameOf(s, p)) })),
+    teams: T(s).map((name, t) => ({ name, score: s.teamScore[t], members: team(s, t).map(p => nameOf(s, p)) })),
     got: roundPts(s), strikes: s.strikes, control: s.control,
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     eventId: s.eventId, lastEvent: s.lastEvent,
@@ -422,8 +427,8 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'scramble') { v.scrN = s.scr.length; v.scrHits = s.scr.filter(x => x.hit).length; const last = s.guessLog[s.guessLog.length - 1]; if (last && !last.open) v.lastMiss = { name: nameOf(s, last.pid), text: last.text }; }
   if (s.phase === 'play') { v.dupe = s.dupe?.text || null; v.guesser = nameOf(s, guesser(s)); v.betsIn = Object.keys(s.bets || {}).length; }
   if (s.phase === 'sweepEnd') Object.assign(v, { roundWinner: s.roundWinner, won: s.won, got: s.got, scrambled: false });
-  if (s.phase === 'roundEnd' && s.silentCall) v.silentCall = { ...s.silentCall, teamName: TEAMS[s.silentCall.team] };
-  if (s.phase === 'roundEnd' && s.betCall) v.betCall = { ...s.betCall, team: TEAMS[s.betCall.team], t: s.betCall.team };
+  if (s.phase === 'roundEnd' && s.silentCall) v.silentCall = { ...s.silentCall, teamName: T(s)[s.silentCall.team] };
+  if (s.phase === 'roundEnd' && s.betCall) v.betCall = { ...s.betCall, team: T(s)[s.betCall.team], t: s.betCall.team };
   if (s.phase === 'play' || s.phase === 'roundEnd') v.log = s.guessLog.slice(-4).map(g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit }));
   // "Your room said": how the people here answered this question in the waiting-room survey.
   if (s.phase === 'roundEnd' && s.room?.[s.qs[s.r]]) { const q = question(s), said = {}; for (const t of s.room[s.qs[s.r]]) { const k = match(t, q.a); const lab = k >= 0 ? q.a[k][0] : null; if (lab) said[lab] = (said[lab] || 0) + 1; } v.roomSaid = Object.entries(said).sort((a, b) => b[1] - a[1]).slice(0, 4); v.roomOf = s.room[s.qs[s.r]].length; }
@@ -434,7 +439,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const t = s.teamOf[pid];
-  const v = { phase: s.phase, q: question(s).q, team: TEAMS[t], teamIdx: t, strikes: s.strikes, control: s.control, revealedText: s.revealed.map(i => question(s).a[i][0]), revealed: [...s.revealed], scores: s.phase === 'roundEnd' && s.got ? s.teamScore.map((x, i) => x - (s.got[i] || 0)) : [...s.teamScore] };   // the round's points reach phones with the next round, after the TV has landed them (8 Dec: phones said Sun 10 while the TV still read 0)
+  const v = { phase: s.phase, q: question(s).q, team: T(s)[t], teamIdx: t, strikes: s.strikes, control: s.control, revealedText: s.revealed.map(i => question(s).a[i][0]), revealed: [...s.revealed], scores: s.phase === 'roundEnd' && s.got ? s.teamScore.map((x, i) => x - (s.got[i] || 0)) : [...s.teamScore] };   // the round's points reach phones with the next round, after the TV has landed them (8 Dec: phones said Sun 10 while the TV still read 0)
   if (s.phase === 'open') { v.done = !!s.op[pid]; v.mine = s.op[pid]?.text || ''; v.canAnswer = !v.done; v.tryAgain = s.openTry > 0; }
   if (s.phase === 'play') { v.myTurn = guesser(s) === pid; v.guesser = nameOf(s, guesser(s)); v.canAnswer = v.myTurn && !s.toScramble; if (v.myTurn && s.dupe) v.dupe = { text: s.dupe.text, n: s.dupe.n }; v.onControl = t === s.control;
     if (!v.onControl) { const top = Math.max(1, ...question(s).a.map(a => a[1])); v.canBet = betsOpen(s); v.myBet = s.bets?.[pid]?.idx ?? null; v.myBetPts = s.bets?.[pid]?.pts ?? BET_PTS * mult(s); v.hidden = question(s).a.map((a, i) => ({ i, len: Math.round((100 * a[1]) / top), pts: betPay(s, i) })).filter(h => !s.revealed.includes(h.i)); v.toScramble = !!s.toScramble; v.silentN = s.silentN?.[pid] || 0; v.silentPts = SILENT_PTS * mult(s); } }
@@ -540,7 +545,7 @@ export function renderPhone(v, el, send) {
 }
 
 // The audience (5 Dec): which team takes this round? Their own count of good calls.
-export function audienceView(s, pid) { return ['open', 'play', 'scramble', 'roundEnd'].includes(s.phase) ? audQuiz(s, 'c' + s.r, pid, `${question(s).q} Which team takes this round?`, TEAMS, s.phase !== 'roundEnd') : null; }
+export function audienceView(s, pid) { return ['open', 'play', 'scramble', 'roundEnd'].includes(s.phase) ? audQuiz(s, 'c' + s.r, pid, `${question(s).q} Which team takes this round?`, T(s), s.phase !== 'roundEnd') : null; }
 export function audienceAct(s, pid, a) { if (['open', 'play'].includes(s.phase) && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'c' + s.r, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'roundEnd' ? audQuizLine(s, 'c' + s.r) : ['open', 'play'].includes(s.phase) ? 'Audience: pick the team that takes this round' : ''; }
 

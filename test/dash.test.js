@@ -52,3 +52,5 @@ for (const w of G.HARD) assert.ok(G.WORDS.includes(w), w);
 { let prev = null; for (let g = 0; g < 60; g++) { const s = G.setup(ps, Math.random, prev); let n = 0;
   while (s.phase !== 'over' && n++ < 50) { if (s.phase === 'pick') { assert.equal(s.choices.filter(w => G.HARD.has(w)).length, 1); assert.equal(new Set(s.choices).size, 3); } G.hostAct(s, 'next'); } prev = s; } }
 console.log('ok dash');
+// 25 Dec (Tom's flag 230): every word has a kind to show, and a kind never says the word.
+for (const w of G.WORDS) { assert.ok(G.kindOf(w), `no kind for ${w}`); assert.ok(!G.kindOf(w).toLowerCase().split(' ').includes(w), w); }

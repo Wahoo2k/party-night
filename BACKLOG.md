@@ -8450,3 +8450,23 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   Plain errors: starfish do have a kind of blood; the Statue of Liberty was green by 1906, not 1920; a giraffe's neck bone is 11 inches;
   porcupine quills harden soon after birth, not in hours; alligators can stick their tongues out. The rest claimed more than the sources do.
 - On screen only, so nothing to record. Checked: unit tests, the Nice Try browser test.
+
+## 25 Dec: Tom's flags 219-232 (Sketch Telephone, Name Jar, Fill in the Funny, Sketch Sprint, Crowd Pleaser)
+- Sketch Telephone (219, 220): the TV's own Next counted down while the picture was still drawing itself. The count now starts when the drawing is
+  finished and gives 8 s; a chain's last card gives 15 s, or 4 s once every person has voted (`autoAt`, read by autoNext in js/tv.js).
+- Sketch Telephone, "Did it make it?" (221): it was already a vote of the room, but bots voted at random and could decide it. Bots now only count
+  when no person has voted, and the TV and phone say the room votes.
+- Picking teams (223, 232): it needed two people, so one person with bots never got it; now one is enough. Crowd Pleaser has the same picking step
+  and team names as Name Jar. Also: on an admin-linked TV every phone showed Team Moon as its own side (`_team` was used for two things; now `_myTeam`).
+- Name Jar's Over/Under number (224): One word opened at 6½, the average of the describing round. `lineFor` allows for the slower rounds, counts
+  this round's turns double, and never goes past what is left in the jar.
+- Name Jar, One word (225): a skipped name is out for that turn and goes back in the jar for the other team. The other rounds are unchanged.
+- Name Jar's foggy turns, names with blank letters (226), are off: `FOG` in js/games/bowl.js.
+- Fill in the Funny (227): the red curtain closes after the writing and opens on the first answers, every round (`WIPE_FROM`). Pictures on
+  admin-linked TVs; other TVs show the light streak, as with every round wipe.
+- Sketch Sprint (230): the TV and the phones show what kind of thing it is ("Animal"); `KINDS` in js/games/dash.js, a new word needs one.
+- Sketch Sprint (231, "I didn't type anything"): 120 points is half of what a word pays about 20 s in, just as the four choices appeared, so a tap most
+  likely landed on one. They sit behind a button since this morning, and the button ignores a tap in its first 0.7 s.
+- Answered, nothing to change: Fill in the Funny has a knockout move (228, the stage hook), and its pair-up round works with any number (229).
+  Waiting on Tom: Odd Hand Out for remote players (222).
+- Checked: unit tests; the browser tests of the five games; pictures at 1280x720 and 375x667. Not checked: a real phone or TV, or sound.

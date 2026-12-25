@@ -43,4 +43,22 @@ assert.equal(s.teamScore[0] + s.teamScore[1], 1);
   if (top) { assert.ok(sawTough?.length && sawTough[0].n === top, 'most-skipped first'); }
 }
 console.log('fails', fails);
+// 25 Dec (Tom's flags 224 and 225): the Over/Under number fits the round and the jar, and a name skipped in One word stays out for the turn.
+{
+  const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() })), s = G.setup(ps, () => 0.4);
+  G.hostAct(s, 'next', 0); assert.equal(s.phase, 'ready'); assert.equal(s.line, 2.5, 'starts at 2 and a half');
+  s.round = 1; s.turnLog = [{ round: 0, got: 6 }]; assert.equal(G.lineFor(s), 3.5, 'six when describing is about three with one word');
+  s.turnLog.push({ round: 1, got: 1 }); assert.equal(G.lineFor(s), 2.5, 'turns of this round count more');
+  s.bowl = s.bowl.slice(0, 2); assert.equal(G.lineFor(s), 1.5, 'never more than the jar holds'); s.bowl = s.bowl.slice(0, 1); assert.equal(G.lineFor(s), 0.5);
+  for (const round of [1, 2]) {
+    const t = G.setup(ps, () => 0.4); G.hostAct(t, 'next', 0); t.round = round; G.hostAct(t, 'next', 1); assert.equal(t.phase, 'turn');
+    const who = ps.find(p => G.phoneView(t, p.pid).isGiver).pid, first = t.card, total = t.bowl.length + 1; let back = false;
+    G.act(t, who, { type: 'skip', card: first }, 2);
+    assert.equal(G.tvView(t, 2).inBowl, total, 'the jar still holds it');
+    while (t.phase === 'turn' && G.phoneView(t, who).canSkip) { G.act(t, who, { type: 'got', card: t.card }, 3); if (t.card === first) back = true; }
+    if (t.phase === 'turn' && !back) G.act(t, who, { type: 'got', card: t.card }, 4);
+    assert.equal(back, round !== 1);
+    if (round === 1) { assert.equal(t.phase, 'turnEnd', 'the turn is over, not the round'); assert.deepEqual(t.bowl, [first], 'back in the jar for the next team'); }
+  }
+}
 process.exit(fails ? 1 : 0);
