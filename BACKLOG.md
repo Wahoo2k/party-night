@@ -8407,3 +8407,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - test/trivia.test.js ended early, so its last block (two Everybody cards) never ran; it does now.
 - Checked: unit tests; grid, bluff and trivia browser tests; Tile Trail at 1180x720 and 960x540; phone pictures at 390x844 (Nice Try) and 375x667
   (on the spot). Not checked: a real iPhone, iPad or TV, or any sound.
+
+## 25 Dec: Fill in the Funny's Encore, made clear (Tom: "Don't understand what we are supposed to do here")
+- His phone said "Own goals", then "What did the dog think of it?". Now: "Encore! This was tonight's top answer:", the prompt and the answer, "Now answer
+  this about it:", and the question names the answer ("Write a slogan for “Own goals”."). `ENCORE_ASK` holds the on-screen wording; the host still reads the
+  recorded `ENCORE` wording. A pair-up sentence is too long to repeat, so the question says "this" under it. A caption keeps its picture.
+- The follow-up suits the answer: `encoreKind` reads the prompt (name, place, who, title, food, thing, said, any) and `FITS` lists what fits. No AI call.
+  Two follow-ups that fit almost nothing are gone (first speech, weather forecast). A new prompt needs nothing: an unknown kind gets the `any` list.
+- "Stuck? Give me one" and the bots gave a random line in the Encore; every follow-up now has three ideas of its own (funny-bots.js).
+- Checked: unit tests, the Fill in the Funny browser test, pictures of the Encore at 390x844, 375x667 and on a 1280x720 TV. Not checked: a real phone or TV, or sound.

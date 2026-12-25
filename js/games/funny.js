@@ -339,12 +339,111 @@ export const ENCORE = [
   'Why did it get banned?', 'What is printed on the souvenir T-shirt?', 'What did the fire department say?', 'Describe the theme park ride based on it.',
   'What is the secret ingredient?', 'What did the judge say?', 'What does the tour guide say about it?', 'What is step one in the instruction manual?',
   'What did the teacher write on the report card?', 'What happened at the family reunion because of it?', 'What is the documentary called?', 'What award did it win?',
-  'What did the scientists discover about it?', 'How would a pirate describe it?', 'What is the reality show about it called?', 'What did the weather forecast say about it?',
-  'Tell the bedtime story version.', 'What does the fortune cookie say about it?', 'What did it say in its first speech?', 'What holiday celebrates it, and how?',
+  'What did the scientists discover about it?', 'How would a pirate describe it?', 'What is the reality show about it called?', 
+  'Tell the bedtime story version.', 'What does the fortune cookie say about it?', 'What holiday celebrates it, and how?',
   'What will the robots of the future make of it?', 'What happened when everyone started copying it?', 'What is printed on the coffee mug?', 'Read the movie trailer line.',
   'How does the late-night TV ad start?', 'What does the museum plaque say?', 'What did the cat do about it?', 'What did the coach yell about it at halftime?',
   'Write the text message that started it all.', 'What is its theme song called?',
 ];
+// The same follow-ups as the screens show them, with the answer itself in place of "it" ({x}): on a phone, "What did the dog
+// think of it?" left people asking what "it" was (Tom, 25 Dec). The host still reads the ENCORE wording, which is recorded.
+export const ENCORE_ASK = {
+  "What happened next?": "Somebody said {x} out loud. What happened next?",
+  "Write the newspaper headline the next morning.": "Write the newspaper headline about {x}.",
+  "What did the neighbors say about it?": "What did the neighbors say about {x}?",
+  "Give it a slogan.": "Write a slogan for {x}.",
+  "Write the one-star review.": "Write a one-star review of {x}.",
+  "Write the five-star review.": "Write a five-star review of {x}.",
+  "What is on the warning label?": "What is on the warning label for {x}?",
+  "Name the sequel.": "{x} gets a sequel. What is it called?",
+  "What did Grandma say when she heard?": "What did Grandma say when she heard about {x}?",
+  "How did it end up on the evening news?": "How did {x} end up on the evening news?",
+  "What is the first rule of it?": "What is the first rule of {x}?",
+  "What went wrong at the grand opening?": "What went wrong at the grand opening of {x}?",
+  "Write the apology letter.": "Write the apology letter for {x}.",
+  "What did the dog think of it?": "What did the dog think of {x}?",
+  "Sing the first line of its jingle.": "Write the first line of the jingle for {x}.",
+  "What does the small print say?": "What does the small print say about {x}?",
+  "Why did it get banned?": "Why did {x} get banned?",
+  "What is printed on the souvenir T-shirt?": "What is printed on the {x} souvenir T-shirt?",
+  "What did the fire department say?": "What did the fire department say about {x}?",
+  "Describe the theme park ride based on it.": "Describe the theme park ride based on {x}.",
+  "What is the secret ingredient?": "What is the secret ingredient in {x}?",
+  "What did the judge say?": "What did the judge say about {x}?",
+  "What does the tour guide say about it?": "What does the tour guide say about {x}?",
+  "What is step one in the instruction manual?": "What is step one in the instruction manual for {x}?",
+  "What did the teacher write on the report card?": "What did the teacher write on the report card about {x}?",
+  "What happened at the family reunion because of it?": "What happened at the family reunion because of {x}?",
+  "What is the documentary called?": "What is the documentary about {x} called?",
+  "What award did it win?": "What award did {x} win?",
+  "What did the scientists discover about it?": "What did the scientists discover about {x}?",
+  "How would a pirate describe it?": "How would a pirate describe {x}?",
+  "What is the reality show about it called?": "What is the reality show about {x} called?",
+  "Tell the bedtime story version.": "Tell the bedtime story about {x} in one line.",
+  "What does the fortune cookie say about it?": "What does the fortune cookie say about {x}?",
+  "What holiday celebrates it, and how?": "What holiday celebrates {x}, and how?",
+  "What will the robots of the future make of it?": "What will the robots of the future think of {x}?",
+  "What happened when everyone started copying it?": "What happened when everyone started copying {x}?",
+  "What is printed on the coffee mug?": "What is printed on the {x} coffee mug?",
+  "Read the movie trailer line.": "Write the movie trailer line for {x}.",
+  "How does the late-night TV ad start?": "How does the late-night TV ad for {x} start?",
+  "What does the museum plaque say?": "What does the museum plaque say about {x}?",
+  "What did the cat do about it?": "What did the cat do about {x}?",
+  "What did the coach yell about it at halftime?": "What did the coach yell about {x} at halftime?",
+  "Write the text message that started it all.": "Write the text message that led to {x}.",
+  "What is its theme song called?": "What is the theme song for {x} called?",
+};
+// Which follow-ups suit which answer (Tom, 25 Dec: "what did the dog think of it?" makes no sense about a team name). The kind
+// comes from the prompt the answer was written for, because the prompt says what the answer is: a name, a line somebody
+// says, a thing, a food. Anything else (a player's own prompt, a caption, a pair-up sentence) gets the ones that fit any answer.
+const FITS = {
+  any: ['What happened next?', 'Write the newspaper headline the next morning.', 'What did the neighbors say about it?', 'What did Grandma say when she heard?',
+    'How did it end up on the evening news?', 'Write the apology letter.', 'What did the judge say?', 'What happened at the family reunion because of it?',
+    'What is the documentary called?', 'What did the fire department say?', 'Read the movie trailer line.', 'What does the fortune cookie say about it?'],
+  said: ['What happened next?', 'What did Grandma say when she heard?', 'Write the apology letter.', 'What did the judge say?', 'How did it end up on the evening news?',
+    'What happened at the family reunion because of it?', 'What did the teacher write on the report card?', 'What did the coach yell about it at halftime?',
+    'What happened when everyone started copying it?', 'Write the text message that started it all.', 'Write the newspaper headline the next morning.'],
+  thing: ['What did the neighbors say about it?', 'Give it a slogan.', 'Write the one-star review.', 'Write the five-star review.', 'What is on the warning label?',
+    'What did the dog think of it?', 'What did the cat do about it?', 'What does the small print say?', 'Why did it get banned?', 'What did the fire department say?',
+    'What did the judge say?', 'What is step one in the instruction manual?', 'What did the scientists discover about it?', 'How would a pirate describe it?',
+    'What will the robots of the future make of it?', 'What happened when everyone started copying it?', 'How does the late-night TV ad start?', 'What does the museum plaque say?',
+    'What is the first rule of it?', 'What holiday celebrates it, and how?', 'Describe the theme park ride based on it.', 'Sing the first line of its jingle.'],
+  food: ['Give it a slogan.', 'Write the one-star review.', 'Write the five-star review.', 'What is on the warning label?', 'What did the dog think of it?', 'What did the cat do about it?',
+    'What does the small print say?', 'Why did it get banned?', 'What is the secret ingredient?', 'What did the scientists discover about it?', 'How would a pirate describe it?',
+    'How does the late-night TV ad start?', 'Sing the first line of its jingle.', 'What did Grandma say when she heard?'],
+  // A brand, a team, a band: something with that name.
+  name: ['Give it a slogan.', 'Write the one-star review.', 'Write the five-star review.', 'Sing the first line of its jingle.', 'Why did it get banned?', 'What is printed on the souvenir T-shirt?',
+    'What award did it win?', 'What is its theme song called?', 'What is the documentary called?', 'How does the late-night TV ad start?', 'What is printed on the coffee mug?', 'What does the small print say?'],
+  place: ['Give it a slogan.', 'Write the one-star review.', 'Write the five-star review.', 'Sing the first line of its jingle.', 'Why did it get banned?', 'What is printed on the souvenir T-shirt?',
+    'What went wrong at the grand opening?', 'What does the tour guide say about it?', 'How does the late-night TV ad start?', 'What did the neighbors say about it?', 'What did the fire department say?'],
+  // A pet, a person, a character.
+  who: ['What award did it win?', 'What is its theme song called?', 'What is the documentary called?', 'What did the neighbors say about it?', 'What did the judge say?', 'What is the reality show about it called?',
+    'Tell the bedtime story version.', 'How did it end up on the evening news?', 'What did the teacher write on the report card?', 'Why did it get banned?'],
+  title: ['Name the sequel.', 'Write the one-star review.', 'Write the five-star review.', 'Read the movie trailer line.', 'What award did it win?', 'What is its theme song called?', 'Why did it get banned?',
+    'What did Grandma say when she heard?', 'What is printed on the souvenir T-shirt?'],
+};
+export function encoreKind(prompt) {
+  const p = String(prompt || '').toLowerCase().replace(/[’]/g, "'");
+  if (/show[- ]and[- ]tell/.test(p)) return 'thing';
+  if (/\b(name|nickname)\b.*\b(for|of|your|a)\b/.test(p)) {
+    if (/pet |goldfish|hamster|horse|snake|tortoise|\bcat\b|\bdog\b(?! breed)|bird|clown|superhero|sidekick|firstborn|first child|grandparent|gnome|dinosaur|reindeer/.test(p)) return 'who';
+    if (/restaurant|hotel|park|museum|salon|parlor|bakery|\bbank\b|store|shop|\bgym\b|retirement|pizza place|camp\b|truck|cruise|ride|coaster|trail|bridge|mountain|street|country|planet|moon/.test(p)) return 'place';
+    return 'name';
+  }
+  if (/job title/.test(p)) return 'name';
+  if (/\b(title|sequel|video game|tv channel|bedtime story|board game|nursery rhyme)\b/.test(p)) return 'title';
+  if (/^(what|the real reason)\b.*\b(thinks?|thinking|plotting)\b|^the real reason|find out|way to|rule|\blaw\b|shouldn't do/.test(p) && !/apologi/.test(p)) return 'any';
+  if (/\b(flavou?r|topping|pizza|sandwich|smoothie|potluck|menu|pie\b|cookie recipe|lunchbox|salad)\b/.test(p) && !/\b(say|hear|name)\b/.test(p)) return 'food';
+  if (/\b(say|said|hear|yell|shout|whisper|tell|text|excuse|advice|slogan|motto|tagline|announce|apologi[sz]e|speech|rhyme|lyric|warning label|write|complaint|question|instructions|repeat|headline|note|hint|ask|review)\b/.test(p)) return 'said';
+  if (/^(the|a|an|something) .*\b(thing to (find|bring|put|see|step|pack|keep|collect|be stuck|discover|mail|get|name|forget|wear)|gift|present|prize|invention|ingredient|item|costume|toy|crayon|sport|job|ride|mascot|superpower|law|rule|tradition|holiday|hobby|theme|feature|emoji|attraction|trophy|song|dance|appliance|topping)\b/.test(p)
+    || /^something you'd (hate to )?find/.test(p)) return 'thing';
+  return 'any';
+}
+export const encoreFits = prompt => FITS[encoreKind(prompt)];
+// A typed answer goes into the question in quotes. A whole pair-up sentence is too long for that: the question says "this",
+// and the sentence stands right above it.
+const encoreLong = text => String(text).length > 45;
+export const encoreAsk = (follow, text) => { const a = ENCORE_ASK[follow]; if (!a) return follow; const q = a.replace('{x}', () => (encoreLong(text) ? 'this' : `“${text}”`)); return q.charAt(0).toUpperCase() + q.slice(1); };
 export const BOT_LINES = [
   'Three raccoons in a trench coat', 'A suspicious amount of glitter', 'Grandma\'s secret recipe', 'Socks with sandals',
   'A very confused goose', 'Mashed potato sculpture', 'An angry pancake', 'Way too many llamas', 'Interpretive dance',
@@ -410,7 +509,7 @@ export const fillPair = (t, a, b) => { let k = 0; return t.replace(/___/g, () =>
 const ROUNDS = 2;              // trio rounds (the second is the pair-up round); then the Encore final
 const PAIR_AT = 1;             // which round is the pair-up round (11 Dec)
 const PTS = 100;               // a vote, every round (8 Dec, C007: no ×2/×3 rounds)
-export const REV = '2026-12-19-pics';   // the result's spotlight order and the phone's own payoff card
+export const REV = '2026-12-25-encore';   // the Encore's question names the answer it is about
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = ['result', 'finalResult'];
 export const TIMES = { write: 110000, vote: 22000, result: 8500, finalWrite: 60000, finalVote: 30000, finalResult: 9000 };
@@ -561,7 +660,7 @@ function score(s) {
   if (af.length === 1 && m.answers[af[0]]) { m.crowd = af[0]; g[m.crowd] += 50; }
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   m.win = top ? m.w.filter(pid => count[pid] === top) : [];
-  m.w.forEach(pid => topMoment(s, m.answers[pid], P(s, pid)?.name, count[pid], 'Funniest answer', total, PT(s, m.prompt)));
+  m.w.forEach(pid => topMoment(s, m.answers[pid], P(s, pid)?.name, count[pid], 'Funniest answer', total, PT(s, m.prompt), picOf(m.prompt)));
   // A staked answer settles here: it doubles if it won the vote (a tie counts), else its writer loses 100.
   m.dd = {};
   for (const pid of m.w) if (s.tw?.use[pid]?.kind === 'down' && s.tw.use[pid].on === s.m) { const x = twSettleOne(s, pid, { right: m.win.includes(pid), pts: g[pid] }); g[pid] += x; m.dd[pid] = x; }
@@ -597,15 +696,15 @@ function nextMatchup(s, now, rnd) {
   s.round = s.rounds || ROUNDS;
   twClose(s);
   // The Encore (8 Dec, C007): the night's top answer comes back as the setup, and everyone writes what came of it.
-  s.final = { answers: {}, votes: {}, encore: s.top ? { text: s.top.text, by: s.top.by, prompt: s.top.prompt, follow: ENCORE[s.follow % ENCORE.length] } : null };
+  s.final = { answers: {}, votes: {}, encore: s.top ? { text: s.top.text, by: s.top.by, prompt: s.top.prompt, pic: s.top.pic || null, follow: encoreFits(s.top.prompt)[s.follow % encoreFits(s.top.prompt).length] } : null };
   s.phase = 'finalWrite';
   s.deadline = now + TIMES.finalWrite;
 }
-const finalAsk = s => (s.final?.encore ? s.final.encore.follow : s.fallback);
+const finalAsk = s => (s.final?.encore ? encoreAsk(s.final.encore.follow, s.final.encore.text) : s.fallback);
 
 // Tonight's highlights (Tom, 30 Nov): the game's best moment so far, for the end-of-night recap (js/tv.js countNight),
 // and the setup for the Encore. The most votes wins; on a tie, the bigger share of the room.
-const topMoment = (s, text, by, n, label, of = 0, prompt = '') => { const sh = of ? n / of : 0; if (text && n > 0 && (!s.top || n > s.top.n || (n === s.top.n && sh > (s.top.share || 0)))) s.top = { text: String(text).slice(0, 90), by, n, label, share: sh, prompt }; };
+const topMoment = (s, text, by, n, label, of = 0, prompt = '', pic = null) => { const sh = of ? n / of : 0; if (text && n > 0 && (!s.top || n > s.top.n || (n === s.top.n && sh > (s.top.share || 0)))) s.top = { text: String(text).slice(0, 90), by, n, label, share: sh, prompt, pic }; };
 // The final's reveal, lowest first (review 7 Dec): answers with the same number of votes come up together, one beat per
 // group, then the funniest answer alone and large (two or more if they tie). No votes at all: no winner.
 function finalPlan(s) {
@@ -625,7 +724,7 @@ function finalScore(s, now) {
   const fp = finalPlan(s);
   for (const a of fp.wins) s.scores[a.pid] += ENCORE_WIN;
   for (const [pid, n] of Object.entries(count)) topMoment(s, s.final.answers[pid], P(s, pid)?.name, n, 'Funniest answer');
-  if (fp.wins.length) keep(s, { ask: s.final.encore ? `${s.final.encore.text}. ${finalAsk(s)}` : finalAsk(s), text: fp.wins[0].text, by: [fp.wins[0].pid], got: fans(s.final, fp.wins[0].pid), of: Object.keys(s.final.votes).length, last: true });
+  if (fp.wins.length) keep(s, { ask: s.final.encore && encoreLong(s.final.encore.text) ? `${s.final.encore.text} ${finalAsk(s)}` : finalAsk(s), text: fp.wins[0].text, by: [fp.wins[0].pid], got: fans(s.final, fp.wins[0].pid), of: Object.keys(s.final.votes).length, last: true });
   s.phase = 'finalResult';
   // The clock covers every beat of the reveal (0.9 s, then 1.1 s a beat) and a few seconds to read the winner.
   s.deadline = now + Math.max(TIMES.finalResult, 900 + (fp.levels.length + (fp.wins.length ? 3 : 0)) * 1100 + 3500);
@@ -720,7 +819,7 @@ export function cue(s) {
     // The result builds: names, then the votes, and only then the winner (about 3 s in). The win sound and the crowd
     // land on that last beat, and they change from prompt to prompt.
     case 'result': { const m = s.matchups[s.m], k = s.m % 3, tie = (m.win || []).length > 1; return { sound: 'drumroll', after: tie ? 'stamp' : ['points', 'safe', 'win'][k], wait: 3600, react: tie ? 'gasp' : ['laugh', 'cheer', 'gasp'][k] }; }
-    case 'finalWrite': return { sound: 'drumroll', wait: 1800, title: s.final?.encore ? 'Encore' : 'Final Round', sub: s.final?.encore ? 'The top answer is back' : 'Everyone answers one prompt', tone: 'night' };
+    case 'finalWrite': return { sound: 'drumroll', wait: 1800, title: s.final?.encore ? 'Encore' : 'Final Round', sub: s.final?.encore ? "One question about tonight's top answer" : 'Everyone answers one prompt', tone: 'night' };
     case 'finalVote': return { sound: 'vote', wait: 400, waitTurn: true };   // waits for the Encore line when everyone writes fast (19 Dec review)
     // The final's reveal runs in beats (finalPlan): a drumroll under the lower answers, then the win sound, confetti
     // and the host's line as the funniest answer lands.
@@ -771,7 +870,7 @@ export function botAct(v, rnd = Math.random) {
   if (v.stakes?.length && v.tw && !v.tw.used && v.tw.down > 0 && rnd() < 0.08) return { type: 'twist', kind: 'down', on: any(v.stakes).i };
   if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, c: todo.c, slot: todo.slot, text: todo.pair ? general(rnd) : botLine(rnd, todo.prompt, todo.side, todo.i, v.me) } : null; }
   if (v.phase === 'vote' && v.canVote && !v.voted) return { type: 'vote', pick: any(v.options.filter(o => !o.house)).pid };
-  if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd, v.prompt, v.seat, 0, v.me) };
+  if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd, v.encore?.follow || v.prompt, v.seat, 0, v.me) };
   if (v.phase === 'finalVote' && !v.voted && v.options?.length) return { type: 'vote', pick: any(v.options).pid };
   return null;
 }
@@ -871,8 +970,10 @@ export function phoneView(s, pid, now = Date.now()) {
 const roster = v => (v.done?.length || v.waiting?.length ? `<div class="roster">${[...v.done.map(n => `<span class="chip">✓ ${esc(n)}</span>`), ...v.waiting.map(n => `<span class="chip waiting">✏️ ${esc(n)}</span>`)].join('')}</div>` : '');
 // Votes as ink dots with the voters' names written under them (8 Dec, C007: our own vote screen, no faces piling on).
 const tally = names => (names.length ? `<span class="tpips">${names.map((_, j) => `<i style="--j:${j}"></i>`).join('')}</span><b>${names.length} vote${names.length === 1 ? '' : 's'}</b><small>${names.map(esc).join(' · ')}</small>` : '<b class="none">no votes</b>');
+// A pair-up sentence stands alone; "Pair-up round:" in front of it says nothing.
+const encoreLead = e => e.prompt && e.prompt !== 'Pair-up round';
 // The Encore's setup: the night's top answer, who wrote it and the prompt it answered.
-const encoreBox = e => (e ? `<div class="encore"><small>The top answer tonight · ${esc(e.prompt)}</small><b>“${esc(e.text)}”</b><span>${esc(e.by || '')}</span></div>` : '');
+const encoreBox = e => (e ? `<div class="encore ${e.pic ? 'pic' : ''}">${picImg(e.pic)}<div><small>Tonight's top answer${e.by ? ` · by ${esc(e.by)}` : ''}</small>${encoreLead(e) ? `<span>${esc(e.prompt)}:</span>` : ''}<b>“${esc(e.text)}”</b></div></div>` : '');
 const TAGS = ['A', 'B', 'C'];
 // A trio prompt is shown with its blank to fill (11 Dec); a pair-up sentence shows its two halves in bold.
 // The pair-up sentence on a writer's phone: their blank marked, the partner's hidden.
@@ -917,7 +1018,7 @@ export function renderTV(v, el) {
     h = `<p class="cat">${v.pair ? 'Pair-up' : 'Prompt'} ${v.n} of ${v.of} · Round ${v.round}</p>${v.pic ? `<div class="ffpicrow">${picImg(v.pic)}<div class="cq">${esc(v.prompt)}</div></div>` : `<div class="cq">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</div>`}${hookWrap(v.answers, res, `<div class="trio ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map((a, i) => card(a, i)).join('')}</div>`)}`;
     h += v.phase === 'vote' ? `<div class="meter"><span style="width:${v.need ? (100 * v.votesIn) / v.need : 0}%"></span></div><p class="say center">Everyone votes on their phone · not for your own</p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   }
-  if (v.phase === 'finalWrite') h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p>${encoreBox(v.encore)}<div class="cq">${esc(v.prompt)}</div><p class="say">Everyone answers on their phone.</p>${roster(v)}<button class="btn ghost" data-host="next">Stop writing</button>`;
+  if (v.phase === 'finalWrite') h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p>${encoreBox(v.encore)}<div class="cq">${esc(v.prompt)}</div><p class="say">${v.encore ? 'Now everyone answers this about it. The funniest wins.' : 'Everyone answers on their phone.'}</p>${roster(v)}<button class="btn ghost" data-host="next">Stop writing</button>`;
   if (v.phase === 'finalVote') h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p>${encoreBox(v.encore)}<div class="cq">${esc(v.prompt)}</div><div class="answers">${v.list.map((a, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(a.text)}</div>`).join('')}</div><p class="say">Vote for your favorite (not your own!)</p><button class="btn ghost" data-host="next">Close voting</button>`;
   // The final in beats (review 7 Dec): the answers lowest first with who wrote them, who voted for them and their points,
   // then they clear and the funniest answer (or a tie) fills the screen with its writer's character and a big "+N".
@@ -927,7 +1028,7 @@ export function renderTV(v, el) {
     const sub = one ? `<div class="ttally ffwho">${tally(w[0].voters)}</div>` : `<div class="fftied">${w.map(a => `<span>“${esc(a.text)}” <small>${esc(a.name)}</small></span>`).join('')}</div>`;
     const top = w.length ? resultBeat({ at: v.at, kick: v.encore ? 'Best encore' : 'Funniest answer', who: w.map(a => a.name), line: one ? `“${w[0].text}”` : 'Tied for funniest!', sub, pts: w[0].pts }) : '';
     // The lower answers and the winner share one spot: the cards clear (fold) as the winner comes up in their place.
-    h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p><div class="cq ffq">${v.encore ? `<small class="ffenc">“${esc(v.encore.text)}”</small>` : ''}${esc(v.prompt)}</div><div class="ffstage">${cards ? `<div class="ffgrid n${Math.min(v.list.length, 9)}" ${w.length ? `data-beat="${v.at + 1}" data-beat-class="fold"` : ''}>${cards}</div>` : ''}${top}</div><button class="btn" data-host="next">See the winner</button>`;
+    h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p><div class="cq ffq">${v.encore && encoreLong(v.encore.text) ? `<small class="ffenc">“${esc(v.encore.text)}”</small>` : ''}${esc(v.prompt)}</div><div class="ffstage">${cards ? `<div class="ffgrid n${Math.min(v.list.length, 9)}" ${w.length ? `data-beat="${v.at + 1}" data-beat-class="fold"` : ''}>${cards}</div>` : ''}${top}</div><button class="btn" data-host="next">See the winner</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} is the funniest!`))}</h2>${v.quip ? `<div class="quip"><small>Line of the night · ${esc(v.quip.prompt)}</small><b>“${esc(v.quip.text)}”</b><span>${esc(v.quip.name)}</span></div>` : ''}<div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${['vote', 'result'].includes(v.phase) ? 'bare' : ''}">${h}</div>${scores}</div>`;
@@ -957,10 +1058,10 @@ export function renderPhone(v, el, send) {
     h = `${picImg(v.pic)}<p class="tq small">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</p>${!v.canVote ? '<p class="say">Watch the TV!</p>' : v.voted ? `<h2>Vote in!</h2><p class="say">Now watch the TV for the winner.</p>${stakeHtml(v)}` : v.mineUp ? `<h2>${v.pair ? 'You wrote half of one' : 'One of these is yours'}</h2><p class="say">${v.pair ? 'Vote for the funniest of the others.' : 'Vote for the funnier of the other two.'}</p>${opts}` : `<h2>Which is funniest?</h2>${opts}`}`;
   } else if (v.phase === 'result') h = `${picImg(v.pic)}<p class="tq small">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</p>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}<p class="muted">${v.score.toLocaleString()} points</p>${stakeHtml(v)}`;
   else if (v.phase === 'finalWrite') {
-    const setup = v.encore ? `<p class="muted">Encore · the top answer tonight</p><p class="say"><b>“${esc(v.encore.text)}”</b> <small>(${esc(v.encore.prompt)})</small></p>` : '<p class="muted">Final round</p>';
-    if (v.myFinal === null) { el.innerHTML = `${setup}<p class="tq small">${esc(v.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>`; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = stuck(v.prompt); }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', text: t }); }); }; return; }
+    const setup = v.encore ? `<p class="muted">Encore! This was tonight's top answer:</p>${picImg(v.encore.pic)}<p class="say">${encoreLead(v.encore) ? `${esc(v.encore.prompt)}: ` : ''}<b>“${esc(v.encore.text)}”</b></p><p class="muted">Now answer this about it:</p>` : '<p class="muted">Final round</p>';
+    if (v.myFinal === null) { el.innerHTML = `${setup}<p class="tq small">${esc(v.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required placeholder="Make it funny…"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>`; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = stuck(v.encore?.follow || v.prompt); }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', text: t }); }); }; return; }
     h = '<h2>Answer in!</h2><p class="say">Waiting for everyone…</p>';
-  } else if (v.phase === 'finalVote') h = `<p class="tq small">${esc(v.prompt)}</p><h2>Vote for your favorite</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}">${esc(o.text)}</button>`).join('')}</div>`;
+  } else if (v.phase === 'finalVote') h = `${v.encore && encoreLong(v.encore.text) ? `<p class="say">“${esc(v.encore.text)}”</p>` : ''}<p class="tq small">${esc(v.prompt)}</p><h2>Vote for your favorite</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}">${esc(o.text)}</button>`).join('')}</div>`;
   else if (v.phase === 'finalResult' || v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for funniest!' : 'You\'re the funniest!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2><p class="say">${v.score.toLocaleString()} points</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'vote', pick: b.dataset.pick })));

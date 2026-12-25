@@ -1815,6 +1815,7 @@ body.onstage[data-game=funny] .faceoff.result .fa:not(.won){transition:filter .5
 .encore{display:grid;gap:4px;max-width:900px;margin:0 auto 14px;padding:12px 22px;border-radius:14px;background:#1b1147;color:#fff;border:4px solid #ffe66d;text-align:center}
 .encore small{font:700 17px Outfit,sans-serif;color:#ffe66d;text-transform:uppercase;letter-spacing:.04em}
 .encore b{font:800 clamp(24px,calc(2.6*var(--vw,1vw)),42px)/1.1 Outfit,sans-serif}.encore span{font-size:20px;opacity:.8}
+.encore b{display:block}.encore span{display:block}.encore.pic{display:flex;align-items:center;justify-content:center;gap:24px}.encore .ffpic img{max-height:130px;margin:0}
 .ffenc{display:block;font:800 .55em/1.1 Outfit,sans-serif;opacity:.75;margin-bottom:4px}
 @keyframes tdeal{0%{opacity:0;transform:translateY(-40px) rotate(-6deg)}100%{opacity:1}}
 @keyframes tpip{0%{transform:scale(0)}70%{transform:scale(1.3)}100%{transform:none}}

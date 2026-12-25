@@ -49,7 +49,18 @@ assert.ok(staked > 0, 'bots double down now and then');
     else G.hostAct(s, 'next'); }
   assert.equal(s.phase, 'finalWrite'); assert.ok(s.final.encore && s.final.encore.text && G.ENCORE.includes(s.final.encore.follow));
   assert.ok(!G.narration(s).includes(s.final.encore.text), 'the host never reads a player\'s answer');
-  assert.equal(G.phoneView(s, 'p0').encore.text, s.final.encore.text); }
+  assert.equal(G.phoneView(s, 'p0').encore.text, s.final.encore.text);
+  assert.ok(G.phoneView(s, 'p0').prompt.includes(s.final.encore.text), 'the phone\'s question names the answer it is about'); }
+// ...and each suits the kind of answer it is asked about.
+{ const used = new Set(); for (const p of [...G.PROMPTS, 'Pair-up round', '']) for (const e of G.encoreFits(p)) { assert.ok(G.ENCORE.includes(e), e); used.add(e); }
+  assert.deepEqual(G.ENCORE.filter(e => !used.has(e)), [], 'every follow-up is used');
+  for (const [p, k] of [['A terrible name for a soccer team', 'name'], ['A bad name for a hamster', 'who'], ['A bad name for a bakery', 'place'], ['The worst thing to yell in a library', 'said'], ['A rejected ice cream flavor', 'food'], ['The worst thing to find in your shoe', 'thing'], ['Pair-up round', 'any']]) assert.equal(G.encoreKind(p), k, p);
+  assert.ok(!G.encoreFits('A terrible name for a soccer team').some(e => /dog|cat/.test(e)), 'no dog on a team name'); }
+// Every follow-up has its on-screen wording with the answer in it, and ideas for "Stuck? Give me one" (Tom, 25 Dec)
+{ const { BOT_ANSWERS } = await import('../js/games/funny-bots.js');
+  for (const e of G.ENCORE) {
+    assert.ok(G.encoreAsk(e, 'Own goals').includes('“Own goals”'), e); assert.ok(!/\{x\}|“/.test(G.encoreAsk(e, 'x'.repeat(60))), e);
+    assert.ok(BOT_ANSWERS[e]?.length >= 3, 'ideas: ' + e); for (const x of BOT_ANSWERS[e]) assert.ok(G.cleanAnswer(x).ok && x.length <= 45, x); } }
 assert.ok(!G.cleanAnswer('shit happens').ok);
 // The pair-up round (11 Dec): round two; everyone fills two blanks, never two of one card; a card's votes pay both
 // writers; you can't vote for a card you wrote half of; no stakes; no clean-sweep bonus anywhere.
