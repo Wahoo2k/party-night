@@ -8367,3 +8367,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Still old: the store screenshots in tvapp/store (the four phone ones most of all) and what Google Play shows.
 - Checked: unit tests; all 30 customer games' demos in the browser (no page errors); the front page at 1366, 820 and 390 wide. A demo now fetches
   about 4 to 8 MB of scenes and clips in its first minute. Not checked: a real phone, the promo's sound by ear.
+
+## 25 Dec: app store screenshots retaken (Tom: yes)
+- tvapp/store: five TV (menu, join, Fill in the Funny, Map Dart, Trivia Board) and five phone pictures (join, lobby, write, vote, map) in the
+  current look. `STORE=1` on tools/promo/screens.mjs and tools/gamevideo/film.mjs takes them; how in tvapp/STORE.md.
+- Found while taking them: on the phone's join page a room code with wide letters (WWAU) had its last letter cut off. The box is wider (css/app.css).
+- The join page also showed an empty dark pill at the top right (the connection sign with nothing in it); it is hidden while empty.
+- Checked: unit tests; the join page with the widest code at 320, 375, 390 and 412 wide in a browser. Not checked: a real phone.

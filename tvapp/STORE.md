@@ -144,7 +144,9 @@ No prices, no "buy", no link to the shop in the listing (the store's rules for a
 History: 30 Nov text (with "Hot Potato") was live until 9 Dec. 5 and 8 Dec renames (Top Floor, Crack the Safe,
 Light It Up, then Real or Rubbish, Flicker Phrase; Color Clash and Crack the Safe removed; card classics shelved
 except Blackjack, which the store apps hide) are folded into the text above.
-The five TV screenshots were retaken 22 Dec (`tv-*.jpg`). Google Play still shows the older four until they are replaced there.
+All screenshots were retaken 25 Dec in the current look: five TV (`tv-*.jpg`) and five phone (`phone-*.jpg`). What Google Play shows is noted in BACKLOG.md.
+To retake them: `STORE=1 node tools/promo/screens.mjs <out>` (menu, join, two phone screens) and, with the local server running,
+`STORE=1 NOFINGER=1 KEYS=8 node tools/gamevideo/film.mjs <funny|pindrop|trivia> <out>`, then pick frames.
 
 ## Data safety answers (match the privacy page)
 - Collected: app activity (which games start and end, page opens, button presses), diagnostics (error messages),
@@ -178,7 +180,7 @@ Not checked: the installed app itself on a TV.
 
 ## Images
 In `tvapp/store/`: `icon-512.png`, `feature-1024x500.png`, `tv-banner-1280x720.png`, `background-1920x1080.png`
-(Amazon), five TV screenshots (1920x1080, retaken 22 Dec) and four phone screenshots (1080x1920). The screenshots are the real
+(Amazon), five TV screenshots (1920x1080) and five phone screenshots (1080x1920), all retaken 25 Dec. The screenshots are the real
 game in test mode with the test-only buttons removed and the address shown as couchcommotion.com.
 
 ## Still to do

@@ -40,8 +40,10 @@ await tv.evaluate(([o, set, opt, id]) => { localStorage.clear(); localStorage.se
   localStorage.setItem('pg-host', JSON.stringify({ code: 'PLAY', players: [], gameId: 'funny', state: null, settings: set, opts: { [id]: opt } })); }, [OWN, script.settings || {}, script.opts || {}, id]);
 await tv.goto(base + 'tv.html?local=1&plainbots=1'); 
 const ph = await ctx.newPage(); watch(ph, 'phone');
+// STORE=1: the phone at the app stores' picture size, 1080x1920 (tvapp/STORE.md).
+const STORE = !!process.env.STORE, [PW, PH, PD] = STORE ? [405, 720, 1080 / 405] : [390, 844, 1.3];
 const cdp = await ctx.newCDPSession(ph), cdt = await ctx.newCDPSession(tv);
-await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1.3, mobile: true });
+await cdp.send('Emulation.setDeviceMetricsOverride', { width: PW, height: PH, deviceScaleFactor: PD, mobile: true });
 const log = m => console.log(`[${(vt / 1000).toFixed(1)}s] ${m}`);
 let vt = 0, n = 0, rec = false; const marks = [], frames = [];
 const stepAll = async ms => { await Promise.all([tv.evaluate(m => __vt.step(m), ms), ph.evaluate(m => __vt?.step(m), ms).catch(() => {})]); vt += ms; };
@@ -91,7 +93,7 @@ await ph.goto(`${base}play.html?local=1&code=${code}`);
 for (let i = 0; i < 20; i++) { await stepAll(100); await new Promise(r => setTimeout(r, 40)); }
 await ph.evaluate(([t, bt]) => { const fix = css => css.replace(/env\(safe-area-inset-top(,[^)]*)?\)/g, t + 'px').replace(/env\(safe-area-inset-bottom(,[^)]*)?\)/g, bt + 'px');
   for (const st of document.querySelectorAll('style')) st.textContent = fix(st.textContent);
-  return Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].filter(l => l.href.startsWith(location.origin)).map(async l => { const s = document.createElement('style'); s.textContent = fix(await (await fetch(l.href)).text()); l.replaceWith(s); })); }, [47, 34]);
+  return Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].filter(l => l.href.startsWith(location.origin)).map(async l => { const s = document.createElement('style'); s.textContent = fix(await (await fetch(l.href)).text()); l.replaceWith(s); })); }, STORE ? [0, 0] : [47, 34]);
 await ph.fill('#name', script.me); await ph.click('#join', { timeout: 3000 }).catch(e => errs.push('join ' + e.message.slice(0, 80))); 
 await ph.evaluate(() => { const cap = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = function (id) { try { cap.call(this, id); } catch {} };   // the finger is not a real pointer
   const f = document.createElement('div'); f.id = '__fg'; f.style.cssText = 'position:fixed;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.38);border:3px solid rgba(255,255,255,.95);box-shadow:0 3px 14px rgba(0,0,0,.45);z-index:2147483647;pointer-events:none;opacity:0'; document.documentElement.append(f); let p = [195, 760], d = false;
