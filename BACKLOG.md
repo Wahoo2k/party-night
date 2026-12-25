@@ -8427,3 +8427,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   face; "Tap a seat to change it" gives way when a game has options or tonight's scores are showing; team counts no longer cover the lowest seats.
 - Checked in a browser: all 63 games at 960x540 and 1180x820 (nothing cut off, nothing overlapping), a sample at 1280x720 and 1920x1080, with
   1, 4, 8 and 10 players, with and without tonight's scores. Not checked: a real TV or iPad.
+
+## 25 Dec: Sketch Sprint, the four choices wait behind a button (Tom: "This totally gives it away")
+- After 20 s every phone still guessing was shown four words, the right one among them. Now it shows "Stuck? Show 4 choices for half points";
+  the words are sent only to a phone whose player tapped it. From then on a right answer is worth half, picked or typed (or the
+  list could be opened and the word typed for full points). Still one pick; a wrong pick can still type.
+- The button and the choices change without redrawing the guess box, so typing isn't interrupted. On a short phone the choices sit two by two.
+- Checked: unit tests, the Sketch Sprint browser test, pictures at 390x760, 375x667 and 375x553. Not checked: a real phone or its keyboard.

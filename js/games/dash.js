@@ -97,11 +97,12 @@ export function judge(guess, word) { const g = norm(guess), w = norm(word); if (
 // Points for a right guess: 300 at the start, falling to 100 as the time runs out.
 export const pointsAt = (ms, total = TIMES.draw) => 100 + Math.round(200 * Math.max(0, 1 - ms / total) / 10) * 10;
 export const ARTIST_EACH = 50, ARTIST_HARD = 100;
+export const halfOf = pts => Math.round(pts / 20) * 10;
 const eachFor = w => (HARD.has(w) ? ARTIST_HARD : ARTIST_EACH);
 export const BET = 50;
 export const SMALL = 4;   // up to 4 players everyone draws twice, except in a Short game (Tom, 24 Dec)
 export const BIG = 9, BIG_DRAW = 45000;   // from 9 players every turn is 45 s, so everyone can draw (C133)
-export const REV = '2026-12-24-hard';   // the artist's choices say which one is hard
+export const REV = '2026-12-25-half';   // the four words wait behind a "half points" button
 // The word as blanks. A letter is filled in at half time and another at three quarters.
 export function hint(word, frac) {
   const idx = [...word].map((ch, i) => (ch === ' ' ? -1 : i)).filter(i => i >= 0), show = new Set();
@@ -138,15 +139,16 @@ function toPick(s, now) {
 }
 function toDraw(s, now, word) {
   s.word = word; s.phase = 'draw'; s.round++; s.startAt = now; s.deadline = now + (s.drawMs || TIMES.draw);
-  // Picture choices (review 19 Dec, Tom's pick): after CHOICE_AT, anyone still guessing may pick from four words instead
-  // of typing, for half points, one pick. Three other words from near it in the list, which is grouped by kind, so a cat is
+  // Four choices (review 19 Dec, Tom's pick): after CHOICE_AT, anyone still guessing may see four words, one pick. They stay
+  // hidden until the player taps to agree to half points (Tom, 25 Dec: showing them to everyone gave the word away); from
+  // then on a right answer is worth half, picked or typed. Three other words from near it in the list, which is grouped by kind, so a cat is
   // offered with other animals (24 Dec: "cat, passport, volcano, yoga" gave it away). Never another name for the same thing.
   let h = 0; for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const at = WORDS.indexOf(word), others = [], ring = []; for (let k = 1; k <= 24; k++) ring.push(at + k, at - k);
   const near8 = ring.map(i => WORDS[i]).filter(w => w && judge(w, word) === 'wrong' && judge(word, w) === 'wrong').slice(0, 8);
   for (let k = 0; others.length < 3 && near8.length; k++) others.push(near8.splice((h >> (k * 4)) % near8.length, 1)[0]);
   const four = [word, ...others]; s.four = four.map((w, i) => [w, (h >> (i * 3)) & 7]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  s.fourOpen = false; s.picked4 = {};
+  s.fourOpen = false; s.picked4 = {}; s.half = {};
 }
 function result(s, now) {
   const before = { ...s.scores }, n = Object.keys(s.got).length;
@@ -172,10 +174,11 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase !== 'draw') return s;
   if (pid === artist(s)) { if (a.type === 'draft' || a.type === 'draw') s.strokes = cleanStrokes(a.strokes); return s; }
   if (a.type === 'bet' && s.got[pid] && s.bets[pid] === undefined && typeof a.all === 'boolean') { s.bets[pid] = a.all; return s; }
-  if (a.type === 'pick4' && s.fourOpen && !s.got[pid] && s.picked4[pid] === undefined) {
+  if (a.type === 'half') { if (s.fourOpen && !s.got[pid]) (s.half ||= {})[pid] = true; return s; }
+  if (a.type === 'pick4' && s.half?.[pid] && !s.got[pid] && s.picked4[pid] === undefined) {
     const i = Number(a.i); if (!s.four?.[i]) return s;
     s.picked4[pid] = i;
-    if (s.four[i] === s.word) { s.got[pid] = { ms: now - s.startAt, pts: Math.round(pointsAt(now - s.startAt, s.drawMs) / 20) * 10, easy: true }; s.feed.push({ pid, ok: true }); }
+    if (s.four[i] === s.word) { s.got[pid] = { ms: now - s.startAt, pts: halfOf(pointsAt(now - s.startAt, s.drawMs)), easy: true }; s.feed.push({ pid, ok: true }); }
     else s.feed.push({ pid, text: null, pick: true });
     if (s.players.every(p => p.pid === artist(s) || s.got[p.pid])) result(s, now);
     return s;
@@ -183,7 +186,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (a.type !== 'guess' || s.got[pid]) return s;
   const text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!text || isRude(text)) return s;
   const j = judge(text, s.word);
-  if (j === 'right') { s.got[pid] = { ms: now - s.startAt, pts: pointsAt(now - s.startAt, s.drawMs) }; s.feed.push({ pid, ok: true }); }
+  if (j === 'right') { const pts = pointsAt(now - s.startAt, s.drawMs); s.got[pid] = { ms: now - s.startAt, pts: s.half?.[pid] ? halfOf(pts) : pts }; s.feed.push({ pid, ok: true }); }
   else s.feed.push({ pid, text: j === 'close' ? null : text, close: j === 'close' });   // a near miss is never shown, so it cannot give the word away
   if (s.feed.length > 40) s.feed = s.feed.slice(-40);
   if (s.players.every(p => p.pid === artist(s) || s.got[p.pid])) result(s, now);
@@ -271,7 +274,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'pick' && mine) { v.choices = s.choices; v.hard = s.choices.map(w => HARD.has(w)); }
   if (s.phase === 'draw') {
     if (mine) { v.word = s.word; v.gotN = Object.keys(s.got).length; if (String(pid).startsWith('bot-')) v.botStep = s.strokes.length; }
-    else { v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : last.pick ? 'pick' : 'wrong') : ''; if (s.fourOpen && !s.got[pid] && s.picked4?.[pid] === undefined) v.four = s.four; if (s.picked4?.[pid] !== undefined) v.picked = true; v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
+    else { v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : last.pick ? 'pick' : 'wrong') : ''; if (!s.got[pid]) { if (s.half?.[pid]) { v.half = true; if (s.picked4?.[pid] === undefined) v.four = s.four; } else if (s.fourOpen) v.offer = true; } v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
   }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.word = s.word; v.pts = mine ? s.result.artistPts : s.got[pid]?.pts || 0; v.betWon = (s.result.betWon || []).includes(pid); if (v.betWon) v.pts += BET; } else v.score = s.result.before[pid]; }
   if (s.phase === 'gallery') { v.gallery = s.gallery.map((g, i) => ({ i, word: g.word, by: nameOf(s, g.pid), mine: g.pid === pid })); v.gvote = s.gvotes?.[pid] ?? null; }
@@ -349,11 +352,20 @@ export function renderPhone(v, el, send) {
     return;
   }
   const key = 'g' + v.n; if (typed.key !== key) typed = { key, text: '', tries: -1 };
-  // redraw only when a guess has come back, so typing is never interrupted
-  if (el.querySelector('#ddf') && typed.tries === v.tries && !!el.querySelector('.ddfour') === !!v.four) return;
-  typed.tries = v.tries;
-  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check the spelling, or say the whole name.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p>${v.four ? `<div class="ddfour"><p class="muted small">Stuck? Pick one for half points (one try)</p><div class="opts">${v.four.map((w, i) => `<button class="opt" data-four="${i}">${esc(w)}</button>`).join('')}</div></div>` : ''}`;
-  el.querySelectorAll('[data-four]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-four]').forEach(x => (x.disabled = true)); send({ type: 'pick4', i: +b.dataset.four }); }));
-  const f = el.querySelector('#ddf'), inp = f.querySelector('#ddi'); inp.oninput = () => { typed.text = inp.value; }; inp.focus();
+  // The help under the box: first only an offer; the four words are not even sent to the phone until the player takes it.
+  const help = v.four ? `<p class="muted small">Pick one (one try). A right answer is worth half now.</p><div class="opts">${v.four.map((w, i) => `<button class="opt" data-four="${i}">${esc(w)}</button>`).join('')}</div>`
+    : v.half ? '<p class="muted small">A right answer is worth half now.</p>'
+      : v.offer ? '<p class="muted small">Stuck?</p><button class="btn ghost" type="button" id="ddhalf" style="width:100%">Show 4 choices for half points</button>' : '';
+  const wire = () => {
+    el.querySelectorAll('[data-four]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-four]').forEach(x => (x.disabled = true)); send({ type: 'pick4', i: +b.dataset.four }); }));
+    const hb = el.querySelector('#ddhalf'); if (hb) hb.onclick = () => { hb.disabled = true; el.querySelector('#ddi')?.blur(); send({ type: 'half' }); };   // blur: the keyboard would cover the choices
+  };
+  // redraw only when a guess has come back, so typing is never interrupted; the help changes by itself
+  const box = el.querySelector('.ddfour');
+  if (el.querySelector('#ddf') && box && typed.tries === v.tries) { if (typed.help !== help) { typed.help = help; box.innerHTML = help; wire(); } return; }
+  typed.tries = v.tries; typed.help = help;
+  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check the spelling, or say the whole name.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p><div class="ddfour">${help}</div>`;
+  wire();
+  const f = el.querySelector('#ddf'), inp = f.querySelector('#ddi'); inp.oninput = () => { typed.text = inp.value; }; if (!v.four) inp.focus();
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; typed.text = ''; inp.value = ''; send({ type: 'guess', text: t }); };
 }

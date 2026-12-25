@@ -92,7 +92,11 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
     G.act(s, art, { type: 'draw', strokes: [{ c: 0, p: [10, 10, 50, 50, 60, 70] }] }, t);
     G.tick(s, t + G.CHOICE_AT + 10); assert.equal(s.fourOpen, true);
     const g = s.players.map(p => p.pid).filter(p => p !== art);
-    const v = G.phoneView(s, g[0]); assert.equal(v.four.length, 4); assert.ok(v.four.includes(s.word));
+    let v = G.phoneView(s, g[0]); assert.ok(v.offer && !v.four && !JSON.stringify(v).includes(`"${s.word}"`), 'hidden until the player agrees to half points');
+    G.act(s, g[0], { type: 'pick4', i: s.four.indexOf(s.word) }, t + G.CHOICE_AT + 15); assert.ok(!s.got[g[0]], 'no pick before agreeing');
+    G.act(s, g[0], { type: 'half' }, t + G.CHOICE_AT + 16);
+    assert.ok(!G.phoneView(s, g[1]).four, 'only for the player who agreed');
+    v = G.phoneView(s, g[0]); assert.equal(v.four.length, 4); assert.ok(v.four.includes(s.word));
     G.act(s, g[0], { type: 'pick4', i: v.four.indexOf(s.word) }, t + G.CHOICE_AT + 20);
     assert.ok(s.got[g[0]].easy && s.got[g[0]].pts <= 150, 'half points');
     G.act(s, g[1], { type: 'guess', text: s.word }, t + G.CHOICE_AT + 30);

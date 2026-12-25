@@ -7300,3 +7300,6 @@ body.compact .lobby.gather .gameopts{margin:4px 0 0;gap:8px}body.compact .lobby.
 .lobby.gather .gnight>p.muted{margin:4px 0;font-size:14px}.lobby.gather .gnight>p.muted~.nightbar{margin-top:2px}
 .lobby.gather .gnight .gameopts{margin:4px 0 0;gap:8px}.lobby.gather .gnight .gameopts .btn{padding:6px 14px;font-size:15px;min-height:0}
 .lobby.gather .gnight .ring{min-height:210px}
+
+/* Sketch Sprint's four choices sit two by two on a short phone, so none falls below the screen (25 Dec) */
+@media (max-height:600px){.ddfour .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ddfour .opts .opt{margin:0;min-width:0}}

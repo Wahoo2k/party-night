@@ -18,9 +18,17 @@ const closeMsg = await g1.textContent('#ddmsg'), feed = await tv.$$eval('.ddfeed
 if (out) { await tv.screenshot({ path: out + '-draw.png' }); await artist.screenshot({ path: out + '-phone.png' }); await g1.screenshot({ path: out + '-phone2.png' }); }
 const padKept = await artist.evaluate(() => !!document.querySelector('#skc'));
 await g2.fill('#ddi', word.toUpperCase()); await g2.click('#ddf button'); await tv.waitForTimeout(400);
+// the four words stay hidden until this player agrees to half points; then even a typed answer is worth half
+await g1.fill('#ddi', 'half typ'); await g1.waitForSelector('#ddhalf', { timeout: 40000 });
+const hidden = !(await g1.$('[data-four]')) && !(await g1.textContent('body')).includes(word), kept = await g1.inputValue('#ddi');
+if (out) await g1.screenshot({ path: out + '-offer.png' });
+await g1.click('#ddhalf'); await g1.waitForSelector('[data-four]'); const fours = await g1.$$eval('[data-four]', e => e.map(x => x.textContent)), keptToo = await g1.inputValue('#ddi');
+if (out) await g1.screenshot({ path: out + '-four.png' });
+await g1.click(`[data-four="${fours.findIndex(w => w !== word)}"]`); await g1.waitForFunction(() => !document.querySelector('[data-four]')); if (out) await g1.screenshot({ path: out + '-missed.png' });
+const halfOk = hidden && kept === 'half typ' && keptToo === 'half typ' && fours.length === 4 && fours.includes(word);
 await g1.fill('#ddi', word); await g1.click('#ddf button');
 await until(() => state(s => s.settled)); await tv.waitForTimeout(1800); if (out) await tv.screenshot({ path: out + '-res.png' });
 const end = await state((s, by) => ({ scores: by(s.scores), phase: s.phase }));
-const ok = midStroke.n === 1 && midStroke.pts > 10 && onTv >= 1 && !hintShown.trim() && /close/i.test(closeMsg) && feed.includes('zzzebra') && !feed.includes(word.slice(0, -1)) && padKept && end.scores[art] === 100 && end.scores[guessers[1]] >= end.scores[guessers[0]] && end.scores[guessers[0]] >= 100 && !errs.length;
-console.log(ok ? 'ok dash-e2e' : 'FAIL', JSON.stringify({ midStroke, onTv, hintShown, closeMsg, feed, padKept, end, errs }));
+const ok = midStroke.n === 1 && midStroke.pts > 10 && onTv >= 1 && !hintShown.trim() && /close/i.test(closeMsg) && feed.includes('zzzebra') && !feed.includes(word.slice(0, -1)) && padKept && end.scores[art] === 100 && end.scores[guessers[1]] >= end.scores[guessers[0]] && halfOk && end.scores[guessers[0]] >= 50 && end.scores[guessers[0]] <= 150 && !errs.length;
+console.log(ok ? 'ok dash-e2e' : 'FAIL', JSON.stringify({ halfOk, fours, midStroke, onTv, hintShown, closeMsg, feed, padKept, end, errs }));
 await b.close(); process.exit(ok ? 0 : 1);
