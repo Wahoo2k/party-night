@@ -8444,3 +8444,9 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - The amounts come from a simulation of five kinds of guessing team, not from real play.
 - Checked: unit tests, the Crowd Pleaser browser test, phone pictures at 390x844 (375x667 measured, the call screens don't scroll) and the TV at 960x540.
   Not checked: a real phone or TV. The walkthrough's recorded line still says "a small bonus if right", which stays true.
+
+## 25 Dec: Nice Try's background lines, fact-checked (part 1)
+- The 217 lines under the real answers went out this morning unchecked. Looking each one up; 15 corrected so far (js/games/bluff-facts.js).
+  Plain errors: starfish do have a kind of blood; the Statue of Liberty was green by 1906, not 1920; a giraffe's neck bone is 11 inches;
+  porcupine quills harden soon after birth, not in hours; alligators can stick their tongues out. The rest claimed more than the sources do.
+- On screen only, so nothing to record. Checked: unit tests, the Nice Try browser test.
