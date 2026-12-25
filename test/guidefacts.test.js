@@ -10,13 +10,20 @@ const bad = [];
 for (const [id, f] of Object.entries(FACTS)) {
   if (SHELVED.includes(id)) continue;   // kept for when the game comes back
   const G = GAMES[id]; if (!G) { bad.push(`${id}: in FACTS but not a game`); continue; }
-  const m = G.meta, b = /^(\d+)(?:\s+to\s+(\d+))?$/.exec(String(f[0]));
+  const m = G.meta, b = f[0] === undefined ? ['', m.min, m.max] : /^(\d+)(?:\s+to\s+(\d+))?$/.exec(String(f[0]));
   if (!b) { bad.push(`${id}: best "${f[0]}" is not "N" or "N to M"`); continue; }
   const lo = +b[1], hi = +(b[2] || b[1]);
   if (lo > hi) bad.push(`${id}: best "${f[0]}" runs backwards`);
   if (lo < m.min || hi > m.max) bad.push(`${id}: best "${f[0]}" is outside ${m.min}–${m.max} players`);
   if (!Number.isInteger(f[1]) || f[1] < 0 || f[1] > 60) bad.push(`${id}: ${f[1]} minutes`);
   if (typeof f[2] !== 'string' || !f[2]) bad.push(`${id}: no mood`);
+}
+// What the join screen says about a game (PITCH): every game has one, short enough to read from the couch, and nothing cut in the middle.
+for (const [id, G] of Object.entries(GAMES)) {
+  const t = G.meta.pitch || '';
+  if (t.length < 60 || t.length > 150) bad.push(`${id}: pitch is ${t.length} characters`);
+  if (!/[.?]$/.test(t) || /[\u2014!]/.test(t)) bad.push(`${id}: pitch "${t}"`);
+  if (!G.meta.mins && id !== 'dares') bad.push(`${id}: no length in minutes`);
 }
 assert.deepEqual(bad, [], bad.join('\n'));
 console.log('guidefacts: ok');

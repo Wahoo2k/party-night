@@ -8416,3 +8416,14 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   Two follow-ups that fit almost nothing are gone (first speech, weather forecast). A new prompt needs nothing: an unknown kind gets the `any` list.
 - "Stuck? Give me one" and the bots gave a random line in the Encore; every follow-up now has three ideas of its own (funny-bots.js).
 - Checked: unit tests, the Fill in the Funny browser test, pictures of the Encore at 390x844, 375x667 and on a 1280x720 TV. Not checked: a real phone or TV, or sound.
+
+## 25 Dec: The join screen says what the game is
+- Tom's iPad photo of Sketch Sprint's join screen: "a better description of game ... so can decide if want to play or not". The screen showed only the name.
+- Every game now has its name, length, player range, mood and two or three sentences (what you do, what makes it fun) across the top of the join
+  screen: `PITCH` in js/games/guide.js, on screen only, never read aloud. test/guidefacts.test.js fails a game without one or over 150 characters.
+- Fifteen games had no length; they do now (tools/gamesim.mjs at five players, rounded up for real people, so estimates). They also show on the
+  menu preview, the Ready screen and the website's game cards.
+- To make room: the panels use the empty strip under them; four or more seats a side stand in staggered columns, so no name sits behind the next
+  face; "Tap a seat to change it" gives way when a game has options or tonight's scores are showing; team counts no longer cover the lowest seats.
+- Checked in a browser: all 63 games at 960x540 and 1180x820 (nothing cut off, nothing overlapping), a sample at 1280x720 and 1920x1080, with
+  1, 4, 8 and 10 players, with and without tonight's scores. Not checked: a real TV or iPad.

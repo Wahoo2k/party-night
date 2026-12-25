@@ -5,7 +5,7 @@ import { FREE, CLASSICS, KIDS_CORNER, QUICK, PACKS, OUT, EXTRAS, ANY_PACK, ANY_P
 //   hostAct(state, action) -> state  tick(state) -> state        narration(state) -> string
 //   tvView(state) / phoneView(state, pid)   renderTV(view, el) / renderPhone(view, el, send)
 // Later: an `owned` list from the player's account decides which games unlock.
-import { HOW, FACTS } from './guide.js';
+import { HOW, FACTS, PITCH } from './guide.js';
 import { NO_TV } from './notv.js';
 import * as werewolf from './werewolf.js';
 import * as imposter from './imposter.js';
@@ -86,7 +86,8 @@ export const GAMES = Object.fromEntries(Object.entries(ALL).filter(([id]) => !SH
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {
   if (!G.meta.how && HOW[id]) G.meta.how = HOW[id];
-  if (FACTS[id]) Object.assign(G.meta, { best: FACTS[id][0], mins: FACTS[id][1], mood: FACTS[id][2] });
+  if (PITCH[id]) G.meta.pitch = PITCH[id];
+  if (FACTS[id]) Object.assign(G.meta, { ...(FACTS[id][0] ? { best: FACTS[id][0] } : {}), mins: FACTS[id][1], mood: FACTS[id][2] });
 }
 
 // Lobby shelves. A game can sit on more than one.

@@ -7275,3 +7275,28 @@ body.phone .fnote{margin:2px 0 8px;font-size:15px;line-height:1.35;opacity:.92}
 .ceremony.podscene.first .cpod.c1 i[class*=pose-]{width:calc(430*var(--u));font-size:calc(250*var(--u))}
 .ceremony.podscene:has(.c1 i[class*=pose-]) h2{opacity:0;transition:opacity .3s}
 .ceremony.placescene.first .cpod.r1 i[class*=pose-]{width:clamp(110px,calc(15*var(--vw,1vw)),230px)}
+
+/* The join screen says what the game is (25 Dec, Tom: "a better description ... so can decide if want to play or not"):
+   name, length, players and two or three sentences (PITCH in js/games/guide.js) across the top, above the seats. */
+.lobby.gather .pitch{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 10px;text-align:left}
+.lobby.gather .pitch h2{margin:0;font-size:clamp(24px,calc(2.7*var(--vw,1vw)),52px);line-height:1.05}
+.lobby.gather .pitch p{flex:1 0 100%;margin:0;color:#fff;font-size:clamp(16px,calc(1.7*var(--vw,1vw)),32px);line-height:1.3;text-wrap:pretty}
+.pfacts{display:flex;flex-wrap:wrap;gap:6px}
+.pfacts i{font-style:normal;font-weight:600;white-space:nowrap;padding:3px 10px;border-radius:99px;background:#ffffff1f;color:#ffe9a8;font-size:clamp(13px,calc(1.15*var(--vw,1vw)),21px)}
+.lobby.gather .ring{min-height:250px}
+/* the description's height comes from the empty strip under the panels, not from the seats */
+.lobby.gather:not(.unlock){height:calc(100*var(--vh,1vh) - clamp(90px,calc(15*var(--vh,1vh)),150px) - calc(7*var(--vh,1vh)))}
+.lobby.gather:not(.unlock){margin-bottom:calc(-4*var(--vh,1vh) - 48px)}
+body.compact .lobby.gather .gfoot{gap:8px;margin:0}body.compact .lobby.gather .pitch{margin-bottom:6px}
+body.compact .lobby.gather .gfoot .muted{font-size:12px}
+body.compact .lobby.gather .gameopts{margin:4px 0 0;gap:8px}body.compact .lobby.gather .gameopts .btn{padding:6px 14px;font-size:15px}
+/* team counts stay between the two lowest seats */
+.lobby.gather .ringmid .teamline{max-width:84%;font-size:clamp(13px,calc(1.2*var(--vw,1vw)),20px);gap:2px 10px;margin-top:4px}
+.lobby.gather .ringmid.gteams .art{width:clamp(72px,calc(7.5*var(--vw,1vw)),120px)}
+/* game options or tonight's scores need the room more than the seat hint does */
+.lobby.gather .gopts .gfoot .muted,.lobby.gather .gnight .gfoot .muted{display:none}
+.lobby.gather .gnight .gfoot,.lobby.gather .gopts .gfoot{margin:0}
+.lobby.gather .nightbar{margin:6px 0 0;padding:6px 14px}body.compact .lobby.gather .nightbar{font-size:14px}
+.lobby.gather .gnight>p.muted{margin:4px 0;font-size:14px}.lobby.gather .gnight>p.muted~.nightbar{margin-top:2px}
+.lobby.gather .gnight .gameopts{margin:4px 0 0;gap:8px}.lobby.gather .gnight .gameopts .btn{padding:6px 14px;font-size:15px;min-height:0}
+.lobby.gather .gnight .ring{min-height:210px}
