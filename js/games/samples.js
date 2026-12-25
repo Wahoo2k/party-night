@@ -326,7 +326,7 @@ export const SAMPLES = {
     { phase: 'read', text: 'Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.' },
     { phase: 'go', text: 'On GO, everyone does what their phone says, at the same time, out in the open.' },
     { phase: 'talk', text: 'Then the TV shows the room\'s instruction. Talk it over and vote.' },
-    { phase: 'result', stay: 2, text: 'Play this one in the same room: you need to see each other.' },
+    { phase: 'result', stay: 2, text: 'Far away? Join on a video call, and pose on your phone.' },
   ],
   rebus: [
     { phase: 'solve', stay: 2, text: 'Every round is a different puzzle: a word picture, emoji, scrambled letters, or a picture that slowly clears.' },

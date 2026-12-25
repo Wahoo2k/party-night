@@ -7308,3 +7308,11 @@ body.compact .lobby.gather .gameopts{margin:4px 0 0;gap:8px}body.compact .lobby.
 /* 25 Dec, Tom's flags 219-232. Sketch Sprint: what kind of thing is being drawn. */
 .ddkind{width:fit-content;margin:0 0 10px;padding:4px 14px;border-radius:99px;background:#ffcf6b;color:#1b1b2f;font:800 clamp(15px,calc(1.7*var(--vw,1vw)),30px)/1.25 Outfit,sans-serif}
 body.phone .ddkind{font-size:15px;margin:0 0 8px}
+
+/* 25 Dec: Odd Hand Out, players who aren't in the room pose on the phone and the TV shows it. */
+.fkposes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 auto 14px;max-width:1100px}
+.fkposes>div{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;border-radius:14px;background:#fffdf5;color:#14241f;text-align:left}
+.fkposes .lchip{flex:none;width:clamp(36px,calc(6*var(--vh,1vh)),64px);height:clamp(36px,calc(6*var(--vh,1vh)),64px)}
+.fkposes span{font:600 clamp(15px,calc(1.4*var(--vw,1vw)),24px)/1.15 Outfit,sans-serif}.fkposes b{display:block;font-weight:900;font-size:1.25em}
+.fkposes:has(>:nth-child(7)){gap:6px}.fkposes:has(>:nth-child(7)) .lchip{width:clamp(28px,calc(4*var(--vh,1vh)),44px);height:clamp(28px,calc(4*var(--vh,1vh)),44px)}
+body.phone .opts.fkpose>.opt{margin:0}body.phone .opts.fkpose:not(.fkvote)>.opt{font-size:22px;font-weight:800}

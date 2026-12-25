@@ -69,3 +69,30 @@ for (let g = 0; g < 200; g++) {
   assert.equal(s.phase, 'over');
 }
 console.log('ok faker final');
+
+// A player who isn't in the room poses on the phone (Tom, 25 Dec): nothing shows before everyone is frozen, the card waits
+// for them, and the pose never says whose card was odd. Bots pose the same way.
+for (const kind of ['sit', 'look', 'thumbs', 'sit', 'look', 'thumbs']) {
+  const ps = ['a', 'b', 'c', 'bot-1'].map(p => ({ pid: p, name: p.toUpperCase() })); let t = Date.now();
+  const s = G.setup(ps, Math.random, null, {}); s.kind = kind; [s.text, s.twin] = G.TASKS[kind].list[0];
+  assert.deepEqual(s.remote, { 'bot-1': true });
+  G.act(s, 'a', { type: 'remote', on: true }, t); assert.ok(G.phoneView(s, 'a').remote);
+  G.act(s, 'b', { type: 'remote', on: true }, t); G.act(s, 'b', { type: 'remote', on: false }, t); assert.ok(!G.phoneView(s, 'b').remote);
+  G.hostAct(s, 'next', t); G.act(s, 'a', { type: 'pose', pose: 'up' }, t); assert.deepEqual(s.pose, {}, 'not before GO');
+  t = s.goAt; G.tick(s, t); assert.equal(s.goNow, true);
+  G.act(s, 'c', { type: 'pose', pose: 'up' }, t); assert.deepEqual(s.pose, {}, 'only somebody remote');
+  G.act(s, 'a', { type: 'pose', pose: kind === 'look' ? 'a' : 'zzz' }, t); assert.deepEqual(s.pose, {}, 'only a real pose');
+  G.act(s, 'c', { type: 'show' }, t); assert.equal(s.phase, 'go', 'the card waits for the remote players'); assert.match(G.tvView(s, t).waitFor, /A.*BOT-1/);
+  G.act(s, 'bot-1', G.botAct(G.phoneView(s, 'bot-1')), t); assert.ok(s.pose['bot-1']);
+  G.act(s, 'a', { type: 'pose', pose: kind === 'look' ? 'c' : 'down' }, t); assert.equal(G.tvView(s, t).poses, undefined, 'hidden while people are still moving');
+  assert.equal(G.phoneView(s, 'c').waitFor, undefined);
+  G.act(s, 'c', { type: 'show' }, t); assert.equal(s.phase, 'talk');
+  assert.deepEqual(G.tvView(s, t).poses[0], { name: 'A', did: { sit: '🪑 stayed seated', look: '👀 C', thumbs: '👎 down' }[kind] }); assert.equal(G.tvView(s, t).poses.length, 2);
+  assert.equal(G.setup(ps, Math.random, s, {}).remote.a, true, 'the next game remembers');
+}
+{ // a whole table of remote players needs nobody to tap Show the card; a remote player who never taps doesn't hold it past the clock
+  const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(ps, Math.random, { remote: { a: 1, b: 1, c: 1, d: 1 } }, {}); let t = Date.now();
+  G.hostAct(s, 'next', t); t = s.goAt; G.tick(s, t); for (const p of ps) G.act(s, p.pid, G.botAct(G.phoneView(s, p.pid)), t); assert.equal(s.phase, 'talk');
+  const q = G.setup(ps, Math.random, { remote: { a: 1 } }, {}); t = Date.now(); G.hostAct(q, 'next', t); G.tick(q, q.goAt); G.tick(q, q.deadline); assert.equal(q.phase, 'talk'); assert.equal(G.tvView(q).poses[0].did, 'no pose');
+}
+console.log('ok faker remote');

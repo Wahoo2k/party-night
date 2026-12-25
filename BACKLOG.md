@@ -8478,3 +8478,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Questions left alone, because they are recorded, but shaky: ranch dressing "invented on a dude ranch" (the recipe came from Alaska);
   tomb honey "still safe to eat" (no record of anyone tasting it); Napoleon and the rabbits (one memoir). Waiting on Tom.
 - On screen only, nothing to record. Checked: unit tests, the Nice Try browser test on part 1 (part 2 changes wording only).
+
+## 25 Dec: Odd Hand Out, players who aren't in the room pose on the phone (Tom's flag 222; his pick on the decision card)
+- People in the room still act for real. A player taps "I'm not in the room" on the card screen (kept for the game and the next one), then on GO taps a
+  pose: stand or stay seated, a thumb, or the person they look at. The TV shows the poses with the room's instruction, not before, so nobody can copy.
+- "Show the card" waits for those poses (not for somebody who walked away, and never past the clock). A table that is all remote moves on by itself.
+- Bots pose the same way (admin TVs only; the game stays `noBots`). The game's tag is now "video call" instead of "same room".
+- Two new walkthrough sentences are silent until recorded; their rows are in audio/record-list.csv.
+- Checked: unit tests, TV pictures at 1280x720 with 4, 5 and 10 players, phone at 375x667 (nothing scrolls), the remote-screen browser test.
+  Not checked: a real phone or TV, a real video call.

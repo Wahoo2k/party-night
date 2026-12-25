@@ -149,7 +149,21 @@ export const WHEN = {
   look: { start: 'Eyes on the TV for now.', go: 'Look at your person' },
   thumbs: { start: 'Hands in your lap for now.', go: 'Thumbs up, sideways or down' },
 };
-export const REV = '2026-12-21-clear';   // per-kind start pose and GO action (Tom, 21 Dec: family unsure when to act); was '2026-12-14-show'   // Show the card after GO (flag 156); was '2026-12-11-final'   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
+// Players who aren't in the room (Tom, 25 Dec, decision card): people in the room still do it for real; a player who has
+// said "I'm not in the room" taps the same action on the phone, and the TV shows it once everyone is frozen (not before:
+// the poses must not be copied). It lasts for the game and for the next one. Bots, which can't move either, do the same.
+export const POSES = {
+  sit: [['up', '🧍', 'Stand up'], ['down', '🪑', 'Stay seated']],
+  thumbs: [['up', '👍', 'Thumbs up'], ['side', '👉', 'Sideways'], ['down', '👎', 'Thumbs down']],
+};
+const DID = { sit: { up: '🧍 stood up', down: '🪑 stayed seated' }, thumbs: { up: '👍 up', side: '👉 sideways', down: '👎 down' } };
+const isBot = pid => String(pid).startsWith('bot-');
+const posable = (s, pid, pose) => (s.kind === 'look' ? pose !== pid && s.scores[pose] !== undefined : POSES[s.kind].some(x => x[0] === pose));
+const remotes = s => s.players.filter(p => s.remote?.[p.pid]);
+// Remote players the card waits for: not somebody who has walked away.
+const posing = s => remotes(s).filter(p => !s.pose?.[p.pid] && !away(s, p.pid));
+const didOf = (s, pid) => { const x = s.pose?.[pid]; return !x ? 'no pose' : s.kind === 'look' ? `👀 ${nameOf(s, x)}` : DID[s.kind][x]; };
+export const REV = '2026-12-25-remote';   // a remote player's pose; was '2026-12-21-clear'   // per-kind start pose and GO action (Tom, 21 Dec: family unsure when to act); was '2026-12-14-show'   // Show the card after GO (flag 156); was '2026-12-11-final'   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
 // go: 3 s of Ready, then GO waits for a player to tap Show the card (Tom's flag 156, 14 Dec), up to 20 s.
 export const TIMES = { read: 9000, go: 23000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
 // Talk time grows with the room (19 Dec review pick): 20 s at 4 to 5, 25 s at 6 to 7, 30 s from 8. Everyone tapping Ready ends it sooner.
@@ -162,6 +176,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 4 : MAX_ROUNDS), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-400), fakers: shuffle(players.map(p => p.pid), rnd) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   if (opts.kidsOn) s.kidsOn = true;
+  s.remote = {}; s.players.forEach(p => { if (isBot(p.pid) || prev?.remote?.[p.pid]) s.remote[p.pid] = true; });
   newRound(s, Date.now(), rnd);
   return s;
 }
@@ -206,7 +221,7 @@ function task(s, now, rnd) {
   // Either side of a pair can be the room's: the same pair plays two ways.
   const flip = rnd() < 0.5 ? 1 : 0;
   const pair = (s.kidsOn && KID_SWAP[kind + i]) || list[i];
-  s.seen = remember(s.seen, [kind + i], 400); s.kind = kind; s.text = pair[flip]; s.twin = pair[1 - flip]; s.votes = {}; s.aud = {}; s.result = null;
+  s.seen = remember(s.seen, [kind + i], 400); s.kind = kind; s.text = pair[flip]; s.twin = pair[1 - flip]; s.votes = {}; s.aud = {}; s.pose = {}; s.result = null;
   s.phase = 'read'; s.round++; s.deadline = now + TIMES.read;
 }
 // The result plays in beats on the TV (rule 1): each suspect with who voted for them, fewest votes first; then the top
@@ -252,7 +267,14 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || s.scores[pid] === undefined) return s;
   acted(s, pid);
   // GO is held until somebody taps Show the card (flag 156): the room's card stays hidden while people are still moving.
-  if (s.phase === 'go' && s.goNow && a.type === 'show') { hostAct(s, 'next', now); return s; }
+  // It waits for the remote players' poses too, and nobody has to tap it when the whole table is remote.
+  if (s.phase === 'read' && a.type === 'remote') { if (a.on) (s.remote ||= {})[pid] = true; else if (s.remote) delete s.remote[pid]; return s; }
+  if (s.phase === 'go' && s.goNow && a.type === 'pose' && s.remote?.[pid] && !s.pose[pid] && posable(s, pid, a.pose)) {
+    s.pose[pid] = a.pose;
+    if (remotes(s).length === s.players.length && !posing(s).length) hostAct(s, 'next', now);
+    return s;
+  }
+  if (s.phase === 'go' && s.goNow && a.type === 'show') { if (!posing(s).length) hostAct(s, 'next', now); return s; }
   if (s.phase === 'vote' && a.type === 'vote' && a.pick !== pid && s.scores[a.pick] !== undefined) {
     s.votes[pid] = a.pick;
     if (s.players.every(p => s.votes[p.pid])) tally(s, now);
@@ -322,7 +344,7 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function botAct(v, rnd = Math.random) { if (v.phase === 'go' && v.goNow) return rnd() < 0.15 ? { type: 'show' } : null; return v.phase === 'vote' && !v.voted ? { type: 'vote', pick: v.others[Math.floor(rnd() * v.others.length)].pid } : null; }
+export function botAct(v, rnd = Math.random) { if (v.phase === 'go' && v.goNow && v.remote) return v.posed ? null : { type: 'pose', pose: v.poses[Math.floor(rnd() * v.poses.length)][0] }; if (v.phase === 'go' && v.goNow) return !v.waitFor && rnd() < 0.15 ? { type: 'show' } : null; return v.phase === 'vote' && !v.voted ? { type: 'vote', pick: v.others[Math.floor(rnd() * v.others.length)].pid } : null; }
 
 export function tvView(s, now = Date.now()) {
   const T = TASKS[s.kind];
@@ -330,7 +352,8 @@ export function tvView(s, now = Date.now()) {
   if (['talk', 'vote', 'result'].includes(s.phase)) v.text = s.text;
   if (s.phase === 'vote') { v.n = Object.keys(s.votes).length; v.total = s.players.length; }
   if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, caughtN: r.caughtN, final: r.final, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts, aud: r.aud }; if (r.last) { v.faker = nameList(oddOf(s).map(p => nameOf(s, p))); v.odd = oddOf(s).map(p => nameOf(s, p)); v.twin = s.twin; } if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
-  if (s.phase === 'go') v.goNow = !!s.goNow;
+  if (s.phase === 'go') { v.goNow = !!s.goNow; if (remotes(s).length) v.waitFor = nameList(posing(s).map(p => p.name)); }
+  if (['talk', 'vote'].includes(s.phase) && remotes(s).length) v.poses = remotes(s).map(p => ({ name: p.name, did: didOf(s, p.pid) }));
   return v;
 }
 // Your own verdict on your phone (11 Dec, check 6), once the TV's last beat has landed: caught or not and by whom, or
@@ -352,7 +375,12 @@ export function phoneView(s, pid) {
   // can show privately (under the hold chip) whether yours matched the room's.
   if (['read', 'go'].includes(s.phase)) v.text = fake ? s.twin : s.text;
   if (['talk', 'vote'].includes(s.phase)) v.mine = fake ? s.twin : null;
-  if (s.phase === 'go') v.goNow = !!s.goNow;
+  if (s.remote?.[pid]) v.remote = true;
+  if (s.phase === 'go') {
+    v.goNow = !!s.goNow;
+    if (v.goNow && v.remote) { v.poses = s.kind === 'look' ? s.players.filter(p => p.pid !== pid).map(p => [p.pid, '', p.name]) : POSES[s.kind]; v.posed = s.pose[pid] ? didOf(s, pid) : null; }
+    const wait = posing(s).filter(p => p.pid !== pid); if (v.goNow && wait.length) v.waitFor = nameList(wait.map(p => p.name));
+  }
   if (s.phase === 'vote') { v.voted = s.votes[pid] || null; v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); }
   if (s.phase === 'result') { v.shown = !!s.result.shown; if (v.shown) { v.caught = s.result.caught; v.caughtN = s.result.caughtN; v.final = s.result.final; v.last = s.result.last; v.spotted = s.result.last && s.result.rightIds.includes(pid); v.pts = s.result.last ? (fake ? (s.result.caught ? 0 : s.result.pts) : 0) : 0; v.pay = payFor(s, pid); } }
   return v;
@@ -370,11 +398,13 @@ export function renderTV(v, el) {
   const W = WHEN[v.k] || WHEN.sit;
   let h = `<p class="cat">${v.final ? 'Final round · double points · ' : ''}Round ${v.r} of ${v.of}${v.tasks > 1 ? ` · try ${v.t} of ${v.tasks}` : ''}</p>`;
   if (v.phase === 'read') h += `<div class="huntbig ready"><span>${v.icon}</span><b>${esc(v.kind)}</b></div><p class="say center">${W.start} Read your phone and keep it secret.</p><p class="fkwait">✋ Don't do it yet. Wait for GO!</p><p class="say center">On GO: <b>${W.go}</b>, all at once. Then freeze.</p><p class="center"><span class="clock">${v.left}</span></p>
-    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open, and freezes.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li><li>Final round: double points, and nobody knows how many phones are different.</li></ol></div>`;
-  if (v.phase === 'go') h += v.goNow ? `<div class="huntbig fkgo"><span>GO!</span><b>${W.go}. Now!</b></div><p class="fkwait now">🧊 Then freeze like that.</p><p class="say center">Everyone frozen? Tap <b>Show the card</b> on any phone.</p>`
+    <div class="how"><h3>How to play</h3><p class="inperson">👀 You need to see each other. Far away? Join on a video call and pose on your phone.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open, and freezes.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li><li>Final round: double points, and nobody knows how many phones are different.</li></ol></div>`;
+  if (v.phase === 'go') h += v.goNow ? `<div class="huntbig fkgo"><span>GO!</span><b>${W.go}. Now!</b></div><p class="fkwait now">🧊 Then freeze like that.</p><p class="say center">${v.waitFor ? `Still posing on their phones: <b>${esc(v.waitFor)}</b>` : 'Everyone frozen? Tap <b>Show the card</b> on any phone.'}</p>`
     : `<div class="huntbig ready fkcount"><span><i>3</i><i>2</i><i>1</i></span><b>Get ready to ${W.go.toLowerCase()}</b></div><p class="say center">Not yet… wait for GO!</p>`;
-  if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Stay frozen! Look around. Who did something else?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
-  if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Relax! Vote for the odd one on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
+  // What the remote players did, next to the people in the room (25 Dec).
+  const poses = v.poses ? `<div class="fkposes" aria-label="Players posing by phone">${v.poses.map(p => `<div><i class="lchip" data-face="${esc(p.name)}"></i><span>${esc(p.name)}<b>${esc(p.did)}</b></span></div>`).join('')}</div>` : '';
+  if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div>${poses}<p class="say">Stay frozen! Look around. Who did something else?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
+  if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div>${poses}<p class="say">Relax! Vote for the odd one on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'result') {
     // In beats (rule 1): each suspect lands with the characters who voted for them, fewest votes first; then the top
     // suspect gets its stamp; then who scored and the points, large (resultBeat). The chips land after the last beat.
@@ -396,23 +426,29 @@ export function renderPhone(v, el, send) {
   let h = '';
   const W = WHEN[v.k] || WHEN.sit;
   // Every card is the same colour and sits under a hold (review 7 Dec, C129), so no card can be read over a shoulder.
-  if (v.goNow) h = `<h2 class="fkgonow">GO! ${esc(W.go)} now</h2>${peekChip('Hold to see your card again', `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek')}<button class="btn" data-show>📺 Everyone frozen? Show the card</button>`;
-  else if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${peekChip(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again', `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek')}<p class="muted">${esc(W.start)} Wait for GO on the TV.</p>`;
+  const show = v.waitFor ? `<p class="muted">Waiting for ${esc(v.waitFor)} to pose…</p>` : '<button class="btn" data-show>📺 Everyone frozen? Show the card</button>';
+  const card = l => peekChip(l, `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek');
+  if (v.goNow && v.remote) h = v.posed ? `<h2>You: ${esc(v.posed)}</h2>${show}`
+    : `<h2 class="fkgonow">GO! ${v.k === 'look' ? 'Tap who you look at' : 'Tap your pose'}</h2>${card('Hold to see your card again')}<div class="opts fkpose${v.k === 'look' ? ' fkvote' : ''}">${v.poses.map(([id, ic, t]) => `<button class="opt" data-pose="${esc(id)}">${ic ? `<span>${ic}</span> ` : ''}${esc(t)}</button>`).join('')}</div>`;
+  else if (v.goNow) h = `<h2 class="fkgonow">GO! ${esc(W.go)} now</h2>${card('Hold to see your card again')}${show}`;
+  else if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${card(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again')}<p class="muted">${v.remote ? '✓ Playing from far away. On GO, tap your pose here and the TV shows it.' : `${esc(W.start)} Wait for GO on the TV.`}</p>${v.phase === 'read' ? `<button class="btn ghost" data-remote="${v.remote ? '' : 1}">${v.remote ? "I'm in the room after all" : "📱 I'm not in the room"}</button>` : ''}`;
   // From here every phone looks the same until the TV shows the result (8 Dec: the odd one's own line gave them away
   // to anyone glancing at their phone). Whether yours matched sits under the same hold chip on every phone.
-  else if (v.phase === 'talk') h = `<h2>Stay frozen! Look around.</h2>${peekChip('Hold: was yours the odd one?', v.mine ? `<div class="fkcard"><b>🤫 Yours was the odd one</b><p>Yours said: ${esc(v.mine)}</p><p>Blend in!</p></div>` : '<div class="fkcard"><b>✓ Yours matched</b><p>Find the odd one.</p></div>', 'fkpeek')}`;
+  else if (v.phase === 'talk') h = `<h2>${v.remote ? 'Your pose is on the TV.' : 'Stay frozen! Look around.'}</h2>${peekChip('Hold: was yours the odd one?', v.mine ? `<div class="fkcard"><b>🤫 Yours was the odd one</b><p>Yours said: ${esc(v.mine)}</p><p>Blend in!</p></div>` : '<div class="fkcard"><b>✓ Yours matched</b><p>Find the odd one.</p></div>', 'fkpeek')}`;
   else if (v.phase === 'vote') h = v.voted ? '<h2>Voted ✓</h2>' : `<h2>Who had the odd one?</h2><div class="opts fkvote">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${v.final ? (v.caught ? 'Both odd ones caught!' : v.caughtN ? 'One caught, one got away' : 'Both odd ones got away') : v.caught ? 'Odd one caught!' : 'The odd one got away'}</h2>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
   else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score}</p>`;
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', pick: b.dataset.v })));
+  el.querySelectorAll('[data-pose]').forEach(b => (b.onclick = () => send({ type: 'pose', pose: b.dataset.pose })));
+  el.querySelectorAll('[data-remote]').forEach(b => (b.onclick = () => send({ type: 'remote', on: !!b.dataset.remote })));
   el.querySelectorAll('[data-show]').forEach(b => (b.onclick = () => { b.disabled = true; send({ type: 'show' }); }));
 }
 // The line at the top of the phone (DESIGN rule 7): what to do now.
 export function phoneHelp(v) {
   if (v.phase === 'read') return { wait: true, calm: true, bar: '🤫 Your secret card', now: "Keep it secret. Don't do it yet." };
-  if (v.phase === 'go') return v.goNow ? { now: 'Do it now, then freeze.' } : { wait: true, calm: true, now: 'Get ready… not yet!' };
-  if (v.phase === 'talk') return { wait: true, bar: '🗣️ Talk it out', now: 'Stay frozen. Who did something else?' };
+  if (v.phase === 'go') return v.goNow ? (v.remote ? (v.posed ? { wait: true } : { now: 'Tap what you would do. No talking yet.' }) : { now: 'Do it now, then freeze.' }) : { wait: true, calm: true, now: 'Get ready… not yet!' };
+  if (v.phase === 'talk') return { wait: true, bar: '🗣️ Talk it out', now: v.remote ? 'Who did something else?' : 'Stay frozen. Who did something else?' };
   if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think had the odd one.' };
   return v.phase === 'result' ? { wait: true } : null;
 }

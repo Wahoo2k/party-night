@@ -3828,7 +3828,7 @@ const watchUrl = () => { const u = new URL('watch.html', location.href); u.searc
 // once a remote screen is connected. [card tag, lobby line]. Everything else works with the TV shared and a call for
 // the voices (Color Fetch: they find something in their own house; Pull It Off: it is all talk).
 const ROOM_NOTE = {
-  faker: ['🏠 same room', '🏠 This game needs everyone in the same room.'],
+  faker: ['📹 video call', '📹 Far away? Join on a video call and tap your poses on your phone.'],
   freeze: ['🏠 same room', '🏠 This game needs everyone in the same room.'],
   charades: ['📹 cameras on', '📹 Far away? Turn your camera on for this one.'],
   bowl: ['📹 cameras on', '📹 Far away? Turn your camera on: round 3 is acting.'],
