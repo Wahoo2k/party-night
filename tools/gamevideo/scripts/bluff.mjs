@@ -6,7 +6,7 @@ const choose = `(name, v, a) => { const L = ${JSON.stringify(LIES)}, P = ${JSON.
   if (a.type === 'pick' && v.options) { const o = v.options.find(o => o.text.toLowerCase() === P[k][name].toLowerCase()); return o ? { type: 'pick', id: o.id } : a; } return a; }`;
 export default { think: { 'write:1': 3, pick: 3.4 }, typing: 4,
   bots: `(name, s, v, a) => (${choose})(name, v, a)`, nora: `(v, a) => (${choose})('Nora', v, a)`,
-  patch: [['js/games/bluff.js', 'const picks = freshFirst(FACTS.map((f, i) => i), recent, rnd).slice(0, want);', "const picks = ['The dots on dice', 'In Japan', 'The Frisbee got', 'Hot water sometimes'].map(t => FACTS.findIndex(f => f.q.startsWith(t))).slice(0, want);"]], edit: E(`
+  patch: [['js/games/bluff.js', 'const picks = freshFirst(IN_PLAY, recent, rnd).slice(0, want);', "const picks = ['The dots on dice', 'In Japan', 'The Frisbee got', 'Hot water sometimes'].map(t => FACTS.findIndex(f => f.q.startsWith(t))).slice(0, want);"]], edit: E(`
   write:1 .9 2.4 full quiet
   write:1 3.4 3.9 tv quiet | .1 The TV shows a strange fact with a word missing.
   write:1 15.9 3.7 both,.4:phone quiet | .1 Make up a fake answer on your phone that sounds real.

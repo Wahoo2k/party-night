@@ -8487,3 +8487,8 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Two new walkthrough sentences are silent until recorded; their rows are in audio/record-list.csv.
 - Checked: unit tests, TV pictures at 1280x720 with 4, 5 and 10 players, phone at 375x667 (nothing scrolls), the remote-screen browser test.
   Not checked: a real phone or TV, a real video call.
+
+## 25 Dec: Nice Try, two questions retired
+- Ranch dressing (the recipe came from Alaska, before the dude ranch) and the 3,000-year-old tomb honey (no record of anyone tasting it) are no
+  longer dealt: `off` in js/games/bluff-facts.js, with the reason. They keep their place and their recordings; delete `off` to bring one back.
+- Checked: unit tests (a new one holds that a retired fact is never dealt) and the Nice Try browser test.

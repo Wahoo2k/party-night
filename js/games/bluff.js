@@ -6,6 +6,7 @@ import { knock } from '../knock.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
+const IN_PLAY = FACTS.map((f, i) => i).filter(i => !FACTS[i].off);   // the facts a game may deal
 import { freshFirst, remember } from './cards.js';
 import { matchCase, askSpelling } from '../tidy.js';
 import { line, deal, nth, LINES, winnerLine } from './say.js';
@@ -75,7 +76,7 @@ export function cleanLie(text, fact) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = prev?.usedFacts || [];
   const want = opts.short ? SHORT : PROMPTS;
-  const picks = freshFirst(FACTS.map((f, i) => i), recent, rnd).slice(0, want);
+  const picks = freshFirst(IN_PLAY, recent, rnd).slice(0, want);
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   const s = {
@@ -253,7 +254,7 @@ export const LC = { ask: 9000, show: 8000, n: 3 }, LC_PTS = 200, LC_FOOL = 100; 
 const lcReady = s => (s.hist || []).length >= 3 && s.players.length >= 3;
 function startLastCall(s, now, rnd) {
   const played = new Set(s.facts);
-  const picks = freshFirst(FACTS.map((f, i) => i).filter(i => !played.has(i) && FACTS[i].decoys?.length), s.usedFacts, rnd).slice(0, LC.n);
+  const picks = freshFirst(IN_PLAY.filter(i => !played.has(i) && FACTS[i].decoys?.length), s.usedFacts, rnd).slice(0, LC.n);
   // About half lies, at least one of each.
   const k = picks.length, nLies = Math.max(1, Math.min(k - 1, Math.floor(k / 2) + (k % 2 && rnd() < 0.5 ? 1 : 0)));
   const lies = new Set(shuffle(picks.map((x, i) => i), rnd).slice(0, nLies));

@@ -132,3 +132,8 @@ console.log('ok last call');
 // 25 Dec (Tom's flag): every fact has a line of background for after its answer, short enough to read off the TV.
 for (const f of FACTS) assert.ok(f.note && f.note.length >= 15 && f.note.length <= 130, `background for: ${f.q}`);
 process.exit(fails ? 1 : 0);
+// A retired fact (off) is never dealt, in the rounds or in Last Call.
+{ const off = FACTS.map((f, i) => i).filter(i => FACTS[i].off); assert.ok(off.length);
+  const all = FACTS.map((f, i) => i).filter(i => !FACTS[i].off);   // everything else seen already, so a retired one would come first
+  for (let k = 0; k < 20; k++) { const s = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }], Math.random, { usedFacts: all }, {}); assert.ok(!s.facts.some(i => off.includes(i)), 'a retired fact was dealt'); } }
+console.log('ok retired facts');

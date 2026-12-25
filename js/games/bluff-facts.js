@@ -1,6 +1,7 @@
 // Strange-but-true facts for Bluff. q has one ____ blank. a = the true answer, alt = other accepted spellings,
 // note = a line of background shown with the truth (Tom, 25 Dec), on screen only, never read aloud.
 // decoys = believable lies used by bots and to pad the options. Keep every fact family-friendly and well documented.
+// off = retired, with the reason: never dealt, but kept in its place because TVs remember facts by position. Delete `off` to bring it back.
 export const FACTS = [
   { q: 'A group of flamingos is called a ____.', a: 'flamboyance', decoys: ['pinkery', 'blush', 'fanfare', 'sashay', 'flourish', 'rosette', 'pageant', 'frolic'], note: "It suits them. Other names for the group are a stand and a colony." },
   { q: 'A group of pugs is called a ____.', a: 'grumble', decoys: ['snort', 'wrinkle', 'squish', 'snuffle', 'wheeze', 'smoosh', 'waddle', 'frown', 'pout'], note: "It comes from the snuffly, grunting noises they make." },
@@ -142,7 +143,7 @@ export const FACTS = [
   { q: 'Crows have been seen using ____ to get food out of holes.', a: 'tools', alt: ['sticks', 'twigs', 'hooks', 'a stick'], decoys: ['magnets', 'string', 'spoons', 'bubbles', 'mirrors', 'rocks'], note: "Some even trim twigs into hooks first." },
   { q: 'A group of bats is called a ____.', a: 'cloud', alt: ['colony', 'camp'], decoys: ['flap', 'flutter', 'cave', 'shadow', 'squeak', 'swoop'], note: "They're the only mammals that can truly fly." },
   // food and drink
-  { q: 'Archaeologists found 3,000-year-old ____ in Egyptian tombs that was still safe to eat.', a: 'honey', decoys: ['bread', 'cheese', 'jam', 'pickles', 'candy', 'peanut butter'], note: "It has very little water and plenty of acid, so germs can't grow in it." },
+  { off: 'no record that anyone tasted it (25 Dec)', q: 'Archaeologists found 3,000-year-old ____ in Egyptian tombs that was still safe to eat.', a: 'honey', decoys: ['bread', 'cheese', 'jam', 'pickles', 'candy', 'peanut butter'], note: "It has very little water and plenty of acid, so germs can't grow in it." },
   { q: 'The holes in Swiss cheese are called ____.', a: 'eyes', alt: ['eye'], decoys: ['pockets', 'burps', 'dimples', 'windows', 'caves', 'bubbles'], note: "Gas bubbles from friendly bacteria make them as the cheese ages." },
   { q: 'A cheese with no holes is called a "____" cheese.', a: 'blind', decoys: ['shy', 'bald', 'solid', 'grumpy', 'sealed', 'plain'], note: "Very clean milk makes fewer holes, because specks of hay help them start." },
   { q: 'Ripe cranberries ____ when you drop them.', a: 'bounce', alt: ['bounces', 'bouncing'], decoys: ['pop', 'squeak', 'split', 'roll away', 'sing', 'glow'], note: "They have little air pockets inside. Growers use the bounce to sort good ones from bad." },
@@ -222,7 +223,7 @@ export const FACTS = [
   { q: 'Crickets hear with their ____.', a: 'knees', alt: ['legs', 'front legs', 'knee', 'leg'], decoys: ['wings', 'antennae', 'tails', 'eyes', 'backs', 'bellies'], note: "The ears are on their front legs, just below the bend." },
   { q: 'A rhino\'s horn is made of the same stuff as your ____.', a: 'fingernails', alt: ['nails', 'fingernail', 'hair', 'nail', 'keratin'], decoys: ['teeth', 'bones', 'earwax', 'skin', 'knuckles', 'eyelashes'], note: "It's called keratin. Your hair is made of it too." },
   { q: 'Coffee "beans" are really the ____ of a fruit.', a: 'seeds', alt: ['seed', 'pits', 'pit'], decoys: ['nuts', 'roots', 'buds', 'pods', 'leaves', 'skins'], note: "The fruit is called a coffee cherry, and most have two inside." },
-  { q: 'Ranch dressing was invented on a ____ ranch.', a: 'dude', alt: ['dude ranch'], decoys: ['cattle', 'horse', 'sheep', 'chicken', 'llama', 'goat'], note: "Steve Henson served it at his Hidden Valley Ranch. He'd worked out the recipe earlier, in Alaska." },
+  { off: 'the recipe came from Alaska, before the ranch (25 Dec)', q: 'Ranch dressing was invented on a ____ ranch.', a: 'dude', alt: ['dude ranch'], decoys: ['cattle', 'horse', 'sheep', 'chicken', 'llama', 'goat'], note: "Steve Henson served it at his Hidden Valley Ranch. He'd worked out the recipe earlier, in Alaska." },
   { q: 'Twinkies were first filled with ____ cream.', a: 'banana', decoys: ['strawberry', 'chocolate', 'peanut butter', 'lemon', 'marshmallow', 'coconut'], note: "Bananas got scarce in World War II, so the bakers switched to vanilla." },
   { q: 'Doritos were invented at a restaurant in ____.', a: 'Disneyland', alt: ['disney land', 'disney'], decoys: ['a bowling alley', 'a movie theater', 'a baseball stadium', 'a county fair', 'Las Vegas', 'Mexico City'], note: "The kitchen fried up leftover tortillas and added seasoning, and visitors kept ordering them." },
   { q: 'Margherita pizza was named after a ____.', a: 'queen', alt: ['queen margherita', 'italian queen', 'princess'], decoys: ['daisy', 'sailor', 'grandmother', 'racehorse', 'opera singer', 'baker'], note: "Legend says it was made for Queen Margherita of Italy in 1889. Historians aren't so sure." },
