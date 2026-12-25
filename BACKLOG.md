@@ -8470,3 +8470,11 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Answered, nothing to change: Fill in the Funny has a knockout move (228, the stage hook), and its pair-up round works with any number (229).
   Waiting on Tom: Odd Hand Out for remote players (222).
 - Checked: unit tests; the browser tests of the five games; pictures at 1280x720 and 375x667. Not checked: a real phone or TV, or sound.
+
+## 25 Dec: Nice Try's background lines, fact-checked (part 2)
+- The rest looked up; 14 more rewritten, 29 of 217 in all. Plain errors: New Mexico has no Z; people have more than six ear muscles.
+  The others claimed more than a source backs (Frisbee shouts, a sock on the Moon, cats liking fat, dice "always" adding to seven).
+- About 20 simple ones (bats are the only flying mammals, German übermorgen) rest on general knowledge, not a page.
+- Questions left alone, because they are recorded, but shaky: ranch dressing "invented on a dude ranch" (the recipe came from Alaska);
+  tomb honey "still safe to eat" (no record of anyone tasting it); Napoleon and the rabbits (one memoir). Waiting on Tom.
+- On screen only, nothing to record. Checked: unit tests, the Nice Try browser test on part 1 (part 2 changes wording only).
