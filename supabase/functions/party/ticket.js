@@ -48,6 +48,7 @@ export function ownedFrom(rows, PACKS, LAUNCH, now = Date.now()) {
 // screenUntil: when the screen's access code runs out. tryGame and tryFrom: a free try and when it first started.
 export function ticketFacts({ kid, hk, own = null, screenUntil = null, tryGame = null, tryFrom = null, now = Date.now() }) {
   const sec = ms => Math.floor(ms / 1000), x = now + GRACE_DAYS * DAY;
+  /** @type {{ v: number, kid: string, hk: string, i: number, x: number, p: string[], a?: number, ax?: number, t?: string, tx?: number }} */
   const f = { v: 1, kid, hk, i: sec(now), x: sec(x), p: own ? [...own.packs].sort() : [] };
   let allEnd = 0;   // when "every game" ends: the later of the account's pass and the screen's code
   if (own?.pass) allEnd = own.passEnds ? new Date(own.passEnds).getTime() + (own.passItem === 'pass_night' ? 0 : LATE_DAYS * DAY) + END_SLACK_HOURS * HOUR : Infinity;

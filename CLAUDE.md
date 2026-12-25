@@ -91,6 +91,8 @@ Add an entry there for anything you ship.
 - `js/twists.js` shared twist kit: one twist per player per round, final and public.
 - `js/extras.js` awards and hats. `js/moments.js` + `js/sharecard.js` + `js/clip.js` share a moment.
 - `js/packs.js` packs, free games, prices, `SELLING` and `SHOW_LATER` switches.
+- `js/ticket.js` + `supabase/functions/party/ticket.js` play tickets: the server's signed note of what a screen may play, sent
+  with paid games and read by phones. `TICKETS` in js/config.js ('off', 'watch', 'on'); `test/ticket-e2e.mjs` with `tools/mockparty.mjs`.
 - `js/track.js` usage counts (no names; off in `?local`, `?demo`, localhost) and the admin switches (games off, banner).
   `site/admin.html` is the admin page; its data comes from `supabase/functions/party-ops` (emails in `party.admins`).
 - `sw.js` caches art and audio only, never code.
