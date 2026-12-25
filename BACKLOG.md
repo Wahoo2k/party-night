@@ -8374,3 +8374,11 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Found while taking them: on the phone's join page a room code with wide letters (WWAU) had its last letter cut off. The box is wider (css/app.css).
 - The join page also showed an empty dark pill at the top right (the connection sign with nothing in it); it is hidden while empty.
 - Checked: unit tests; the join page with the widest code at 320, 375, 390 and 412 wide in a browser. Not checked: a real phone.
+
+## 25 Dec: the TV menu moves with a finger (Tom, iPad: "I'm only seeing the free games")
+- Not a link problem: his iPad was linked. Since 17 Dec the menu's rows glide as one layer and are no longer scroll boxes, and only the
+  remote, arrow keys and a mouse wheel moved them, so on a touch screen every row below the first ones was out of reach, for everyone.
+- A swipe now moves the rows up and down and a sideways swipe moves the row under the finger; a flick glides on. Letting go after a swipe
+  doesn't open a game; a tap does (js/tv.js, "A finger moves the menu too"). Mouse and remote are unchanged.
+- Checked: unit tests; new test/menutouch-e2e.mjs (real touches in Chrome at 1180x820, 820x1180 and 1366x1024, linked and new screens);
+  the same handlers in Safari's engine with made-up touch events. Not checked: a real iPad.

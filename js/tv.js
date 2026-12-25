@@ -3608,6 +3608,42 @@ function renderLobby() {
       e.preventDefault();
       slide(track, Math.max(0, Math.min(maxY, (track._x || 0) + e.deltaY * (e.deltaMode ? 40 : 1))), true, true);
     }, { passive: false });
+    // A finger moves the menu too (25 Dec, Tom's iPad: only the first rows could be reached, so every pack below Free looked
+    // gone). The rows stopped being scroll boxes on 17 Dec and only the remote and a mouse wheel moved them since. Up and
+    // down moves the column, sideways the row under the finger; a flick glides on, and a row comes to rest on a whole card.
+    { const grows = app.querySelector('#grows'); let d = null, dragged = false;
+      const xNow = (el, down) => { const m = getComputedStyle(el).transform; if (m === 'none') return 0; const t = new DOMMatrixReadOnly(m); return -(down ? t.m42 : t.m41); };
+      const put = (el, x, down) => { el.style.transition = 'none'; el._x = null; slide(el, x, true, down); };
+      const rest = (el, x, down) => { const still = document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.style.transition = still ? 'none' : 'transform .5s cubic-bezier(.2,.75,.25,1)'; el._x = null; slide(el, x, true, down); clearTimeout(el._rt); el._rt = setTimeout(() => (el.style.transition = ''), 520); };
+      grows.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' || !e.isPrimary) return;
+        dragged = false; d = { id: e.pointerId, x: e.clientX, y: e.clientY, rail: e.target.closest('.railbox')?.firstElementChild, el: null, pts: [] };
+      });
+      grows.addEventListener('pointermove', e => {
+        if (!d || e.pointerId !== d.id) return;
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.el) {
+          if (Math.hypot(dx, dy) < 10) return;
+          d.down = !d.rail || Math.abs(dy) >= Math.abs(dx); d.el = d.down ? grows.firstElementChild : d.rail; dragged = true;
+          d.max = Math.max(0, d.down ? d.el.offsetTop + d.el.offsetHeight + 12 - grows.clientHeight : d.el.scrollWidth - d.el.clientWidth);
+          clearTimeout(d.el._rt); d.at = xNow(d.el, d.down); d.from = d.down ? e.clientY : e.clientX;
+          try { grows.setPointerCapture(d.id); } catch { /* the finger is already up */ }
+        }
+        const p = d.down ? e.clientY : e.clientX; d.pts.push([performance.now(), p]); if (d.pts.length > 6) d.pts.shift();
+        put(d.el, Math.max(0, Math.min(d.max, d.at + d.from - p)), d.down);
+      });
+      const up = e => {
+        if (!d || e.pointerId !== d.id) return; const g = d; d = null; if (!g.el) return;
+        const [t0, p0] = g.pts[0], [t1, p1] = g.pts[g.pts.length - 1], v = t1 > t0 && performance.now() - t1 < 80 ? (p0 - p1) / (t1 - t0) : 0;
+        let to = Math.max(0, Math.min(g.max, g.el._x + v * 260));
+        if (!g.down) { const stops = [...g.el.children].map(c => Math.min(g.max, Math.max(0, c.offsetLeft - 12))); if (stops.length) to = stops.reduce((a, b) => (Math.abs(b - to) < Math.abs(a - to) ? b : a)); }
+        rest(g.el, to, g.down);
+        if (g.down) nearRows([...grows.querySelectorAll('.grow')].reduce((a, r) => (Math.abs(r.offsetTop - to) < Math.abs(a.offsetTop - to) ? r : a)));
+      };
+      grows.addEventListener('pointerup', up); grows.addEventListener('pointercancel', up);
+      grows.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);   // letting go after a swipe must not start the game under the finger
+    }
     const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`${wideArt(id)}?v=${boxV(id)}`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).

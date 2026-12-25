@@ -6731,7 +6731,7 @@ body.tv.byremote #app,body.tv.byremote .hub{pointer-events:none}
 body.lite .railbox .gcard{transition:transform .2s cubic-bezier(.22,.8,.26,1)}
 body.calm .railbox>.rail,body.calm .railbox .gcard{transition:none}
 @media (prefers-reduced-motion:reduce){.railbox>.rail,.railbox .gcard{transition:none}}
-#grows{overflow:clip}
+#grows{overflow:clip;touch-action:none;-webkit-touch-callout:none}   /* a finger's swipe is handled in js/tv.js (25 Dec: the iPad's menu didn't move) */
 #grows>.growtrack{transition:transform .36s cubic-bezier(.22,.8,.26,1);will-change:transform}
 body.calm #grows>.growtrack{transition:none}
 @media (prefers-reduced-motion:reduce){#grows>.growtrack{transition:none}}
