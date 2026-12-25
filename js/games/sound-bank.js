@@ -211,7 +211,7 @@ export const PROMPTS = [
   'What the garage band calls a song', 'The noise you hear right before "who did that?"', 'What the piñata heard',
   'The sound of a secret that did not stay secret', 'What the wind chimes do in a storm', 'The sound of a camping trip going wrong',
   'What the elevator said between floors', 'The noise the cat makes at an empty bowl', 'What my chair did in the quiet meeting',
-  'The sound of the pool on the first day of summer', 'What the kitchen sounds like when the cook says "oops"', 'The sound of a text you should not have sent',
+  'The sound of a hammock that has had enough', 'What the kitchen sounds like when the cook says "oops"','The sound of a text you should not have sent',
   'What the old computer does when it turns on', 'The noise of a very long zip line', 'What the rooster next door thinks is a good time',
   'The sound of getting the last parking spot', 'What the science teacher did by accident', 'The sound of somebody stepping in something',
   'What the coach said at halftime', 'The noise the fridge door makes at midnight', 'What the magic trick sounded like when it failed',
