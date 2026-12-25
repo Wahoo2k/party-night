@@ -8434,3 +8434,13 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   list could be opened and the word typed for full points). Still one pick; a wrong pick can still type.
 - The button and the choices change without redrawing the guess box, so typing isn't interrupted. On a short phone the choices sit two by two.
 - Checked: unit tests, the Sketch Sprint browser test, pictures at 390x760, 375x667 and 375x553. Not checked: a real phone or its keyboard.
+
+## 25 Dec: Crowd Pleaser, the hidden-answer call pays by risk (Tom: "should you get more points for higher numbers?")
+- Every call paid +10, and the rarest answer was always the likeliest to stay hidden, so it was the only sensible pick. Now the rarest answer still
+  hidden pays 10, the most popular 20 and the rest in between (`betPay`, js/games/crowd.js); each phone button shows what it pays.
+- After the guessing team's first miss a call pays half, because by then most answers stay hidden. The first caller's price is the team's.
+- Fixed on the way: a call could be made after the second miss, or with one answer left, when it couldn't lose; and the calling team spoiled its own
+  call by finding that answer in its Scramble, so typing it could cost them points.
+- The amounts come from a simulation of five kinds of guessing team, not from real play.
+- Checked: unit tests, the Crowd Pleaser browser test, phone pictures at 390x844 (375x667 measured, the call screens don't scroll) and the TV at 960x540.
+  Not checked: a real phone or TV. The walkthrough's recorded line still says "a small bonus if right", which stays true.

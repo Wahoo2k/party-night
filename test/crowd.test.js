@@ -71,7 +71,7 @@ assert.ok(wins[0] > 500 && wins[1] > 500, 'teams win about equally ' + wins);
 console.log('fails', fails, 'sun/moon/tie', wins);
 
 // The waiting team's call (C119): only the team not guessing, only hidden answers, the team's most-picked answer,
-// right if still hidden at the end (+10, double in the last round).
+// right if still hidden at the end (more for a more popular answer, double in the last round).
 {
   const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p }));
   const s = G.setup(ps); const t = Date.now();
@@ -88,5 +88,39 @@ console.log('fails', fails, 'sun/moon/tie', wins);
   G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.phase, 'play'); G.hostAct(s, 'next', t); assert.equal(s.phase, 'scramble');
   G.hostAct(s, 'next', t); assert.equal(s.phase, 'roundEnd');
   assert.ok(s.betCall.right); assert.equal(s.teamScore[1] - before[1], G.BET_PTS);
+}
+// Riskier calls pay more (Tom, 25 Dec), half after the first miss, none once the second has landed, and the calling team's
+// own Scramble can't spoil its call.
+{
+  const start = () => {
+    const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(ps), t = Date.now(), q = QUESTIONS[s.qs[0]];
+    const side = k => ps.filter(p => s.teamOf[p.pid] === k).map(p => p.pid), sun = side(0), moon = side(1);
+    G.act(s, sun[0], { type: 'answer', text: q.a[0][0] }, t); for (const p of [sun[1], ...moon]) G.act(s, p, { type: 'answer', text: 'zzzz' }, t);
+    return { s, t, q, sun, moon, last: q.a.length - 1 };
+  };
+  let { s, t, q, moon, last } = start();
+  let pays = G.phoneView(s, moon[0]).hidden.map(h => h.pts);
+  assert.equal(pays[0], G.BET_TOP); assert.equal(pays.at(-1), G.BET_PTS);
+  assert.ok(pays.every((p, i) => !i || p < pays[i - 1]), 'each rarer answer pays less ' + pays);
+  G.act(s, moon[0], { type: 'bet', idx: 1 }, t);
+  assert.equal(G.phoneView(s, moon[0]).myBetPts, G.BET_TOP);
+  G.hostAct(s, 'next', t);
+  assert.equal(G.phoneView(s, moon[1]).hidden[0].pts, G.BET_TOP / 2);
+  G.act(s, moon[1], { type: 'bet', idx: 1 }, t + 5);
+  G.hostAct(s, 'next', t); assert.ok(s.toScramble);
+  G.hostAct(s, 'next', t); assert.equal(s.phase, 'scramble');
+  G.act(s, moon[0], { type: 'answer', text: q.a[1][0] }, t); assert.equal(s.foundBy[1], 1);
+  G.hostAct(s, 'next', t);
+  assert.ok(s.betCall.right, 'our own scramble find does not spoil the call'); assert.equal(s.betCall.pts, G.BET_TOP, 'pays what the first caller saw');
+  ({ s, t, moon, last } = start());
+  G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.ok(s.toScramble && !G.phoneView(s, moon[0]).canBet);
+  G.act(s, moon[0], { type: 'bet', idx: last }, t); assert.equal(s.bets[moon[0]], undefined, 'no call once it is certain');
+  ({ s, t, q, moon, last } = start());
+  const turn = i => G.act(s, s.players.find(p => G.phoneView(s, p.pid).canAnswer).pid, { type: 'answer', text: q.a[i][0] }, t);
+  G.act(s, moon[0], { type: 'bet', idx: 1 }, t); G.act(s, moon[1], { type: 'bet', idx: 1 }, t);
+  for (let i = 1; i < last; i++) turn(i);
+  assert.ok(!G.phoneView(s, moon[0]).canBet, 'one answer left: nothing to call');
+  G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t);
+  assert.equal(s.phase, 'roundEnd'); assert.equal(s.betCall.right, false, 'they found it'); assert.equal(s.betCall.pts, 0);
 }
 process.exit(fails ? 1 : 0);
