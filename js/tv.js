@@ -2997,7 +2997,7 @@ let sideEv = 0;
 const SIDE = () => GAMES.dares;
 function sideToast(text) { const t = document.createElement('div'); t.className = 'sidetoast'; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 5200); }
 function startSide() {
-  host.side = SIDE().setup(host.players.filter(p => !p.bot || tq.has('local')), Math.random, host.sidePrev || null, {});
+  host.side = SIDE().setup(host.players.filter(p => !p.bot || tq.has('local') || allBots()), Math.random, host.sidePrev || null, {});
   host.side.deadline = Date.now() + 12 * 3600e3; sideEv = host.side.eventId;
   host.screen = 'menu'; save(); if (sfx.on) play('fanfare');
   lastSent = {}; changed();
@@ -3016,7 +3016,11 @@ const sideFor = pid => (host.side?.hands?.[pid] ? { _side: SIDE().phoneView(host
 function sideTick() {
   if (!host.side) return;
   const now = Date.now();
-  host.players.forEach(p => { if (!p.bot && !host.side.hands[p.pid]) SIDE().addPlayer(host.side, p); });
+  host.players.forEach(p => { if ((!p.bot || allBots()) && !host.side.hands[p.pid]) SIDE().addPlayer(host.side, p); });
+  if (allBots() && host.players.some(p => !p.bot && !p.away)) for (const p of host.players) {   // bots claim and cry foul now and then
+    if (!p.bot || !host.side.hands[p.pid]) continue;
+    const a = SIDE().sideBot(SIDE().phoneView(host.side, p.pid)); if (a) SIDE().act(host.side, p.pid, a, now);
+  }
   SIDE().tick(host.side, now);
   if (host.side.eventId !== sideEv) {
     sideEv = host.side.eventId;
@@ -3047,8 +3051,11 @@ function dropGame(e) {
 // for the next one that fits (Tom, 22 Dec). Bots added under Settings, Testing tools, always play.
 // At most BOT_MAX bots fill seats in a real game, they can win, and a person always comes first (Tom, 22 Dec).
 const BOT_MAX = 3;
+// A TV linked to an admin account is for testing: bots in every game, as many as it seats (Tom, 25 Dec).
+const allBots = () => !!owned().admin;
+const botless = () => !!game().meta.noBots && !allBots();
 const fillers = () => host.players.filter(p => p.bot && !p.test);
-const botRoom = () => (tq.has('local') || DEMO ? true : fillers().length < BOT_MAX) && host.players.length < game().meta.max;
+const botRoom = () => (tq.has('local') || DEMO || allBots() ? true : fillers().length < BOT_MAX) && host.players.length < game().meta.max;
 // Is there a seat for a person? Between games a bot gives up its own.
 function seatFree() {
   if (host.players.length < game().meta.max) return true;
@@ -3057,8 +3064,11 @@ function seatFree() {
 }
 function benchBots() {
   if (host.state) return;
-  if (game().meta.noBots) { const out = fillers(); if (out.length) { host.bench = [...(host.bench || []), ...out]; host.players = host.players.filter(p => !out.includes(p)); save(); } }
-  else if (host.bench?.length) { host.players.push(...host.bench.splice(0, Math.max(0, game().meta.max - host.players.length))); host.bench = []; save(); }
+  const max = game().meta.max, over = host.players.length - max;
+  // Out: every filler where bots have no place; otherwise only the ones a smaller game has no seat for.
+  const out = botless() ? fillers() : over > 0 ? host.players.filter(p => p.bot).slice(-over) : [];
+  if (out.length) { host.bench = [...(host.bench || []), ...out]; host.players = host.players.filter(p => !out.includes(p)); save(); }
+  else if (!botless() && over < 0 && host.bench?.length) { host.players.push(...host.bench.splice(0, -over)); save(); }
 }
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
@@ -3752,7 +3762,7 @@ function renderLobby() {
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
-      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${(game().meta.noBots && !tq.has('local')) || !botRoom() ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">${host.bench?.length ? 'Bots sit this one out. ' : ''}Tap a seat to rename or remove.</span></div>
+      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${(botless() && !tq.has('local')) || !botRoom() ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">${host.bench?.length ? (botless() ? 'Bots sit this one out. ' : 'Extra bots sit this one out. ') : ''}Tap a seat to rename or remove.</span></div>
       ${GAME_MODES[host.gameId] ? `<div class="row gameopts"><span class="muted">${esc(GAME_MODES[host.gameId].say)}</span><button class="btn ghost" data-host="mode:${GAME_MODES[host.gameId].to}">${esc(GAME_MODES[host.gameId].label)}</button></div>` : ''}
       ${g.meta.options?.length ? `<div class="row gameopts"><span class="muted">${esc(g.meta.name)} options</span>${g.meta.options.map(o => { const cur = host.opts?.[host.gameId]?.[o.id] ?? o.choices[0][0]; return `<button class="btn ghost" data-host="opt:${o.id}">${esc(o.name)}: ${esc((o.choices.find(c => c[0] === cur) || o.choices[0])[1])}</button>`; }).join('')}${(h => h ? `<span class="opthint">${esc(h)}</span>` : '')(g.meta.optHint?.(host.players, host.opts?.[host.gameId] || {}, host.settings) || '')}</div>` : ''}
       ${host.gameId === 'funny' ? `<p class="muted">✍️ Players can add their own prompts from their phones: <b>${(host.custom || []).length}</b> added.${(host.custom || []).length ? ' <button class="btn ghost small" data-host="clearprompts">Clear</button>' : ''}</p>` : ''}

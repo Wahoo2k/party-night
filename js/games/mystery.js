@@ -160,6 +160,7 @@ export function cue(s) {
 export function botAct(v, rnd = Math.random) {
   // Bots keep a notebook too: they mark a guest their clues cleared, now and then.
   if (v.phase === 'act' && v.incoming) return { type: 'answer', i: v.incoming.i, yes: rnd() < 0.5 };
+  if (v.phase === 'act' && v.ask?.qs && v.suspects?.length && rnd() < 0.05) return { type: 'ask', to: v.suspects[Math.floor(rnd() * v.suspects.length)].pid, q: Math.floor(rnd() * v.ask.qs.length) };   // its one private question this act
   if (v.phase === 'act' && v.suspects) { const c = v.suspects.find(x => x.clear && !x.noted); return c && rnd() < 0.3 ? { type: 'note', pid: c.pid } : null; }
   if (v.phase !== 'accuse' || v.voted) return null;
   const sus = v.suspects.filter(x => !x.clear && !x.noted);

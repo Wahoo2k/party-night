@@ -8382,3 +8382,13 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   doesn't open a game; a tap does (js/tv.js, "A finger moves the menu too"). Mouse and remote are unchanged.
 - Checked: unit tests; new test/menutouch-e2e.mjs (real touches in Chrome at 1180x820, 820x1180 and 1366x1024, linked and new screens);
   the same handlers in Safari's engine with made-up touch events. Not checked: a real iPad.
+
+## 25 Dec: bots in every game on Tom's own TVs (Tom: "for my testing purposes ... bots for all games")
+- A TV linked to an admin account can add a bot in every game, the 17 marked `noBots` too, and as many as the game seats (js/tv.js, `allBots`).
+  Customers are unchanged: three at most, none in those 17.
+- Going on to a smaller game, the extra bots sit out and come back for a bigger one (`benchBots`); before, a small game could start over its limit.
+- Pull It Off: bots hold missions, claim one now and then and sometimes cry foul (`sideBot`, js/games/dares.js), on those TVs only.
+- Mystery Dinner: bots also ask their private question each act.
+- What a bot can't do: mime, talk or guess out loud. In Picture Charades and Name Jar a bot's turn runs by itself with nobody acting.
+- Checked: unit tests; test/botseat-e2e.mjs (customer TV and admin TV, all 63 games on the menu); each of the 16 other games played to the end
+  in code with one silent person and bots, at a small and a large room. Not checked: a real TV, a real phone.

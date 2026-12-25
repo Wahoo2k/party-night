@@ -19,6 +19,8 @@ Add an entry there for anything you ship.
   right some of the time, plausibly wrong the rest, never filler. How: `js/games/bot-brain.js`; the answers are in
   `js/games/bot-answers.js` (only the TV fetches it). A new question needs its believable wrong answer there
   (`test/bots.test.js`). A game about drawing, miming, talking or knowing the people sets `meta.noBots`.
+  A TV linked to an admin account has bots in every game, `noBots` ones too, and no limit of three (Tom, 25 Dec, for his testing);
+  so every game still needs a working `botAct`.
 - App stores: the apps play, the website sells. Inside a store app (`IN_APP` in `js/packs.js`) no prices, no buy
   buttons, nothing that leads to checkout. Read `tvapp/STORE.md` before touching the lock screen or the apps.
 

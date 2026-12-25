@@ -290,6 +290,15 @@ export function botAct(v, rnd = Math.random) {
   return null;
 }
 
+// Behind other games all night (js/tv.js, admin-linked TVs only) a bot is asked every second, so it takes its time: a
+// claim every few minutes, and a foul on about one claim in five.
+export function sideBot(v, rnd = Math.random) {
+  if (v.phase !== 'play') return null;
+  const c = v.claims.find(x => !x.mine && !x.fouled);
+  if (c && rnd() < 0.02) return { type: 'foul', id: c.id };
+  return rnd() < 0.006 && v.missions.length ? { type: 'done', m: v.missions[0].m } : null;
+}
+
 export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), feed: s.feed,
