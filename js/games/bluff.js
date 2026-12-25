@@ -34,7 +34,7 @@ export const TIMESUP_CLIP = ['write'];
 // a Last Call answer: the same cards stay on screen (Tom, 20 Dec night).
 export const WIPE_TO = ['write'];
 export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
-export const REV = '2026-12-14-truthhit';   // typing the truth answers at once (flag 153); was '2026-12-13-lcfresh'   // Last Call deals fresh facts (was '2026-12-12-lastcall')   // Last Call, the lightning final   // the phone's own payoff during the reveal
+export const REV = '2026-12-25-note';   // the background line under the answer; was '2026-12-14-truthhit'   // typing the truth answers at once (flag 153); was '2026-12-13-lcfresh'   // Last Call deals fresh facts (was '2026-12-12-lastcall')   // Last Call, the lightning final   // the phone's own payoff during the reveal
 // was '2026-12-08-down';   // the double down on your own lie (C102)
 // was '2026-12-08-bet':   // Bet the Tale (a bet with the last pick); hearts for lies the timed reveal has stamped
 // Typing the truth gives a low clock back up to this much (flag 153).
@@ -145,7 +145,8 @@ function startPick(s, now, rnd) { buildOptions(s, rnd); s.phase = 'pick'; s.dead
 export const PAGE = 6;
 // How long an answer's spotlight stays up after its stamp lands (Tom, 10 Dec: the reveal was "very uneventful, just small
 // avatars"; each answer now takes the middle of the screen with big faces and names, then settles back into the grid).
-export const SPOT_AFTER = 3600, TRUTH_AFTER = 4600;   // Tom, 10 Dec morning: "keep the reveals on the screen a little longer" (was 1900)
+export const SPOT_AFTER = 3600, TRUTH_AFTER = 7800;   // was 4600; 25 Dec: long enough to read the background line under the truth
+//    // Tom, 10 Dec morning: "keep the reveals on the screen a little longer" (was 1900)
 export const SLAM_AT = 600;   // when the first picker lands after the card comes up
 // Suspense (Tom, 10 Dec, "headliner-level reveals"): the reveal opens on its own beat ("Who got fooled?" with a drumroll)
 // before the first card, and the truth gets a held drumroll, the music out, before its stamp.
@@ -248,7 +249,7 @@ function nextPrompt(s, now, rnd = Math.random) {
 // 13 Dec (Tom's flag 150: "most of them are really easy to remember from what was answered a few minutes before"; he
 // picked "new facts nobody saw tonight"): each statement is a fact nobody played tonight, its blank filled with the
 // truth or one of its believable fakes. Judging, not remembering. No writing, nobody sits out.
-export const LC = { ask: 9000, show: 5200, n: 3 }, LC_PTS = 200, LC_FOOL = 100;   // LC_FOOL: only for a player's own lie (none since 13 Dec)
+export const LC = { ask: 9000, show: 8000, n: 3 }, LC_PTS = 200, LC_FOOL = 100;   // LC_FOOL: only for a player's own lie (none since 13 Dec)
 const lcReady = s => (s.hist || []).length >= 3 && s.players.length >= 3;
 function startLastCall(s, now, rnd) {
   const played = new Set(s.facts);
@@ -257,8 +258,8 @@ function startLastCall(s, now, rnd) {
   const k = picks.length, nLies = Math.max(1, Math.min(k - 1, Math.floor(k / 2) + (k % 2 && rnd() < 0.5 ? 1 : 0)));
   const lies = new Set(shuffle(picks.map((x, i) => i), rnd).slice(0, nLies));
   const items = picks.map((fi, i) => { const f = FACTS[fi];
-    if (!lies.has(i)) return { q: f.q, fill: f.a, truth: true, authors: [], answer: f.a };
-    const fakes = f.decoys.filter(d => !isTruth(f, d)); return { q: f.q, fill: fakes[Math.floor(rnd() * fakes.length)] || f.decoys[0], truth: false, authors: [], answer: f.a }; });
+    if (!lies.has(i)) return { q: f.q, fill: f.a, truth: true, authors: [], answer: f.a, note: f.note };
+    const fakes = f.decoys.filter(d => !isTruth(f, d)); return { q: f.q, fill: fakes[Math.floor(rnd() * fakes.length)] || f.decoys[0], truth: false, authors: [], answer: f.a, note: f.note }; });
   s.usedFacts = remember(s.usedFacts, picks, FACTS.length);   // next game won't deal them as its own facts
   s.lc = { items, i: 0, calls: {}, res: null, openAt: now + 8300 };   // openAt: the first reveal waits for the host's Last Call line (19 Dec review: fast callers cut it every game)
   s.gained = {};
@@ -453,7 +454,7 @@ export function tvView(s, now = Date.now()) {
       scores: shown ? board(s) : board(s).map(p => ({ ...p, gained: 0 })),
       lc: { i: s.lc.i, of: s.lc.items.length, q: it.q, fill: it.fill, mine: it.authors.map(a => nameOf(s, a)), done: lcCallers(s).filter(p => s.lc.calls[p.pid] !== undefined).length, need: lcCallers(s).length,
         callers: lcCallers(s).map(p => ({ name: p.name, done: s.lc.calls[p.pid] !== undefined })),
-        ...(shown ? { truth: it.truth, answer: it.answer, right: s.lc.res.right.map(x => nameOf(s, x)), wrong: s.lc.res.wrong.map(x => nameOf(s, x)) } : {}) } };
+        ...(shown ? { truth: it.truth, answer: it.answer, note: it.note || '', right: s.lc.res.right.map(x => nameOf(s, x)), wrong: s.lc.res.wrong.map(x => nameOf(s, x)) } : {}) } };
   }
   const f = fact(s);
   const v = {
@@ -470,7 +471,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'reveal' || s.phase === 'scores') {
     // Every answer, in the order it sits on the TV; the stamps follow the timed plan (beats).
     v.items = s.options.map(o => ({
-      text: o.text, truth: o.truth, house: o.house, dd: o.authors.some(a => s.tw?.use[a]?.kind === 'down'),
+      text: o.text, truth: o.truth, note: o.truth ? f.note || '' : '', house: o.house, dd: o.authors.some(a => s.tw?.use[a]?.kind === 'down'),
       authors: o.authors.map(a => nameOf(s, a)),
       fooled: pickersOf(s, o.id).map(pid => nameOf(s, pid)),
       chips: isFinal(s) ? pickersOf(s, o.id).map(pid => betOf(s, pid) || 0) : null,
@@ -519,6 +520,7 @@ export function phoneView(s, pid) {
     const stamped = s.reveal.slice(0, s.step + 1), mine = s.options.find(o => o.authors.includes(pid));
     if (mine && stamped.includes(mine.id)) { const f = pickersOf(s, mine.id).filter(x => x !== pid); v.mine = { text: mine.text, fooled: f.map(x => nameOf(s, x)), pts: f.length * FOOL_PTS * mult(s) }; }
     if (stamped.includes('T') && picksOf(s, pid).length) v.truthIn = { found: picksOf(s, pid).includes('T'), pts: TRUTH_PTS * mult(s) };
+    if (stamped.includes('T')) v.note = f.note || '';
   }
   if (s.phase === 'scores' || s.phase === 'over') {
     const mine = s.options.find(o => o.authors.includes(pid));
@@ -527,6 +529,7 @@ export function phoneView(s, pid) {
     if (s.phase === 'scores') { const l = s.options.find(o => o.id === s.likes?.[pid]); v.liked = l ? l.text : null; v.hearts = mine ? Object.values(s.likes || {}).filter(x => x === mine.id).length : 0; }
     v.gained = s.gained[pid] || 0;
     v.answer = f.a;
+    if (s.phase === 'scores') v.note = f.note || '';
     if (isFinal(s) && s.phase === 'scores') { v.bet = betOf(s, pid) || 0; v.betWon = s.betWon?.[pid] || 0; }
     if (s.phase === 'over') {
       const ranked = board(s);
@@ -560,7 +563,7 @@ function renderLastCall(v, el) {
   if (v.phase === 'lastCall') h = `${head}<p class="say">Truth, or nice try? Call it on your phone.${lc.mine.length ? ` <span class="muted">(${lc.mine.map(esc).join(' & ')} sits this one out)</span>` : ''}</p><p class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</p><div class="roster">${lc.callers.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   else {
     const col = (title, names, cls, beat) => `<div class="lccol ${cls}" data-beat="${beat}"><h3>${title}</h3>${names.length ? names.map(n => `<span><i class="sfmini" data-face="${esc(n)}"></i>${esc(n)}</span>`).join('') : '<span class="muted">Nobody</span>'}</div>`;
-    h = `${head}<div class="lcstamp ${lc.truth ? 'true' : 'lie'}" data-beat="1"${lc.truth ? '' : ' data-shout="crowd-nicetry"'}>${lc.truth ? 'TRUE!' : 'NICE TRY!'}</div><p class="say" data-beat="1">${lc.truth ? 'Really true.' : `A lie${lc.mine.length ? ` by ${lc.mine.map(esc).join(' & ')}` : ''}. The truth: <b>${esc(lc.answer)}</b>`}</p>
+    h = `${head}<div class="lcstamp ${lc.truth ? 'true' : 'lie'}" data-beat="1"${lc.truth ? '' : ' data-shout="crowd-nicetry"'}>${lc.truth ? 'TRUE!' : 'NICE TRY!'}</div><p class="say" data-beat="1">${lc.truth ? 'Really true.' : `A lie${lc.mine.length ? ` by ${lc.mine.map(esc).join(' & ')}` : ''}. The truth: <b>${esc(lc.answer)}</b>`}</p>${lc.note ? `<p class="lcnote" data-beat="2">${esc(lc.note)}</p>` : ''}
       <div class="lccols">${col(`Called it · +${pts(LC_PTS)}`, lc.right, 'right', 2)}${col(lc.truth ? 'Thought it was a lie' : lc.mine.length ? `Fooled again · +${LC_FOOL} each to the liar` : 'Fooled', lc.wrong, 'wrong', 2)}</div>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel lastcall">${h}</div>${scores}</div>`;
@@ -638,7 +641,8 @@ export function renderTV(v, el) {
         <div class="ysptext">${esc(it.text)}</div>
         ${n ? `<p class="yspwho">Picked by</p><div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * (lite ? 0 : a.gap) - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
         <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'TOTAL WHOPPER!' : 'A LIE!'}</div>
-        <p class="yspv">${verdict}</p>
+        <p class="yspv">${verdict}</p>${it.note ? `
+        <p class="yspnote">${esc(it.note)}</p>` : ''}
         <i class="kntrap"><i></i><i></i></i>
       </div>`;
     };
@@ -747,7 +751,7 @@ export function renderPhone(v, el, send) {
     const k = `${v.n}|${v.mine ? 'm' + v.mine.fooled.length : ''}|${v.truthIn ? 't' + v.truthIn.found : ''}`;
     if (k !== payKey) { const fresh = (v.mine && !payKey.includes('|m')) || (v.truthIn && !payKey.includes('|t')); const good = (v.truthIn?.found && !payKey.includes('|t')) || (v.mine?.fooled.length && !payKey.includes('|m')); payKey = k; if (fresh) import('../sfx.js').then(m => m.buzz(good ? [30, 30, 30, 30, 140] : [120])).catch(() => {}); }
   }
-  else if (v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'The truth got away'}</h2><p class="say">The answer: <b>${esc(v.answer)}</b></p>${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.${v.hearts ? ` ❤ ${v.hearts}` : ''}</p>` : ''}${v.bet ? `<p>🎲 Your ${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}: <b>${v.betWon > 0 ? '+' : '−'}${pts(Math.abs(v.betWon))}</b></p>` : ''}<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>`;
+  else if (v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'The truth got away'}</h2><p class="say">The answer: <b>${esc(v.answer)}</b></p>${v.note ? `<p class="fnote">${esc(v.note)}</p>` : ''}${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.${v.hearts ? ` ❤ ${v.hearts}` : ''}</p>` : ''}${v.bet ? `<p>🎲 Your ${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}: <b>${v.betWon > 0 ? '+' : '−'}${pts(Math.abs(v.betWon))}</b></p>` : ''}<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>`;
   if (v.phase === 'scores' && v.tw?.mine?.length) h += `<p class="say">${v.tw.mine.map(esc).join('<br>')}</p>`;
   if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
   // Best lie: a heart for the lie you liked most (not your own), from the lies the TV has shown. It pays its writer

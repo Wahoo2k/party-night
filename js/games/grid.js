@@ -279,11 +279,14 @@ const gridHtml = (grid, path, cls = '') => `<div class="wsgrid ${cls}" style="--
 const COLS = [['8+', l => l >= 8, '600+'], ['7', l => l === 7, '500'], ['6', l => l === 6, '400'], ['5', l => l === 5, '300'], ['4', l => l === 4, '200'], ['3', l => l === 3, '100']];
 let wall = null;   // { key, el, timers }
 const colOf = (w, cols) => cols.findIndex(c => c[1](w.length));
-function stopWall() { if (wall) { wall.timers.forEach(clearTimeout); wall.ro?.disconnect(); } wall = null; }
+function stopWall() { if (wall) { wall.timers.forEach(clearTimeout); wall.ro?.disconnect(); globalThis.removeEventListener?.('resize', wall.fit); } wall = null; }
+// How far a full column slides up: to the top of a card, so no word is left half cut off (Tom, 25 Dec).
+const wide = w => [...w].reduce((n, ch) => n + ('ij'.includes(ch) ? 0.5 : 'mw'.includes(ch) ? 1.4 : 'oqgcdnhu'.includes(ch) ? 1.12 : 1), 0);   // roughly how wide a word is drawn
+const slideTo = (st, over) => { if (over <= 0) return ''; const k = [...st.children].find(c => c.offsetTop - 8 >= over); return `translateY(${-(k ? k.offsetTop - 3 : over + 6)}px)`; };
 function wallCard(c, miss, room = 0) {
   const d = document.createElement('div'), who = c.who || [], all = room > 1 && who.length === room;
   const faces = all ? [] : who.slice(0, who.length > 3 ? 2 : 3), named = !all && who.length === 1;   // one finder: the name; two or more: faces (two names were cut to one letter, review 7 Dec); everyone: "Everyone"
-  const finders = miss ? '' : all ? '<b class="wwall-who">Everyone</b>' : faces.map(n => `<i class="sfmini" data-face="${esc(n)}" title="${esc(n)}"></i>${named ? `<b class="wwall-who">${esc(n)}</b>` : ''}`).join('') + (who.length > faces.length ? `<em>+${who.length - faces.length}</em>` : '');
+  const finders = miss ? '' : all ? '<b class="wwall-who all"><u>Everyone</u><u>All</u></b>' : faces.map(n => `<i class="sfmini" data-face="${esc(n)}" title="${esc(n)}"></i>${named ? `<b class="wwall-who">${esc(n)}</b>` : ''}`).join('') + (who.length > faces.length ? `<em>+${who.length - faces.length}</em>` : '');
   d.className = 'wwc' + (c.w.length >= 8 ? ' wwlong' : '') + (miss ? ' wwms' : c.only ? ' wwonly' + (c.star ? ' ww3' : '') : '') + (!miss && c.w.length >= 7 ? ' wwbig' : '');
   d.innerHTML = `<span class="w">${esc(c.w.toUpperCase())}</span><span class="f">${finders}<span class="p">${miss ? 'missed' : (c.star ? '★ ' : '') + '+' + c.pts.toLocaleString()}</span></span>`;
   d.addEventListener('animationend', () => d.classList.add('set'), { once: true });   // landed: stays still if the TV redraws
@@ -299,15 +302,17 @@ function buildWall(v, key) {
     const pad = COLS.filter(c => !cols.includes(c) && c[0] !== '8+' && +c[0] >= min).sort((a, b) => near(+a[0]) - near(+b[0]) || +a[0] - +b[0]).slice(0, 3 - cols.length);
     cols = COLS.filter(c => cols.includes(c) || pad.includes(c));
   }
-  const el = document.createElement('div'); el.className = 'wwall' + (v.people.length > 4 ? ' many' : ''); el.style.setProperty('--cols', cols.length);
+  // Each column is as wide as its longest word needs, and its words are sized to fit it: never cut short with dots (Tom, 25 Dec).
+  const words = [...v.wall, ...v.gone].map(c => c.w), longest = c => words.filter(w => c[1](w.length)).sort((a, b) => wide(b) - wide(a))[0] || 'word';
+  const el = document.createElement('div'); el.className = 'wwall' + (v.people.length > 4 ? ' many' : '') + (cols.length > 4 ? ' slim' : ''); el.style.setProperty('--cols', cols.length);
   el.innerHTML = `<div class="wwside">${gridHtml(v.grid, null, 'wwgrid')}<div class="wwchips">${v.people.map(p => `<div class="wwchip" data-n="${esc(p.name)}"><i class="sfmini" data-face="${esc(p.name)}"></i><span>${esc(p.name)}</span><b>${(p.before || 0).toLocaleString()}</b></div>`).join('')}</div></div>
-    <div class="wwcols" style="grid-template-columns:${['1.45fr', '1.25fr', '1.12fr', ...cols.slice(3).map(() => 'minmax(0,1fr)')].join(' ')}">${cols.map(c => `<div class="wwcol"><h3>${c[0]}<small>${c[2]} each</small></h3><div class="wwvp"><div class="wwstack"></div></div></div>`).join('')}</div>
+    <div class="wwcols" style="grid-template-columns:${cols.map(c => `minmax(0,${longest(c).length + 3}fr)`).join(' ')}">${cols.map(c => `<div class="wwcol"><h3>${c[0]}<small>${c[2]} each</small></h3><div class="wwvp"><div class="wwstack"></div></div></div>`).join('')}</div>
     <div class="wwspot"><div><p>${v.people.length > 1 ? 'Everyone missed…' : 'You missed…'}</p><strong></strong><em></em></div></div>`;
   const tiles = () => el.querySelectorAll('.wwgrid i'), chips = [...el.querySelectorAll('.wwchip')], score = Object.fromEntries(v.people.map(p => [p.name, p.before || 0]));
   const light = (path, cls = 'lit') => { const ts = tiles(); ts.forEach(t => t.classList.remove('lit', 'miss')); (path || []).forEach(i => ts[i]?.classList.add(cls)); };
   // Each card step changes the page, then measures it once (10 Dec, frame-rate log: on the onn box the result step froze
   // more than once a second; every card measured its column and restarted a chip's bump by measuring the page again).
-  const follow = sts => { if (ro) return;  const over = sts.map(st => st.scrollHeight - st.parentElement.clientHeight); sts.forEach((st, i) => (st.style.transform = over[i] > 0 ? `translateY(${-over[i] - 6}px)` : '')); };
+  const follow = sts => { if (ro) return;  const over = sts.map(st => st.scrollHeight - st.parentElement.clientHeight); const to = sts.map((st, i) => slideTo(st, over[i])); sts.forEach((st, i) => (st.style.transform = to[i])); };
   const bump = (name, add) => { const c = chips.find(x => x.dataset.n === name); if (!c) return; score[name] += add; c.querySelector('b').textContent = score[name].toLocaleString(); if (!lite && c.animate) c.animate([{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 250, easing: 'ease' }); };
   const hit = names => chips.forEach(c => c.classList.toggle('hit', names.includes(c.dataset.n)));
   const lite = document.body.classList.contains('lite');
@@ -315,14 +320,18 @@ function buildWall(v, key) {
   const sound = (n, force) => { const t = performance.now(); if (sfx && (force || t - lastSound > 140)) { lastSound = t; sfx.play(n); } };
   // Smooth mode (16 Dec, Tom: "buttery smooth"): a column follows its newest card when the page lays itself out anyway,
   // instead of measuring the wall again straight after each batch lands (a second full layout per batch on the onn).
-  const ro = lite && typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => { const st = e.target, over = st.offsetHeight - st.parentElement.clientHeight; st.style.transform = over > 0 ? `translateY(${-over - 6}px)` : ''; })) : null;
+  const ro = lite && typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => { const st = e.target, over = st.offsetHeight - st.parentElement.clientHeight; st.style.transform = slideTo(st, over); })) : null;
   if (ro) el.querySelectorAll('.wwstack').forEach(st => ro.observe(st));
-  const me = { key, el, n: 0, timers: [], ro };
+  // One measuring pass before the first card: a hidden card with the column's longest word says how much its text must shrink.
+  const fit = () => { if (!el.isConnected) return; const vps = [...el.querySelectorAll('.wwvp')], ghosts = vps.map((vp, i) => { vp.parentElement.style.removeProperty('--fit'); const d = wallCard({ w: longest(cols[i]) }, true); d.classList.add('wwghost'); vp.append(d); return d.querySelector('.w'); });
+    const k = ghosts.map(w => (w.scrollWidth > w.clientWidth ? (w.clientWidth / w.scrollWidth) * 0.96 : 1)); ghosts.forEach((w, i) => { w.parentElement.remove(); vps[i].parentElement.style.setProperty('--fit', k[i].toFixed(3)); }); };
+  globalThis.addEventListener?.('resize', fit);
+  const me = { key, el, n: 0, timers: [], ro, fit };
   // A wall that has left the screen (the end of "Show me a round") goes quiet (Tom, 10 Dec: popping after the demo).
   const at = (ms, fn) => me.timers.push(setTimeout(() => { if (wall !== me) return; if (me.el.isConnected) me.seen = true; else if (me.seen) return stopWall(); fn(); }, ms));
   const nf = () => document.getElementById('wsnf');
   let t = 1400;
-  at(150, () => el.classList.add('on'));
+  at(150, () => { fit(); el.classList.add('on'); });
   // Smooth mode (Tom, 16 Dec, after the onn 4K Pro froze about once a card): cards of the same column land together, a
   // batch every second or so, instead of one by one. Same total time, so the phones' own ticks still line up.
   let plan = wallPlan(v.wall);

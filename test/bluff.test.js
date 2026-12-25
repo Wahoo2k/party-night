@@ -129,4 +129,6 @@ console.log('ok no double down');
   const s2 = G.setup(ps.slice(0, 3), Math.random, null, { short: true }); assert.ok(s2.facts.length >= 3);
 }
 console.log('ok last call');
+// 25 Dec (Tom's flag): every fact has a line of background for after its answer, short enough to read off the TV.
+for (const f of FACTS) assert.ok(f.note && f.note.length >= 15 && f.note.length <= 130, `background for: ${f.q}`);
 process.exit(fails ? 1 : 0);

@@ -8392,3 +8392,18 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - What a bot can't do: mime, talk or guess out loud. In Picture Charades and Name Jar a bot's turn runs by itself with nobody acting.
 - Checked: unit tests; test/botseat-e2e.mjs (customer TV and admin TV, all 63 games on the menu); each of the 16 other games played to the end
   in code with one silent person and bots, at a small and a large room. Not checked: a real TV, a real phone.
+
+## 25 Dec: Tom's flags 212-218, and the words cut off in Tile Trail's results
+- Tile Trail's result columns cut long words short ("NOT…") on an iPad. Columns are now as wide as their longest word needs, the type
+  shrinks to fit (`--fit`, measured on a hidden card), and a full column slides to the top of a card, never half of one (js/games/grid.js).
+- Double tap zoomed the page on iPhone (212): `touch-action:manipulation` everywhere by default; a game's own touch rules still win.
+- Nice Try, background after the answer (213): every fact has a `note` in bluff-facts.js, on the TV and the phone, on screen only (no clip).
+  The truth stays up 3.2 s longer to read it. A new fact needs a note (test/bluff.test.js). Written from general knowledge, not looked up one by one.
+- The winner is bigger on the podium, and bigger again while they strike a pose, in every game (214; css/app.css).
+- Trivia Board: 13 little kids' categories (`LITTLE`) stay off Standard boards; Easy, Mixed and Kids still have them (215, 217). An answer
+  spelled the way it sounds counts (216: Hanukkah); "Diffraction" is still not Refraction.
+- Trivia Board, on the spot (218, Tom's pick): a miss moves half the card from the player to the caller, never below zero. The list shows what each
+  player could pay. "That should count" gives it back, and now pays a double card in full.
+- test/trivia.test.js ended early, so its last block (two Everybody cards) never ran; it does now.
+- Checked: unit tests; grid, bluff and trivia browser tests; Tile Trail at 1180x720 and 960x540; phone pictures at 390x844 (Nice Try) and 375x667
+  (on the spot). Not checked: a real iPhone, iPad or TV, or any sound.

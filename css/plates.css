@@ -860,6 +860,7 @@ body.world.onstage[data-game=gold]:not(.phone) .stage .grpan{background:url(../a
 /* Tile Trail: sandstone tiles in a carved floor */
 body.world.onstage[data-game=grid]:not(.phone){--board:url(../art/grid/ruin.webp?v=2)}
 body.world.onstage[data-game=grid]:not(.phone) .stage .panel{padding:84px 110px 74px!important;border-radius:6px!important}
+body.world.onstage[data-game=grid]:not(.phone) .stage .panel.wsw{padding-left:80px!important;padding-right:80px!important}
 body.world.onstage[data-game=grid]:not(.phone) .stage .wsgrid:not(.hide) i,body.world.onstage[data-game=grid]:not(.phone) .stage .wwgrid i{border-radius:14%!important;background:url(../art/grid/stonetile.webp?v=2) center/100% 100% no-repeat!important;color:#3a2f14!important;box-shadow:0 6px 10px #0008!important;text-shadow:0 1px 0 #fff8}
 body.world.onstage[data-game=grid]:not(.phone) .stage .wsgrid.hide i{border-radius:14%!important;background:linear-gradient(#2a261899,#2a261899),url(../art/grid/stonetile.webp?v=2) center/100% 100% no-repeat!important;color:#f3e6bd!important;box-shadow:0 6px 10px #0008!important}
 body.world.onstage[data-game=grid]:not(.phone) .stage .wsgrid:not(.hide) i.lit,body.world.onstage[data-game=grid]:not(.phone) .stage .wwgrid i.lit{background:linear-gradient(#ffc400a6,#ffc400a6),url(../art/grid/stonetile.webp?v=2) center/100% 100% no-repeat!important;box-shadow:0 0 0 4px #ffe58a,0 0 26px #ffcf3ab0!important}

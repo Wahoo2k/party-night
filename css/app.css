@@ -5086,7 +5086,7 @@ body.hubmode #backdrop{display:none}
 /* Tile Trail: the Word Wall after each grid (5 Dec, Tom's flag 121). Only moves and fades; columns roll only outside Smooth mode. */
 .panel.wsw{padding-bottom:14px}.panel.wsw .cat b{color:#ffd60a}
 .wwall{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,calc(1.8*var(--vw,1vw)),28px);height:calc(62*var(--vh,1vh));margin:4px 0 12px}
-.wwside{display:grid;gap:10px;align-content:start;width:min(calc(22*var(--vw,1vw)),calc(36*var(--vh,1vh)))}
+.wwside{display:grid;gap:10px;align-content:start;width:min(calc(19*var(--vw,1vw)),calc(34*var(--vh,1vh)))}
 .wwgrid{width:100%;gap:6px}.wwgrid i{font-size:calc(10.8*var(--vw,1vw)/var(--n,4));border-radius:10px;box-shadow:0 4px 0 #c9b98a;transition:background .15s,transform .15s}
 .wwgrid i.lit{animation:none;background:#ffd60a;transform:scale(1.06)}.wwgrid i.miss{animation:none;background:#ff8a7a;transform:scale(1.06)}
 .wwchips{display:grid;gap:5px;max-height:calc(24*var(--vh,1vh));overflow:hidden;padding:5px;margin:-5px}   /* room for the ring and bump of a scoring chip, which the hidden overflow cut off (Tom, 10 Dec) */.wwall.many .wwchips{grid-template-columns:1fr 1fr}.wwall.many .wwchip{font-size:clamp(12px,calc(1.2*var(--vw,1vw)),22px);padding:3px 8px 3px 4px;gap:5px}.wwall.many .wwchip .sfmini{display:none}
@@ -5099,19 +5099,20 @@ body.hubmode #backdrop{display:none}
 .wwcol{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0}
 .wwcol h3{margin:0;text-align:center;font:900 clamp(16px,calc(1.8*var(--vw,1vw)),30px)/1.1 Rubik,Outfit,sans-serif;color:#fff;text-shadow:0 3px 0 #1b1147;padding:5px 0;border-radius:10px;background:#1b114755}
 .wwcol h3 small{display:block;font:700 clamp(10px,calc(1*var(--vw,1vw)),17px)/1 Outfit,sans-serif;color:#ffd60a;text-shadow:none}
-.wwvp{position:relative;overflow:hidden;border-radius:12px;background:#12203c40;-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}
-.wwstack{display:grid;gap:6px;padding:10px 7px 6px 6px;transition:transform .5s ease}
+.wwvp{position:relative;overflow:hidden;border-radius:12px;background:#12203c40;-webkit-mask:linear-gradient(#000 96%,transparent);mask:linear-gradient(#000 96%,transparent)}
+.wwstack{position:relative;display:grid;gap:6px;padding:8px 7px 6px 4px;transition:transform .5s ease}
 .wwstack.roll{transition:none;animation:wwroll var(--t) ease-in-out 1s 2 alternate}   /* down and back up once, then still: an endless roll kept six masked columns redrawing every frame (frame-rate log, 10 Dec) */@keyframes wwroll{from{transform:translateY(0)}to{transform:translateY(var(--d))}}
-.wwc{position:relative;padding:5px 9px 6px;border-radius:10px;background:#fffbe6;color:#1b1147;box-shadow:0 4px 0 #c9b98a;animation:wwland .42s cubic-bezier(.2,1.5,.4,1) both}
+.wwc{position:relative;padding:4px 7px 5px;border-radius:10px;background:#fffbe6;color:#1b1147;box-shadow:0 4px 0 #c9b98a;animation:wwland .42s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes wwland{from{opacity:0;transform:translateY(-60px) scale(.55) rotate(-6deg)}to{opacity:1;transform:none}}
 .wwc.wwbig{animation:wwbig .6s cubic-bezier(.2,1.6,.4,1) both}@keyframes wwbig{0%{opacity:0;transform:scale(2.2) rotate(-4deg)}60%{opacity:1}100%{transform:none}}
 .wwc.set{animation:none}
-.wwc .w{display:block;font:800 clamp(13px,calc(1.6*var(--vw,1vw)),28px)/1.1 Outfit,sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wwc.wwlong .w{font-size:clamp(12px,calc(1.45*var(--vw,1vw)),25px)}
+.wwc .w{display:block;font:800 calc(clamp(13px,calc(1.9*var(--vw,1vw)),32px)*var(--fit,1))/1.15 Outfit,sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden}.wwc.wwghost{position:absolute;left:6px;right:7px;top:0;visibility:hidden;animation:none}   /* --fit: js/games/grid.js sizes each column's words to its width, so none is cut short */
 .wwc .f{display:flex;flex-wrap:wrap;row-gap:2px;align-items:center;gap:3px;margin-top:3px;min-height:clamp(20px,calc(2*var(--vw,1vw)),36px);min-width:0}
-.wwc .f .sfmini{width:clamp(20px,calc(2*var(--vw,1vw)),36px)}.wwc .f .wwall-who{font:800 clamp(11px,calc(1.15*var(--vw,1vw)),20px)/1 Outfit,sans-serif;margin-right:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9ch}.wwc .f em{font:800 12px Outfit,sans-serif;font-style:normal;color:#5b4f8c}
+.wwc .f .sfmini{width:clamp(20px,calc(2*var(--vw,1vw)),36px)}.wwc .f .wwall-who{font:800 clamp(11px,calc(1.15*var(--vw,1vw)),20px)/1 Outfit,sans-serif;margin-right:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.wwall-who u{text-decoration:none}.wwall:not(.slim) .wwall-who u+u,.wwall.slim .wwall-who u:first-child{display:none}.wwall.slim .wwc .p{letter-spacing:-.02em}.wwall.slim .wwcol h3 small{font-size:clamp(9px,calc(.85*var(--vw,1vw)),15px);white-space:nowrap}.wwall.slim .wwc .f .sfmini+.wwall-who{display:none}   /* narrow columns: the finder's face, the name is on the scores beside it */.wwc .f em{font:800 12px Outfit,sans-serif;font-style:normal;color:#5b4f8c}
 .wwc .p{margin-left:auto;font:800 clamp(10px,calc(1*var(--vw,1vw)),17px)/1 Outfit,sans-serif;color:#5b4f8c;white-space:nowrap}
 .wwc.wwonly{background:linear-gradient(#ffe46b,#ffd60a);box-shadow:0 4px 0 #b8960a,0 0 16px #ffd60a88}.wwc.wwonly .p{color:#1b1147}
 .wwc.wwonly::after{content:"\00D7 2";position:absolute;right:-5px;top:-7px;padding:1px 6px;border-radius:8px;background:#FF5A4E;color:#fff;font:900 clamp(10px,calc(.9*var(--vw,1vw)),15px)/1.4 Rubik,Outfit,sans-serif;transform:rotate(8deg)}
+.wwall.slim .wwc .f .sfmini{width:clamp(16px,calc(1.55*var(--vw,1vw)),28px)}.wwall.slim .wwc.wwonly::after{right:auto;left:-6px;top:auto;bottom:-5px}.wwall .wwc .sfmini{animation:none!important}   /* the badge and a cheering face used to cover the word's letters */
 .wwc.wwms{background:transparent;color:#fff;box-shadow:none;border:2px dashed #fff9;animation:fadein .35s both}.wwc.wwms.set{animation:none}.wwc.wwms .p{color:#fffc}
 .wwspot{position:absolute;inset:-8px;z-index:3;display:grid;place-items:center;border-radius:16px;background:radial-gradient(ellipse at 62% 50%,#14123Acc,#14123Aee 70%);opacity:0;pointer-events:none;transition:opacity .35s}
 .wwall.spotting .wwspot{opacity:1}.wwall.spotting .wwside{position:relative;z-index:4}.wwall.spotting .wwchips{opacity:.25}
@@ -7258,3 +7259,18 @@ body .stage .ldseat .ldgot{font-size:clamp(20px,calc(1.8*var(--vw,1vw)),32px);to
 .mtwo{display:grid;gap:10px;justify-items:center}.mtwo .mscale{width:100%}
 .wwc.ww3::after{content:"\00D7 3"}
 .ltfoot .ltstar{font-size:36px;font-weight:800;color:#ffd166}
+
+/* ---------- 25 Dec, Tom's flags ---------- */
+/* No zoom from a double tap (flag 212: Nice Try on an iPhone). Pinching still zooms; pads that set their own rule keep it. */
+:where(html,body,body *){touch-action:manipulation}
+/* Nice Try: the background line under the truth, on the TV and the phone (flag 213) */
+.ybspot .yspnote{max-width:26em;margin:12px auto 0;font:600 clamp(18px,calc(1.9*var(--vw,1vw)),32px)/1.3 Outfit,sans-serif;color:#2b2118;text-wrap:balance;animation:fadein .4s calc(var(--stamp) + .8s) both}
+.lastcall .lcnote{width:fit-content;max-width:30em;margin:8px auto 10px;padding:8px 18px;border-radius:14px;background:#0b0b1ed9;color:#fff;font:600 clamp(18px,calc(1.8*var(--vw,1vw)),28px)/1.3 Outfit,sans-serif;text-wrap:balance}
+body.phone .fnote{margin:2px 0 8px;font-size:15px;line-height:1.35;opacity:.92}
+/* The winner's victory pose, big enough to see from the couch (flag 214): the champion stands taller from the start, and picking
+   a pose steps them forward over the heading, props and all. Width, not scale: the poses use transform for their moves. */
+.ceremony.podscene.first .cpod.c1 i{width:calc(290*var(--u));font-size:calc(170*var(--u));transition:width .5s cubic-bezier(.2,1.4,.4,1)}
+.ceremony.podscene.first .cpod.c1:has(i[class*=pose-]){z-index:5}
+.ceremony.podscene.first .cpod.c1 i[class*=pose-]{width:calc(430*var(--u));font-size:calc(250*var(--u))}
+.ceremony.podscene:has(.c1 i[class*=pose-]) h2{opacity:0;transition:opacity .3s}
+.ceremony.placescene.first .cpod.r1 i[class*=pose-]{width:clamp(110px,calc(15*var(--vw,1vw)),230px)}

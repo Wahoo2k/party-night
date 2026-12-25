@@ -136,7 +136,6 @@ console.log('trivia beats ok');
   while (f.phase === 'finalReveal' && steps < 20) { G.hostAct(f, 'next', 10 + steps); steps++; if (f.phase === 'finalReveal') { const v = G.tvView(f, 10 + steps); assert.equal(G.callouts(v), null); assert.equal(v.finalNew, 2); assert.equal(v.finalRows.length, 8); } }
   assert.ok(steps <= 5, `8 rows in ${steps} steps`); assert.equal(G.finalPer(6), 1); assert.equal(G.finalPer(7), 2);
 }
-process.exit(fails ? 1 : 0);
 
 // 9 Dec (Tom): two Everybody cards a board, in different categories, never on the cheapest row or the double card.
 {
@@ -151,3 +150,36 @@ process.exit(fails ? 1 : 0);
   const g = G.setup(two, Math.random); g.every = { c: 0, r: 2 }; g.every2 = { c: 1, r: 3 }; g.bonus = { c: 2, r: 0 };
   G.act(g, g.picker, { type: 'pick', c: 1, r: 3 }, 0); assert.equal(g.phase, 'every', 'the second card plays as an Everybody card');
 }
+
+// 25 Dec (Tom's flags): a word spelled the way it sounds is right, a different word is not.
+for (const t of ['Hannukah', 'Hanukah', 'Hannakah', 'Chanuka', 'Hanuka', 'Hannuka']) assert.ok(G.isRight(t, ['Hanukkah', 'Chanukah']), `${t} is Hanukkah`);
+for (const t of ['Halloween', 'Kwanzaa']) assert.ok(!G.isRight(t, ['Hanukkah', 'Chanukah']), `${t} is not Hanukkah`);
+assert.ok(G.isRight('Cincinatti', ['Cincinnati'])); assert.ok(!G.isRight('Diffraction', ['Refraction'])); assert.ok(!G.isRight('Slovakia', ['Slovenia']));
+
+// 25 Dec (Tom: "these questions have been very easy"): the little kids' categories stay off a Standard board, not off an Easy one.
+{
+  const two = [{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }], names = new Set(CATEGORIES.map(c => c.name));
+  for (const n of G.LITTLE) assert.ok(names.has(n), `${n} is a category`);
+  let easy = 0;
+  for (let i = 0; i < 300; i++) {
+    for (const c of G.setup(two, Math.random).cats) assert.ok(!G.LITTLE.has(CATEGORIES[c].name), `${CATEGORIES[c].name} on a Standard board`);
+    easy += G.setup(two, Math.random, null, { level: 'easy' }).cats.some(c => G.LITTLE.has(CATEGORIES[c].name));
+  }
+  assert.ok(easy > 0, 'an Easy board still has them');
+}
+// 25 Dec (Tom's pick): a miss on the spot moves half the card from the player to the caller, never below zero; the room can undo it.
+{
+  const three = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
+  for (const has of [1000, 30, 0]) {
+    const s = G.setup(three, Math.random); s.cur = { c: 0, r: 2 }; s.bonus = { c: 1, r: 0 }; s.phase = 'buzz'; s.locked = []; s.deadline = 9e9; s.scores = { a: 100, b: has, c: 0 };
+    const val = G.phoneView(s, 'a').value, pay = Math.min(val / 2, has);
+    assert.equal(G.phoneView(s, 'a').targets.find(t => t.pid === 'b').pays, pay);
+    G.act(s, 'a', { type: 'spot', target: 'b' }, 0); assert.equal(G.tvView(s, 0).stake, pay);
+    s.locked = ['a', 'c'];   // nobody else left, so the card turns over
+    G.act(s, 'b', { type: 'answer', text: 'zzzz' }, 1);
+    assert.equal(s.phase, 'reveal'); assert.deepEqual(s.scores, { a: 100 + pay, b: has - pay, c: 0 });
+    if (pay) assert.match(G.phoneView(s, 'b').spotLine, /You paid A/);
+    G.hostAct(s, 'overrule', 2); assert.deepEqual(s.scores, { a: 100, b: has + val, c: 0 }, 'counted by the room');
+  }
+}
+process.exit(fails ? 1 : 0);
