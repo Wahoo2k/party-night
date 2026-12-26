@@ -150,11 +150,11 @@ function pump() {
   const done = () => { if (current === item) { current = null; tap.duck?.(false); setTimeout(pump, LINE_GAP); } };
   if (item.clips) {
     // One clip per sentence, played back to back.
-    let i = 0;
+    item.i = 0;
     const next = () => {
       if (current !== item) return;
-      if (i >= item.clips.length) { caption(''); return done(); }
-      const c = item.clips[i++]; caption(c.text);
+      if (item.i >= item.clips.length) { caption(''); return done(); }
+      const c = item.clips[item.i++]; caption(c.text);
       const a = (item.audio = tap.clip?.(c.src) || new Audio(c.src));   // through the sound engine when it runs (sfx.js)
       a.volume = volOf('voice');
       if (voiceRate !== 1) { a.preservesPitch = false; a.playbackRate = voiceRate; }
@@ -162,7 +162,7 @@ function pump() {
       // One way on from each clip: a clip that both errors and fails to play used to move on twice, starting two
       // sentences at once (Tom, 3 Dec: "the announcer talked over himself").
       let moved = false; const on = gap => { if (moved) return; moved = true; setTimeout(next, gap); };
-      a.onended = () => on(i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = () => on(0);
+      a.onended = () => on(item.i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = () => on(0);
       a.play().catch(() => on(0));
     };
     return next();
@@ -185,13 +185,20 @@ export function say(text, force, low, keep) {
   const item = { text: String(text), clips, low: !!low, at: Date.now(), keep: !!keep };
   if (low) { if (queue.length < 2) queue.push(item); }
   else {
-    queue.length = 0;
+    queue.splice(0, queue.length, ...queue.filter(q => q.keep));   // a game's opener that is still waiting is not lost
     // A kept line (a game's opener) finishes first, up to 14 s after it started (the longest rules openers run about 14 s); the new line waits behind it.
     if (current && current.keep && Date.now() - current.at < 14000) { queue.push(item); return; }
     if (current && !current.low) stopCurrent();
     queue.push(item);
   }
   pump();
+}
+// Lets the narrator finish the sentence he is in, drops the rest of that line, and makes the next line wait for him
+// (Tom, 25 Dec, Hue Knew?: Start pressed during the ready screen's line cut him off mid-word and he began again).
+export function endSentence() {
+  queue.length = 0;
+  if (!current || current.low) return;
+  current.clips.length = Math.min(current.clips.length, current.i); current.keep = true; current.at = Date.now();
 }
 // Stops the narrator mid-sentence (skipping a walkthrough).
 export function hushVoice() { queue.length = 0; if (current) stopCurrent(); }

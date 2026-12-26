@@ -267,15 +267,16 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
-  const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55, seen: Date.now(), touched: false };
-  if (v.clockK && mix.ck !== v.clockK) { mix.ck = v.clockK; mix.seen = Date.now(); }
+  const key = `r${v.r}|${v.kind}|${v.part}`; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55, seen: Date.now(), touched: false };
+  if (v.clockK && mix.ck !== v.clockK) { mix.ck = v.clockK; mix.seen = Date.now(); mix.sent = false; }   // more time on the clock: a color sent at the old end doesn't count as sent
   const iced = twFrozenLeft(v.tw) > 0;
+  const secs = () => Math.max(0, Math.ceil((v.matchMs - (Date.now() - mix.seen)) / 1000));   // drawn at once: the line used to appear a moment later and everything above it shrank to fit
   el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? `What color ${wasWere(v.part)} the` : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
     <div class="shmix"><div class="shswatch" id="shsw"></div>
       <div class="shwheel" id="shw"><i id="shdot"></i></div>
       <label>Light<input type="range" id="shl" min="5" max="95" value="${mix.l}"></label>
     </div>
-    <p class="shclock" id="shclock"></p><button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small shhint">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
+    <p class="shclock" id="shclock">${v.matchMs ? `⏱ ${secs()}s left` : ''}</p><button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small shhint">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
   // A color wheel and a light slider (review 19 Dec, Tom's pick: easier than three sliders for kids and grandparents).
   // Around the wheel is the color, from the middle out is how strong it is.
   const sw = el.querySelector('#shsw'), W = el.querySelector('#shw'), dot = el.querySelector('#shdot'), L = el.querySelector('#shl');
@@ -298,7 +299,8 @@ export function renderPhone(v, el, send) {
   // The TV keeps the color on the sliders as it changes (at most once a second, and when a slider is let go), so
   // running out of time scores that color instead of nothing.
   const draft = force => { const t = Date.now(); if (iced || mix.sent || (!force && t - (mix.drafted || 0) < 1000)) return; mix.drafted = t; send({ type: 'draft', h: mix.h, s: mix.s, l: mix.l }); };
-  L.oninput = () => { mix.touched = true; paint(); draft(false); }; L.onchange = () => draft(true); paint();
+  let sliding = false; L.onpointerdown = () => { sliding = true; };
+  L.oninput = () => { mix.touched = true; paint(); draft(false); }; L.onchange = () => { sliding = false; draft(true); }; paint();
   el.querySelector('#shgo').onclick = () => send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l });
   // Time left on the phone too (Tom's flag, 1 Dec: he didn't notice time running out). The last five seconds turn red
   // and buzz; a color you've started mixing is locked in for you just before time is up.
@@ -306,9 +308,12 @@ export function renderPhone(v, el, send) {
   const ck = el.querySelector('#shclock');
   if (ck && v.matchMs) shClock = setInterval(() => {
     if (!ck.isConnected) return clearInterval(shClock);
-    const left = v.matchMs - (Date.now() - mix.seen), sec = Math.max(0, Math.ceil(left / 1000));
+    if (document.body.classList.contains('paused') || el.classList.contains('listening')) return;   // the TV's clock is standing still
+    const left = v.matchMs - (Date.now() - mix.seen), sec = secs();
     ck.textContent = `⏱ ${sec}s left`; ck.classList.toggle('hurry', sec <= 5);
     if (sec <= 5 && sec >= 1 && ck.dataset.b !== String(sec)) { ck.dataset.b = sec; try { navigator.vibrate?.(30); } catch {} }
+    // Still moving at the very end: the TV keeps the newest color and counts it at zero, instead of locking the one passed on the way (25 Dec).
+    if (left < 1200 && (W.dataset.on || sliding)) return draft(true);
     if (left < 1200 && mix.touched && !mix.sent) { mix.sent = true; send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l }); }
   }, 250);
   twBind(el, send, () => renderPhone(v, el, send));

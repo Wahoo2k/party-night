@@ -193,7 +193,25 @@ function plates(id, wv) {
 const meFaceHtml = v => { const f = v._me?.[0]; if (!f) return '<span class="meface">🙂</span>'; const src = f[0] === '~' ? avatarUrl(+f.slice(1)) : v._me[2] && /^data:image|^https?:/.test(v._me[2]) ? v._me[2] : ''; return `<span class="meface" style="--pc:${esc(v._me[1] || '#232a5c')}">${src ? `<img alt="" src="${esc(src)}">` : esc(f)}</span>`; };
 let reportOpen = false, reportSent = false, joinTracked = false, gameNow = null;
 watchErrors('phone', () => gameNow);
-function render(v) { render0(v); afterRender(); }
+// A finger on a slider or a color wheel keeps it (Tom, 25 Dec, Hue Knew?: he dragged to yellow and the TV had green, and the
+// boxes changed size meanwhile). Another player locking in redrew the screen under the finger: the new wheel knew nothing of
+// the drag, so the color stopped where it was. The redraw now waits until the finger lifts, unless the step itself moves on.
+const DRAGS = 'input[type=range], .shwheel, [data-drag]';
+let dragEl = null, heldView = null, fitLate = false, drawnStep = '';
+const dragStep = v => [v.game, v.phase, v.round, v.r, v.n, v.i, v.k, v._paused, v._listen, v._revealWait, v.pick, v.tw?.frozenMs, v.tw?.frozenKey, v._gain?.id].join('|');
+const dragOn = () => (dragEl && !dragEl.isConnected ? (dragEl = null) : dragEl);
+function dragEnd() {
+  if (!dragEl) return; dragEl = null;
+  setTimeout(() => { if (dragOn()) return; const v = heldView; heldView = null; if (v) render(v); else if (fitLate) fitReach(); }, 0);
+}
+addEventListener('pointerdown', e => { const t = e.target.closest?.(DRAGS); if (t && !t.disabled && app.contains(t)) dragEl = t; }, true);
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerType !== 'touch') dragEnd(); }, true);
+for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (![...e.touches].some(t => dragEl?.contains(t.target))) dragEnd(); }, { capture: true, passive: true });
+function render(v) {
+  const step = v ? dragStep(v) : '';
+  if (dragOn() && step === drawnStep) { heldView = v; return; }
+  heldView = null; drawnStep = step; render0(v); afterRender();
+}
 function render0(v) {
   gameNow = v && typeof v.game === 'string' && known(v.game) ? v.game : gameNow;
   if (v) teamRoom(!!v._team);
@@ -863,6 +881,8 @@ function fitLobby(panel) {
 }
 function fitReach() {
   const panel = app.firstElementChild, inGame = document.body.classList.contains('ingame') && panel?.classList.contains('panel');
+  if (inGame && dragOn()) { fitLate = true; return; }   // nothing changes size under a finger that is dragging
+  fitLate = false;
   let gap = panel?.querySelector(':scope > .reachgap');
   if (!inGame) { gap?.remove(); fitLobby(panel); return; }
   document.body.classList.remove('inlobby');

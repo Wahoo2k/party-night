@@ -3692,7 +3692,11 @@ body.phone .survey.closed{padding:0;margin:8px 0 4px}
 .after.full .aftcards{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 /* Phones while the host explains the rules (js/play.js) */
 .listenbar{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#FFC83D;color:#14123A;font:800 16px Outfit,sans-serif;text-align:center;animation:pulse 1.6s infinite}
-.panel.listening .spinpad{opacity:.45;pointer-events:none}
+.panel.listening .spinpad,.panel.listening .shwheel{opacity:.45;pointer-events:none}
+/* Hue Knew? while the host explains: the whole mixer is already in place, faded, with no clock (25 Dec: it changed size when play began). */
+body.phone .panel.listening .shmix label input[type=range]{display:block!important;opacity:.45;pointer-events:none}
+body.phone .panel.listening #shgo{display:block!important;visibility:hidden}
+.panel.listening .shclock{visibility:hidden}
 /* The solve box on the TV keeps one size while the letters come in (Tom, 30 Nov: it kept resizing as they typed,
    and the TV rescaled the screen with it). Room for three lines of a long phrase. */
 .stage .solvebox{box-sizing:border-box;width:clamp(460px,calc(42*var(--vw,1vw)),760px);max-width:100%}

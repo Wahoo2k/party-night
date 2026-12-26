@@ -15,7 +15,7 @@ import { setVoiceRate, captions, vol, setVol } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
 import { startMeter, model } from './fpsmeter.js';
 import { HOLIDAY } from './season.js';
-import { esc, burnTick, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
+import { esc, burnTick, store, DEMO, newCode, say, sayLow, hushVoice, endSentence, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb, wideArt } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
@@ -3091,7 +3091,8 @@ function startGame(again) {
   // A room that skips the How-to (it has played this game before) gets one sentence of reminder instead.
   again = again || !!host.intro?.again;
   const explained = !!host.intro; titled = explained && !host.intro.demoOnly;
-  if (!explained && !again && REMIND[host.gameId] && host.settings.howto !== false && host.players.some(p => !p.bot)) say(REMIND[host.gameId]);
+  if (!explained && !again && REMIND[host.gameId] && host.settings.howto !== false && host.players.some(p => !p.bot)) say(REMIND[host.gameId], false, false, true);   // kept: the opener waits behind it instead of cutting it off
+  else endSentence();   // Start pressed while he was still talking on the ready screen
   host.intro = null;
   balanceTeams();
   host.paused = 0;

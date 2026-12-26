@@ -37,4 +37,28 @@ const n = await run(all, 'werewolf');
 ok(n.clips.length && n.clips.every(c => rows.find(r => c.endsWith(r.id + '.mp3'))?.voice === 'night'), 'night games use the night narrator clips');
 const z = await run([], 'potato');
 ok(z.clips.length === 0 && z.tts === 0, 'with nothing recorded the narrator is silent, never the browser voice: ' + JSON.stringify(z));
+// Start pressed while the host is still on the ready screen's line (Tom, 25 Dec, Hue Knew?): he finishes his sentence, drops
+// the rest of that line, and the game's welcome follows; no clip is ever stopped partway.
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+  await ctx.route('**/audio/manifest.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ have: all, sfx: [] }) }));
+  await ctx.addInitScript(() => {
+    window.__log = []; window.AudioContext = window.webkitAudioContext = undefined;
+    window.Audio = function (src) { let t = 0; const v = /\/voice\//.test(src), log = k => v && window.__log.push([k, src.match(/([^/]+)\.mp3/)?.[1]]); const a = { play() { log('play'); t = setTimeout(() => { t = 0; log('end'); a.onended?.(); }, 2600); return Promise.resolve(); }, pause() { if (t) log('cut'); clearTimeout(t); t = 0; } }; return a; };
+  });
+  const base = process.env.BASE || 'http://localhost:8765/';
+  const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(e.message));
+  await tv.goto(base + 'tv.html?local=1&intro=1'); await tv.waitForSelector('.gcard');
+  await tv.click('[data-host=addbot]'); await tv.click('[data-host=addbot]');
+  const code = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).code);
+  const p = await ctx.newPage(); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', 'Ann'); await p.click('#join'); await p.waitForSelector("text=You're in");
+  await tv.bringToFront(); await pickGame(tv, 'shade'); await tv.click('[data-host=start]');
+  const said = async () => (await tv.evaluate(() => window.__log)).map(([k, id]) => [k, rows.find(r => r.id === id)?.text]);
+  await tv.waitForFunction(() => window.__log.length && document.querySelector('.intro'), null, { timeout: 20000 });
+  await tv.waitForTimeout(300); await tv.click('.intro [data-host=start]'); await tv.waitForTimeout(16000);
+  const log = await said(), played = log.filter(x => x[0] === 'play').map(x => x[1]);
+  ok(!log.some(x => x[0] === 'cut'), 'the host is cut off mid-sentence at the start: ' + JSON.stringify(log));
+  ok(played[0] === 'Mix the color as close as you can.' && /^Welcome to Hue Knew/.test(played[1]) && played.length >= 4, 'his sentence, then the whole welcome: ' + JSON.stringify(played));
+  await ctx.close();
+}
 console.log(errors.length ? 'FAIL\n' + errors.join('\n') : 'ok voice-e2e ' + JSON.stringify(texts)); await b.close(); process.exit(errors.length ? 1 : 0);

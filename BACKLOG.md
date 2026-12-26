@@ -8512,3 +8512,15 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Control Room has no bots for customers (`noBots`), so it needs two people. It is on the attorney watch-list only (doc 36, 18 Dec).
 - Checked: unit tests, the shop browser test, whole games as a customer's TV (Control Room with 2 and 10, Picture Charades with 5), the website pages
   and the video in a browser. Not checked: a real phone or TV today, or sound.
+
+## 25 Dec: Hue Knew?, the cut-off welcome, the yellow that turned green, and boxes changing size (Tom)
+- Host cut off at the start, in every game: Start pressed while he was still reading the ready screen's line stopped him mid-word and the welcome began.
+  He now finishes that sentence, drops the rest of the line, and the welcome follows (`endSentence` in js/ui.js). The one-line reminder is kept whole too,
+  and a waiting welcome can't be dropped by another line.
+- Yellow turned green: another player locking in redrew the phone under the finger; the new wheel did not know about the drag, so the color stopped where
+  it was. The same redraw left the clock line empty for a moment, so the boxes changed size. js/play.js now holds a redraw and any refit while a finger is
+  on a slider or color wheel (`DRAGS`; also Somewhere Between's pin), unless the step moves on. The clock line is drawn at once.
+- At the end of the clock a color still being moved is no longer locked in a second early; the TV counts the newest one. Paused: the phone's clock waits.
+- While the host explains, the mixer is faded in place with no clock.
+- Checked: unit tests; new test/shade-drag-e2e.mjs (fails on the old code) at 375x667, 390x780 and 430x932, mouse and touch; voice, intro, shade and meld
+  browser tests; phone pictures. Not checked: a real iPhone, or the sound by ear.
