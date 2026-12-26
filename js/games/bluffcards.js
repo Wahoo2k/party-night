@@ -244,7 +244,7 @@ export function renderTV(v, el) {
   const seat = p => {
     const f = v.phase === 'reveal' ? freeOf(p.name) : null, k = v.phase === 'reveal' ? stepOf(p.name) : -1, st = k >= 0 ? v.steps[k] : null;
     // The claim is what the room argues about, so it stands in the seat in words (24 Dec: a 1 in the corner before).
-    if (v.phase === 'call' && p.played) return `<div class="ldseat claims ${p.count <= 1 ? 'low' : ''}"><i class="ldsface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><div class="ldclaim"><small>says</small>${p.played} ${esc(p.played === 1 && v.one ? v.one : v.rank)}</div><span>${p.count} left in hand</span><span class="ldcalls">${p.calls ? `🚨 ${p.calls} call${p.calls === 1 ? '' : 's'} left` : 'no calls left'}</span></div>`;
+    if (v.phase === 'call' && p.played) return `<div class="ldseat claims ${p.count <= 1 ? 'low' : ''}"><i class="ldsface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><div class="ldclaim"><small>says</small>${p.played} ${esc(p.played === 1 && v.one ? v.one : v.rank)}</div><span>${p.count} left in hand</span><span class="ldcalls">${tokens(p.calls)}</span></div>`;
     const stack = v.phase === 'play' && p.played ? '<div class="ldstack ready">✓</div>'
       : st ? `<div class="ldgot ${st.lied ? 'lie' : 'true'}" style="animation-delay:${1200 + (k + 1) * TIMES.step - 150 - ago}ms">${st.lied ? 'Caught!' : 'Honest'}</div>`
       : f ? `<div class="ldgot ${f.lied ? 'lie' : 'true'}" style="animation-delay:${tailAt - ago}ms">${f.lied ? 'Got away!' : 'Honest'}</div>` : '';
@@ -252,8 +252,8 @@ export function renderTV(v, el) {
   };
   const rankCard = `<div class="ldrank"><small>Round ${v.n} of ${v.of}</small><b>${esc(v.rank)}</b></div>`;
   let mid = '', foot = '';
-  if (v.phase === 'play') { mid = `${rankCard}<p class="ldsay">Everyone at once: put down 1 to ${MAX_PLAY} cards and say they're all <b>${esc(v.rank)}</b>. The joker is wild. <span class="clock">${v.left}</span></p>`; foot = '<button class="btn ghost" data-host="next">Time\'s up</button>'; }
-  if (v.phase === 'call') { mid = `${rankCard}<p class="ldsay"><b class="lose">Who's lying?</b> Call one player on your phone, or trust them all. ${CALLS} calls each for the whole game. <span class="clock">${v.left}</span></p><p class="muted">Catch a liar: +${CATCH_PTS}. Call an honest player: −${WRONG_PTS}.</p>`; foot = '<button class="btn ghost" data-host="next">Reveal now</button>'; }
+  if (v.phase === 'play') { mid = `${rankCard}<p class="ldsay">Everyone at once: put down 1 to ${MAX_PLAY} cards and say they're all <b>${esc(v.rank)}</b>. The joker is wild. <span class="clock">${v.left}</span></p>${v.n === 1 ? `<p class="ldlimit">🚨 Then call out a liar, but <b>you only get ${CALLS} calls</b> for the whole game</p>` : ''}`; foot = '<button class="btn ghost" data-host="next">Time\'s up</button>'; }
+  if (v.phase === 'call') { mid = `${rankCard}<p class="ldsay"><b class="lose">Who's lying?</b> Call one player on your phone, or trust them all. <span class="clock">${v.left}</span></p><p class="ldlimit">🚨 <b>Only ${CALLS} calls each</b> for the whole game</p><p class="muted">Catch a liar: +${CATCH_PTS}. Call an honest player: −${WRONG_PTS}.</p>`; foot = '<button class="btn ghost" data-host="next">Reveal now</button>'; }
   if (v.phase === 'reveal') {
     lmoments(v);
     mid = `${rankCard}<p class="ldsay">${v.steps.length ? `${v.steps.length} player${v.steps.length === 1 ? '' : 's'} called…` : 'Nobody called anyone!'}</p>${v.out.length ? `<p class="win" style="animation:fadein .4s ${tailAt + 400 - ago}ms both">${v.out.map(esc).join(' & ')} ${v.out.length === 1 ? 'is' : 'are'} out of cards! +${OUT_PTS}</p>` : ''}`;
@@ -267,19 +267,21 @@ export function renderTV(v, el) {
 
 // ---------- phone ----------
 let sel = { key: '', ids: [] };
+// The calls left for the whole game as three tokens, spent ones crossed out (Tom, 26 Dec: he didn't know they were limited).
+const tokens = n => `<i class="bctok" aria-hidden="true">${Array.from({ length: CALLS }, (_, i) => `<b class="${i < n ? '' : 'bcx'}">🚨</b>`).join('')}</i>`;
 const rw = (v, n) => (n === 1 && v.one ? v.one : v.rankWord);   // "1 Ace", "2 Aces" (an older TV sends no v.one)
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const key = v.n + v.phase; if (sel.key !== key) sel = { key, ids: [] };
   const hand = clickable => `<div class="pcrow bchand">${v.hand.map(c => cardFace(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${(c.r === v.rank || c.joker) && clickable ? 'match' : ''}`, clickable ? `data-id="${c.id}"` : '')).join('')}</div>`;
-  const top = `<p class="muted">Round ${v.n} of ${v.of} · ${v.hand.length} card${v.hand.length === 1 ? '' : 's'} · ${v.score.toLocaleString()} pts</p>`;
+  const top = `<p class="muted">Round ${v.n} of ${v.of} · ${v.hand.length} card${v.hand.length === 1 ? '' : 's'} · ${v.score.toLocaleString()} pts</p>${v.callsLeft === undefined ? '' : `<p class="bcleft">${tokens(v.callsLeft)} ${v.callsLeft ? `${v.callsLeft} of ${CALLS} calls left this game` : 'No calls left this game'}</p>`}`;
   let h = top;
   // One line for every hand (8 Dec: "You have none. Time to bluff!" told anyone glancing at the phone who was bluffing).
   if (v.phase === 'play' && !v.played) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1 to ${MAX_PLAY} cards. Real ones and the joker glow. None glowing? Bluff!</p>${hand(true)}<button class="btn bcgo" id="go" disabled>Tap cards to choose</button>`;
   else if (v.phase === 'play') h += `<h2>${v.played} down as ${esc(rw(v, v.played))} 🔒</h2><p class="say">Keep a straight face.</p>${hand(false)}`;
-  else if (v.phase === 'call' && v.called === null) h += `<h2>Who's lying?</h2><p class="muted"><b class="bccalls">🚨 ${v.callsLeft === 1 ? 'Your last call' : `${v.callsLeft} calls left`} this game.</b> Catch a liar: +${CATCH_PTS}. Call an honest player: −${WRONG_PTS}.</p><div class="opts bcopts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}"><span class="bcsir">🚨 </span>${esc(o.name)} says <b>${o.n} ${esc(rw(v, o.n))}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone</button></div>${hand(false)}`;
-  else if (v.phase === 'call') h += `<h2>${v.calledName ? `You called ${esc(v.calledName)}` : v.callsLeft ? 'You trust everyone' : 'No calls left'}</h2><p class="say">${v.callsLeft ? `${v.callsLeft} call${v.callsLeft === 1 ? '' : 's'} left this game.` : v.calledName ? 'That was your last call.' : 'You have used all three, so you trust everyone from here.'}</p>${hand(false)}`;
+  else if (v.phase === 'call' && v.called === null) h += `<h2>Who's lying?</h2><p class="muted"><b class="bccalls">${v.callsLeft === 1 ? 'This is your last call.' : `Calling someone uses up 1 of your ${v.callsLeft}.`}</b> Catch a liar: +${CATCH_PTS}. Call an honest player: −${WRONG_PTS}.</p><div class="opts bcopts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}"><span class="bcsir">🚨 </span>${esc(o.name)} says <b>${o.n} ${esc(rw(v, o.n))}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone <small>saves your calls</small></button></div>${hand(false)}`;
+  else if (v.phase === 'call') h += `<h2>${v.calledName ? `You called ${esc(v.calledName)}` : v.callsLeft ? 'You trust everyone' : 'No calls left'}</h2><p class="say">${v.callsLeft ? (v.calledName ? 'That used one of your calls.' : 'You kept your calls.') : v.calledName ? 'That was your last call.' : 'You have used all three, so you trust everyone from here.'}</p>${hand(false)}`;
   else if (v.phase === 'reveal' && !v.settled) h += `<h2>Watch the TV…</h2>${hand(false)}`;
   else if (v.phase === 'reveal') {
     const lines = [v.caught ? `Caught! You took back ${v.took} card${v.took === 1 ? '' : 's'}.` : v.wrongly ? 'Called, but you were honest!' : '', v.got ? `You caught ${v.got === 1 ? 'a liar' : v.got + ' liars'}! +${v.got * CATCH_PTS}` : '', v.missed ? `Wrong call: −${WRONG_PTS}.` : '', v.out ? `Out of cards! +${OUT_PTS}` : ''].filter(Boolean);

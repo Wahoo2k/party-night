@@ -32,7 +32,7 @@ for (let i = 0; i < 400; i++) {
   if (s.phase === 'clues' && s.turn > 4 && !shotBoard) { await tv.screenshot({ path: 'test/i-tv-clues.png' }); shotBoard = true; }
   if (s.phase === 'discuss') { await tv.screenshot({ path: 'test/i-tv-discuss.png' }); await me.screenshot({ path: 'test/i-discuss.png' }); await tv.click('[data-host=next]'); }
   if (s.phase === 'vote') { const o = await me.$('[data-vote]'); if (o && !(await me.$('.opt.on'))) await o.click(); }
-  if (s.phase === 'guess' && await me.$('[data-six]')) { await me.screenshot({ path: 'test/i-six.png' }); await me.click('[data-six]'); }
+  if (s.phase === 'guess' && await me.$('#gf button:not([disabled])')) { await me.screenshot({ path: 'test/i-guess.png' }); await me.fill('#guess', s.word); await me.click('#gf .btn'); }
   await tv.waitForTimeout(800);
 }
 await tv.waitForTimeout(3500);

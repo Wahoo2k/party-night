@@ -204,13 +204,37 @@ Object.assign(WORDS, NEWCATS);
 const wordsIn = c => Object.keys(WORDS[c] || {});
 
 export const TIMES = { clue: 45000, discuss: 60000, guess: 30000, reveal: 4000 };
-export const PTS = { escaped: 3, guessed: 2, crew: 1, vote: 1 };   // the imposter getting away; picking the word when caught; each of the crew on a catch; a vote that named them
+export const PTS = { escaped: 3, guessed: 2, crew: 1, vote: 1 };   // the imposter getting away; guessing the word when caught; each of the crew on a catch; a vote that named them
 export const FAST_FROM = 5;   // from 5 players everyone types their clue at once (C130)
 const CLUE_ROUNDS = 2;
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = w => String(w || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
 const sameWord = (a, b) => { const x = norm(a), y = norm(b); return !!x && (x === y || x === y + 's' || x + 's' === y || x === y + 'es' || x + 'es' === y); };
+
+// The caught imposter's typed guess (Tom, 26 Dec: they have to know it, not pick it out of six). A slip of the finger still
+// counts: one wrong letter from five letters up, two from nine, unless that spells another word of the category.
+const slips = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);   // two letters swapped
+  }
+  return d[a.length][b.length];
+};
+export function rightGuess(text, word, category) {
+  const bare = t => String(t || '').trim().replace(/^(a|an|the)\s+/i, ''), t = bare(text), a = norm(t), b = norm(bare(word));
+  if (!a) return false;
+  if (sameWord(t, bare(word))) return true;
+  if (wordsIn(category).some(w => w !== word && sameWord(t, bare(w)))) return false;
+  return slips(a, b) <= (b.length >= 9 ? 2 : b.length >= 5 ? 1 : 0);
+}
+// Tidy the guess: it goes up on the TV.
+export function cleanGuess(text) {
+  const t = String(text || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>{}\[\]\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  if (!norm(t)) return { ok: false, why: 'Type your guess first.' };
+  return isRude(t) ? { ok: false, why: 'Keep it family-friendly.' } : { ok: true, text: t };
+}
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const scores = {};
@@ -245,7 +269,7 @@ function newRound(s, now, rnd = Math.random) {
   s.been.push(imposter); s.last = imposter;
   Object.assign(s, {
     phase: 'roles', category, word, imposter, order: shuffle(s.players.map(p => p.pid), rnd), turn: 0,
-    clues: [], pending: {}, ready: {}, votes: {}, readyVote: {}, guess: null, caught: false, result: null, six: null,
+    clues: [], pending: {}, ready: {}, votes: {}, readyVote: {}, guess: null, caught: false, result: null,
     tally: null, accused: null, gained: {}, deadline: 0,
   });
 }
@@ -288,7 +312,7 @@ function score(s) {
   const g = {};
   s.players.forEach(p => (g[p.pid] = 0));
   if (s.result === 'caught' || s.result === 'guessed') {
-    // The crew keeps its catch even when the imposter picks the word (C046: the guess is for points, not a steal).
+    // The crew keeps its catch even when the imposter guesses the word (C046: the guess is for points, not a steal).
     s.players.forEach(p => { if (p.pid !== s.imposter) g[p.pid] += PTS.crew; });
     if (s.result === 'guessed') g[s.imposter] += PTS.guessed;
   } else {
@@ -311,16 +335,13 @@ function resolveVote(s, now) {
   s.accused = !top || tie ? null : top[0];
   s.caught = s.accused === s.imposter;
   if (s.caught) {
-    // Six words from the category to pick from, the secret one among them, in an order fixed for the round.
-    const others = shuffle(wordsIn(s.category).filter(w => w !== s.word), Math.random).slice(0, 5);
-    s.six = shuffle([s.word, ...others], Math.random);
     s.phase = 'guess'; s.deadline = now + TIMES.guess;
   } else { s.result = 'escaped'; endRound(s); }
 }
 
 function resolveGuess(s, text) {
   s.guess = text || '';
-  s.result = s.guess && sameWord(s.guess, s.word) ? 'guessed' : 'caught';
+  s.result = rightGuess(s.guess, s.word, s.category) ? 'guessed' : 'caught';
   endRound(s);
 }
 // The round's result: the reveal card, then the next round, or the podium after the last one.
@@ -352,8 +373,8 @@ export function act(s, pid, a, now = Date.now()) {
   } else if (s.phase === 'vote' && a.type === 'vote' && a.target !== pid && P(s, a.target)) {
     s.votes[pid] = a.target;
     if (s.players.every(p => s.votes[p.pid])) resolveVote(s, now);
-  } else if (s.phase === 'guess' && a.type === 'guess' && pid === s.imposter && (s.six || []).includes(a.text)) {
-    resolveGuess(s, a.text);
+  } else if (s.phase === 'guess' && a.type === 'guess' && pid === s.imposter) {
+    const g = cleanGuess(a.text); if (g.ok) resolveGuess(s, g.text);
   }
   return s;
 }
@@ -382,8 +403,8 @@ export function narration(s) {
     case 'clues': return s.turn === 0 ? `The category is ${s.category}. ${s.fast ? 'Everyone types a one word clue at once.' : 'Take turns giving one word clues.'} Not too obvious, or the imposter will catch on.` : '';
     case 'discuss': return 'All the clues are in. Who doesn\'t know the word? Talk it over.';
     case 'vote': return 'Time to vote. Who is the imposter?';
-    case 'guess': return 'You caught the imposter! But wait. If they can pick the secret word out of six, they still score.';
-    case 'result': return s.result === 'caught' ? `The imposter is caught! The word was ${s.word}.` : s.result === 'guessed' ? `They picked it! The word was ${s.word}. Two points for the imposter.` : `The imposter got away! The word was ${s.word}.`;
+    case 'guess': return 'You caught the imposter! But wait. One guess. If they can guess the secret word, they still score.';
+    case 'result': return s.result === 'caught' ? `The imposter is caught! The word was ${s.word}.` : s.result === 'guessed' ? `They guessed it! The word was ${s.word}. Two points for the imposter.` : `The imposter got away! The word was ${s.word}.`;
     case 'over': return winnerSay(ranking(s), undefined, 'We have a winner.');
   }
   return '';
@@ -431,22 +452,20 @@ export function botAct(v, rnd = Math.random) {
     const worst = Math.min(...v.options.map(fit));
     return { type: 'vote', target: any(v.options.filter(o => fit(o) === worst)).pid };
   }
-  if (v.phase === 'guess' && v.isImposter && v.six) {
-    // Bots aren't perfect: about half the time they take the word the clues point to, else any of the six.
-    const best = bestGuess(v.category, v.allClues || [], rnd, v.six);
-    return { type: 'guess', text: rnd() < 0.5 ? best : any(v.six) };
+  if (v.phase === 'guess' && v.isImposter) {
+    // Bots aren't perfect: about half the time they take the word the clues point to, else any word of the category.
+    return { type: 'guess', text: rnd() < 0.5 ? bestGuess(v.category, v.allClues || [], rnd) : any(Object.keys(words)) };
   }
   return null;
 }
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] || 0 })).sort((a, b) => b.score - a.score);
 // Which word in the category do these clues point to?
-export function bestGuess(category, clues, rnd = Math.random, among = null) {
+export function bestGuess(category, clues, rnd = Math.random) {
   const words = WORDS[category] || {};
   const said = new Set(clues.map(norm));
   let best = [], top = -1;
   for (const [w, hints] of Object.entries(words)) {
-    if (among && !among.includes(w)) continue;
     const n = hints.filter(h => said.has(norm(h))).length;
     if (n > top) { top = n; best = [w]; } else if (n === top) best.push(w);
   }
@@ -474,7 +493,7 @@ export function tvView(s, now = Date.now()) {
   return v;
 }
 
-export const REV = '2026-12-08-rounds';   // rounds, the six-word pick, everyone types at once from 5
+export const REV = '2026-12-26-guess';   // the caught imposter types the word; was '2026-12-08-rounds'
 export function phoneView(s, pid) {
   const me = P(s, pid);
   if (!me) return { phase: 'spectate' };
@@ -498,7 +517,7 @@ export function phoneView(s, pid) {
     v.voted = s.votes[pid] || null;
     v.board = s.players.map(p => ({ pid: p.pid, clues: s.clues.filter(c => c.pid === p.pid).map(c => c.text) }));
   }
-  if (s.phase === 'guess') { v.imposterName = nameOf(s, s.imposter); if (isImposter) { v.allClues = s.clues.map(c => c.text); v.six = s.six; } }
+  if (s.phase === 'guess') { v.imposterName = nameOf(s, s.imposter); if (isImposter) { v.allClues = s.clues.map(c => c.text); } }
   if (s.phase === 'result') {
     v.word = s.word; v.result = s.result;
     v.votedRight = !isImposter && s.votes?.[pid] === s.imposter; v.who = nameOf(s, s.imposter);
@@ -530,7 +549,7 @@ export function renderTV(v, el) {
       <li><b>Clues:</b> ${v.fast ? 'everyone types' : 'take turns typing'} one word that hints at the secret word. Too obvious and the imposter figures it out. Too vague and you look like the imposter.</li>
       <li><b>Imposter:</b> you don't know the word. Bluff! Give a clue that fits the category and listen closely.</li>
       <li><b>Vote:</b> after two rounds of clues, discuss and vote for the imposter.</li>
-      <li><b>Last chance:</b> a caught imposter picks the secret word out of six for ${PTS.guessed} points. ${v.rounds} rounds, a new imposter each time.</li>
+      <li><b>Last chance:</b> a caught imposter gets one guess at the secret word for ${PTS.guessed} points. ${v.rounds} rounds, a new imposter each time.</li>
     </ol></div><button class="btn" data-host="next">Everyone's ready, start clues</button>`;
   if (v.phase === 'roles' && v.rnd > 1) h = `<div class="iproles">${IMPOSTER_ART}<div><p class="cat">Round ${v.rnd} of ${v.rounds}</p><h2>A new word, a new imposter</h2><p class="say">Hold your card to see the secret word. One player only sees the category.</p>${progress}</div></div><button class="btn" data-host="next">Everyone's ready, start clues</button>`;
   if (v.phase === 'clues') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>${v.fast ? 'Everyone, type your clue!' : `${esc(v.turnName)}'s turn`}</h2><p class="say">${v.fast ? `All clues appear together. Round ${v.lap} of 2.${v.waiting.length && v.waiting.length <= 4 ? ` Waiting for ${v.waiting.map(esc).join(', ')}.` : ''}` : `Type one clue on your phone. Round ${v.lap} of 2.`}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<button class="btn ghost" data-host="next">${v.fast ? 'Show the clues' : 'Skip this player'}</button>`;
@@ -538,10 +557,10 @@ export function renderTV(v, el) {
   if (v.phase === 'vote') h = `<h2>Vote</h2><p class="say">Vote on your phone for the imposter. A tie means the imposter escapes!</p>${progress}${board}<button class="btn ghost" data-host="next">Close the vote</button>`;
   // The caught imposter's character, so the spotlight has someone to fall on (8 Dec: it found nobody and stayed off).
   // The vote result in steps (8 Dec: it all landed in one frame): the votes, then who was caught (with the sting), then the last chance.
-  if (v.phase === 'guess') h = `<i class="ipguessface" data-face="${esc(v.imposterName)}" data-beat="2"></i><h2 data-beat="2">Caught: ${esc(v.imposterName)}!</h2><p class="say" data-beat="3">But it's not over. If they pick the secret word out of six, they still score ${PTS.guessed}.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}" data-beat="3">${mmss(v.left)}</p><div class="tally" data-beat="1">${v.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('')}</div>`;
+  if (v.phase === 'guess') h = `<i class="ipguessface" data-face="${esc(v.imposterName)}" data-beat="2"></i><h2 data-beat="2">Caught: ${esc(v.imposterName)}!</h2><p class="say" data-beat="3">But it's not over. They get one guess at the secret word. Right, and they still score ${PTS.guessed}.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}" data-beat="3">${mmss(v.left)}</p><div class="tally" data-beat="1">${v.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('')}</div>`;
   if (v.phase === 'result') {
-    const head = v.result === 'caught' ? `<h2 class="win">Imposter caught!</h2><p class="say">${esc(v.imposterName)} was the imposter${v.guess ? ` and picked "${esc(v.guess)}"` : ''}.</p>`
-      : v.result === 'guessed' ? `<h2 class="win">Caught, but…</h2><p class="say">${esc(v.imposterName)} picked the word out of six: +${PTS.guessed}.</p>`
+    const head = v.result === 'caught' ? `<h2 class="win">Imposter caught!</h2><p class="say">${esc(v.imposterName)} was the imposter${v.guess ? ` and guessed “${esc(v.guess)}”` : ''}.</p>`
+      : v.result === 'guessed' ? `<h2 class="win">Caught, but…</h2><p class="say">${esc(v.imposterName)} guessed the word: +${PTS.guessed}.</p>`
       : `<h2 class="lose">The imposter got away!</h2><p class="say">It was ${esc(v.imposterName)}. ${v.accusedName ? `You voted out ${esc(v.accusedName)} instead.` : 'The vote was tied.'}</p>`;
     // The votes, on every result (8 Dec: when the imposter escaped, the tally was never shown; the TV hides the ballot list).
     const tallyLine = v.tally?.length ? `<div class="tally small"><span>Votes</span>${v.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('')}</div>` : '';
@@ -572,9 +591,10 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'clues') h = `<h2>${v.fast ? 'Clue sent!' : `${esc(v.turnName)} is thinking…`}</h2>${peek('You\'re the imposter')}${v.myClues.length ? `<p>Your clue${v.myClues.length > 1 ? 's' : ''}: <b>${v.myClues.map(esc).join(', ')}</b></p>` : '<p>Get your clue ready. Not too obvious!</p>'}${v.recent.length ? `<div class="recent">${v.recent.map(c => `<div><span>${esc(c.name)}</span><b>${esc(c.text)}</b></div>`).join('')}</div>` : ''}`;
   else if (v.phase === 'discuss') h = `<h2>Discuss</h2>${peek('You\'re the imposter. Blend in and listen for the word!')}<div class="recent">${v.all.map(p => `<div><span>${esc(p.name)}</span><b>${p.clues.map(esc).join(', ')}</b></div>`).join('')}</div>${v.readyVote ? `<p class="say">✓ Ready. Waiting for the others (${v.readyN} of ${v.of}).</p>` : '<button class="btn" data-readyvote>🗳️ Ready to vote</button>'}`;
   else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2><div class="opts ipvote">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
-  else if (v.phase === 'guess' && v.isImposter) h = `<h2>You've been caught!</h2><p class="say">Pick the secret word for +${PTS.guessed}.</p><p class="muted">Category: <b>${esc(v.category)}</b></p><div class="ipsix">${(v.six || []).map(w => `<button class="btn ghost" data-six="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-  else if (v.phase === 'guess') h = `<h2>${esc(v.imposterName)} was caught!</h2><p class="say">They're picking the word out of six now. Fingers crossed…</p>`;
-  else if (v.phase === 'result') h = `<p class="muted">Round ${v.rnd} of ${v.rounds}</p><h2 class="${v.won ? 'win' : 'lose'}">${v.gained ? `+${v.gained} point${v.gained === 1 ? '' : 's'}` : 'No points this round'}</h2><p class="say">${v.isImposter ? (v.result === 'escaped' ? 'You got away with it!' : v.result === 'guessed' ? 'Caught, but you picked the right word.' : 'They caught you.') : v.result === 'escaped' ? `${esc(v.who)} got away.${v.votedRight ? ' You voted for them, so you still score.' : ''}` : `The room caught ${esc(v.who)}.${v.votedRight ? ' You voted for them too: extra points.' : ''}`}</p><p>The word was <b>${esc(v.word)}</b>.</p><p class="muted">${v.score} total</p>`;
+  else if (v.phase === 'guess' && v.isImposter) h = `<h2>You've been caught!</h2><p class="say">One guess at the secret word, for +${PTS.guessed}.</p><p class="muted">Category: <b>${esc(v.category)}</b></p><div class="ipclues">${(v.allClues || []).filter(c => !/^\(/.test(c)).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+    <form id="gf"><label for="guess">The secret word</label><input id="guess" maxlength="30" autocomplete="off" autocapitalize="off" required><p class="lose" id="gerr"></p><button class="btn" type="submit">Lock in my guess</button></form>`;
+  else if (v.phase === 'guess') h = `<h2>${esc(v.imposterName)} was caught!</h2><p class="say">They get one guess at the word. Fingers crossed…</p>`;
+  else if (v.phase === 'result') h = `<p class="muted">Round ${v.rnd} of ${v.rounds}</p><h2 class="${v.won ? 'win' : 'lose'}">${v.gained ? `+${v.gained} point${v.gained === 1 ? '' : 's'}` : 'No points this round'}</h2><p class="say">${v.isImposter ? (v.result === 'escaped' ? 'You got away with it!' : v.result === 'guessed' ? 'Caught, but you guessed the word.' : 'They caught you.') : v.result === 'escaped' ? `${esc(v.who)} got away.${v.votedRight ? ' You voted for them, so you still score.' : ''}` : `The room caught ${esc(v.who)}.${v.votedRight ? ' You voted for them too: extra points.' : ''}`}</p><p>The word was <b>${esc(v.word)}</b>.</p><p class="muted">${v.score} total</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || '')}</h2><p class="say">${v.score} point${v.score === 1 ? '' : 's'}</p>`;
   el.innerHTML = h;
 
@@ -603,8 +623,17 @@ export function renderPhone(v, el, send) {
       send({ type: 'clue', text: r.text });
     };
   }
-  // The six words: the choice lights up and the rest go dim, one tap (C046).
-  el.querySelectorAll('[data-six]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-six]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type: 'guess', text: b.dataset.six }); }));
+  const gf = el.querySelector('#gf');
+  if (gf) {
+    gf.querySelector('#guess').focus();
+    gf.onsubmit = e => {
+      e.preventDefault();
+      const r = cleanGuess(gf.querySelector('#guess').value);
+      if (!r.ok) { gf.querySelector('#gerr').textContent = r.why; return; }
+      gf.querySelector('button').disabled = true;
+      send({ type: 'guess', text: r.text });
+    };
+  }
 }
 
 meta.options = [{ id: 'category', name: 'Category', choices: [['', 'Surprise me'], ...Object.keys(WORDS).map(c => [c, c])] }];

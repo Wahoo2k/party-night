@@ -71,6 +71,7 @@ Add an entry there for anything you ship.
 - Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server. After any
   change to a box picture run `python3 tools/thumbs.py`, then `node tools/boxv.mjs` (gives only the changed boxes a new
   address, so TVs fetch just those; `test/boxv.test.js` fails when it is stale).
+- Player faces (js/avatars.js): after changing one, `node tools/faces.mjs` (ready-made pictures for slow TVs; `test/faces.test.js` fails when stale).
 - Per-game looks: `python3 tools/looks.py`. Map Dart map: `node tools/worldmap2.mjs <data dir> js/games/worldmap.js`.
 - Narration list: `node test/narration-script.mjs` (about 8 minutes), then `git checkout audio/manifest.json`, commit
   `audio/SCRIPT.md` and `audio/record-list.csv`, push, and start the recording:

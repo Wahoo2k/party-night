@@ -612,9 +612,12 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 // Music by step (gap review, check 2): the tense part for the double-points final place; the reveal keeps it low.
 export const tense = s => s.phase === 'place' && s.i === s.order.length - 1;
 
+// Not every place opens with "Where in the world is" (Tom, 26 Dec). "Where is ..." is recorded for the places the U.S. and
+// Europe maps ask, so the world map uses it for those after the first round.
+export const plainAsk = s => s.where !== 'world' || (s.i > 0 && (inRegion(place(s), REGIONS.usa) || inRegion(place(s), REGIONS.europe)));
 export function narration(s) {
   const p = place(s);
-  if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Map Dart! Drop your pin on the map. Closest wins.' : twSayAsk(s) || say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} ${s.where === 'world' ? 'Where in the world is' : 'Where is'} ${p[0]}?`;
+  if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Map Dart! Drop your pin on the map. Closest wins.' : twSayAsk(s) || say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} ${plainAsk(s) ? 'Where is' : 'Where in the world is'} ${p[0]}?`;
   if (s.phase === 'reveal') {
     const ds = s.result.rows.map(r => r.d).filter(d => d !== null), best = ds.length ? Math.min(...ds) : null;
     return `${p[6] ? say(['There it is.', 'Right there.', 'That is the one.'], s.i) : `It is in ${p[1]}.`}${best === null ? ' Nobody dropped a pin!' : best < region(s).far * 0.03 ? say([' Somebody nearly hit it!', ' Right on top of it!'], s.i) : best < region(s).far * 0.24 ? say([' Close!', ' Not far off.'], s.i) : best > region(s).far ? (s.where === 'world' ? say([' Not even the right continent.', ' Wrong side of the world!'], s.i) : say([' Not even close!', ' That is a long way off.'], s.i)) : ''}`;
@@ -649,7 +652,7 @@ export function botAct(v, rnd = Math.random) {
 
 export function tvView(s, now = Date.now()) {
   const p = place(s);
-  const v = { phase: s.phase, where0: s.where, n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const v = { phase: s.phase, where0: s.where, plain: plainAsk(s), n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'place') { v.players = s.players.map(x => ({ name: x.name, done: !!s.pins[x.pid] })); v.tw = twTv(s, now); }
   if (s.phase === 'reveal') {
     v.where = p[6] ? p[0].replace(/^the (state|country) of /, '') : p[1]; v.area = !!p[6]; v.target = [p[3], p[2]]; v.settled = !!s.settled;
@@ -761,7 +764,7 @@ export function renderTV(v, el) {
   const ready = needMap(() => { if (!el.isConnected || !el.querySelector('.pdwait')) return; renderTV(v, el); document.dispatchEvent(new Event('cc-changed')); }), big = real();
   let h = '';
   if (v.phase === 'place') {
-    h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq"><span>${v.icon}</span><div><small>${v.where0 === 'usa' ? 'Where in the United States is' : v.where0 === 'europe' ? 'Where in Europe is' : 'Where in the world is'}</small><b>${esc(v.what)}?</b></div><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
+    h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq"><span>${v.icon}</span><div><small>${v.where0 === 'world' ? (v.plain ? 'Where is' : 'Where in the world is') : v.n > 1 ? 'Where is' : v.where0 === 'usa' ? 'Where in the United States is' : 'Where in Europe is'}</small><b>${esc(v.what)}?</b></div><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
       ${ready ? (big ? lay(home) : '') + mapPic(home, v.where0 !== 'world' ? 'region' : '') + (big ? '</div>' : '') : '<div class="pdwait">Unrolling the map…</div>'}
       <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>
       ${twTvHtml(v.tw, false)}<p class="muted center">Drop your pin on your phone, then lock it in.</p><button class="btn ghost" data-host="next">Show the answer</button>`;
