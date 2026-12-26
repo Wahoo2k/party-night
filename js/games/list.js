@@ -61,6 +61,6 @@ export const INFO = {
   tower: ["Top of the List", 1, 16],
   trivia: ["Trivia Board", 2, 12],
   werewolf: ["Werewolf", 5, 16],
-  whosaid: ["Who Said That?", 3, 12],
+  whosaid: ["Who Said That?", 4, 12],
   wordhunt: ["Warmer Colder", 4, 12],
 };

@@ -22,6 +22,7 @@ for (let g = 0; g < 2000; g++) {
   assert.equal(new Set(s.items.slice(0, n).map(i => i.pid)).size, Math.min(n, s.items.length));
   prev = s;
 }
+assert.equal(G.meta.min, 4);   // three was too thin (Tom, 25 Dec); the loop above still plays three, because somebody can leave a game of four
 // TV never shows author during guessing
 const s = G.setup([0,1,2].map(i => ({ pid: 'p'+i, name: 'Name'+i })));
 ['p0','p1','p2'].forEach(p => G.act(s, p, { type: 'answers', list: ['x '+p, 'y '+p] }, 0));

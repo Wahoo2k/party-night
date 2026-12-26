@@ -8524,3 +8524,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - While the host explains, the mixer is faded in place with no clock.
 - Checked: unit tests; new test/shade-drag-e2e.mjs (fails on the old code) at 375x667, 390x780 and 430x932, mouse and touch; voice, intro, shade and meld
   browser tests; phone pictures. Not checked: a real iPhone, or the sound by ear.
+## 26 Dec: Who Said That? needs four players (Tom played it with three: too thin)
+- Minimum 4 (was 3), most still 12, "best with 5 to 10" unchanged. The menu, join screen, phones and website all read it from the game; the
+  website video's end card had "3 to 12" in the picture, so its last seconds were made again (nothing else in the video changed).
+- Any game: somebody leaving on the ready screen, or before Play again, could start a game below its minimum. Now the room goes back to the
+  join screen, which says how many more it needs. A game already going carries on with whoever is left.
+- Bots: already none in this game on a customer's screen (Tom's own admin TVs have them in every game); test/botseat-e2e.mjs now checks it by name.
+- Checked: unit tests, test/minimum-e2e.mjs (new), the whosaid, botseat, intro and again browser tests. Not checked: a real TV or phone.

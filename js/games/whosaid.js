@@ -19,7 +19,7 @@ export const meta = {
   how: ['Everyone answers a few questions about themselves on their phone.', 'The TV shows one answer at a time, without a name. Guess who said it on your phone.', 'Last round: Two Truths and a Lie. Three new questions, the last one answered with a lie. Find each player\'s lie.', 'Score for each right guess, and for keeping the room guessing about yours.'],
   id: 'whosaid',
   name: 'Who Said That?',
-  min: 3,
+  min: 4,   // three was too thin: two names to choose from (Tom, 25 Dec)
   max: 12,
   blurb: 'Answer questions about yourselves, then guess whose answer is whose. Then spot the lie.',
 };

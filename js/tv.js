@@ -3084,6 +3084,11 @@ function startGame(again) {
   if (locked(host.gameId)) { putAway(); host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it (20 Dec: Play again after the free try did nothing, the end screen stayed)
   if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
   if (host.intro && !introOpen() && !host.intro.demoOnly) return;   // the title is still up
+  // Somebody left, and the room is now below the game's minimum (Play again, or while the ready screen was up): back to the
+  // join screen, which says how many more it needs. A game already going carries on with whoever is left.
+  if (host.players.filter(p => !p.left).length + host.audience.length < game().meta.min) {
+    putAway(); host.intro = null; host.players = host.players.filter(p => !p.left); seatAudience(); host.screen = 'gather'; return changed();
+  }
   // The title, then the ready screen; the game starts from there.
   if (!host.intro && readyWanted()) {
     putAway();   // Play again: the finished game is put away first

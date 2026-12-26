@@ -18,6 +18,8 @@ const host = p => p.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
   await tv.click('.gfoot [data-host=menu]'); await tv.waitForTimeout(400); await pickGame(tv, 'charades'); await tv.waitForTimeout(400);
   ok((await host(tv)).players.length === 0 && !(await add()), 'no bots, and no button, where a bot has no place');
   ok(/Bots sit this one out/.test(await tv.textContent('.gfoot')), 'the lobby says why');
+  await tv.click('.gfoot [data-host=menu]'); await tv.waitForTimeout(400); await pickGame(tv, 'whosaid'); await tv.waitForTimeout(400);
+  ok((await host(tv)).players.length === 0 && !(await add()), 'none in Who Said That? either (Tom, 25 Dec)');
   if (process.env.SHOT) await tv.screenshot({ path: process.env.SHOT + '-out.png' });
   await tv.click('.gfoot [data-host=menu]'); await tv.waitForTimeout(400); await pickGame(tv, 'funny'); await tv.waitForTimeout(400);
   ok((await host(tv)).players.length === 3, 'they come back for the next game that fits');
