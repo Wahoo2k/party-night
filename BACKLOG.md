@@ -8500,3 +8500,4 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - The how-to card said about 10 minutes, which was never true: now 5.
 - The host has more lines so the extra rounds don't repeat; all were recorded already.
 - Checked: unit tests (a new one holds the counts and that every line has a clip), 64 simulated games at 3, 5, 8 and 12 players. Not checked: a real TV or sound.
+- The website video was filmed again so its end card says about 5 minutes, not 10. Looked at stills and loudness; not heard.
