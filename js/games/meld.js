@@ -12,7 +12,7 @@ export const REV = '2026-12-24-two';   // 24 Dec (Tom's yes): the clue giver see
 export const meta = {
   id: 'meld',
   name: 'Somewhere Between',
-  min: 2,
+  min: 3,
   max: 20,
   blurb: 'One clue, a secret spot on a scale. Can the room find it?',
 };

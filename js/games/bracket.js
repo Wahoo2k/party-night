@@ -16,7 +16,7 @@ if (typeof document !== 'undefined' && !document.getElementById('css-bracket')) 
 
 export const REV = '2026-12-23-shared';   // the same answer from two people is one entry that pays both (was '2026-12-19-two')
 export const meta = {
-  id: 'bracket', name: 'Bracket Battle', min: 3, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
+  id: 'bracket', name: 'Bracket Battle', min: 4, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
 
 export const PROMPTS = [
   'The best thing to bring to a deserted island', 'The worst possible pizza topping', 'The best excuse for being late', 'The greatest snack of all time', 'The worst name for a boat',

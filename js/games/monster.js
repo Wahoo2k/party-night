@@ -13,7 +13,7 @@ export const meta = {
   noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'monster',
   name: 'Mix-Up Monster',
-  min: 3,
+  min: 4,
   max: 10,
   blurb: 'Draw a head, a body and some legs. The TV stitches the monsters together.',
 };

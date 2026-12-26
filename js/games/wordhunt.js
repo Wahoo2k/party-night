@@ -12,7 +12,7 @@ export const meta = {
   noBots: true,   // this game is about talking it over, which a bot can't do (Tom, 22 Dec)
   id: 'wordhunt',
   name: 'Warmer Colder',
-  min: 4,
+  min: 5,
   max: 12,
   blurb: 'Yes-or-no questions to find the word. Someone already knows it…',
 };

@@ -11,7 +11,7 @@ export const meta = {
   teamEnd: true,   // ends on the team podium, after "Who were the wolves?" and the story (8 Dec, Tom: decision C143)
   id: 'werewolf',
   name: 'Werewolf',
-  min: 5,
+  min: 6,
   max: 16,
   blurb: 'Secret roles, night attacks and a village vote. Find the wolves before they find you.',
   // The walkthrough: a sample round on the real screens (see walkStart in js/tv.js). Each step stops at a phase.

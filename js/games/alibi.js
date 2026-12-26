@@ -30,7 +30,7 @@ export const meta = {
   noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'alibi',
   name: 'Sketchy Alibi',
-  min: 3,
+  min: 4,
   max: 10,
   blurb: 'Draw the evidence against a friend. Then talk your way out of your own charge.',
   hold: [],   // every screen runs on its own clock; the remote's Next skips ahead

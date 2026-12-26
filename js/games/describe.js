@@ -13,7 +13,7 @@ export const meta = {
   noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'describe',
   name: 'Draw What I Say',
-  min: 3,
+  min: 4,
   max: 10,
   blurb: 'One of you describes a picture. Everyone else draws it blind.',
 };

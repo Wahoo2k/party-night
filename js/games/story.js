@@ -12,7 +12,7 @@ import { freshFirst, remember } from './cards.js';
 export const meta = {
   id: 'story',
   name: 'Silly Story',
-  min: 2,
+  min: 3,
   max: 12,
   blurb: 'Give a few words without knowing why. Then watch the TV tell the story they ruined.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played

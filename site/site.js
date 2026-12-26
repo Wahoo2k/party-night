@@ -102,7 +102,7 @@ if (page === 'pricing') {
 const demoUrl = id => `../tv.html?local=1&demo=${encodeURIComponent(id)}`;
 // Games with a finished video (22 Dec, Tom): it opens first, with sound, and the live game is one press away. Made by
 // tools/gamevideo; raise a game's number when its video is replaced, so nobody is shown the old one.
-const VIDEO = { fib: 1, rps: 1, quick: 1, sound: 1, clock: 1, story: 1, copycat: 1, potato: 1, bluff: 2, hunt: 1, ducks: 1, sketch: 1, memory: 1, trivia: 1, grid: 1, bowl: 1, funny: 1, faker: 1, freeze: 1, charades: 1, dash: 1, straight: 2, crowd: 1, control: 1, shade: 2, whosaid: 2, bracket: 2, spin: 1, werewolf: 1, auction: 1, pindrop: 1 };
+const VIDEO = { fib: 1, rps: 1, quick: 2, sound: 1, clock: 1, story: 2, copycat: 1, potato: 1, bluff: 2, hunt: 1, ducks: 1, sketch: 1, memory: 1, trivia: 1, grid: 1, bowl: 1, funny: 1, faker: 1, freeze: 1, charades: 1, dash: 1, straight: 2, crowd: 1, control: 1, shade: 2, whosaid: 2, bracket: 3, spin: 1, werewolf: 2, auction: 1, pindrop: 1 };
 // The videos come from the media bucket, like the recordings (js/media.js): together they are too big for the site's
 // package. .github/workflows/media.yml copies them there; tools/site-exclude.txt leaves them out here.
 const VSRC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'media/gamevids/' : 'https://media.couchcommotion.com/site/media/gamevids/';

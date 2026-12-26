@@ -25,5 +25,8 @@ for (const [id, G] of Object.entries(GAMES)) {
   if (!/[.?]$/.test(t) || /[\u2014!]/.test(t)) bad.push(`${id}: pitch "${t}"`);
   if (!G.meta.mins && id !== 'dares') bad.push(`${id}: no length in minutes`);
 }
+// Fewest players Tom settled (26 Dec): with one fewer, one person decides the vote or there is nobody to choose between.
+for (const [id, n] of Object.entries({ whosaid: 4, bracket: 4, quick: 4, werewolf: 6, story: 3, split: 4, debate: 4, alibi: 4, describe: 4, monster: 4, crew: 4, meld: 3, estimate: 3, wordhunt: 5 }))
+  if (GAMES[id].meta.min !== n) bad.push(`${id}: starts at ${GAMES[id].meta.min}, not ${n}`);
 assert.deepEqual(bad, [], bad.join('\n'));
 console.log('guidefacts: ok');

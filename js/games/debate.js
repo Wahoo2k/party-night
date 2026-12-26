@@ -16,7 +16,7 @@ import { bank, fresh } from './bot-brain.js';
 export const meta = {
   id: 'debate',
   name: 'Rope a Point',
-  min: 3,
+  min: 4,
   max: 16,
   blurb: 'Two players argue something silly. Everyone else pulls the rope.',
 };

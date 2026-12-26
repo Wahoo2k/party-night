@@ -17,7 +17,7 @@ import { bank, own, any, skill } from './bot-brain.js';
 export const meta = {
   id: 'split',
   name: 'House Divided',
-  min: 3,
+  min: 4,
   max: 16,
   blurb: 'The TV deals a target split. Write the catch to an offer so the room votes the way it asks.',
 };

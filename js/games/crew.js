@@ -32,7 +32,7 @@ export const WORD_PTS = 3;
 export const meta = {
   id: 'crew',
   name: 'Hint Squad',
-  min: 3,
+  min: 4,
   max: 12,
   blurb: 'All on one team. One-word clues for a secret word, but great minds cost a point.',
   ownEnd: true,      // the crew wins or loses together: no podium, no places (6 Dec)

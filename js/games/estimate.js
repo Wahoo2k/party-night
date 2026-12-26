@@ -11,7 +11,7 @@ export const REV = '2026-12-22-points';   // 22 Dec: the phone's result says wha
 export const meta = {
   id: 'estimate',
   name: 'Closest Wins',
-  min: 2,
+  min: 3,
   max: 20,
   blurb: 'Guess the number, then bet on whoever is closest.',
 };

@@ -8553,3 +8553,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 ## 26 Dec: Bracket Battle's title gloves (Tom: "when hit each other kind of do a mirror thing")
 - The red glove now swings in and knocks the hanging blue one away; they hang at different angles and move differently (`t_bracket` in
   tools/clips/stone.py). Same name, light and length, new still, clip version 8. Looked at frames only; not seen on a TV.
+
+## 26 Dec: a higher minimum in 13 games (Tom: "Yes" to the list, after Who Said That? with three)
+- To four: Bracket Battle, Hands Up, House Divided, Rope a Point, Sketchy Alibi, Draw What I Say, Mix-Up Monster, Hint Squad (was 3). To three:
+  Silly Story, Somewhere Between, Closest Wins (was 2). Werewolf 5 to 6, Warmer Colder 4 to 5. Why: with one fewer, one person decided the
+  vote, or there was no real choice to make. test/guidefacts.test.js holds the numbers.
+- Left on purpose: Out You Go at 3 (else Showtime has nothing for three), The Cookie Jar and Crowded Floe at 3, Crowd Pleaser at 2, A to Boom at 3
+  (with two, one rival can strike any word).
+- The menu, join screen, phones and website read it from the game. Also changed: two lines on the holiday page and the last seconds of the four live
+  videos, whose end card shows the count (the unreleased games' videos too, outside the repo). A game going on after somebody leaves is unchanged.

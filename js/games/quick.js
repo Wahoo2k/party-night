@@ -22,7 +22,7 @@ export const meta = {
   noBots: true,   // this game is about knowing the people in the room, which a bot can't do (Tom, 22 Dec)
   id: 'quick',
   name: 'Hands Up',
-  min: 3,
+  min: 4,
   max: 20,
   blurb: 'Head-to-heads about the people in the room, hot takes, Most Likely To and the Room Meter. Read the room and your friends to score.',
 };
