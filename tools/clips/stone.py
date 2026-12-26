@@ -323,7 +323,7 @@ def t_bluffcards():
 
 
 def t_bracket():
-    """Two leather gloves hang over the ring under the lights, swing, and meet with a smack above the name."""
+    """A red glove swings in and knocks the hanging blue one out of the light, above the name. One hits, one is hit (Tom, 26 Dec: two gloves meeting looked like a mirror)."""
     hall('#2A1420', '#3C1D2D', 0.12, False); lt = lambda n, a_, b_: stone_mat(n, a_, b_, 6, 0.12); rd, bl = lt('rdl', '#A3101C', '#C51E28'), lt('bll', '#12337E', '#1C49A8'); cu = lt('cuf', '#D8CBB0', '#EEE3CC')
     for m in (rd, bl):
         m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.3
@@ -337,13 +337,18 @@ def t_bracket():
         pv = link('pv' + nm, None); pv.location = (q * 1.75, -0.2, 6.4); pv.rotation_mode = 'XYZ'; g = link('gl' + nm, None); g.parent = pv; g.location = (0, 0, -5.45); g.rotation_euler = (0, D(0 if q < 0 else 0), 0); g.scale = (-q * 1.18, 1.18, 1.18); glove('g' + nm, m, cu, g)
         for k in (-1, 1):
             c = cyl('lc%s%d' % (nm, k), 0.035, 5.4, (q * 1.35 + k * 0.1, 0, -2.7), cu, (0, D(-q * 5), 0), 0, pv, 10)
-        K = [(0, 10), (12, -8), (24, 14), (34, -16), (46, 24), (54, -3.5), (62, 9), (72, -2), (80, 3), (89, 0.5)]
-        for f, v in K:
+        swing = [(0, 21), (14, 17), (30, 27), (42, 31), (52, -6.5), (57, -12), (68, 7), (79, 1), (89, 3)] if q < 0 else [(0, -2), (16, 2), (34, -1), (52.5, 0), (55, 10), (58, 21), (66, 27), (79, 5), (89, 9)]
+        turn = [(0, 6, 8), (42, 14, 10), (52, -6, 4), (68, 4, 10), (89, 0, 8)] if q < 0 else [(0, 12, -26), (52, 12, -26), (57, -16, 14), (67, -24, 34), (80, 15, -24), (89, 13, -20)]   # each glove hangs its own way
+        for f, v in swing:
             key(pv, f, rotation_euler=(0, D(-q * v), 0))
-        ease_all(pv)
+        for f, tilt, yaw in turn:
+            key(g, f, rotation_euler=(0, D(tilt), D(yaw)))
+        for f, k in ((50, 1), (53, 0.86), (57, 1.05), (61, 1)):   # the leather gives when it lands
+            key(g, f, scale=(-q * 1.18 * k, 1.18 / math.sqrt(k), 1.18 / math.sqrt(k)))
+        ease_all(pv); ease_all(g)
     ds = mat('du', '#E6DCC8', 1.0, 0, 0.1)
     for i in range(16):   # dust off the leather
-        o = ball('pf%d' % i, random.uniform(0.1, 0.26), (0, 0, 0), ds); no_light(o); v = Vector((random.uniform(-1, 1), -0.6, random.uniform(-0.8, 1.2))); key(o, 53, scale=(0.001,) * 3, location=(0, -0.9, 0.95)); key(o, 58, scale=(1, 1, 1), location=Vector((0, -0.9, 0.95)) + v * 0.8); key(o, 76, scale=(0.001,) * 3, location=Vector((0, -0.9, 0.95)) + v * 1.4); ease_all(o)
+        o = ball('pf%d' % i, random.uniform(0.1, 0.26), (0, 0, 0), ds); no_light(o); v = Vector((random.uniform(-1, 1), -0.6, random.uniform(-0.8, 1.2))); key(o, 53, scale=(0.001,) * 3, location=(0.25, -0.9, 0.95)); key(o, 58, scale=(1, 1, 1), location=Vector((0.25, -0.9, 0.95)) + v * 0.8); key(o, 76, scale=(0.001,) * 3, location=Vector((0.25, -0.9, 0.95)) + v * 1.4); ease_all(o)
     for i, x in enumerate((-3.4, 0, 3.4)):
         snap_on(spot('tl%d' % i, (x, -2.5 + abs(x) * 0.2, 8.6), (x * 0.5, -0.1, 0.4), 1, '#FFF0D2', 40, 0.5), 1500, 0, 20 + i * 4)
     snap_on(lamp('sf', (0, -5, 4.5), (60, 0, 0), 4, '#FFF4E0', 1), 160, 10); snap_on(spot('wall', (0, 4, 7.5), (0, 9, 1.2), 1, '#FF4D6A', 85, 1.0), 1100, 160); snap_on(spot('nam', (0, -9, -1), (0, -0.7, -2.2), 1, '#FFE0A0', 54, 0.8), 1100, 0, 55); fly_in()
