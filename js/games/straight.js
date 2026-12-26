@@ -18,7 +18,9 @@ export const meta = {
 };
 
 export const REV = '2026-12-22-nochips';   // no chips, every call worth three; was '2026-12-19-chips2', '2026-12-14-bluff'   // a lie nobody calls pays a bluff bonus (flag 166); was '2026-12-12-settle'   // the phone's result waits for the TV's last tile
-export const ROUNDS = 5, PTS = 100, CATCH = 900, WRONG = 300, HONEST_BONUS = 600, QUICK = 100;
+// Seven rounds since 25 Dec (Tom: "seems a bit short"): five ran 2:55 to 3:34 on his TV. Seven is about four to five minutes, a little over six
+// with twelve players, so every room size gets the same count.
+export const ROUNDS = 7, LONG = 10, PTS = 100, CATCH = 900, WRONG = 300, HONEST_BONUS = 600, QUICK = 100;
 // A lie nobody calls pays its claim plus BLUFF for every step between the real number and the claim (Tom's flag 166,
 // 14 Dec: "you should get more for lying, and maybe the magnitude of how much you are lying"). A 2 claimed as a 9: +700.
 export const BLUFF = 100;
@@ -34,7 +36,7 @@ export const TIMES = { claim: 25000, call: 25000, reveal: 9000 };
 const isBot = pid => String(pid).startsWith('bot-');
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const rounds = opts.short ? 3 : opts.long ? 8 : ROUNDS;
+  const rounds = opts.short ? 3 : opts.long ? LONG : ROUNDS;
   const s = {
     game: 'straight', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds, i: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
@@ -154,13 +156,13 @@ const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.len
 
 export function narration(s) {
   if (s.phase === 'claim') return s.i === 0 ? 'Welcome to Stone Face! Check your phone for your secret number. Claim any number you like. The bigger the claim, the bigger the points, if nobody calls your bluff.'
-    : last(s) ? 'Final round. Double points. Keep a straight face.' : pick(['New numbers. Claim away.', 'Fresh numbers on your phones.', 'Here we go again. Claim something believable.'], s.i);
+    : last(s) ? 'Final round. Double points. Keep a straight face.' : pick(['New numbers. Claim away.', 'Fresh numbers on your phones.', 'Here we go again. Claim something believable.', 'Phones up, faces blank.', 'The truth is optional.', 'Look at your phone, and say nothing.'], s.i);
   // A six and a seven on the board together: the host can't help himself (slang layer, js/slang.js).
   if (s.phase === 'call' && SLANG && s.sixSeven) return pick(['A six and a seven up there. I have to say it. Six, seven.', 'Six. Seven. Somebody did that on purpose.'], s.i);
   if (s.phase === 'call' && s.showdown) return pick(['Showdown! Only the biggest claim is on trial. Believe it, or call it.', 'Showdown time. One claim, the whole room decides.'], s.i);
-  if (s.phase === 'call') { const hi = Math.max(...Object.values(s.claims)); return hi >= 8 ? pick(['Some very confident claims up there. Anyone buying it?', 'Big numbers. Somebody is lying. Call them out.'], s.i) : pick(['Every claim is up. Who is bluffing? Call one, or trust them all.', 'Look them in the eye. Then call a bluff on your phone.'], s.i); }
+  if (s.phase === 'call') { const hi = Math.max(...Object.values(s.claims)); return hi >= 8 ? pick(['Some very confident claims up there. Anyone buying it?', 'Big numbers. Somebody is lying. Call them out.', 'Who do you trust?', 'Somebody is bluffing.', 'Do not get fooled.'], s.i) : pick(['Every claim is up. Who is bluffing? Call one, or trust them all.', 'Look them in the eye. Then call a bluff on your phone.', 'Who is lying? Call one player, or trust them all.'], s.i); }
   if (s.phase === 'reveal') { const caught = s.result.rows.filter(r => r.lied && r.callers.length).length, got = s.result.rows.filter(r => r.lied && !r.callers.length).length;
-    return caught ? pick(['Caught red-handed!', 'Busted. That face gave it away.', 'The room saw right through that.'], s.i) : got ? pick(['Somebody got away with it.', 'Not a flicker. Impressive.', 'Bold. And nobody noticed.'], s.i) : pick(['All honest? How wholesome.', 'Nobody lied. Or nobody got caught.'], s.i); }
+    return caught ? pick(['Caught red-handed!', 'Busted. That face gave it away.', 'The room saw right through that.', 'Caught!', 'Good eye!'], s.i) : got ? pick(['Somebody got away with it.', 'Not a flicker. Impressive.', 'Bold. And nobody noticed.', 'A little too convincing.', 'Got away with it!'], s.i) : pick(['All honest? How wholesome.', 'Nobody lied. Or nobody got caught.'], s.i); }
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'And that is the game. The straightest face wins.');
   return '';
 }

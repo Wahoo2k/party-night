@@ -81,3 +81,13 @@ console.log('ok bluff bonus');
   // The TV draws the claims, the calls and the reveal from that same view.
   const cl = { toggle() {}, add() {}, remove() {} }; globalThis.document ??= { body: { classList: cl, append() {} }, getElementById: () => null, dispatchEvent() {}, createElement: () => ({ classList: cl, remove() {} }) };
   const el = {}; G.renderTV(G.tvView(m, now + 600000), el); assert.match(el.innerHTML, /b called it/); assert.match(el.innerHTML, /Caught!/); assert.ok(!/undefined|NaN/.test(el.innerHTML)); }
+// 25 Dec (Tom: "a bit short"): seven rounds, three on Short and ten on Long, and every line the host says has a clip.
+{ const count = opts => G.setup(ps, Math.random, null, opts).rounds; assert.deepEqual([count({ short: true }), count({}), count({ long: true })], [3, 7, 10]);
+  const { readFileSync } = await import('node:fs'), { sentences, clipId, voiceFor } = await import('../js/recorded.js');
+  const have = new Set(JSON.parse(readFileSync(new URL('../audio/manifest.json', import.meta.url), 'utf8')).have), rounds = 10;
+  const row = (lied, called) => ({ pid: 'a', lied, callers: called ? ['b'] : [] }), said = new Set();
+  for (let i = 0; i < rounds; i++) { const s = { rounds, i, players: ps, scores: {} };
+    said.add(G.narration({ ...s, phase: 'claim' }));
+    for (const claims of [{ a: 9 }, { a: 4 }]) said.add(G.narration({ ...s, phase: 'call', claims }));
+    for (const rows of [[row(true, true)], [row(true, false)], [row(false, false)]]) said.add(G.narration({ ...s, phase: 'reveal', result: { rows } })); }
+  for (const l of said) for (const x of sentences(l, [])) assert.ok(have.has(clipId(voiceFor('straight'), x)), 'no clip: ' + x); }

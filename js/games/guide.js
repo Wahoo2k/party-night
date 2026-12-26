@@ -100,7 +100,7 @@ export const FACTS = {
   trivia: [, 10, 'Brainy'], spin: [, 12, 'Brainy'], crowd: [, 8, 'Team'], dash: [, 8, 'Creative'], auction: [, 8, 'Tense'], gold: [, 8, 'Push your luck'],
   sound: [, 8, 'Silly'], rebus: [, 8, 'Brainy'], fib: [, 5, 'Quick'], lineup: [, 5, 'Brainy'], pindrop: [, 5, 'Brainy'], story: [, 5, 'Silly'],
   grid: [, 4, 'Brainy'], clock: [, 3, 'Quick'], rps: [, 3, 'Quick'],
-  straight: ['4 to 8', 10, 'Sneaky'], shade: ['2 to 10', 10, 'Quick'], wordhunt: ['5 to 8', 10, 'Sneaky'],
+  straight: ['4 to 8', 5, 'Sneaky'], shade: ['2 to 10', 10, 'Quick'], wordhunt: ['5 to 8', 10, 'Sneaky'],
 };
 
 // PITCH: what the join screen on the TV says about a game, so the room can decide whether to play it (Tom, 25 Dec: "a better

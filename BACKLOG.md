@@ -8492,3 +8492,11 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Ranch dressing (the recipe came from Alaska, before the dude ranch) and the 3,000-year-old tomb honey (no record of anyone tasting it) are no
   longer dealt: `off` in js/games/bluff-facts.js, with the reason. They keep their place and their recordings; delete `off` to bring one back.
 - Checked: unit tests (a new one holds that a retired fact is never dealt) and the Nice Try browser test.
+
+## 25 Dec: Stone Face, seven rounds (Tom: "seems a bit short, but overall enjoyable")
+- Normal is 7 rounds (was 5), Long 10 (was 8), Short still 3. Same count in every room size.
+- Real lengths from the TV's own log (`end` events): five rounds took 2:55 on 25 Dec (Tom with bots) and 3:34 with four people. At seven that works out to
+  about 3:50 and 4:45; twelve players about 6:20 (simulator 4.4 min, scaled by how much slower people were than bots). An estimate, not played.
+- The how-to card said about 10 minutes, which was never true: now 5.
+- The host has more lines so the extra rounds don't repeat; all were recorded already.
+- Checked: unit tests (a new one holds the counts and that every line has a clip), 64 simulated games at 3, 5, 8 and 12 players. Not checked: a real TV or sound.
