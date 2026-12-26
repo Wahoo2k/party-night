@@ -8549,3 +8549,7 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   secret word for points." (silent until then), and "Where is ...?" for about 173 places.
 - Checked: unit tests; browser tests for Category Crasher, Flicker Phrase, Face Down and Map Dart; TV pictures at 960x540 and phone pictures at 375x667.
   Not checked: a real TV or phone, or any sound by ear.
+
+## 26 Dec: Bracket Battle's title gloves (Tom: "when hit each other kind of do a mirror thing")
+- The red glove now swings in and knocks the hanging blue one away; they hang at different angles and move differently (`t_bracket` in
+  tools/clips/stone.py). Same name, light and length, new still, clip version 8. Looked at frames only; not seen on a TV.
