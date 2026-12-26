@@ -10,9 +10,9 @@
 import { esc, nameList } from '../ui.js';
 import { line, deal, winnerLine, topNames } from './say.js';
 import { at, face, kicker } from '../reel.js';
-import { CH, IDS, HAZARDS, rng, mount, running, stopChallenge } from './knockout-play.js';
+import { CH, IDS, HAZARDS, rng, mount, running, stopChallenge, cleanSnap, mirrorHtml } from './knockout-play.js';
 
-export const REV = '2026-12-17';
+export const REV = '2026-12-26';
 // The game's own stylesheet (css/knockout.css), added once on any page that loads the game.
 if (typeof document !== 'undefined' && !document.getElementById('knkcss')) document.head.append(Object.assign(document.createElement('link'), { id: 'knkcss', rel: 'stylesheet', href: new URL('../../css/knockout.css', import.meta.url).href }));
 
@@ -110,6 +110,16 @@ function toReveal(s, now, rnd = Math.random) {
   s.deadline = now + 2000 + (r.rows.length + r.knocked.length + 2) * 1100 + TIMES.after;
 }
 
+// The duel's two phones, drawn on the TV as they play (js/games/knockout-play.js): kept here, not in the game's state, and
+// put straight on the screen, so a tap never redraws the whole TV.
+const snaps = {};
+const drawMirror = (s, pid) => { if (typeof document === 'undefined') return; const box = [...document.querySelectorAll('#app .knkscr')].find(b => b.dataset.mir === nameOf(s, pid)); if (box) box.innerHTML = mirrorHtml(s.ch, s.p, snaps[nameOf(s, pid)]?.m); };
+export function liveAct(s, pid, a) {
+  if (a?.type !== 'live') return false;
+  if (s.phase !== 'play' || !s.duel || !isIn(s, pid) || s.res[pid] || a.n !== s.stage) return true;
+  snaps[nameOf(s, pid)] = { n: s.stage, m: cleanSnap(a.m) }; drawMirror(s, pid);
+  return true;
+}
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'ready') {
@@ -165,7 +175,7 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'ready') return s.stage === 1 ? { sound: 'fanfare', wait: 1500, title: 'Out You Go', sub: 'Last one standing takes the jar' } : { sound: 'join', wait: 900, title: s.duel ? (s.duel.n === 1 ? 'The Final Duel' : `Duel · Round ${s.duel.n}`) : `Stage ${s.stage}`, clip: s.duel?.n === 1 ? 'knkduel' : undefined, sub: s.duel?.n === 1 ? 'Best of three for the jar' : CH[s.ch].name };
-  if (s.phase === 'play') return { sound: 'whoosh', wait: 0 };
+  if (s.phase === 'play') return { sound: 'whoosh', wait: 2900 };   // "Go!" lands with the phones' own 3, 2, 1
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
@@ -198,6 +208,7 @@ export function tvView(s, now = Date.now()) {
   }
   v.seats = s.players.filter(p => isIn(s, p.pid)).map(p => ({ name: p.name, done: s.phase === 'play' && !!s.res[p.pid], hz: s.hazards[p.pid]?.kind || null, hzBy: s.hazards[p.pid] ? nm(s.hazards[p.pid].by) : null, picked: s.phase === 'ready' && !!s.picks[p.pid] }));
   v.hecklers = s.out.map(p => ({ name: nm(p), bet: !!s.bets[p], done: s.phase === 'play' && !!s.res[p] }));
+  if (s.phase === 'play' && s.duel) v.p = s.p;   // the puzzle, for the two phones on the TV
   if (s.phase === 'play' && s.pairs) v.pairs = s.pairs.map(u => ({ names: u.m.map(nm), mutual: u.mutual }));
   return v;
 }
@@ -210,6 +221,7 @@ export function phoneView(s, pid) {
   }
   if (s.phase === 'play') {
     Object.assign(v, { key: `${s.gid}-${s.stage}`, p: s.p, seed: s.seed, done: !!s.res[pid] });
+    if (s.duel && role === 'in') v.mirror = 1;
     if (s.hazards[pid]) v.hazard = { kind: s.hazards[pid].kind, by: nameOf(s, s.hazards[pid].by) };
     const u = s.pairs?.find(x => x.m.includes(pid)); if (u) { v.mate = u.m.length > 1 ? nameOf(s, u.m.find(p => p !== pid)) : ''; v.mutual = u.mutual; }
   }
@@ -245,6 +257,14 @@ function flyHazards(v, el) {
     });
   }
 }
+// The phones count 3, 2, 1 before every challenge; the TV counts with them, out loud (26 Dec, Tom: it was silent).
+let counted = '';
+function countIn(v, el) {
+  const key = v.n + '|' + v.scores.map(p => p.name).join(); if (el.id !== 'app' || typeof document === 'undefined' || counted === key || v._listen || v.seats.some(x => x.done)) return; counted = key;
+  const d = Object.assign(document.createElement('div'), { className: 'knkcd' }); document.body.append(d);
+  import('../sfx.js').then(m => [3, 2, 1, 'GO!'].forEach((n, i) => setTimeout(() => { if (document.body.dataset.game !== 'knockout' || !d.isConnected) return; d.innerHTML = `<b>${n}</b>`; if (m.sfx.on) m.play(n === 'GO!' ? 'countgo' : 'count'); }, i * 1000))).catch(() => {});
+  setTimeout(() => d.remove(), 3700);
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
@@ -266,10 +286,14 @@ export function renderTV(v, el) {
   };
   // Pairs stand together in a Partner Pick stage.
   const groups = (rev ? v.order : v.pairs) && v.partners ? (rev ? v.order : v.pairs).map(u => `<div class="knkpair ${u.mutual ? 'mutual' : ''}">${u.names.map(nm => seat(seats.find(x => x.name === nm))).join('')}${u.mutual ? '<small>picked each other +' + PTS.mutual + '</small>' : ''}</div>`).join('') : seats.map(seat).join('');
+  // The duel: each of the two with their own phone's screen beside them.
+  const duo = v.phase === 'play' && v.duel && v.p ? `<div class="knkduo">${seats.map(st => `<div class="knkmir ${st.done ? 'done' : ''}"><div class="knkmwho"><i class="knkface" data-face="${esc(st.name)}">${esc([...st.name][0] || '')}</i><b>${esc(st.name)}</b></div><div class="knkphone"><div class="knkscr" data-mir="${esc(st.name)}"></div>${st.done ? '<span class="knktick">✓</span>' : ''}</div></div>`).join('')}</div>` : '';
   const hecks = v.hecklers.length ? `<div class="knkhecks"><small>Hecklers</small>${v.hecklers.map(h => `<span class="knkheck ${h.bet || h.done ? 'set' : ''}" data-who2="${esc(h.name)}" ${rev && h.gain ? `data-beat="${endBeat}" data-gain="+${h.gain}" data-gain-key="knh${v.n}-${esc(h.name)}"` : ''}><i class="sfmini" data-face="${esc(h.name)}"></i>${rev && h.gain ? `<em>+${h.gain}</em>` : ''}</span>`).join('')}${rev ? `<b class="knkcalled" data-beat="${endBeat}">${v.called.length ? `${esc(nameList(v.called))} called it` : 'Nobody called it'}</b>` : `<b class="knkcalled">${v.phase === 'ready' ? (v.duel ? 'Betting on who wins this round' : 'Betting on who goes out') : 'Playing along'}</b>`}</div>` : '<div class="knkhecks empty"><small>Knocked-out players come back here as Hecklers</small></div>';
   // Who has finished shows as ticks on the score chips (DESIGN rule 5).
   const roster = v.phase === 'play' ? `<div class="roster">${[...seats, ...v.hecklers].map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>` : '';
-  el.innerHTML = `<div class="stage knkstage ${v.fresh ? 'enter' : ''}"><div class="panel knk ${v.phase} ${v.duel ? 'duel' : ''} ${big ? 'bare' : ''}"><div class="knktop"><p class="cat">${kick}</p><h2>${v.icon} ${esc(v.chName)}</h2><p class="knksub" ${rev ? `data-beat="${last + 1}"` : ''}>${sub}</p></div><div class="knkfloor">${jarHtml(rev ? v.jar : v.jar, rev ? v.jar - v.jarBefore : 0, endBeat)}<div class="knkline n${n > 8 ? 12 : n > 6 ? 8 : 6} ${v.partners && (rev || v.pairs) ? 'pairs' : ''}" style="--cols:${n > 6 ? Math.ceil(n / 2) : n}">${groups}</div></div>${hecks}${roster}<button class="btn ghost knknext" data-host="next">${v.phase === 'ready' ? 'Start' : v.phase === 'play' ? 'End the stage' : v.champ ? 'Finish' : 'Next'}</button></div>${scores}</div>`;
+  el.innerHTML = `<div class="stage knkstage ${v.fresh ? 'enter' : ''}"><div class="panel knk ${v.phase} ${v.duel ? 'duel' : ''} ${big ? 'bare' : ''}"><div class="knktop"><p class="cat">${kick}</p><h2>${v.icon} ${esc(v.chName)}</h2><p class="knksub" ${rev ? `data-beat="${last + 1}"` : ''}>${sub}</p></div><div class="knkfloor">${jarHtml(rev ? v.jar : v.jar, rev ? v.jar - v.jarBefore : 0, endBeat)}${duo || `<div class="knkline n${n > 8 ? 12 : n > 6 ? 8 : 6} ${v.partners && (rev || v.pairs) ? 'pairs' : ''}" style="--cols:${n > 6 ? Math.ceil(n / 2) : n}">${groups}</div>`}</div>${hecks}${roster}<button class="btn ghost knknext" data-host="next">${v.phase === 'ready' ? 'Start' : v.phase === 'play' ? 'End the stage' : v.champ ? 'Finish' : 'Next'}</button></div>${scores}</div>`;
+  if (duo) el.querySelectorAll('.knkscr').forEach(b => { const x = snaps[b.dataset.mir]; b.innerHTML = mirrorHtml(v.ch, v.p, x?.n === v.n ? x.m : null); });
+  if (v.phase === 'play') countIn(v, el);
   if (!rev) flyHazards(v, el);
   // The champion's moment: once the last result has landed, the rendered jar pops and its stars fountain out
   // (art/clips/knkchamp.mp4, on screens with clips; the TV shell plays it and holds the clock). Elsewhere nothing more.

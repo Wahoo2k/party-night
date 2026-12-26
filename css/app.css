@@ -4514,6 +4514,16 @@ body.phone #app button:active:not(:disabled){transform:scale(.96);filter:brightn
 /* While the host is still talking, the answer buttons wait off screen instead of showing greyed out (Tom, 3 Dec:
    "don't show answers on the phone while it's setting up and you can't select yet"). */
 body.phone .panel.listening :is(.opts, button:not(.keep), form, input, textarea, select){display:none!important}
+/* A drawing pad waits too, at the size it will have: its colors and Done keep their room, unseen, so nothing jumps when the
+   host stops talking (26 Dec, Tom: the pad could be drawn on while he spoke, then changed size). */
+body.phone .panel.listening #skc{opacity:.4;pointer-events:none}
+body.phone .panel.listening #skc~.sktools,body.phone .panel.listening #skc~#skdone{visibility:hidden}
+body.phone .panel.listening #skc~.sktools button,body.phone .panel.listening #skc~#skdone{display:revert!important}
+/* The TV is showing the reveal: the buttons that no longer count are gone, your own pick stays (js/play.js shutScreen). */
+.shutbar{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#1c2150;color:#fff;font:800 17px Outfit,sans-serif;text-align:center}
+body.phone .panel.shut .actbar{display:none!important}
+body.phone .panel.shut :is(button, form, input, textarea, select):not(.shutkeep){display:none!important}
+body.phone .panel.shut :is(canvas, [data-drag], [data-grow]){opacity:.6}
 /* Last One Standing: losing your last life is a moment (Tom, 3 Dec: "be more dramatic when someone is out") — the card
    shakes hard, goes grey, and a red KNOCKED OUT stamp slams onto it. */
 .locards.rev .locard.dead{position:relative;animation:lodead .9s var(--at) both}
@@ -4554,6 +4564,7 @@ body.phone .luitem.dragging{position:relative;z-index:5;box-shadow:0 10px 24px #
 .fa-voters{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:clamp(26px,calc(2.6*var(--vw,1vw)),44px);margin-top:6px}
 .fa-voters.beat-in .fa-slam{animation:faslam .45s calc(var(--j) * .14s) cubic-bezier(.3,1.6,.5,1) both}
 .fa-voters.beat-off .fa-slam{opacity:0}
+.vfly{position:fixed;z-index:60;pointer-events:none;will-change:transform}
 @keyframes faslam{from{opacity:0;transform:translateY(-60px) scale(2.2) rotate(-20deg)}to{opacity:1;transform:none}}
 .how .inperson{margin:0 0 6px;font-weight:800;color:#ffd166}
 /* Color Clash, easier to follow (Tom, 3 Dec): what just happened is a big banner by the pile, and the rule for the
@@ -4877,10 +4888,33 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .ptwho{display:flex;align-items:center;gap:8px}.ptwho b{font-size:1.1em}.ptwho small{margin-left:auto;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .ptwho .sfmini{width:clamp(30px,calc(3.2*var(--vw,1vw)),52px)}
 .ptsay{margin:8px 0 0;font:700 clamp(17px,calc(1.9*var(--vw,1vw)),30px)/1.25 Outfit,sans-serif}
-.ptrope{position:relative;height:34px;margin:10px 4%;border-radius:17px;overflow:hidden}
-.ptzone{position:absolute;top:0;bottom:0;width:50%}.ptzone.l{left:0;background:linear-gradient(90deg,#FF5A4E66,#FF5A4E11)}.ptzone.r{right:0;background:linear-gradient(270deg,#2ED3B766,#2ED3B711)}
-.ptline{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(45deg,#c9a46a 0 6px,#8b6a3a 6px 12px);border-radius:3px}
-.ptknot{position:absolute;top:2px;left:calc(50% - 15px);width:30px;height:30px;border-radius:50%;background:#FFC83D;box-shadow:0 0 0 4px #14123A,0 0 18px #FFC83D;transform:translateX(calc(var(--x) * 9));transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+.ptrope{position:relative;height:78px;margin:6px 0;overflow-x:clip}
+.ptchalk{position:absolute;left:calc(50% - 3px);top:0;bottom:0;width:6px;border-radius:3px;background:repeating-linear-gradient(#fff 0 12px,#0000 12px 20px);opacity:.7}
+.ptmove{position:absolute;inset:0;transform:translateX(calc(var(--x)*.26%));transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+.ptline{position:absolute;left:-30%;right:-30%;top:50%;height:10px;margin-top:-5px;background:repeating-linear-gradient(45deg,#c9a46a 0 6px,#8b6a3a 6px 12px);border-radius:5px}
+/* The middle of the rope: a knot with a red pennant tied to it, over the chalk line. */
+.ptknot{position:absolute;left:calc(50% - 22px);top:calc(50% - 18px);width:44px;height:36px;border-radius:12px;background:radial-gradient(circle at 35% 30%,#f0d3a0,#b98d52 60%,#7d5a2c);box-shadow:0 3px 6px #0008}
+.ptknot::after{content:'';position:absolute;left:5px;top:26px;width:34px;height:46px;background:linear-gradient(#ff5a4e,#d5281f);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0}
+.pttug{position:absolute;top:0;bottom:0;display:flex;align-items:center}
+.pttug.l{right:calc(50% + 60px);flex-direction:row-reverse}.pttug.r{left:calc(50% + 60px)}
+.pttug i{flex:none;width:52px;height:52px;margin:0 -5px;font-style:normal;animation:ptlean 1.8s calc(var(--i)*-.23s) ease-in-out infinite alternate}
+.pttug i.lead{width:74px;height:74px;margin:0 4px}
+.pttug.r{--lean:9deg;--heave:9px}.pttug.l{--lean:-9deg;--heave:-9px}
+.pttug u{display:block;position:relative;width:100%;height:100%;text-decoration:none}.pttug u::before{content:'';position:absolute;left:12%;right:12%;bottom:-5px;height:10px;border-radius:50%;background:#FF5A4E}.pttug.r u::before{background:#2ED3B7}
+.pttug .avpop{animation:none}
+.pttug u img,.pttug u svg{position:relative;width:100%;height:100%;object-fit:cover}
+@keyframes ptlean{to{transform:rotate(calc(var(--lean)*.5))}}
+/* The pull: everybody heaves back together, the rope jumps with them and the pennant swings. */
+.ptrope.pulling .pttug i{animation:ptheave .62s cubic-bezier(.3,0,.3,1) infinite alternate}
+.ptrope.pulling .pttug.r i{animation-delay:-.31s}
+@keyframes ptheave{0%{transform:none}100%{transform:translateX(var(--heave)) rotate(var(--lean))}}
+.ptrope.pulling .ptline{animation:pttaut .31s linear infinite alternate}
+@keyframes pttaut{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
+.ptrope.pulling .ptknot::after{animation:ptswing .5s ease-in-out infinite alternate}
+@keyframes ptswing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.pttug.up i{animation:pthop .45s calc(var(--i)*60ms) cubic-bezier(.3,0,.4,1) 3 alternate}
+@keyframes pthop{to{transform:translateY(-14px)}}
+.pttug.down i{animation:none;transform:rotate(calc(var(--lean)*-1.6))}
 .ptpull{text-align:center;font:900 clamp(26px,calc(3*var(--vw,1vw)),48px) Rubik,sans-serif;color:#FFC83D;margin:6px 0}.ptpull small{font:700 .45em Outfit,sans-serif;color:var(--dim)}
 .pthist{display:grid;gap:4px;font-size:.9em;color:var(--dim)}.pthist div{display:grid;grid-template-columns:1.5em 1fr 1fr;gap:10px}
 .ptbtns{display:grid;gap:12px;margin-top:8px}

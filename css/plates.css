@@ -731,9 +731,9 @@ body.world.onstage[data-game=monster]:not(.phone) .stage .panel>.clock{text-alig
 body.world.onstage[data-game=debate]:not(.phone){--board:url(../art/debate/fair.webp?v=2)}
 body.world.onstage[data-game=debate]:not(.phone) .stage .panel{padding:104px 92px 44px!important}
 body.world.onstage[data-game=debate]:not(.phone) .stage .panel>.cat{margin:0;text-align:center}body.world.onstage[data-game=debate]:not(.phone) .stage .ptq{text-align:center;font-size:56px;margin:2px 0 6px;text-shadow:0 3px 6px #000}
-body.world.onstage[data-game=debate]:not(.phone) .stage .ptrope{height:112px;margin:0 -30px;overflow:visible;border-radius:0}body.world.onstage[data-game=debate]:not(.phone) .stage .ptzone{display:none}
-body.world.onstage[data-game=debate]:not(.phone) .stage .ptline{height:50px;margin-top:0;top:22px;border-radius:0;background:url(../art/debate/rope.webp?v=2) center/auto 100% repeat-x;filter:none}
-body.world.onstage[data-game=debate]:not(.phone) .stage .ptknot{top:6px;left:calc(50% - 50px);width:100px;height:100px;border-radius:0;background:url(../art/debate/flag.webp?v=2) center/contain no-repeat;box-shadow:none}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptrope{height:118px;margin:0 -30px}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptline{height:50px;margin-top:-25px;border-radius:0;background:url(../art/debate/rope.webp?v=2) center/auto 100% repeat-x;filter:none}
+body.world.onstage[data-game=debate]:not(.phone) .stage .ptknot{transform:scale(1.25)}body.world.onstage[data-game=debate]:not(.phone) .stage .pttug i{width:72px;height:72px;margin:0 -7px}body.world.onstage[data-game=debate]:not(.phone) .stage .pttug i.lead{width:104px;height:104px;margin:0 4px}
 body.world.onstage[data-game=debate]:not(.phone) .stage .ptsay{font-size:32px}body.world.onstage[data-game=debate]:not(.phone) .stage .ptwho b{font-size:34px}body.world.onstage[data-game=debate]:not(.phone) .stage .ptwho small{font-size:24px}
 
 /* Odd Hand Out: the card held up by two gloved hands */

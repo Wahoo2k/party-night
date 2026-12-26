@@ -1,4 +1,4 @@
-// Draw What I Say (5 Dec): one player sees a simple picture of shapes on their phone and describes it out loud; everyone
+// Draw What I Say (5 Dec): one player sees a small, silly scene on their phone and describes it out loud; everyone
 // else draws it at the same time on their own phone. Then the original goes up next to every copy and the room votes
 // for the closest one. The describer takes turns, so everyone describes once. From seven players it is six pictures of 60 s
 // (23 Dec, Tom: ten players took about 13 minutes); whoever missed out describes first in the next game.
@@ -8,6 +8,7 @@ import { svgFor, cleanStrokes, mountPad } from './sketch.js';
 import { voterFaces } from '../reveal.js';
 import { winnerLine } from './say.js';
 import { at, face, kicker } from '../reel.js';
+import { ART, makeScene } from './describe-pics.js';
 
 export const meta = {
   noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
@@ -17,40 +18,17 @@ export const meta = {
   max: 10,
   blurb: 'One of you describes a picture. Everyone else draws it blind.',
 };
-export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
+export const REV = '2026-12-26';
 export const TIMES = { describe: 75000, describeBig: 60000, vote: 25000, result: 8000 };
 export const BIG = 7, BIG_PICTURES = 6, TWICE_UPTO = 4;   // from BIG players a picture gets TIMES.describeBig, and there are BIG_PICTURES of them
 export const PTS = { vote: 100, describer: 100 };
 
-// ---------- the pictures: a few shapes in a 3×3 grid, drawn as the same strokes a phone makes ----------
-const ring = (cx, cy, r, n = 28) => { const p = []; for (let a = 0; a <= n; a++) p.push(cx + r * Math.cos(a / n * Math.PI * 2), cy + r * Math.sin(a / n * Math.PI * 2)); return p; };
-const poly = pts => [...pts.flat(), pts[0][0], pts[0][1]];
-const SHAPES = {
-  circle: (x, y, r) => [ring(x, y, r)],
-  square: (x, y, r) => [poly([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]])],
-  triangle: (x, y, r) => [poly([[x, y - r], [x + r, y + r * 0.8], [x - r, y + r * 0.8]])],
-  star: (x, y, r) => [poly(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.45 : r; return [x + k * Math.cos(a), y + k * Math.sin(a)]; }))],
-  heart: (x, y, r) => { const p = []; for (let i = 0; i <= 32; i++) { const t = i / 32 * Math.PI * 2; p.push(x + r * 0.06 * 16 * Math.sin(t) ** 3, y - r * 0.06 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); } return [p]; },
-  smiley: (x, y, r) => [ring(x, y, r), ring(x - r * 0.35, y - r * 0.25, r * 0.08, 8), ring(x + r * 0.35, y - r * 0.25, r * 0.08, 8), Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (0.15 + 0.7 * i / 10); return [x + r * 0.55 * Math.cos(a), y + r * 0.55 * Math.sin(a)]; }).flat()],
-  zigzag: (x, y, r) => [Array.from({ length: 6 }, (_, i) => [x - r + i * (2 * r / 5), y + (i % 2 ? -r * 0.4 : r * 0.4)]).flat()],
-  arrow: (x, y, r) => [[x - r, y, x + r, y], [x + r * 0.4, y - r * 0.5, x + r, y, x + r * 0.4, y + r * 0.5]],
-  sun: (x, y, r) => [ring(x, y, r * 0.5), ...Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return [x + r * 0.65 * Math.cos(a), y + r * 0.65 * Math.sin(a), x + r * Math.cos(a), y + r * Math.sin(a)]; })],
-  house: (x, y, r) => [poly([[x - r * 0.8, y - r * 0.1], [x + r * 0.8, y - r * 0.1], [x + r * 0.8, y + r], [x - r * 0.8, y + r]]), [x - r, y - r * 0.05, x, y - r, x + r, y - r * 0.05], poly([[x - r * 0.2, y + r], [x - r * 0.2, y + r * 0.4], [x + r * 0.2, y + r * 0.4], [x + r * 0.2, y + r]]).slice(0, 8)],
-  moon: (x, y, r) => { const p = []; for (let i = 0; i <= 20; i++) { const a = (60 + i * 12) * Math.PI / 180; p.push(x + r * Math.cos(a), y + r * Math.sin(a)); } for (let i = 20; i >= 0; i--) { const a = (60 + i * 12) * Math.PI / 180; p.push(x + r * 0.45 + r * 0.8 * Math.cos(a), y + r * 0.8 * Math.sin(a)); } return [p]; },
-  spiral: (x, y, r) => [Array.from({ length: 40 }, (_, i) => { const a = i / 40 * Math.PI * 5, k = r * i / 40; return [x + k * Math.cos(a), y + k * Math.sin(a)]; }).flat()],
-  wave: (x, y, r) => [Array.from({ length: 21 }, (_, i) => [x - r + i * r / 10, y + Math.sin(i / 20 * Math.PI * 3) * r * 0.35]).flat()],
-};
-export const SHAPE_IDS = Object.keys(SHAPES);
-const CELL = [48, 128, 208];
-// A picture: 3 to 5 shapes, each in its own grid cell; now and then one big shape across the middle.
-export function makePicture(rnd, n = 3 + Math.floor(rnd() * 3)) {
-  const cells = [...Array(9).keys()].sort(() => rnd() - 0.5).slice(0, n);
-  const big = rnd() < 0.35;
-  return cells.map((c, i) => ({ shape: SHAPE_IDS[Math.floor(rnd() * SHAPE_IDS.length)], x: big && i === 0 ? 128 : CELL[c % 3], y: big && i === 0 ? 128 : CELL[Math.floor(c / 3)], r: big && i === 0 ? 82 : 22 + Math.floor(rnd() * 12) }));
-}
-export const pictureStrokes = (pic, jitter = 0, rnd = Math.random) => cleanStrokes(pic.flatMap(({ shape, x, y, r }) => {
+// ---------- the pictures: a small scene in a few parts (js/games/describe-pics.js) ----------
+export const makePicture = (rnd, n = 3 + Math.floor(rnd() * 3), past = []) => makeScene(rnd, n, past);
+// The scene as the strokes a phone makes. jitter: a bot's wobbly copy, each part a little off and the wrong size.
+export const pictureStrokes = (pic, jitter = 0, rnd = Math.random) => cleanStrokes(pic.filter(x => ART[x.art]).flatMap(x => {
   const dx = (rnd() - 0.5) * jitter, dy = (rnd() - 0.5) * jitter, k = 1 + (rnd() - 0.5) * jitter / 60;
-  return SHAPES[shape](x + dx, y + dy, r * k).map(p => ({ c: 1, w: 1, p: p.map(n => Math.round(Math.max(2, Math.min(254, n)))) }));
+  return ART[x.art](x).map(([c, w, p]) => ({ c, w, p: p.map((n, i) => Math.round(Math.max(3, Math.min(253, 128 + (n - 128) * k + (i % 2 ? dy : dx))))) }));
 }));
 
 // ---------- the game ----------
@@ -68,9 +46,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const describer = s => s.order[s.i];
 const last = s => s.i === s.order.length - 1;
 const drawers = s => s.players.filter(p => p.pid !== describer(s)).map(p => p.pid);
-// Pictures get harder as the game goes (review pick #18, 19 Dec): three shapes first, five by the last turn.
+// Pictures get harder as the game goes (review pick #18, 19 Dec): three parts first, five by the last turn.
 const shapesFor = s => s.order.length < 2 ? 3 + Math.floor(Math.random() * 3) : 3 + Math.round((2 * s.i) / (s.order.length - 1));
-function begin(s, now, rnd = Math.random) { s.pic = makePicture(rnd, shapesFor(s)); s.draws = {}; s.done = {}; s.votes = {}; s.result = null; s.phase = 'describe'; s.round++; s.deadline = now + (s.dtime || TIMES.describe); }
+function begin(s, now, rnd = Math.random) { s.pic = makePicture(rnd, shapesFor(s), s.past); s.past = [...(s.past || []), ...s.pic.map(x => x.art)].slice(-34); s.draws = {}; s.done = {}; s.votes = {}; s.result = null; s.phase = 'describe'; s.round++; s.deadline = now + (s.dtime || TIMES.describe); }
 function toVote(s, now, rnd = Math.random) {
   s.gallery = shuffle(drawers(s).filter(pid => s.draws[pid]?.length), rnd);
   s.phase = s.gallery.length ? 'vote' : 'result'; s.round++; s.deadline = now + (s.gallery.length ? TIMES.vote : TIMES.result);

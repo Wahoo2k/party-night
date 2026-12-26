@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, mountPad, botDoodle } from './sketch.js';
 import { voterFaces } from '../reveal.js';
-import { winnerLine } from './say.js';
+import { winnerLine, nth } from './say.js';
 
 export const meta = {
   noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
@@ -36,7 +36,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 export const THEMES = ['Sea monsters', 'Robots', 'Space aliens', 'Bugs', 'Dinosaurs', 'Snow monsters', 'Party animals', 'Spooky ghosts'];
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'monster', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: opts.short ? 1 : 2, r: 0, round: 0, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };
-  s.theme = THEMES[Math.floor(rnd() * THEMES.length)];
+  s.theme = THEMES[Math.floor(rnd() * THEMES.length)]; s.say = Math.floor(rnd() * 20);   // where tonight's host lines start
   begin(s, Date.now(), rnd);
   return s;
 }
@@ -127,14 +127,22 @@ function tieBreak(s) {
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
-const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
+// What the host says over each part (Tom, 26 Dec: a few more lines for drawing each section). A game starts at a random one
+// and moves on each round; a wording is used only once it is recorded (nth in say.js).
+const AT_NECK = 'Join the neck at the top and the waist at the bottom.', TOP = 'Start at the marks at the top.';
+export const LINES_M = {
+  head: ['Round two. First, everyone draws a head.', 'Heads again! Make this one stranger than the last.', 'New monsters. Start with a head nobody asked for.', 'Back to the top. Draw a head. Three eyes is a good start.'],
+  body: [`Now a body. ${AT_NECK} Don't worry about the head. You can't see it anyway.`, `Now a body. ${AT_NECK}`, `Now the middle bit. ${AT_NECK} Wings count.`, `Somebody needs a body. ${AT_NECK} Arms are optional.`, `Time for a tummy. ${AT_NECK} Give it a snack to hold.`],
+  legs: [`And finally, legs. Or tentacles. Or wheels. ${TOP}`, `And finally, legs. ${TOP}`, `Now some legs. ${TOP} Nobody said there had to be two.`, `What does it stand on? ${TOP} Springs are fine.`, `It needs something to walk on. ${TOP} Big shoes never hurt.`],
+  name: ['The monsters have been stitched together. Give yours a name.', 'It\'s alive! Give yours a name.', 'Three artists, one very confused monster. Give yours a name.', 'Look what you all made. Now it needs a name.'],
+  vote: ['Here comes the parade! Vote for your favorite.', 'Here comes the parade! Vote for the best one.', 'The monsters are on the move. Vote for your favorite.'],
+  result: ['A worthy champion.', 'And the results!', 'Here is how you did.'],
+};
 export function narration(s) {
-  if (s.phase === 'head') return s.r === 0 ? 'Welcome to Mix-Up Monster! First, everyone draws a head. Any kind of head. Line the neck up with the marks at the bottom.' : 'Round two. First, everyone draws a head.';
-  if (s.phase === 'body') return 'Now a body. Join the neck at the top and the waist at the bottom. Don\'t worry about the head. You can\'t see it anyway.';
-  if (s.phase === 'legs') return 'And finally, legs. Or tentacles. Or wheels. Start at the marks at the top.';
-  if (s.phase === 'name') return 'The monsters have been stitched together. Give yours a name.';
-  if (s.phase === 'vote') return pick(['Here comes the parade! Vote for your favorite.', 'Here comes the parade! Vote for the best one.'], s.r);
-  if (s.phase === 'result') return pick(['A worthy champion.', 'And the results!', 'Here is how you did.'], s.r);
+  const i = (s.say || 0) + s.r;
+  if (s.phase === 'head' && s.r) return nth(LINES_M.head, i);
+  if (LINES_M[s.phase]) return nth(LINES_M[s.phase], i);
+  if (s.phase === 'head') return 'Welcome to Mix-Up Monster! First, everyone draws a head. Any kind of head. Line the neck up with the marks at the bottom.';
   if (s.phase === 'over') return 'That\'s Mix-Up Monster. Please don\'t feed them after midnight.';
   return '';
 }

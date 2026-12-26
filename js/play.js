@@ -60,6 +60,18 @@ function listenMark(wrap) {
   // A game that fills its card a moment later (Map Dart loads its map first) wipes the notice: put it back.
   if (!wrap._listenWatch) { wrap._listenWatch = new MutationObserver(() => { if (wrap.classList.contains('listening') && !wrap.querySelector('.listenbar')) listenMark(wrap); }); wrap._listenWatch.observe(wrap, { childList: true }); }
 }
+// The TV has moved on to the reveal and this phone's next screen comes when the reveal is over (js/tv.js phoneHold). Until
+// then nothing here counts any more, so the buttons go, the one you picked stays, and the phone says so (26 Dec, Tom).
+function shutScreen() {
+  const p = app.firstElementChild;
+  if (!document.body.classList.contains('ingame') || !p?.classList.contains('panel') || p.matches('.shut, .listening, .psample, .pintro')) return;
+  if (!p.querySelector('button:not(:disabled), input, textarea, select, canvas, [data-drag], [data-grow]') || p.querySelector('.holdreveal, .holdnext')) return;
+  document.activeElement?.blur?.();
+  p.querySelectorAll('.picked, .opt.on, [data-vote].on, [data-guess].on, [data-pick].on').forEach(b => b.classList.add('shutkeep'));
+  const voting = /vote|hear|judge/i.test((() => { try { return JSON.parse(lastView).phase; } catch { return ''; } })());
+  p.classList.add('shut'); p.inert = true;
+  p.insertAdjacentHTML('afterbegin', `<p class="shutbar">${voting ? 'Voting is closed. ' : ''}Watch the TV.</p>`);
+}
 function joinForm(err = '', hosting = params.has('host') && !code, left = false) {
   if (ccApp) { app.innerHTML = ''; return toApp({ t: 'home', note: err, left }); }
   app.innerHTML = `<form class="panel ${hosting ? 'hosting' : ''}" id="f">
@@ -113,6 +125,7 @@ function onMessage(m) {
   // The TV moved to a new room and is taking everyone with it.
   if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
   if (m?.t === 'ok' && m.to === pid) { heard = Date.now(); return; }   // the TV is there and this screen is up to date
+  if (m?.t === 'shut') { inQ = inQ.then(shutScreen); return; }   // in turn with the sealed screens before it
   if (!m || m.t !== 'view' || m.to !== pid) return;
   if (m.enc) {
     // Decrypt in arrival order; drop anything older than what we've already shown.
@@ -196,7 +209,7 @@ watchErrors('phone', () => gameNow);
 // A finger on a slider or a color wheel keeps it (Tom, 25 Dec, Hue Knew?: he dragged to yellow and the TV had green, and the
 // boxes changed size meanwhile). Another player locking in redrew the screen under the finger: the new wheel knew nothing of
 // the drag, so the color stopped where it was. The redraw now waits until the finger lifts, unless the step itself moves on.
-const DRAGS = 'input[type=range], .shwheel, [data-drag]';
+const DRAGS = 'input[type=range], .shwheel, #skc, [data-drag]';
 let dragEl = null, heldView = null, fitLate = false, drawnStep = '';
 const dragStep = v => [v.game, v.phase, v.round, v.r, v.n, v.i, v.k, v._paused, v._listen, v._revealWait, v.pick, v.tw?.frozenMs, v.tw?.frozenKey, v._gain?.id].join('|');
 const dragOn = () => (dragEl && !dragEl.isConnected ? (dragEl = null) : dragEl);
@@ -903,7 +916,9 @@ function fitReach() {
     if (gap.parentElement !== panel || gap.nextElementSibling !== anchor) panel.insertBefore(gap, anchor);
   }
   if (gap) gap.style.height = '0px'; if (grow) grow.style.height = '';
-  const sq = panel.querySelector('#skc, .shwheel'); if (sq) sq.style.width = sq.style.maxWidth = '';
+  // A drawing pad somebody has drawn on keeps its size until the drawing is over (26 Dec, Tom, Sketchy Alibi: "it allowed me
+  // to start drawing, then resized the screen"): whatever comes or goes around it, the lines stay under the finger.
+  const sq = panel.querySelector('#skc, .shwheel'), kept = sq && +sq.dataset.size <= sq.parentElement.clientWidth ? +sq.dataset.size : 0; if (sq) sq.style.width = sq.style.maxWidth = kept ? kept + 'px' : '';
   const field = panel.querySelector('.mdcv, .bopad, .tipad'); if (field) field.style.height = field.style.width = '';
   panel.classList.remove('tight', 'tighter', 'tightest'); panel.style.zoom = '';
   if (document.body.classList.contains('typing')) return;   // keyboard up: the screen stays compact
@@ -935,7 +950,7 @@ function fitReach() {
   }
   // A drawing pad or color wheel is as big as the room left for it (22 Dec: Sketch Telephone's pad sat at 136 px over an
   // empty half screen on a tall phone, and Hue Knew?'s Lock button fell below the fold on a short one).
-  if (sq) { const w = sq.getBoundingClientRect().width, room = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY)), cs = getComputedStyle(sq.parentElement), to = Math.min(sq.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 440, Math.max(88, w + room - 2)); if (Math.abs(to - w) > 4) sq.style.width = sq.style.maxWidth = to + 'px'; }
+  if (sq && !kept) { const w = sq.getBoundingClientRect().width, room = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY)), cs = getComputedStyle(sq.parentElement), to = Math.min(sq.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 440, Math.max(88, w + room - 2)); if (Math.abs(to - w) > 4) sq.style.width = sq.style.maxWidth = to + 'px'; }
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
   if (extra > 12) {
     const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };

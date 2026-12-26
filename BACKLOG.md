@@ -8585,3 +8585,26 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Long names, long lines and rooms of 7 and 13 or more take a smaller size (`longname`, `midline`, `longline`, `many`, `crowd`).
 - Checked: unit tests, intro-e2e, walk-e2e (it seated five for Werewolf, whose minimum is six since today; now six), every game's ready screen measured at
   960x540 with eight players, and pictures of a sample at 1920x1080, 1024x768 and upright 768x1024, 1 to 20 players. Not checked: a real TV.
+
+## 26 Dec: Tom's final game check notes and one flag (234)
+In every game:
+- The countdown (3, 2, 1, GO), title, Time's Up, twist and versus clips have sound now (`CLIP_SND` in js/tv.js; new `count` and `countgo` in js/sfx.js).
+- The music no longer speeds up or changes in the last ten seconds of a clock; only a game's own `tense` moment can lift it.
+- When answers or votes close, phones lose their buttons at once and say so ('shut' message, `shutScreen` in js/play.js), instead of showing them until the
+  TV's result had played.
+- Voters fly up from the score row to what they voted for (`flyVoter` in js/tv.js), wherever a game shows voters' faces (`voterFaces`) and in Fair Point.
+- A character's reaction waits for the points, or for the time its game gives it (`moments` rows, 4th value). Before, that time was ignored, so in Fair Point,
+  Sketchy Alibi and Out You Go the winner could beam before the result.
+- Flag 234: a drawing pad keeps its size once drawn on, and can't be drawn on while the host is explaining (`mountPad`, `fitReach`).
+- No highlight reel where it could only show a number on a card (`NO_REEL` in js/tv.js, 19 games). It stays where it brings back words, drawings or answers.
+Per game:
+- Out You Go: the first screen no longer waits after the host is done (also A to Boom, Control Room, the auction game and The Moon Diamond: `OPEN_LEFT`); bigger STOP and
+  HOLD; Gold Stop pays more nearer the middle; Fill Line says the top is covered; in the final duel the TV shows both phones.
+- Rope a Point: a rope with the players on it, leaning and heaving. An odd player out debates whoever is last, who gets a second go.
+- Draw What I Say: the pictures are silly scenes (js/games/describe-pics.js: a character, a ride, a hat, something held, something in the sky).
+- Tucked Away: during the reveal each phone shows the same spot close up, critter still hidden.
+- Mix-Up Monster: new host lines for every part, 24 sentences (524 letters) waiting to be recorded; until then the recorded wordings are used.
+- Sketchy Alibi: livelier music.
+- On hold (Tom): The Cookie Jar, The Moon Diamond, Warmer Colder.
+- Checked: unit tests; browser tests for the reel, Fair Point, Crowded Floe, the start flow and The Moon Diamond, and the drawing test up to its reveal; TV pictures at 1280x720 and phone
+  pictures at 375x667 (Out You Go also 390x844). Not checked: a real TV or phone, or any sound by ear.

@@ -295,12 +295,44 @@ function moments(v) {
   let rows; try { rows = (MOMENTS[host.gameId] || game().moments)?.(v); } catch { rows = null; }   // a newer game exports its own moments(v)
   const key = scoreKeyOf(host.state);
   if (momentSeen.key !== key) momentSeen = { key, rows: new Set() };
-  for (const [name, mood, big] of rows || []) {
+  // A row can say when (ms from the start of the result). Without a time it waits until the points show, so a face never
+  // gives a result away early (26 Dec: Fair Point's winner beamed before the votes had landed).
+  const held = Math.max(0, phoneHold - Date.now());
+  for (const [name, mood, big, at] of rows || []) {
     const id = name + '|' + mood; if (!name || momentSeen.rows.has(id)) continue;
     momentSeen.rows.add(id);
-    setTimeout(() => feel(name, mood, big ? 3000 : 1800, big ? 'avpop' : 'avhop'), 250);
+    setTimeout(() => feel(name, mood, big ? 3000 : 1800, big ? 'avpop' : 'avhop'), 250 + (at === undefined ? held : coLeft() + at));
   }
 }
+// Voters fly up from their own place in the score row and land on what they voted for (Tom, 26 Dec, Fair Point: "easier to
+// see who votes for what"). It starts when a voter's small face makes its entrance (voterFaces in js/reveal.js), or when the
+// beat it belongs to lands (runBeats), so every game that shows who voted has it. A copy makes the trip above everything;
+// the real face appears as it lands.
+const FLY_MS = 620, flown = new WeakSet();
+function flyVoter(el, wait = 0) {
+  const who = el.dataset.face, b = document.body.classList;
+  if (!who || !el.animate || flown.has(el) || b.contains('calm') || b.contains('lite') || b.contains('calling') || document.querySelector('.vspot')) return;
+  const from = [...document.querySelectorAll('.stage > .scores [data-who]')].find(x => x.dataset.who === who)?.getBoundingClientRect(), box = el.parentElement, br = box.getBoundingClientRect();
+  if (!from?.width || !el.offsetWidth || from.top < br.bottom) return;   // no score row below it: the plain drop plays
+  flown.add(el);
+  const hide = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait + FLY_MS });
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    // Its resting place, measured with the entrance's own movement taken off.
+    const anims = el.getAnimations().filter(a => a !== hide), m = new DOMMatrix(getComputedStyle(el).transform), r = el.getBoundingClientRect(), k = br.width / (box.offsetWidth || br.width), w = el.offsetWidth * k;
+    const x = r.left + r.width / 2 - m.e * k, y = r.top + r.height / 2 - m.f * k, cs = getComputedStyle(el); anims.forEach(a => { try { a.finish(); } catch { /* endless */ } });
+    const f = document.createElement('i'); f.className = 'sfmini vfly'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = el.innerHTML;
+    f.style.cssText = `left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;background:${cs.background};overflow:${cs.overflow}`;
+    document.body.appendChild(f);
+    const dx = from.left + from.width / 2 - x, dy = from.top + from.height / 2 - y, s0 = Math.min(1.4, from.width / w);
+    f.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${s0})`, easing: 'cubic-bezier(.3,.1,.3,1)' },
+      { transform: `translate(${dx * .35}px,${dy * .45 - 30}px) scale(1.7) rotate(-8deg)`, offset: .5, easing: 'cubic-bezier(.5,0,.8,.6)' },
+      { transform: 'scale(.86)', offset: .88 }, { transform: 'none' }], { duration: FLY_MS, fill: 'both' });
+    setTimeout(() => f.remove(), FLY_MS + 20);
+  }, wait);
+}
+document.addEventListener('animationstart', e => { if (e.animationName === 'faslam' && e.target.dataset?.face && !e.target.closest('.beat-off')) flyVoter(e.target); });
 // The odd characters each have a short sound of their own: when picked, when they swell for a big moment (not more
 // than once in 40 seconds each), and for the leader on the standings screen.
 const charSaid = {};
@@ -630,7 +662,7 @@ function runBeats() {
   beats.last = dueOf(top);
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.dataset.beatSnd && sfx.on) { const [snd, at] = el.dataset.beatSnd.split('@'); setTimeout(() => { if (el.isConnected) play(snd); }, +at || 0); }   /* a sound of its own, that many ms into the beat (Bracket Battle's punch) */ if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el));
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.classList.contains('fpvote')) flyVoter(el); else if (!el.hasAttribute('data-spot')) el.querySelectorAll('.vslam [data-face]').forEach((f, j) => flyVoter(f, Math.min(j * 130, 900))); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.dataset.beatSnd && sfx.on) { const [snd, at] = el.dataset.beatSnd.split('@'); setTimeout(() => { if (el.isConnected) play(snd); }, +at || 0); }   /* a sound of its own, that many ms into the beat (Bracket Battle's punch) */ if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el));
       if (!cls && fresh) el.querySelectorAll('[data-gain]:not([data-beat])').forEach(gainFx); };   // points inside a hidden part rise when it shows, not before
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
@@ -802,6 +834,9 @@ function holdScores() {
       // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
       // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Flicker Phrase's Solve it
       // looked live and did nothing; Tom, 6 Dec).
+      // Everyone else's vote and answer buttons close at once (26 Dec, Tom, Fair Point: the voting stayed up on the phones
+      // after voting closed and could still be tapped). One small message for the whole room; js/play.js shutScreen.
+      if (!game().meta.busyFlag) { room?.send({ t: 'shut' }); lines?.all({ t: 'shut' }); }
       if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); sentN[p.pid] = 0; } catch {} }
     }
   }
@@ -2448,8 +2483,13 @@ function uncover() { document.body.classList.remove('cerfull'); }
 // The highlight reel (js/reel.js), between the podium and the final results. On trial on admin-linked screens, or ?reel;
 // ?noreel turns it off. reelOf() is called as the podium opens, so its pictures are there when the podium closes.
 const reelOn = () => (owned().admin || tq.has('reel') || lookOut()) && !tq.has('noreel');
+// A reel is worth watching when it brings back what people wrote, drew or answered. In these games the best moment is an
+// action, and all the reel could show was a number on a card (Tom, 26 Dec, Tucked Away and Crowded Floe: "Highlights
+// don't work"), so they go straight from the podium to the results. Each still has its reel(s), ready for a real replay.
+const NO_REEL = new Set(['hide', 'thinice', 'bumpoff', 'bridge', 'bluffcards', 'bowl', 'clock', 'cookiejar', 'copycat', 'ducks', 'freeze', 'getaway', 'gold', 'groan', 'hunt', 'lob', 'medals', 'memory', 'rps']);
 function reelOf() {
   if (!reelOn() || !game().reel) return null;
+  if (NO_REEL.has(host.gameId)) return null;
   try { const r = buildReel(game().reel(host.state)); if (r) warmReel(r); return r; } catch (e) { console.warn('reel', e); return null; }
 }
 function playReel(r) {
@@ -2561,6 +2601,11 @@ const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
 RB_SIGN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}-sign.mp4`, ms: 2600, at: [50, RB_LOW.has(id) ? 75 : 24.1, 1] }));
+// The clips themselves are pictures only, and several played in silence (26 Dec, Tom: "3…2…1… and others like that are all
+// just silent"). What is heard and when, in ms from the clip's first frame. A clip whose game or moment already plays a
+// sound of its own (round cards, the final sign, the hat prize, night and morning, the ice) is not listed.
+const CLIP_SND = { countdown: [['count', 230], ['count', 1230], ['count', 2230], ['countgo', 3010]], timesup: [['whoosh', 150], ['buzzer', 500]], versus: [['whoosh', 0], ['stamp', 240]], twist: [['whoosh', 100]], newgrid: [['whoosh', 100]], title: [['whoosh', 80]] };
+const clipSounds = (id, el) => { if (sfx.on) for (const [n, ms] of CLIP_SND[id.startsWith('title:') ? 'title' : id] || []) setTimeout(() => { if (momEl === el && !host.paused) play(n); }, ms); };
 // hold (ms): a round card whose words carry a rule (Crowded Floe's "Golden Floe: double, if you are alone on it") lingers
 // on its plaque for that long, so the words can be read (Tom's flag 184, 17 Dec: the rule cards left in 1.4 s).
 const HOLD_AT = c => (c.title ? 2.85 : c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
@@ -2623,7 +2668,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = fal
   const vsGo = () => { if (!title) return; document.querySelectorAll('.vsslam').forEach(o => o.getAnimations?.({ subtree: true }).forEach(a => { a.currentTime = 1200; })); document.body.classList.remove('titling'); };
   let started = false;
   const end = () => { if (momEl !== el) return; if (!started) onFail?.(); else onEnd?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
-  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); remoteCard(); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); clipSounds(id, el); remoteCard(); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
     // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
     // moved twice a second and looked like lag).
     if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
@@ -2658,7 +2703,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
 // and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
-const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 15;
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 16;
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
@@ -3150,7 +3195,11 @@ function startGame(again) {
 // screen the clock waits and phones' taps are ignored until the host's opening line is done (25 s at most), like a
 // pause. Phones show "Listen to the host".
 let openHold = null;
-const OWN_GO = new Set(['groan', 'lob', 'faker', 'bumpoff']);   // games with their own 3, 2, 1 or opening moment (Groan Town turns somebody green): no opening countdown clip
+const OWN_GO = new Set(['groan', 'lob', 'faker', 'bumpoff', 'knockout']);   // games with their own 3, 2, 1 or opening moment (Groan Town turns somebody green): no opening countdown clip
+// Games that open on a screen you only read while the host talks. Its clock was held for the talk and then ran again in
+// full, so the first round took twice as long to start (26 Dec, Tom, Out You Go: "first rounds take way too long to load";
+// The Moon Diamond: "too much time after seeing secret card"). This much of it is left once he has finished, in ms.
+const OPEN_LEFT = { knockout: 1500, potato: 4500, control: 7000, auction: 7000, mystery: 8000 };
 setInterval(() => {
   if (!openHold || openHold.pending || !host.state) return;
   const now = Date.now();
@@ -3163,6 +3212,7 @@ setInterval(() => {
   if (!openHold.cd) { openHold.cd = now + 900; if (momentClip('countdown', '', ms => { if (openHold) openHold.cd = Date.now() + ms - 300; })) return; openHold.cd = 1; }
   if (now < openHold.cd && !host.paused) return;
   shiftTimes(host.state, now - openHold.at);
+  { const keep = OPEN_LEFT[host.gameId], s = host.state; if (keep && (now - openHold.at > 5000 || openHold.skip) && s.deadline > now + keep) shiftTimes(s, now + keep - s.deadline); }
   openHold = null; lastSent = {}; save(); changed();
 }, 300);
 // The host's opening directions can be skipped (Tom's flag 143, 6 Dec): while he explains, "Skip the directions ▶"
@@ -3869,7 +3919,7 @@ function warmGame(id) {
     warmedGames.add(id);
     const th = THEME_OF[id] || 'night';
     try { const i = new Image(); i.src = `${wideArt(id)}?v=${boxV(id)}`; } catch {}
-    warmSounds(['sting-' + th, ...(hasTheme(id) ? [] : ['bed-think-' + th, 'bed-think', 'bed-hurry'])]);
+    warmSounds(['sting-' + (OWN_STING[id] || th), ...(hasTheme(id) ? [] : ['bed-think-' + th, 'bed-think', 'bed-hurry'])]);
     if (SHOUTS[id] && trialOn()) preload(SHOUTS[id]);
     warmTheme(id);
     try { GAMES[id].warm?.(); } catch {}
@@ -4158,10 +4208,11 @@ function timerBar() {
   // A game can ask for the tense music for a moment of its own (Spin & Solve while someone is solving).
   const tense = !!game().tense?.(s);
   // A flagship game with its own theme plays that (calm → intense of the same tune); the others use the family beds.
-  const lastTen = barTotal >= 12000 && left <= 10000, hurryNow = tense || lastTen;
-  // The end of a clock speeds the tune up where it is (22 Dec); only a game's own tense moment changes to the tense part.
-  if (wantsBed && hasTheme(host.gameId)) tune(tense ? 'intense' : 'calm', lastTen && left <= barTotal * 0.35);
-  else if (wantsBed) { stopTheme(); startBed(hurryNow ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); } else stopBed();
+  // The end of a clock no longer speeds the music up or swaps it for a faster piece (26 Dec, Tom: "I'm not sure I like the
+  // sound of the music when it is sped up", on all the games): the alarm at ten seconds and the ticks say it. Only a
+  // game's own tense moment changes the music.
+  if (wantsBed && hasTheme(host.gameId)) tune(tense ? 'intense' : 'calm', false);
+  else if (wantsBed) { stopTheme(); startBed(tense ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); } else stopBed();
 }
 setInterval(timerBar, 1000);
 

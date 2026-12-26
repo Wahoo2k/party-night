@@ -549,6 +549,7 @@ export function mountPad(el, key, header, send, opts = {}) {
     <div class="skwidths">${WIDTHS.map((w, i) => `<button class="skw ${pad.w === i ? 'on' : ''}" data-w="${i}" aria-label="size ${i + 1}"><span style="width:${w + 3}px;height:${w + 3}px"></span></button>`).join('')}<button class="btn ghost small" id="undo">↶ Undo</button><button class="btn ghost small" id="clear">Clear</button></div></div>
     ${opts.live ? '' : '<button class="btn" id="skdone">Done</button>'}`;
   const cv = el.querySelector('#skc'), ctx = cv.getContext('2d');
+  if (pad.size) cv.dataset.size = pad.size;   // the size it had at the first line (js/play.js fitReach)
   const paint = () => {
     ctx.fillStyle = COLORS[0]; ctx.fillRect(0, 0, 512, 512);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -567,7 +568,7 @@ export function mountPad(el, key, header, send, opts = {}) {
   let lastLive = 0;
   const draft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => send({ type: 'draft', strokes: pad.strokes }), opts.live ? 60 : 1500); };
   const pt = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(255, Math.round((e.clientX - r.left) / r.width * 256))), Math.max(0, Math.min(255, Math.round((e.clientY - r.top) / r.height * 256)))]; };
-  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { c: pad.c, w: pad.c === 0 ? 2 : pad.w, p: pt(e) }; pad.strokes.push(cur); paint(); };
+  cv.onpointerdown = e => { e.preventDefault(); if (cv.closest('.listening')) return; if (!pad.size) cv.dataset.size = pad.size = Math.round(cv.getBoundingClientRect().width); cv.setPointerCapture(e.pointerId); cur = { c: pad.c, w: pad.c === 0 ? 2 : pad.w, p: pt(e) }; pad.strokes.push(cur); paint(); };
   cv.onpointermove = e => {
     if (!cur) return;
     const [x, y] = pt(e), n2 = cur.p.length;

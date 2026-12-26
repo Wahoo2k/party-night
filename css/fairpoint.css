@@ -39,8 +39,8 @@ body[data-game=fairpoint]:not(.phone),.pvbox[data-game=fairpoint],.ring[data-gam
 .fptag{display:flex;align-items:center;gap:8px;font:800 clamp(18px,calc(2*var(--vw,1vw)),36px)/1 Outfit,sans-serif;color:var(--dim)}
 .fptag b{font:400 clamp(24px,calc(2.8*var(--vw,1vw)),50px)/1 Anton,Impact,sans-serif;color:#fff}
 .fpfaces{display:flex;flex-wrap:wrap;gap:6px;min-height:clamp(40px,calc(4*var(--vw,1vw)),70px)}
-.fpvote{animation:fpland .45s cubic-bezier(.3,1.7,.5,1) both}
-@keyframes fpland{0%{transform:translateY(-60px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.fpvote{width:clamp(48px,calc(6.4*var(--vw,1vw)),118px)}
+.fpduel.many .fpvote{width:clamp(34px,calc(4*var(--vw,1vw)),74px)}
 .fpwho{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 clamp(20px,calc(2.1*var(--vw,1vw)),38px)/1.1 Outfit,sans-serif}
 .fpwho em{font:900 clamp(20px,calc(2.3*var(--vw,1vw)),42px)/1 Rubik,Outfit,sans-serif;font-style:normal;color:#8ff0c0}
 .fpdd{font:700 clamp(12px,calc(1.2*var(--vw,1vw)),22px)/1 Outfit,sans-serif;padding:4px 10px;border-radius:99px;background:#ffffff1a}
@@ -71,7 +71,7 @@ body[data-game=fairpoint]:not(.phone),.pvbox[data-game=fairpoint],.ring[data-gam
 .fpwinrow p{margin:0;font:700 clamp(26px,calc(3.2*var(--vw,1vw)),58px)/1.15 Outfit,sans-serif;color:#fff;max-width:30ch;text-wrap:balance}
 .fpwin .fpstamp{top:auto;bottom:-6%;left:auto;right:-3%;transform:rotate(-10deg);font-size:clamp(24px,calc(2.8*var(--vw,1vw)),52px);animation:fpstamp2 .42s .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes fpstamp2{0%{transform:rotate(-10deg) scale(2.4);opacity:0}100%{transform:rotate(-10deg) scale(1);opacity:1}}
-body.lite .fpvote,body.lite .fphead.in,body.lite .fpcard{animation:none}
+body.lite .fphead.in,body.lite .fpcard{animation:none}
 
 /* ----- phone ----- */
 .fpop{display:grid;gap:2px;background:#f3ead7;color:#15151c;border-radius:6px;padding:10px 14px;border-top:4px double #15151c;text-align:left}

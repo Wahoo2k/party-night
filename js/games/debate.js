@@ -264,12 +264,14 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   for (let i = 0; i < ps.length; i += 2) pairs.push([ps[i], ps[i + 1] ?? ps[(i + 2) % ps.length] ?? ps[0]]);
   if (pairs.length && pairs[pairs.length - 1][0] === pairs[pairs.length - 1][1]) pairs[pairs.length - 1][1] = ps.find(p => p !== pairs[pairs.length - 1][0]);
   const cap = opts.short ? 2 : DEBATES;
+  const odd = ps.length % 2 ? ps[ps.length - 1] : null;   // an odd number: this one's rival is somebody's second debate (see rival)
   const seen = new Set(prev?.usedTopic || []);
   const order = shuffle([...TOPICS.keys()], rnd).sort((a, b) => seen.has(TOPICS[a][0]) - seen.has(TOPICS[b][0]));
   const s = {
     game: 'debate', players: players.map(p => ({ pid: p.pid, name: p.name })), pairs: pairs.slice(0, cap), topics: order.slice(0, cap), i: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
   };
+  if (odd && s.pairs.at(-1)[0] === odd) s.odd = true;
   s.usedTopic = [...seen, ...s.topics.map(k => TOPICS[k][0])].slice(-200);
   begin(s, Date.now());
   return s;
@@ -278,7 +280,15 @@ const T = s => TOPICS[s.topics[s.i]];
 const pair = s => s.pairs[s.i];
 const last = s => s.i === s.pairs.length - 1;
 const isDebater = (s, pid) => pair(s).includes(pid);
-function begin(s, now) { s.phase = 'topic'; s.line = 0; s.lines = []; s.rope = 0; s.pulls = {}; s.sides = {}; s.late = {}; s.cur = {}; s.won = [0, 0]; s.result = null; s.round++; s.deadline = now + TIMES.topic; }
+// An odd number of players leaves one without a rival, so one player debates twice (26 Dec, Tom: "how do we deal with uneven
+// number of people?"). It used to be whoever was drawn first. Now it is the last debate, and the second go belongs to the
+// debater in last place, as a chance to catch up.
+function rival(s) {
+  if (!s.odd || s.i !== s.pairs.length - 1 || s.again) return;
+  const solo = s.pairs[s.i][0], been = [...new Set(s.pairs.slice(0, s.i).flat())].filter(p => p !== solo);
+  if (been.length) { s.again = been.reduce((a, b) => (s.scores[b] < s.scores[a] ? b : a)); s.pairs[s.i][1] = s.again; }
+}
+function begin(s, now) { rival(s); s.phase = 'topic'; s.line = 0; s.lines = []; s.rope = 0; s.pulls = {}; s.sides = {}; s.late = {}; s.cur = {}; s.won = [0, 0]; s.result = null; s.round++; s.deadline = now + TIMES.topic; }
 function toWrite(s, now) { s.phase = 'write'; s.cur = {}; s.round++; s.deadline = now + TIMES.write; }
 function toPick(s, now) {
   const [a, b] = pair(s);
@@ -391,6 +401,8 @@ export function botAct(v, rnd = Math.random) {
 
 export function tvView(s, now = Date.now()) {
   const t = T(s), [a, b] = pair(s), v = { phase: s.phase, n: s.i + 1, of: s.pairs.length, topic: t[0], sides: [t[1], t[2]], names: [nameOf(s, a), nameOf(s, b)], line: Math.min(s.line + (s.phase === 'write' || s.phase === 'pick' || s.phase === 'pull' ? 1 : 0), LINES), lines: LINES, rope: s.rope, won: s.won, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  if (s.again && s.phase === 'topic' && last(s)) v.again = nameOf(s, s.again);
+  if (s.phase === 'pull' || s.phase === 'after') v.teams = [0, 1].map(k => crowd(s).filter(p => s.sides[p.pid] === k).map(p => p.name));   // no secret once the pull is on: a pick is final
   v.said = s.lines.map(([x, y]) => [x.text, y.text]);
   if (s.phase === 'write') v.ready = [!!s.cur[0], !!s.cur[1]];
   if (s.phase === 'pick') v.players = crowd(s).map(p => ({ name: p.name, done: s.sides[p.pid] !== undefined }));   // who has picked, never which side
@@ -412,10 +424,14 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
-const ropeHtml = (rope, live) => {
+// 26 Dec (Tom: "animations are kind of weak with the bow on the rope"): a real tug of war. The debaters hold the two ends,
+// everyone who picked a side lines up behind them once the pull starts, and all of them move with the rope.
+const ropeHtml = (v, live) => {
+  const rope = v.rope, won = v.phase === 'after' ? v.lastLine.side : -1;
   // live: the rope moves toward where this line's pulls are heading, on top of where it already is.
   const extra = live && live.l + live.r ? ((live.r - live.l) / (live.l + live.r)) * 34 : 0, x = Math.max(-100, Math.min(100, rope + extra));
-  return `<div class="ptrope"><div class="ptzone l"></div><div class="ptzone r"></div><div class="ptline"></div><div class="ptknot" style="--x:${(x / 2).toFixed(1)}%"></div></div>`;
+  const team = k => `<div class="pttug ${k ? 'r' : 'l'} ${won < 0 ? '' : won === k ? 'up' : 'down'}">${[v.names[k], ...(v.teams?.[k] || [])].map((nm, i) => `<i class="${i ? '' : 'lead'}" style="--i:${i}"><u data-face="${esc(nm)}"></u></i>`).join('')}</div>`;
+  return `<div class="ptrope ${live ? 'pulling' : ''}"><b class="ptchalk"></b><div class="ptmove" style="--x:${x.toFixed(1)}"><div class="ptline"></div><div class="ptknot"></div>${team(0)}${team(1)}</div></div>`;
 };
 // The mud (22 Dec, Tom, after Bracket Battle's glove): the winner's side gives one last pull and the losing side is dragged
 // into the pit, where it stays. A tie leaves both on dry land. Styles: css/knock.css.
@@ -430,12 +446,12 @@ export function renderTV(v, el) {
   const sideCard = (k, text, cls = '') => `<div class="ptside s${k} ${cls}"><div class="ptwho"><i class="sfmini" data-face="${esc(v.names[k])}"></i><b>${esc(v.names[k])}</b><small>${esc(v.sides[k])}</small></div>${text !== undefined ? `<p class="ptsay">${text ? `“${esc(text)}”` : '<span class="muted">writing…</span>'}</p>` : ''}</div>`;
   const head = `<p class="cat">Debate ${v.n} of ${v.of} · line ${v.line} of ${v.lines}</p><div class="cq ptq">${esc(v.topic)}</div>`;
   let h = '';
-  if (v.phase === 'topic') h = `${versusStage(v.names[0], v.names[1], v.topic)}<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq ptbig">${esc(v.topic)}</div><div class="ptvs">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div><p class="muted">Debaters write on their phones. Everyone else picks a side and pulls.</p>`;
-  if (v.phase === 'write') h = `${head}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, '', v.ready[0] ? 'ready' : '')}${sideCard(1, '', v.ready[1] ? 'ready' : '')}</div><p class="muted">${v.ready.map((r, k) => `${esc(v.names[k])} ${r ? '✓ ready' : 'is writing…'}`).join(' · ')} <span class="clock inline ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p>${v.said.length ? `<div class="pthist">${v.said.map((p, i) => `<div><small>${i + 1}</small><span>“${esc(p[0])}”</span><span>“${esc(p[1])}”</span></div>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Time's up</button>`;
-  if (v.phase === 'pick') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="say center">Which line wins? Pick a side in secret on your phone. Then you pull for it. <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`; }
-  if (v.phase === 'pull') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v.rope, v.live)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="ptpull">PULL! <small>${v.live.l} ⟵ taps ⟶ ${v.live.r}</small> <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`; }
-  if (v.phase === 'after') { const L2 = v.lastLine; h = `${head.replace(/line \d+/, `line ${v.line}`)}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, v.said[v.said.length - 1][0], L2.side === 0 ? 'won' : 'lost')}${sideCard(1, v.said[v.said.length - 1][1], L2.side === 1 ? 'won' : 'lost')}</div><p class="say center">${L2.side < 0 ? 'A dead heat!' : `${esc(v.names[L2.side])} takes that line (${L2.side ? L2.r : L2.l} taps to ${L2.side ? L2.l : L2.r})`}</p>`; }
-  if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${v.winner < 0 ? `${ropeHtml(v.rope)}<div class="ptvs verdict">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div>` : mudHtml(v, sideCard)}<h2 class="win center ${v.winner < 0 ? '' : 'ptafter'}">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2>${v.mic ? `<div class="ptmic ${v.winner < 0 ? '' : 'ptafter'}"><span>🎤 MIC DROP</span><b>“${esc(v.mic.text)}”</b><small>${esc(v.mic.name)}</small></div>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
+  if (v.phase === 'topic') h = `${versusStage(v.names[0], v.names[1], v.topic)}<p class="cat">Debate ${v.n} of ${v.of}${v.again ? ` · odd number tonight, so ${esc(v.again)} gets a second go` : ''}</p><div class="cq ptq ptbig">${esc(v.topic)}</div><div class="ptvs">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div><p class="muted">Debaters write on their phones. Everyone else picks a side and pulls.</p>`;
+  if (v.phase === 'write') h = `${head}${ropeHtml(v)}<div class="ptpair">${sideCard(0, '', v.ready[0] ? 'ready' : '')}${sideCard(1, '', v.ready[1] ? 'ready' : '')}</div><p class="muted">${v.ready.map((r, k) => `${esc(v.names[k])} ${r ? '✓ ready' : 'is writing…'}`).join(' · ')} <span class="clock inline ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p>${v.said.length ? `<div class="pthist">${v.said.map((p, i) => `<div><small>${i + 1}</small><span>“${esc(p[0])}”</span><span>“${esc(p[1])}”</span></div>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Time's up</button>`;
+  if (v.phase === 'pick') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="say center">Which line wins? Pick a side in secret on your phone. Then you pull for it. <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`; }
+  if (v.phase === 'pull') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v, v.live)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="ptpull">PULL! <small>${v.live.l} ⟵ taps ⟶ ${v.live.r}</small> <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`; }
+  if (v.phase === 'after') { const L2 = v.lastLine; h = `${head.replace(/line \d+/, `line ${v.line}`)}${ropeHtml(v)}<div class="ptpair">${sideCard(0, v.said[v.said.length - 1][0], L2.side === 0 ? 'won' : 'lost')}${sideCard(1, v.said[v.said.length - 1][1], L2.side === 1 ? 'won' : 'lost')}</div><p class="say center">${L2.side < 0 ? 'A dead heat!' : `${esc(v.names[L2.side])} takes that line (${L2.side ? L2.r : L2.l} taps to ${L2.side ? L2.l : L2.r})`}</p>`; }
+  if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${v.winner < 0 ? `${ropeHtml(v)}<div class="ptvs verdict">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div>` : mudHtml(v, sideCard)}<h2 class="win center ${v.winner < 0 ? '' : 'ptafter'}">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2>${v.mic ? `<div class="ptmic ${v.winner < 0 ? '' : 'ptafter'}"><span>🎤 MIC DROP</span><b>“${esc(v.mic.text)}”</b><small>${esc(v.mic.name)}</small></div>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pt">${h}</div>${scores}</div>`;
 }

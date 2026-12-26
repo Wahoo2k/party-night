@@ -457,9 +457,9 @@ export function renderPhone(v, el, send) {
 // Characters react: the accused and the artist, as the verdict lands.
 export function moments(v) {
   if (v.phase !== 'result' || v.final || !v.result) return [];
-  const r = v.result; if (r.verdict === 'hung' || r.verdict === 'dismissed') return [[v.case.accused, 'happy', 3700]];
+  const r = v.result; if (r.verdict === 'hung' || r.verdict === 'dismissed') return [[v.case.accused, 'happy', 1, 3700]];
   const g = r.verdict === 'guilty';
-  return [[v.case.accused, g ? 'sad' : 'happy', 3700], [r.artist, g ? 'happy' : 'sad', 4800]];
+  return [[v.case.accused, g ? 'sad' : 'happy', 1, 3700], [r.artist, g ? 'happy' : 'sad', 1, 4800]];
 }
 
 // The audience is a second jury: their majority counts as one more vote.

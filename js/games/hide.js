@@ -11,7 +11,7 @@ import { KINDS, KIND_IDS, critterSvg } from './hide-art.js';
 // The game's own stylesheet (css/hide.css), loaded with the game so the shared one is left alone.
 if (typeof document !== 'undefined' && !document.getElementById('css-hide')) { const l = document.createElement('link'); l.id = 'css-hide'; l.rel = 'stylesheet'; l.href = new URL('../../css/hide.css', import.meta.url).href; document.head.append(l); }
 
-export const REV = '2026-12-17';
+export const REV = '2026-12-26';
 export const meta = {
   id: 'hide',
   name: 'Tucked Away',
@@ -89,7 +89,7 @@ function toReveal(s, now) {
   const fooled = Object.fromEntries(s.players.map(p => [p.pid, steps.filter(t => s.crit[t.k].pid === p.pid && !s.crit[t.k].auto).reduce((n, t) => n + t.missed, 0)]));
   s.result = { before, gain, steps, fooled };
   for (const t of steps) if (others > 1 && !s.crit[t.k].auto) (s.reel ||= []).push({ pid: s.crit[t.k].pid, got: t.finders.map(f => f.pid), of: others });   // for the highlight reel
-  s.phase = 'reveal'; s.round++; s.settled = false; s.revealAt = now;
+  s.phase = 'reveal'; s.round++; s.settled = false; s.revealAt = now; s.spotI = -1;
   s.settleAt = now + TIMES.intro + (quickN(steps.length) ? TIMES.grid : 0) + steps.reduce((t, _, i) => t + stepMs(steps.length, i), 0);
   s.deadline = s.settleAt + TIMES.scores;
 }
@@ -126,7 +126,14 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; s.skipped = false; s.round++; s.deadline = now + TIMES.scores; return s; }
+  if (s.phase === 'reveal' && !s.settled) s.spotI = spotNow(s, now);   // the phones follow the TV from spot to spot
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
+}
+// Which critter the TV has zoomed to (-1: none yet, or the quick grid is up).
+function spotNow(s, now) {
+  const n = s.result.steps.length, q = quickN(n); let at = s.revealAt + TIMES.intro + (q ? TIMES.grid : 0), i = -1;
+  for (let k = q; k < n && now >= at; k++) { i = k; at += stepMs(n, k); }
+  return i;
 }
 
 const sceneName = s => sceneOf(s.scenes[s.r])?.name || 'The picture';
@@ -195,6 +202,9 @@ export function phoneView(s, pid) {
   }
   if (s.phase === 'reveal') {
     v.settled = !!s.settled;
+    // The same spot the TV is on, close up, with the critter still hidden (Tom, 26 Dec).
+    const c = !s.settled && s.crit[s.result.steps[s.spotI]?.k];
+    if (c) { v.spot = { ...critView(c), kind: s.kind[c.pid], mine: c.pid === pid }; v.saw = c.pid !== pid && s.found[pid]?.[c.k] !== undefined; }
     if (s.settled) { v.n = Object.keys(s.found[pid] || {}).length; v.total = targets(s, pid).length; v.fooled = s.result.fooled[pid] || 0; v.gain = s.result.gain[pid] || 0; v.others = s.players.length - 1; v.last = s.r + 1 >= s.rounds; }
   }
   if (s.phase === 'over') { const r = ranking(s); v.rank = r.filter(x => x.score > s.scores[pid]).length + 1; v.tied = r.filter(x => x.score === s.scores[pid]).length > 1; v.winLine = winnerLine(r); }
@@ -286,6 +296,7 @@ export function renderTV(v, el) {
 }
 // While the room hunts, only the found counts change: they are updated in place, so the picture never redraws.
 export function keepTV(v, el) {
+  if (v.phase === 'reveal' && !v.settled && !v.fresh && el.querySelector(`.hps[data-hps="reveal.${v.r}"]`)) return true;   // the reveal runs itself; the steps are for the phones
   if (v.phase !== 'search' || v.fresh) return false;
   const panel = el.querySelector(`.hps[data-hps="search.${v.r}"]`); if (!panel) return false;
   const cts = [...panel.querySelectorAll('.hpsct')]; if (cts.length !== v.counts.length) return false;
@@ -350,13 +361,23 @@ function paintSearch(v, el) {
   const sl = el.querySelector('#hpslots'); if (sl) sl.innerHTML = slots(v);
   const layer = el.querySelector('#hpl'); if (layer) layer.innerHTML = searchLayer(v);
 }
+// The reveal on the phone: the picture slides to each spot as the TV does.
+const RZ = 2.3;
+function closeUp(v, el) {
+  const box = el.querySelector('#hprv'), world = box.querySelector('.hpvw'), c = v.spot;
+  const put = () => { const w = box.clientWidth, h = box.clientHeight, z = Math.max(RZ, w / W, h / H); world.style.transform = `translate(${-Math.max(0, Math.min(W * z - w, c.x * z - w / 2))}px, ${-Math.max(0, Math.min(H * z - h, c.y * z - h / 2))}px) scale(${z})`; };
+  el.querySelector('#hprl').innerHTML = critAt(c, c.kind, 'hid'); put(); box._ro?.disconnect();
+  if (typeof ResizeObserver === 'function') { box._ro = new ResizeObserver(() => { if (box.isConnected) put(); }); box._ro.observe(box); }
+}
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winLine)}</h2><p class="say">You finished ${ord(v.rank)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const kn = KINDS[v.kind]?.name || 'critter', me = `<span class="hpme">${critterSvg(v.kind)}</span>`;
   if (v.phase === 'reveal') {
-    el.innerHTML = !v.settled ? `<h2>Watch the TV</h2><p class="say">Here is where everyone was hiding.</p>`
+    const line = !v.spot ? '' : v.spot.mine ? `This is your ${kn}` : v.saw ? 'You found this one' : 'You missed this one';
+    el.innerHTML = !v.settled ? (v.spot ? `<h2 id="hprt">${esc(line)}</h2><p class="muted">Still hidden here. The TV shows where.</p><div class="hpv" id="hprv" data-grow data-key="${v.r}"><div class="hpvw"><img src="${sceneImg(v.scene)}" alt="" draggable="false"><div class="hpslayer" id="hprl"></div></div></div>` : `<h2>Watch the TV</h2><p class="say">Here is where everyone was hiding.</p>`)
       : `<p class="muted">Picture ${v.r} of ${v.of}</p>${payCard('hp' + v.r, v.total ? `You found ${v.n} of ${v.total}` : 'Nothing to find', v.gain, v.gain > 0, v.fooled ? `Your ${kn} was missed ${v.fooled} time${v.fooled === 1 ? '' : 's'}` : `Nobody missed your ${kn}`)}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
+    if (v.spot && !v.settled) closeUp(v, el);
     return;
   }
   const key = `${v.phase}.${v.r}.${v.scene}`;
@@ -396,6 +417,8 @@ export function renderPhone(v, el, send) {
 // The phone shell redraws a game's screen whenever its view changes. While you are hiding or hunting, the picture is
 // kept as it is (a redraw would drop a drag or a pinch), and only what changed is touched.
 export function patchPhone(v, el) {
+  const rv = el.querySelector('#hprv');
+  if (rv) { if (v.phase !== 'reveal' || v.settled || !v.spot || rv.dataset.key !== String(v.r)) return false; el.querySelector('#hprt').textContent = v.spot.mine ? `This is your ${KINDS[v.kind]?.name || 'critter'}` : v.saw ? 'You found this one' : 'You missed this one'; closeUp(v, el); return true; }
   const box = el.querySelector('#hpv'); if (!box || box.dataset.key !== `${v.phase}.${v.r}.${v.scene}`) return false;
   if (v.phase === 'hide') return !v.locked;
   if (v.phase === 'search') { if (v.done) return false; el._hpv?.(v); paintSearch(v, el); return true; }

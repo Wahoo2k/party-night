@@ -2,8 +2,8 @@
 // least vary at times"). Until then most games looped one minute of one tune from start to finish.
 //
 // Each game has a short list of tunes. It opens on its own; a new round brings the next one, and the last round (or the
-// game's own final) brings `big`, a livelier piece kept for that. In the last seconds of a clock js/tv.js also plays
-// the tune a little faster. The music is a game's own theme, a theme from a game that was cut, the old family
+// game's own final) brings `big`, a livelier piece kept for that. It never speeds up at the end of a clock
+// (Tom, 26 Dec: a faster tune sounds wrong). The music is a game's own theme, a theme from a game that was cut, the old family
 // background tracks, and 16 tunes recorded for the thinnest lists on 22 Dec (`tune-…` in audio/SFX.md).
 // `loud`: these three played through a louder path before 22 Dec and keep that level.
 // Rule: two games in one pack never share a tune (test/tunes.test.js).
@@ -43,7 +43,7 @@ export const TUNES = {
   debate: L([T('debate'), B('show')], T('estimate')),
   knockout: L([T('topspot'), B('teams'), T('quick-2')], N('knockout-final')),
   fairpoint: L([T('dontsay'), B('paper-3')], B('show-3')),
-  alibi: L([T('doodle'), T('doodle-2'), B('noir')], T('missions')),
+  alibi: L([T('shake'), T('cases'), T('missions')], T('bomb')),   // Tom, 26 Dec: the first ones were too passive
   // Quiet Night
   deepcut: L([T('deepcut'), T('blackjack')], T('control')),
   lineup: L([T('lineup'), T('fib')], T('fib-2')),

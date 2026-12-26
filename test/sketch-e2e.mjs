@@ -19,7 +19,7 @@ for (let i = 0; i < 400; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   try {
-    if (await me.$('#help')) { await me.click('#help'); await me.click('#skf [type=submit]'); }
+    if (await me.$('#help')) { await me.fill('#skt', 'A cat in a tuxedo'); await me.click('#skf [type=submit]'); }   // "Other ideas" only deals ideas now
     else if (await me.$('#skt')) { if (!shots.g) { await me.screenshot({ path: 'test/sk-guess.png' }); shots.g = 1; } await me.fill('#skt', 'A blob with a face'); await me.click('#skf [type=submit]'); }
     else if (await me.$('#skc')) {
       const box = await (await me.$('#skc')).boundingBox();

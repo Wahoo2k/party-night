@@ -105,7 +105,7 @@ function tick() {
     tbar.firstChild.style.transition = 'width 1s linear';
     tbar.firstChild.style.width = Math.max(0, (100 * (left - 1000)) / barTotal) + '%';
     tbar.classList.toggle('hurry', left <= 10000);
-    if (sfx.on && gameId !== 'copycat' && barTotal >= 12000) startBed(left <= 10000 ? 'hurry' : 'think'); else stopBed();
+    if (sfx.on && gameId !== 'copycat' && barTotal >= 12000) startBed('think'); else stopBed();
   }
   if (got && Date.now() - got > 30000 && !document.getElementById('wlost')) statusEl.textContent = 'Waiting for the TV…';
 }
