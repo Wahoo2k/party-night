@@ -15,7 +15,7 @@ for (let g = 0; g < 1500; g++) {
     for (const p of players) {
       const v = G.phoneView(s, p.pid);
       if (p.pid === s.imposter && s.phase !== 'result') assert.equal(v.word, null);
-      if (s.phase === 'guess' && p.pid === s.imposter) { assert.equal(v.six.length, Math.min(6, Object.keys(G.WORDS[s.category]).length)); assert.ok(v.six.includes(s.word)); }
+      if (s.phase === 'guess' && p.pid === s.imposter) { assert.ok(!JSON.stringify(v).includes(JSON.stringify(s.word)), 'the word itself is not sent to the guesser'); }
       const a = G.botAct(v);
       if (a) G.act(s, p.pid, a, t);
     }
@@ -29,7 +29,7 @@ for (let g = 0; g < 1500; g++) {
   assert.ok(Object.values(s.scores).some(x => x > 0));
   prev = s;
 }
-// A guess outside the six is ignored; the right pick scores the imposter and the crew keeps its catch.
+// A typed guess (26 Dec): a rude or empty one is not taken; the right word scores the imposter and the crew keeps its catch.
 {
   const players = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }));
   const s = G.setup(players, Math.random); G.hostAct(s, 'next', 0);
@@ -37,11 +37,14 @@ for (let g = 0; g < 1500; g++) {
   G.hostAct(s, 'next', 0);
   players.forEach(p => G.act(s, p.pid, { type: 'vote', target: p.pid === s.imposter ? players.find(x => x.pid !== p.pid).pid : s.imposter }, 0));
   assert.equal(s.phase, 'guess');
-  G.act(s, s.imposter, { type: 'guess', text: 'Definitely not a word' }, 0); assert.equal(s.phase, 'guess');
-  G.act(s, s.imposter, { type: 'guess', text: s.word }, 0);
+  G.act(s, s.imposter, { type: 'guess', text: ' ' }, 0); assert.equal(s.phase, 'guess'); G.act(s, s.imposter, { type: 'guess', text: 'shit' }, 0); assert.equal(s.phase, 'guess');
+  G.act(s, s.imposter, { type: 'guess', text: 'the ' + s.word.toLowerCase() }, 0);
   assert.equal(s.result, 'guessed'); assert.equal(s.gained[s.imposter], G.PTS.guessed);
   players.filter(p => p.pid !== s.imposter).forEach(p => assert.equal(s.gained[p.pid], G.PTS.crew + G.PTS.vote));
 }
+assert.ok(G.rightGuess('pengiun', 'Penguin', 'Animals') && !G.rightGuess('pengwen', 'Penguin', 'Animals') && G.rightGuess('pengin', 'Penguin', 'Animals') && G.rightGuess('Penguins', 'Penguin', 'Animals') && G.rightGuess('ski loge', 'Ski lodge', 'Places'));
+assert.ok(!G.rightGuess('', 'Penguin', 'Animals') && !G.rightGuess('boat', 'Goat', 'Animals') && !G.rightGuess('Skateboarding', 'Snowboarding', 'Sports'));
+for (const [c, ws] of Object.entries(G.WORDS)) for (const a of Object.keys(ws)) for (const b of Object.keys(ws)) if (a !== b) assert.ok(!G.rightGuess(a, b, c), `${a} is not ${b}`);
 assert.equal(G.cleanClue('penguin', 'Penguin').ok, false);
 assert.equal(G.cleanClue('penguins!', 'Penguin').ok, false);
 assert.equal(G.cleanClue('ice', 'Penguin').text, 'ice');

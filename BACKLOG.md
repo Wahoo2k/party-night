@@ -8531,3 +8531,21 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   join screen, which says how many more it needs. A game already going carries on with whoever is left.
 - Bots: already none in this game on a customer's screen (Tom's own admin TVs have them in every game); test/botseat-e2e.mjs now checks it by name.
 - Checked: unit tests, test/minimum-e2e.mjs (new), the whosaid, botseat, intro and again browser tests. Not checked: a real TV or phone.
+
+## 26 Dec: Tom's notes from Friday night's play on the onn 4K Pro (tracker notes, flag 233, the TV's log)
+- Going Once: the shared "time's up" clock clip played over the gavel. Gone: the gavel lands alone, with its knock (louder, loaded ahead), and knocks on
+  "going once" and "going twice". Prices, tags, bids and paddles are bigger and brighter. The brief says better things earn more stars but some have a hidden catch.
+- Bracket Battle: the "next match" clip now comes before the new bracket shows, not after it. More time on each result; the knockout is unchanged. The
+  champion screen no longer runs confetti under its clip (the stutter Tom saw). The title clip with the two gloves is being made again.
+- Face Down: three calls for the whole game are now shown: on the TV in round 1 and at every call, as tokens by each player, and on the phone.
+- Category Crasher: a caught imposter types one guess (small typos count), no list of six (Tom's decision). Clues are dark words on white slips; no yellow.
+- Map Dart: after round 1 about 4 in 10 world places are asked as "Where is ...", only where that line is recorded.
+- Flicker Phrase: the first turn shows what a consonant, a vowel and solving are worth. A ding as each letter lights. The suggested final bets now count
+  double and triple pay (`betTip`). No highlight reel here or in Werewolf (Tom's decision; js/reel.js still serves the rest).
+- Stone Face (flag 233): the phone hides the number and the clock until the host has finished explaining.
+- Join screen: most of its freezes were the TV drawing four moods of each new player's face. In Smooth mode the faces are now ready-made pictures
+  (`art/faces`, `node tools/faces.mjs`, fingerprint `FACES_V`). Slowed-down desktop trace, six players joining: 18 to 45 frames a second.
+- Waiting for recording after 27 Dec: "If they can guess the secret word, they still score." and "If the imposter is caught, they get one guess at the
+  secret word for points." (silent until then), and "Where is ...?" for about 173 places.
+- Checked: unit tests; browser tests for Category Crasher, Flicker Phrase, Face Down and Map Dart; TV pictures at 960x540 and phone pictures at 375x667.
+  Not checked: a real TV or phone, or any sound by ear.

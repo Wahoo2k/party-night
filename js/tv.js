@@ -1956,9 +1956,10 @@ function announce() {
   const gameLive = `<div class="momgt"><b>${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}</div>`;
   // Bracket Battle (16 Dec, on trial): every match opens with the versus slam, the two answers drawn on its panels
   // (the stage's name above them on its first match); the champion rises with a trophy.
+  // Both cover the screen from the first moment (Tom, 26 Dec: the match showed, then the clip, then the same match again).
   let bk = null; if (host.gameId === 'bracket' && !introArt && (s.phase === 'vote' || s.phase === 'champ')) try { bk = g.tvView(s, Date.now()); } catch {}
-  const bkClip = bk && (s.phase === 'vote' ? bk.match?.length === 2 && momentClip('versus', `${c?.title ? `<small class="momstage">${esc(c.title)}</small>` : ''}<div class="momvs"><b>${esc(bk.match[0].text)}</b><b>${esc(bk.match[1].text)}</b></div>`, holdFor)
-    : bk.champ && momentClip('bkchamp', `<div class="momchamp"><small>Champion</small><b>${esc(bk.champ.text)}</b><span>by ${esc(bk.champ.name)}</span></div>`, holdFor));
+  const bkClip = bk && (s.phase === 'vote' ? bk.match?.length === 2 && momentClip('versus', `${c?.title ? `<small class="momstage">${esc(c.title)}</small>` : ''}<div class="momvs"><b>${esc(bk.match[0].text)}</b><b>${esc(bk.match[1].text)}</b></div>`, holdFor, undefined, 0, undefined, true)
+    : bk.champ && momentClip('bkchamp', `<div class="momchamp"><small>Champion</small><b>${esc(bk.champ.text)}</b><span>by ${esc(bk.champ.name)}</span></div>`, holdFor, undefined, 0, undefined, true));
   // Werewolf's night and morning play their own clips (nightClip), drawn with the card's words, in place of the title card.
   const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
   if (bkClip || ownClip) {}
@@ -1975,8 +1976,9 @@ function announce() {
   // A cue's listen (ms): the clock waits that long for its line, which says what the step is ("Team Moon, scramble!"),
   // so nobody loses seconds while the host is still talking (19 Dec review). The TV's clock stands still meanwhile.
   if (c?.listen && s.deadline > Date.now()) { shiftTimes(s, c.listen); coverUntil = Math.max(coverUntil, Date.now()) + c.listen; }
-  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : fxClip('right') || celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
-  if (c?.flash) setTimeout(() => (c.flash === 'buzz' && fxClip('wrong')) || flash(c.flash), c.flashAt || 0);
+  // Nothing falls or flashes behind a clip that covers the screen: nobody sees it and a slow TV stutters (Bracket Battle's champion, 26 Dec).
+  if (c?.fx === 'confetti') setTimeout(() => momEl ? 0 : (c.title === 'Game Over' ? confetti() : fxClip('right') || celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
+  if (c?.flash) setTimeout(() => momEl ? 0 : (c.flash === 'buzz' && fxClip('wrong')) || flash(c.flash), c.flashAt || 0);
   else if (c?.sound === 'lose') setTimeout(() => fxClip('wrong'), (c.wait || 300) + 100);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.
@@ -2649,7 +2651,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
 // and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
-const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 14;
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf', 'bridge', 'medals', 'lob', 'groan', 'bumpoff', 'getaway']), WORLD_V = 4, PLATES_V = 15;
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
@@ -2761,6 +2763,12 @@ function fxClip(id) {
 // window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id, live } })). Nothing happens where clips are off.
 addEventListener('cc-clip', e => { const d = e.detail || {}; if (host.state && typeof d.id === 'string') momentClip(d.id, d.live || '', holdFor); });
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
+  // A reveal that has just opened under the clip waits for it too (Tom, 26 Dec: the ringing clock covered the next part). Its
+  // beats and score chips ran on their own clock, so the first two seconds of them were never seen.
+  if (beats.last && Date.now() < beats.start + BEAT_FIRST) {
+    beats.start += ms; runBeats();
+    const ss = scoreShow; if (ss.until > Date.now()) { ss.until += ms; phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, ss.until - Date.now() + 30); }
+  }
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el, plain = false) {
   if (!celebOn()) return null;
@@ -4503,7 +4511,7 @@ setInterval(() => {
   const ranOut = expired && dl > fullClock.at - 400;
   try { game().tick(host.state, Date.now()); if (tickFails) { tickFails = 0; if (trouble?.kind === 'tick') { trouble = null; troubleBar(); } } }
   catch (e) { host.state = JSON.parse(before); reportFault(e); if (++tickFails > 1) gameFault(e, 'tick'); }   // back to how it stood, not half moved on
-  if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase) && (!game().TIMESUP_CLIP || game().TIMESUP_CLIP.includes(wasPhase))) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
+  if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase) && (!game().TIMESUP_CLIP || game().TIMESUP_CLIP.includes(wasPhase))) { banter('timesup', 0.5); momentClip('timesup', '', holdFor, undefined, 0, undefined, true); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKeyNow() !== lastViewKey) render();

@@ -66,7 +66,8 @@ export const PROMPTS = [
   'The worst thing to hear from your barber',
   'The best thing to hide in a secret room',
 ];
-export const TIMES = { write: 60000, predict: 30000, vote: 22000, result: 10000, settle: 6000, champ: 9000 };
+export const TIMES = { write: 60000, predict: 30000, vote: 22000, result: 9000, settle: 4900, coin: 1100, champ: 9000 };   // coin: a tie's coin flip, one more beat before the punch
+export const TIMESUP_CLIP = ['write'];   // no ringing clock over a match's result, up to fifteen times a game (26 Dec)
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || (String(pid).startsWith('house#') ? 'The house' : 'Someone');
 // Entries (19 Dec review picks): at 3 to 4 players everyone writes two answers (the second is '<pid>#2'), and house
@@ -163,8 +164,8 @@ function closeVote(s, now, rnd) {
   if (m.under && ownerOf(m.win)) (s.reel ||= []).push({ kind: 'under', q: s.prompts[s.r], text: s.answers[m.win], over: s.answers[lose], by: ownerOf(m.win), bys: ownersOf(s, m.win), got: Object.keys(m.votes).filter(p => m.votes[p] === m.win), gap: backers(s, lose) - backers(s, m.win), n: n[m.win] });   // for the highlight reel
   s.slots[s.rd + 1][m.k] = m.win;
   s.live = s.live.filter(p => p !== lose);
-  s.settled = false; s.settleAt = now + TIMES.settle;   // phones say how it went once the TV has shown it
-  s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
+  const coin = m.tie ? TIMES.coin : 0; s.settled = false; s.settleAt = now + TIMES.settle + coin;   // phones say how it went once the TV has shown it
+  s.phase = 'result'; s.round++; s.deadline = now + TIMES.result + coin;
 }
 function afterResult(s, now) {
   s.m++;
@@ -319,7 +320,8 @@ const ROW = { 4: [128, 88], 8: [80, 49], 16: [40, 28] };
 // Every slot is a rendered nameplate: the pair's first answer red, its second blue (the same corners as the big cards
 // above), the two finalists gold, a brass-rimmed empty slot until somebody earns it. Lines are brass and light up
 // gold behind every winner. Columns hold the rounds from the outside in; the lines are one SVG stretched over the grid.
-function drawTree(t, mini, key) {
+// punch: the reveal beat the loser goes on: the third, or the fourth after a tie's coin (26 Dec, Tom: the wait before it was dead air).
+function drawTree(t, mini, key, punch = 3) {
   const D = Math.log2(t.size), W = [], cols = [], row = ROW[t.size][mini ? 1 : 0], H = (row * t.size) / 2;
   const w0 = t.size === 16 ? 4.2 : t.half || t.late ? 2.3 : 1.75, w1 = t.size === 16 ? 0.7 : t.half || t.late ? 1.3 : 1.45;   // sixteen: only the prediction screen draws them all, so the names get the width
   for (let r = 0; r < D; r++) { cols.push({ r, side: 'l' }); W.push(r ? w1 : w0); }
@@ -355,12 +357,12 @@ function drawTree(t, mini, key) {
     if (o.e !== undefined) return o.e === 'bye' ? '' : c.side === 'c' && !t.half ? cup : `${cup}<i class="bk-tbd" style="${size('')}"></i>`;
     // The winner's plate slides in from the slot it just won (dx, dy: where that slot is).
     if (o.late) { const from = c.side === 'c' ? (t.cols[D - 1][0].lose ? 1 : -1) : c.side === 'l' ? -1 : 1, prev = t.cols[c.r - 1], base = c.side === 'r' ? prev.length / 2 : 0, dy = c.side === 'c' ? 0 : (prev[base + j * 2].lose ? 1 : -1) * cell / 4;
-      return `${cup}${c.side === 'c' && !t.half ? '' : `<i class="bk-tbd" style="${size('')}"></i>`}<b class="bk-new ${col}" data-beat="4" style="${size(o.t)};--dx:${from * 100}%;--dy:${(dy / 10).toFixed(2)}cqw">${esc(o.t)}</b>`; }
-    return `${cup}<b class="${col}${o.out ? ' out' : ''}${o.now ? ' now' : ''}" style="${size(o.t)}" ${o.lose ? 'data-beat="4" data-beat-class="out"' : ''} data-pop="${key}-${c.side}${c.r}-${j}"><span>${esc(o.t)}</span></b>`;
+      return `${cup}${c.side === 'c' && !t.half ? '' : `<i class="bk-tbd" style="${size('')}"></i>`}<b class="bk-new ${col}" data-beat="${punch}" style="${size(o.t)};--dx:${from * 100}%;--dy:${(dy / 10).toFixed(2)}cqw">${esc(o.t)}</b>`; }
+    return `${cup}<b class="${col}${o.out ? ' out' : ''}${o.now ? ' now' : ''}" style="${size(o.t)}" ${o.lose ? `data-beat="${punch}" data-beat-class="out"` : ''} data-pop="${key}-${c.side}${c.r}-${j}"><span>${esc(o.t)}</span></b>`;
   };
   const svg = (cls, d, extra = '') => (d ? `<path class="${cls}" d="${d}" ${extra}/>` : '');
   return `<div class="bkwrap"><div class="bkdraw s${t.size}${mini ? ' mini' : ''}" style="--pad:${100 * PAD}%;height:${(H / 10).toFixed(2)}cqw;grid-template-columns:${W.map(w => w + 'fr').join(' ')}">
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svg('bed', path)}${svg('brass', path)}${svg('hot', hot)}${svg('lit', lit)}${svg('lit', late, 'data-beat="4"')}</svg>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svg('bed', path)}${svg('brass', path)}${svg('hot', hot)}${svg('lit', lit)}${svg('lit', late, `data-beat="${punch}"`)}</svg>
     ${cols.map(c => `<div class="bkcol ${c.side}">${slotsOf(c).map((o, j) => `<div class="bkcell">${slot(o, c, j)}</div>`).join('')}</div>`).join('')}</div></div>`;
 }
 
@@ -369,22 +371,22 @@ function drawTree(t, mini, key) {
 // knock the losing card off the top large cards"). An empty mount with the loser's name stays, so a late look still
 // tells who lost. A tie spins a coin, red one side and blue the other, before the punch.
 function faceOff(v) {
-  const res = v.phase === 'result', w = v.match.findIndex(a => a.won);
+  const res = v.phase === 'result', punch = v.tie ? 4 : 3, w = v.match.findIndex(a => a.won);
   const card = (a, i) => {
     const o = v.match[1 - i], tag = a.fav ? '<div class="bk-tag fav">🔮 Favorite</div>' : o.fav ? '<div class="bk-tag">Underdog</div>' : '';
     const votes = `${a.votes} vote${a.votes === 1 ? '' : 's'}`;
-    return `<div class="bkside ${i ? 'blue' : 'red'}">${res && !a.won ? `<div class="bkmount" data-beat="4" data-beat-class="on"><b>${esc(a.text)}</b><span>${esc(a.name)} · ${votes}</span></div>` : ''}
-      <div class="bkcard" ${res ? `data-beat="4" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}>${tag}<div class="bk-text" style="--f:${plateFont(a.text, 540, res ? 80 : 96, res ? 46 : 50)}px">${esc(a.text)}</div>
+    return `<div class="bkside ${i ? 'blue' : 'red'}">${res && !a.won ? `<div class="bkmount" data-beat="${punch}" data-beat-class="on"><b>${esc(a.text)}</b><span>${esc(a.name)} · ${votes}</span></div>` : ''}
+      <div class="bkcard" ${res ? `data-beat="${punch}" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}>${tag}<div class="bk-text" style="--f:${plateFont(a.text, 540, res ? 80 : 96, res ? 46 : 50)}px">${esc(a.text)}</div>
       ${res ? `<div class="bk-by" data-beat="1">${esc(a.name)}</div><div class="bk-votes" data-beat="2"><span><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</span>${a.votes && !a.house ? `<em>+${(a.votes * 100).toLocaleString()}${a.shared ? '<small> each</small>' : ''}</em>` : ''}<div class="fa-voters">${(a.voters || []).map((n, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div></div>` : ''}
-      ${a.won ? `<div class="bk-adv" data-beat="4"><b>${v.stage === 'Final' ? 'CHAMPION' : 'ADVANCES'}</b>${a.under && !a.house ? `<span>Underdog +${UNDERDOG}</span>` : ''}</div>` : ''}</div></div>`;
+      ${a.won ? `<div class="bk-adv" data-beat="${punch}"><b>${v.stage === 'Final' ? 'CHAMPION' : 'ADVANCES'}</b>${a.under && !a.house ? `<span>Underdog +${UNDERDOG}</span>` : ''}</div>` : ''}</div></div>`;
   };
-  return `<div class="bkface ${v.phase}">${card(v.match[0], 0)}<div class="bkvs">${v.tie ? `<div class="bkcoin ${w ? 'blue' : 'red'}" data-beat="3"><i></i><i></i></div>` : ''}</div>${card(v.match[1], 1)}${res ? `<div class="bkpunch ${w ? 'blue' : 'red'}" data-beat="4" data-beat-class="go" data-beat-snd="noise-punch@430"><i class="glove"></i><i class="hit"></i></div>` : ''}</div>`;
+  return `<div class="bkface ${v.phase}">${card(v.match[0], 0)}<div class="bkvs">${v.tie ? `<div class="bkcoin ${w ? 'blue' : 'red'}" data-beat="3"><i></i><i></i></div>` : ''}</div>${card(v.match[1], 1)}${res ? `<div class="bkpunch ${w ? 'blue' : 'red'}" data-beat="${punch}" data-beat-class="go" data-beat-snd="noise-punch@430"><i class="glove"></i><i class="hit"></i></div>` : ''}</div>`;
 }
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'champ', 'over'].includes(v.phase));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
-  const tree = v.tree ? drawTree(v.tree, v.phase !== 'predict', `bk${v.r}${v.tree.half || ''}${v.tree.late ? 'l' : ''}`) : '';
+  const tree = v.tree ? drawTree(v.tree, v.phase !== 'predict', `bk${v.r}${v.tree.half || ''}${v.tree.late ? 'l' : ''}`, v.tie ? 4 : 3) : '';
   let h = `<div class="bkhead"><p class="cat">Bracket ${v.r} of ${v.of}${v.stage && v.phase !== 'write' ? ` · ${esc(v.stage)}${v.tree?.half ? `, ${v.tree.half === 1 ? 'first' : 'second'} half` : ''}` : ''}</p><div class="cq">${esc(v.prompt)}</div></div>`;
   const foot = (say, meter, btn) => `<div class="bkfoot"><p class="say">${say}</p>${meter === null ? '' : `<div class="meter"><span style="width:${meter}%"></span></div>`}<button class="btn ghost" data-host="next">${btn}</button></div>`;
   if (v.phase === 'write') h += `<p class="say">${v.two ? 'Type two answers on your phone. Both go into the bracket.' : 'Type your answer on your phone. It goes into the bracket.'}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.done.map(n => `<div class="chip skdone" data-pop="in-${v.r}-${esc(n)}">✓ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Build the bracket</button>

@@ -27,6 +27,7 @@ export const START = 1000, STEP = 10, RAISES = [10, 50, 100], STAR_PTS = 100, VO
 // 19 Dec review: brief 9 s cut the welcome line's last words with the first lot (about 1.2 s short).
 // war: a bidding war (WAR raises on one lot) gets the shorter count: $10 at a time, one lot ran 45 seconds (24 Dec).
 export const WAR = 6;
+export const TIMESUP_CLIP = [];   // every sale ends by the clock: the ringing alarm covered the gavel coming down (Tom, 26 Dec)
 export const TIMES = { brief: 10800, open: 11000, going: 7500, war: 5000, sold: 5000, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const round10 = x => Math.round(x / STEP) * STEP;
@@ -169,7 +170,7 @@ export function cue(s) {
 export function cueEvent(s) {
   if (s.phase !== 'bid' || !s.high || !s.ev) return null;
   const id = `${s.n}.${s.ev}`;
-  return s.call === 2 ? { id, sound: 'tick', say: 'Going twice!' } : s.call === 1 ? { id, sound: 'tick', say: 'Going once!' } : { id, sound: 'points' };
+  return s.call === 2 ? { id, sound: 'gavel', say: 'Going twice!' } : s.call === 1 ? { id, sound: 'gavel', say: 'Going once!' } : { id, sound: 'points' };
 }
 export function botAct(v, rnd = Math.random) {
   // A bot has a price in mind for each lot (more for a must-have it lacks and for what the client wants) and raises
@@ -224,20 +225,20 @@ const haulHtml = items => items.map(i => `<i class="${i.core ? 'core' : ''}" tit
 let said = '';
 // The gavel (22 Dec, Tom, after Bracket Battle's glove): everyone's last bid stands on the auctioneer's desk; the gavel comes
 // down so hard that the losing bids jump off and only the winning one is left, then SOLD lands. Styles: css/knock.css.
-let hammered = { key: '', at: 0 };
+let hammered = { key: '', at: 0 }, warmed = false;
 function hammerHtml(v) {
   const key = v.n + v.to + v.paid, pad = (b, j) => `<span class="gopad ${j < 0 ? 'win' : ''}" style="--j:${Math.max(0, j)}"><b>${$(b.amount)}</b><small>${esc(b.name)}</small></span>`;
-  if (hammered.key !== key) { hammered = { key, at: Date.now() }; import('../sfx.js').then(m => { for (const [ms, snd] of [[520, 'gavel'], [640, v.lost.length ? 'swoosh-steal' : ''], [1150, 'stamp']]) snd && setTimeout(() => hammered.key === key && m.play(snd), ms); }).catch(() => {}); }
+  if (hammered.key !== key) { hammered = { key, at: Date.now() }; import('../sfx.js').then(m => { for (const [ms, snd] of [[520, 'gavel'], [640, v.lost.length ? 'swoosh-steal' : ''], [1150, 'stamp']]) snd && setTimeout(() => hammered.key === key && m.play(snd, { loud: snd === 'gavel' }), ms); }).catch(() => {}); }
   return `<div class="godesk" style="--at:${hammered.at - Date.now()}ms"><div class="gopads">${pad({ name: v.to, amount: v.paid }, -1)}${v.lost.map(pad).join('')}</div><i class="goblk"></i><i class="gowood"></i><i class="gogav"></i><p class="ausold"><span>SOLD to ${esc(v.to)} for ${$(v.paid)}</span></p></div>`;
 }
 export function renderTV(v, el) {
-  if (v.phase === 'brief' || v.phase === 'bid') knock('gavel', 'block', 'desk', 'paddle', 'paddle-win');
+  if (v.phase === 'brief' || v.phase === 'bid') { knock('gavel', 'block', 'desk', 'paddle', 'paddle-win'); if (!warmed) { warmed = true; import('../sfx.js').then(m => m.preload(['gavel', 'swoosh-steal', 'stamp'])).catch(() => {}); } }   // in memory before the first hammer: a sound still loading is dropped
   document.body.classList.toggle('day', false);
   const side = v.wallets ? `<div class="scores gowal"><h3>Builders</h3>${v.wallets.map(p => `<div class="srow ${p.done ? 'done' : ''} ${p.top ? 'gotop' : ''} ${p.out ? 'goout' : ''}"><span>${esc(p.name)}${p.done ? ' ✓' : ''}${p.top ? ' 🔨' : ''}${p.out ? ' <small>out</small>' : ''}<em>${haulHtml(p.items)}</em></span><b>${$(p.cash)}</b></div>`).join('')}</div>` : `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   const table = rows => `<div class="gofinal">${rows.map((r, i) => `<div class="gorow ${i === 0 ? 'win' : ''}" data-beat="${rows.length - i}"><b>${esc(r.name)}</b><span class="gohaul">${haulHtml(r.items)}</span><em>${r.stars} ★${r.wins ? ` · ${r.wins} matchup${r.wins === 1 ? '' : 's'} won` : ''}${r.votes ? ` · ${r.votes} vote${r.votes === 1 ? '' : 's'}` : ''}${r.cash ? ` · ${$(r.cash * CASH_PER_PT)} left` : ''}</em><strong>${r.total.toLocaleString()}</strong></div>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.rows.map(r => ({ name: r.name, score: r.total })), undefined, n => `${n} built the best ${v.brief.build.replace(/^(an?|the) /, '')}!`))}</h2>${table(v.rows).replace(/ data-beat="\d+"/g, '')}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  else if (v.phase === 'brief') h = `<p class="cat">The job</p><h2 class="gotitle">Build ${esc(v.brief.build)}</h2>${briefHtml(v.brief)}<p class="tsrule"><b>Everyone has ${$(START)}. ${v.of} lots are coming up, sold to the highest bidder.</b><span>Stars for quality and for each thing the client asked for. Some lots are junk in disguise. Do not miss the must-have. Then the builds go head to head.</span></p><button class="btn ghost" data-host="next">Start the sale</button>`;
+  else if (v.phase === 'brief') h = `<p class="cat">The job</p><h2 class="gotitle">Build ${esc(v.brief.build)}</h2>${briefHtml(v.brief)}<p class="tsrule"><b>Everyone has ${$(START)}. ${v.of} lots are coming up, sold to the highest bidder.</b><span>Stars for quality and for each thing the client asked for. Better things earn more stars, but some have a hidden catch. Do not miss the must-have. Then the builds go head to head.</span></p><button class="btn ghost" data-host="next">Start the sale</button>`;
   else if (v.phase === 'bid') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<div class="golive ${v.call ? 'call' + v.call : ''}" data-k="${v.n}.${v.raises}">${v.high ? `<b class="goprice">${$(v.high.amount)}</b><span class="gohigh">🔨 ${esc(v.high.name)} has it</span><em class="gocall">${v.call === 2 ? 'Going twice…' : v.call === 1 ? 'Going once…' : v.raises >= WAR ? 'Bidding war! Quick now…' : 'Any more bids?'}</em>` : `<b class="goprice dim">${$(STEP)}</b><span class="gohigh">to open</span><em class="gocall">Who will start the bidding? <span class="clock small ${v.left <= 4 ? 'hurry' : ''}">${v.left}</span></em>`}</div>${briefHtml(v.brief)}<button class="btn ghost" data-host="next">Bring the hammer down</button>`;
   else if (v.phase === 'sold') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}${v.to ? hammerHtml(v) : '<p class="ausold">No bids. Nobody wanted it.</p>'}${v.to && v.raises > 3 ? `<p class="muted center">${v.raises} bids. That one got heated.</p>` : ''}<button class="btn ghost" data-host="next">${v.n < v.of ? 'Next lot' : 'To the inspection'}</button>`;
   else if (v.phase === 'inspect') {

@@ -152,7 +152,7 @@ export const SAMPLES = {
     { phase: 'clues', stay: 3, text: 'Take turns typing a one-word clue. Show you know the word, without giving it away to the imposter.' },
     { phase: 'discuss', text: 'Then talk it over. Whose clue sounded like a guess?' },
     { phase: 'vote', stay: 2, text: 'Everyone votes for who they think is faking.' },
-    { phase: 'result', stay: 1, text: 'If the imposter is caught, they pick the secret word out of six for points. Then a new round, with a new imposter.' },
+    { phase: 'result', stay: 1, text: 'If the imposter is caught, they get one guess at the secret word for points. Then a new round, with a new imposter.' },
   ],
   bluff: [
     { phase: 'write', text: 'The TV shows a strange fact with a word missing. Make up a fake answer on your phone that sounds real.' },

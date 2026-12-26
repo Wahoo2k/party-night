@@ -1110,7 +1110,7 @@ body.phone #tbar{display:none}
 .fxflash.splash{background:linear-gradient(#3f9fe000 30%,#3f9fe0 100%)}
 body.phone .fxflash{display:none}
 /* Imposter: clues stamp onto the board; the secret word slams in once the title card clears */
-.clue.in{animation:none}.clue.popin{animation:stampin .45s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 0 0 2px var(--moon)}
+.clue.in{animation:none}.clue.popin{animation:stampin .45s cubic-bezier(.3,1.5,.5,1) both}
 .stage.enter .secret b{display:inline-block;animation:slam .6s 3.1s both}
 /* Hot Potato: shakes faster and glows hotter the longer it lives */
 @keyframes heat{from{filter:none}60%{filter:drop-shadow(0 0 30px #ff9a3c) saturate(1.5)}to{filter:drop-shadow(0 0 70px #ff3c1f) saturate(2.2) hue-rotate(-28deg)}}
@@ -4485,7 +4485,6 @@ body.phone [data-w]:disabled:not(.picked){opacity:.4}
 body.onstage[data-game=sketch] .chainrow .sktext{overflow-wrap:break-word;hyphens:manual;font-size:clamp(14px,calc(1.6*var(--vw,1vw)),30px);line-height:1.15}
 body.phone.hasclock #app{padding-top:30px}
 /* Two to a row: Bracket Battle's 8-15 answers at 9-16 players (C123), Category Crasher's six words (C046) */
-body.phone :is(.bkpicks.two,.ipsix){display:grid;grid-template-columns:1fr 1fr;gap:8px}body.phone :is(.bkpicks.two,.ipsix) .btn{margin:0;min-height:44px;font-size:15px;padding:8px 6px}
 /* A choice you tapped on the phone stays lit and the rest go dim (Bracket Battle and others using .picked) */
 body.phone .btn.picked,body.phone .opt.picked{opacity:1!important;background:#ffd166!important;color:#14123a!important;border-color:#ffd166!important;transform:scale(1.03);box-shadow:0 0 0 3px #ffd16655}
 body.phone .btn.picked::after,body.phone .opt.picked::after{content:' ✓'}
@@ -7320,3 +7319,19 @@ body.phone .ddkind{font-size:15px;margin:0 0 8px}
 .fkposes span{font:600 clamp(15px,calc(1.4*var(--vw,1vw)),24px)/1.15 Outfit,sans-serif}.fkposes b{display:block;font-weight:900;font-size:1.25em}
 .fkposes:has(>:nth-child(7)){gap:6px}.fkposes:has(>:nth-child(7)) .lchip{width:clamp(28px,calc(4*var(--vh,1vh)),44px);height:clamp(28px,calc(4*var(--vh,1vh)),44px)}
 body.phone .opts.fkpose>.opt{margin:0}body.phone .opts.fkpose:not(.fkvote)>.opt{font-size:22px;font-weight:800}
+
+/* 26 Dec, Tom's notes from Friday night. Flicker Phrase: what a letter is worth, on the first turn. */
+.spworth{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.spworth li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;padding:8px 16px;border-radius:14px;background:#0b0d26d9;color:#fff;text-align:left}
+.spworth b{font:900 clamp(18px,calc(1.8*var(--vw,1vw)),32px)/1.1 Rubik,Outfit,sans-serif;color:#ffd166;white-space:nowrap}
+.spworth span{font:700 clamp(16px,calc(1.5*var(--vw,1vw)),27px)/1.2 Outfit,sans-serif}
+/* Face Down: three calls for the whole game, as tokens; a spent one goes grey. */
+.bctok{display:inline-flex;gap:4px;font-style:normal;vertical-align:middle}.bctok b{font-size:1em;line-height:1}.bctok b.bcx{filter:grayscale(1);opacity:.28}
+.ldseat .ldcalls .bctok b{font-size:clamp(18px,calc(1.7*var(--vw,1vw)),30px)}
+.ldlimit{width:fit-content;margin:8px auto;padding:6px 20px;border-radius:99px;background:#ffd23f;color:#2a1009;font:700 clamp(18px,calc(1.9*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif}.ldlimit b{font-weight:900}
+body.phone .bcleft{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 8px;font-weight:800;font-size:16px}
+body.phone .bcopts .opt small{display:block;font-weight:600;font-size:13px;opacity:.75}
+/* Stone Face: the number stays hidden while the host explains. */
+.sfwait b{opacity:.35}
+/* Category Crasher: the clues so far, over the caught imposter's one guess. */
+.ipclues{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 10px}.ipclues span{padding:4px 12px;border-radius:99px;background:#ffffff1f;font-weight:700;font-size:15px}

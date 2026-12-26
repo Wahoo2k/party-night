@@ -81,7 +81,7 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   const round0 = f.round;
   G.tick(f, G.TIMES.finalLight - 1); assert.equal(f.final.lit, 1);
   G.tick(f, G.TIMES.finalLight); assert.equal(f.final.lit, 2); assert.deepEqual(f.guessed, f.final.seq.slice(0, 2)); assert.equal(f.round, round0, 'a light is not a new step: the host does not speak again');
-  assert.equal(G.cueEvent(f).sound, 'flicker'); assert.ok(G.phoneView(f, 'tom').pattern.includes(f.final.seq[1]), 'the lit letter shows on the phone too');
+  assert.equal(G.cueEvent(f).sound, 'board-ding'); assert.ok(G.phoneView(f, 'tom').pattern.includes(f.final.seq[1]), 'the lit letter shows on the phone too');
   // tom answers now, wrong; what a bet pays is fixed when the answer is locked
   const early = G.payAt(f.final.lit, n);
   G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, G.TIMES.finalLight); assert.equal(f.final.mult.tom, early);
@@ -105,6 +105,15 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   const g = G.setup(ps); g.r = g.puzzles.length - 1; g.phase = 'roundEnd'; g.total = { tom: 500, ann: 500, bob: 500 };
   G.hostAct(g, 'next', 0); for (const p of ps) G.act(g, p.pid, { type: 'finalBet', amount: 200 }, 0);
   assert.equal(g.phase, 'finalSolve'); G.tick(g, g.deadline); assert.equal(g.phase, 'finalReveal', 'time runs out'); assert.ok(Object.values(g.final.done).every(d => !d.right && d.delta === -200));
+}
+// The suggested bet (Tom, 26 Dec): right even though a bet pays up to x3. Equal speed, 2nd all in and right: the leader stays ahead.
+for (let k = 0; k < 4000; k++) {
+  const R = n => Math.floor(Math.random() * n), me = R(9000), top = R(9000), max = Math.max(me, G.HOUSE_MONEY), all = Math.max(top, G.HOUSE_MONEY), t = G.betTip(me, top, max);
+  if (!t) continue;
+  assert.ok(t.bet >= 0 && t.bet <= max);
+  if (t.kind === 'pass') { assert.ok(me < top && me + t.bet * t.pays > top); if (t.pays > 1) assert.ok(me + max * (t.pays - 1) <= top, 'the lowest pay that can do it'); }
+  else for (const m of [1, 2, 3]) assert.ok(me + t.bet * m > top + all * m, `${me} v ${top}`);
+  if (t.kind === 'safe') assert.ok(t.bet === 0 && me > top + 3 * all);
 }
 // bots and the clock finish whole games
 let fails = 0, prev = null;

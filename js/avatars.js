@@ -110,14 +110,24 @@ export function avatarUrl(i, mood = 'neutral') {
 }
 // Smooth mode on the TV (16 Dec, traced on the onn 4K Pro): each face is an SVG with a clay filter (blur, lighting,
 // noise), drawn again by the box every time a face shows at a new size or mood: 40-140 ms a time as cards and
-// spotlights came in. There every face is drawn once per mood into a plain picture, which the box scales for free.
+// spotlights came in. There every face is a plain picture, which the box scales for free. Until 26 Dec the box made those
+// pictures itself, four per player who joined, and stopped each time (the join screen's freezes); now they come ready made
+// (art/faces, tools/faces.mjs). It draws its own only when a picture can't be fetched.
+// FACES_V is a fingerprint of every drawing: test/faces.test.js fails when a face changed and its picture did not.
+export const FACES_V = '1e515494';
+export const FACES = [...Array(COUNT).keys(), ...SPECIALS.map((_, i) => 1000 + i)];
 const baked = new Map(), baking_ = new Set();
 const baking = () => typeof document !== 'undefined' && !!document.body?.classList.contains('lite') && document.body.classList.contains('tv');
 function bake(n) {
   if (baking_.has(n) || typeof Image === 'undefined') return; baking_.add(n);
-  MOODS.forEach((m, j) => setTimeout(() => {
-    const k = n + m, img = new Image();
-    img.onload = () => { try { const c = document.createElement('canvas'); c.width = 264; c.height = 280; c.getContext('2d').drawImage(img, 0, 0, 264, 280); c.toBlob(b => { if (b) baked.set(k, URL.createObjectURL(b)); }, 'image/png'); } catch {} };
-    img.src = 'data:image/svg+xml,' + encodeURIComponent(avatar(n, m).replace('<svg ', '<svg width="264" height="280" '));   // a size of its own, so it isn't drawn at the default 300x150
-  }, 150 + j * 120));
+  const file = n >= 1000 ? 1000 + (n - 1000) % SPECIALS.length : idx(n);
+  MOODS.forEach((m, j) => fetch(`art/faces/${file}-${m}.webp?v=${FACES_V}`).then(r => (r.ok ? r.blob() : Promise.reject())).then(b => baked.set(n + m, URL.createObjectURL(b))).catch(() => draw(n, m, 150 + j * 120)));
 }
+function draw(n, m, wait) {
+  setTimeout(() => {
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = 264; c.height = 280; c.getContext('2d').drawImage(img, 0, 0, 264, 280); c.toBlob(b => { if (b) baked.set(n + m, URL.createObjectURL(b)); }, 'image/png'); } catch {} };
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(sized(n, m));
+  }, wait);
+}
+export const sized = (n, m) => avatar(n, m).replace('<svg ', '<svg width="264" height="280" ');   // a size of its own, so it isn't drawn at the default 300x150

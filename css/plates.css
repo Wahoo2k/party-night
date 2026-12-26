@@ -703,8 +703,8 @@ body.world.onstage[data-game=imposter]:not(.phone) .stage .panel :is(h2,.say,.mu
 body.world.onstage[data-game=imposter]:not(.phone) .stage .panel>.clock{color:#1f3a8a;background:none;margin:4px 0;font-size:64px}body.world.onstage[data-game=imposter]:not(.phone) .stage .panel>.clock.hurry{color:#c2281c}
 body.world.onstage[data-game=imposter]:not(.phone) .stage .clueboard{gap:6px 44px;margin:12px 0}
 body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow{background:none;border:0;border-bottom:3px solid #2a1a1230;border-image:none;border-radius:0;box-shadow:none;padding:8px 6px;color:#2a1a12}body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow b{color:#2a1a12;text-shadow:none;font-size:32px}
-body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow.now{background:linear-gradient(90deg,#ffd95ecc,#ffd95e66);outline:0}
-body.world.onstage[data-game=imposter]:not(.phone) .stage .clue{background:none;border-radius:0;border-bottom:3px dotted #2a1a1259;color:#1f3a8a;font-weight:800;font-size:30px;padding:2px 8px;justify-content:center}body.world.onstage[data-game=imposter]:not(.phone) .stage .clue.in{border-bottom-color:#0000}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .cluerow.now{background:linear-gradient(90deg,#1f3a8a2b,#1f3a8a12);box-shadow:inset 8px 0 #1f3a8a;outline:0}
+body.world.onstage[data-game=imposter]:not(.phone) .stage .clue{background:none;border-radius:6px;text-shadow:none;border-bottom:3px dotted #2a1a1259;color:#17130f;font-weight:800;font-size:34px;line-height:1.15;padding:5px 10px;justify-content:center}body.world.onstage[data-game=imposter]:not(.phone) .stage .clue.in{background:#fffefa;border-bottom-color:#0000;box-shadow:0 2px 6px #2a1a1240}
 body.world.onstage[data-game=imposter]:not(.phone) #spotdim:not(.off){opacity:.45}
 body.world.onstage[data-game=imposter]:not(.phone) .stage .tally div{background:#2a1a12;color:#fff}body.world.onstage[data-game=imposter]:not(.phone) .stage .secret{color:#fff}body.world.onstage[data-game=imposter]:not(.phone) .stage .secret b{color:#ffd95e}
 
@@ -760,6 +760,11 @@ body.world.onstage[data-game=auction]:not(.phone) .stage .panel{padding:74px 96p
 body.world.onstage[data-game=auction]:not(.phone) .stage .panel>.cat{position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;color:#ffe3a6;font-size:20px}
 body.world.onstage[data-game=auction]:not(.phone) .stage .golot{box-sizing:border-box;border:44px solid transparent;border-image:url(../art/auction/gilt.webp?v=2) 46/44px;border-radius:0;background:#f7ecd2 padding-box;padding:14px 26px;box-shadow:0 14px 24px #0008}body.world.onstage[data-game=auction]:not(.phone) .stage .golot.core{box-shadow:0 0 0 5px #ff5a4e,0 14px 24px #0008}
 body.world.onstage[data-game=auction]:not(.phone) .stage .golive{background-color:#1a0705cc}
+body.world.onstage[data-game=auction]:not(.phone) .stage :is(.golot p span,.golot .gomust){font-size:25px;padding:5px 15px}body.world.onstage[data-game=auction]:not(.phone) .stage .golot p span:not(.want){color:#2a1a12;background:#dccfae}
+body.world.onstage[data-game=auction]:not(.phone) .stage .goprice{color:#ffd75e;text-shadow:0 4px 0 #2a0f08,0 0 26px #000}body.world.onstage[data-game=auction]:not(.phone) .stage .goprice.dim{opacity:.92}body.world.onstage[data-game=auction]:not(.phone) .stage .gocall{font-size:32px;opacity:1}
+body.world.onstage[data-game=auction]:not(.phone) .stage .gobrief small{font-size:27px;color:#ffe3a6;text-shadow:0 2px 3px #000}
+body.world.onstage[data-game=auction]:not(.phone) .stage .goduelstars{font-size:32px;font-weight:900;color:#ffd75e}body.world.onstage[data-game=auction]:not(.phone) .stage .gorow em{font-size:28px}
+body.world.onstage[data-game=auction]:not(.phone) .stage.railed>.gowal:not(.many) .srow{flex:0 1 176px;font-size:25px}body.world.onstage[data-game=auction]:not(.phone) .stage.railed>.gowal:not(.many) .srow b{font-size:32px}body.world.onstage[data-game=auction]:not(.phone) .stage.railed>.gowal .srow em{font-size:24px;line-height:1.1;opacity:1}body.world.onstage[data-game=auction]:not(.phone) .stage.railed>.gowal small{opacity:1;color:#f3dcae}body.world.onstage[data-game=auction]:not(.phone) .stage .godesk~.muted{font-size:26px;color:#ffe3a6}
 
 /* Sketch Sprint: the drawing stands on an easel */
 body.world.onstage[data-game=dash]:not(.phone){--board:url(../art/dash/studio.webp?v=2)}

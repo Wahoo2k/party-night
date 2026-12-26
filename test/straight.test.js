@@ -91,3 +91,5 @@ console.log('ok bluff bonus');
     for (const claims of [{ a: 9 }, { a: 4 }]) said.add(G.narration({ ...s, phase: 'call', claims }));
     for (const rows of [[row(true, true)], [row(true, false)], [row(false, false)]]) said.add(G.narration({ ...s, phase: 'reveal', result: { rows } })); }
   for (const l of said) for (const x of sentences(l, [])) assert.ok(have.has(clipId(voiceFor('straight'), x)), 'no clip: ' + x); }
+// 26 Dec (Tom's flag 233): no number and no five-second clock on the phone while the host is still explaining.
+{ const s = G.setup(ps), el = { querySelector: () => null, querySelectorAll: () => [] }; G.renderPhone({ ...G.phoneView(s, 'a'), card: 7, _listen: true }, el, () => {}); assert.ok(!/7|claim in 5|data-n/.test(el.innerHTML)); G.renderPhone({ ...G.phoneView(s, 'a'), card: 7 }, el, () => {}); clearInterval(0); assert.match(el.innerHTML, /<b>7<\/b>/); assert.match(el.innerHTML, /claim in 5/); }
