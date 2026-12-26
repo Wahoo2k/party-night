@@ -25,6 +25,7 @@ async function screen(q) {
   const { ctx, tv, badge, pick, H, text } = await screen('');
   ok(FREE.includes('sound') && (await badge('sound')) === 'free' && (await badge('fib')) === 'free', 'free games are marked Free');
   ok((await badge('trivia')) === 'try' && (await badge('werewolf')) === 'try' && (await badge('funny')) === 'try', 'paid games are on their free try (Fill in the Funny paid since 22 Dec)');
+  ok((await badge('charades')) === 'free' && (await badge('control')) === 'try', 'Picture Charades is free and Control Room is on its free try (26 Dec)');
   ok((await badge('gold')) === 'none' && (await badge('dares')) === 'none', 'held-back packs are not on a customer\'s launcher');
   for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
   await pick('trivia');

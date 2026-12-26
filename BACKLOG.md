@@ -8501,3 +8501,14 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - The host has more lines so the extra rounds don't repeat; all were recorded already.
 - Checked: unit tests (a new one holds the counts and that every line has a clip), 64 simulated games at 3, 5, 8 and 12 players. Not checked: a real TV or sound.
 - The website video was filmed again so its end card says about 5 minutes, not 10. Looked at stills and loudness; not heard.
+
+## 26 Dec: Picture Charades is free, Control Room joins Family Night (Tom's message and his pick on the decision card)
+- Picture Charades moves to the free shelf (six free games now). Control Room leaves the Team Night test pack (five left) and takes its place in
+  Family Night, so every customer sees it, with one free try. 24 party games in all, was 23. Prices and the server are unchanged (it sells packs by id).
+- Family Night's line is "Write it, draw it, guess it, shout it" ("act it" was charades). Its music moved with it; no two games in the pack share a tune.
+- Website: Control Room has its video and still; the counts, the free list and the 20-second promo ("24 party games", "Six are free to play") are redrawn.
+- `tvapp/STORE.md` has the new store text. Google Play itself still shows the old text until it is pasted in. The menu picture in tvapp/store and in
+  the promo was taken when Picture Charades had no "Free" tag.
+- Control Room has no bots for customers (`noBots`), so it needs two people. It is on the attorney watch-list only (doc 36, 18 Dec).
+- Checked: unit tests, the shop browser test, whole games as a customer's TV (Control Room with 2 and 10, Picture Charades with 5), the website pages
+  and the video in a browser. Not checked: a real phone or TV today, or sound.

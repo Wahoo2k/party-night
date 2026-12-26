@@ -21,7 +21,7 @@ export const TUNES = {
   funny: L([T('funny'), T('funny-2'), B('comic-4')], T('dontsay')),
   dash: L([T('dash'), N('dash'), B('comic-2')], N('dash-final')),
   crowd: L([T('crowd'), T('crowd-2'), B('show')], B('show-3')),
-  charades: L([T('charades'), T('charades-2'), B('comic')], B('teams-2')),
+  control: L([T('control'), T('tower')], T('bomb')),
   straight: L([T('straight'), B('noir-2'), B('felt-2')], T('missions')),
   shade: L([T('shade'), T('shade-2'), B('paper-4')], B('show-4')),
   // Big Night In
@@ -52,7 +52,6 @@ export const TUNES = {
   gold: L([T('gold'), T('gofish')], N('gold-final')),
   rebus: L([T('rebus'), T('rebus-2'), T('clock')], T('grid')),
   // Team Night (test pack)
-  control: L([T('control'), T('tower')], T('bomb')),
   agents: L([T('agents'), T('straight'), B('noir')], T('missions')),
   crew: L([T('crew'), B('paper-3')], T('shake')),
   meld: L([T('meld'), B('paper-4'), T('shade-2')], B('show-4')),
@@ -72,6 +71,7 @@ export const TUNES = {
   ducks: L([T('ducks'), T('ducks-2'), T('gofish')], T('dontsay')),
   potato: L([T('potato'), T('potato-2'), N('potato')], N('potato-final')),
   fib: L([T('fib'), T('fib-2'), B('show-4')], N('fib-final')),
+  charades: L([T('charades'), T('charades-2'), B('comic')], B('teams-2')),
   rps: L([T('rps')], T('shake')),
   clock: L([T('clock'), T('rebus-2')]),
   hunt: L([T('hunt'), B('kids'), B('kids-4')], B('kids-3')),

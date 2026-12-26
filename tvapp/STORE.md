@@ -86,7 +86,7 @@ Couch Commotion is a party game for one TV and several phones. The TV app shows 
 
 1. Open the app on Fire TV. The menu shows a four-letter room code and a QR code.
 2. On a phone, scan the QR code, type a name and press Join. Most games need three or more players: open the same link on another phone or in another browser.
-3. Choose a game with the remote and press the center button to start. Hands Up, GOAT Toss, A to Boom, Real or Rubbish and Noise Complaint are free.
+3. Choose a game with the remote and press the center button to start. Hands Up, GOAT Toss, A to Boom, Real or Rubbish, Noise Complaint and Picture Charades are free.
 4. To open every game, go to Settings on the TV, then This screen, choose "Enter an access code" and type the code given with this submission.
 
 Back returns to the previous screen. On the menu, pressing Back twice leaves the app. The app has no purchases and no ads.
@@ -110,9 +110,9 @@ Apple TV has no web view (Human Interface Guidelines, "Web views": not supported
 redrawing each game's TV screens.
 
 ## Listing (current text, 9 Dec 2026)
-Counts are what the store app shows: the free games and the three launch packs. Today that is 23 party games, 5 of
-them free, plus two quick games and a five-game Kids' corner. The website says the same since Blackjack was shelved
-(19 Dec). Held-back packs are not mentioned until they go on sale. Recount from
+Counts are what the store app shows: the free games and the three launch packs. Today that is 24 party games, 6 of
+them free, plus two quick games and a five-game Kids' corner. The website says the same (Control Room joined
+Family Night and Picture Charades went free on 26 Dec). Held-back packs are not mentioned until they go on sale. Recount from
 `js/packs.js` whenever a pack goes on sale, a game is renamed, or one is shelved.
 
 - **Name:** Couch Commotion
@@ -124,8 +124,8 @@ Couch Commotion turns the TV into game night. Put a game on the big screen and e
 
 Everyone plays at once, so nobody sits and watches.
 
-• 23 party games: drawing, bluffing, trivia, word games, voting and quick reactions. Most take 3 to 12 players, and some take up to 20.
-• Five free games to start: Hands Up, GOAT Toss, A to Boom, Real or Rubbish and Noise Complaint.
+• 24 party games: drawing, bluffing, trivia, word games, voting and quick reactions. Most take 3 to 12 players, and some take up to 20.
+• Six free games to start: Hands Up, GOAT Toss, A to Boom, Real or Rubbish, Noise Complaint and Picture Charades.
 • Two one-minute quick games, and a Kids' corner of five short games for little ones.
 • A recorded host voice that keeps the night moving.
 • Family-friendly, with Kid mode and settings for volume, less motion and no timers.

@@ -43,12 +43,14 @@ export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory', 'story'];
 // Light games (Real or Rubbish joined 5 Dec), the classics and the Kids' corner. 22 Dec (Tom: Fill in the Funny is "too
 // good for a free game"): it moves to Family Night and Noise Complaint comes to the free shelf in its place. Every paid
 // game still has one free try. Best first: the website's Free filter shows them in this order.
-export const FREE = ['quick', 'ducks', 'potato', 'fib', 'sound', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
+// 26 Dec (Tom: "relegate Picture Charades to the free section"): it leaves Family Night, and Control Room comes out of the
+// Team Night test pack to take its place (his pick on the card). Six free games now.
+export const FREE = ['quick', 'ducks', 'potato', 'fib', 'sound', 'charades', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
 // What the website counts as a game: everything but the quick games and the Kids' corner fillers.
 export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
-  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Write it, draw it, act it, guess it.', games: ['funny', 'dash', 'crowd', 'charades', 'straight', 'shade'] },
+  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Write it, draw it, guess it, shout it.', games: ['funny', 'dash', 'crowd', 'control', 'straight', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'auction', 'pindrop'] },
   // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
@@ -61,7 +63,7 @@ export const PACKS = [
   // 18 Dec (Tom): two of the games cut on 11 Dec come back for a look, admin-linked TVs only. Under his 17 Dec rule shared
   // rules are fine; what counts is name, look and wording, and both already had their own (knowledge doc 36).
   // Team Night (19 Dec, was the lab pack "Back for a Look"): still admin-linked TVs only until Tom clears it.
-  { id: 'team', name: 'Team Night', blurb: 'Pull together, or split the room down the middle.', lab: true, games: ['control', 'agents', 'crew', 'meld', 'split', 'estimate'] },
+  { id: 'team', name: 'Team Night', blurb: 'Pull together, or split the room down the middle.', lab: true, games: ['agents', 'crew', 'meld', 'split', 'estimate'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'rebus'] },
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
