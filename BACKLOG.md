@@ -8569,3 +8569,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - In every game, Next and Pause now open inside the bottom bar beside the crown, not over the game's buttons; the flag hides while they are open.
 - Checked: unit tests, test/remote-e2e.mjs, GOAT Toss pictures at 390, 375 and 320 wide, and ending a game with the menu open then starting the
   next one. Not checked: a real phone.
+
+## 26 Dec: no more Copy / Look Up / Translate menu over a game (Tom's photo, Draw What I Say)
+- Cause: only pictures and a few pads on the phone were protected from selection. A finger or palm beside the drawing selected the words around it,
+  and the iPhone put its menu over the brushes. Now nothing on a phone screen can be selected, in any game (`body.phone` in css/app.css); boxes
+  you type in are left alone.
+- Checked: unit tests; test/noselect-e2e.mjs (new; fails on the old styles) at 390x780 and 375x667; the join page in Safari's engine, typing
+  included. Not checked: a real iPhone. The TV page is unchanged.

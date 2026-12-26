@@ -2510,7 +2510,10 @@ body.lite .stage .panel{box-shadow:0 6px 16px #0006}
 /* Phones: pressing and holding a picture (to peek at a secret role, say) must never bring up the browser's
    save-image menu or start a drag. Pictures on the phone are for looking at; taps go to the button around them. */
 body.phone img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
-body.phone{-webkit-touch-callout:none}
+/* Nor may any words be selected: a finger or palm resting beside a drawing brought up Copy / Look Up / Translate mid-game
+   (Tom, 26 Dec). Boxes you type in keep it: without that, an iPhone won't take typing in them. */
+body.phone{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.phone :is(input,textarea){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* Phone, keyboard up: only the question, the box and the send button. */
 body.phone.typing #hostfab,body.phone.typing #helpbtn,body.phone.typing .actbar,body.phone.typing #tvbtn{display:none!important}
