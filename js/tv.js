@@ -1318,9 +1318,11 @@ function renderWalk() {
   bar.querySelector('p').textContent = b.text;
   const sk = bar.querySelector('button'); sk.onclick = () => hostAction('skipwalk'); sk.focus?.();
 }
+// One player on the ready screen: face, name and a tick once they are ready.
+const introChip = p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`;
 function introTeams() {
   const t = teamPick(), short = host.players.length >= 4 && [0, 1].some(k => host.players.filter(p => t[p.pid] === k).length < 2);
-  return `<div class="introteams">${TEAM_NAMES.map((name, k) => `<div class="itm tb${k}"><b>${esc(name)}</b><span>${host.players.filter(p => t[p.pid] === k).map(p => esc(p.name)).join(' · ') || 'Nobody yet'}</span></div>`).join('')}</div>${short ? '<p class="introhint warn">Each team needs at least 2. Uneven teams get evened out when the game starts.</p>' : ''}`;
+  return `<div class="introteams">${TEAM_NAMES.map((name, k) => `<div class="itm tb${k}"><b>${esc(name)}</b><div class="introchips">${host.players.filter(p => t[p.pid] === k).map(introChip).join('') || '<span>Nobody yet</span>'}</div></div>`).join('')}</div>${short ? '<p class="introhint warn">Each team needs at least 2. Uneven teams get evened out when the game starts.</p>' : ''}`;
 }
 function renderIntro() {
   if (host.intro.titling) { if (!app.querySelector('.introblank')) app.innerHTML = '<div class="introblank"></div>'; return; }
@@ -1333,12 +1335,17 @@ function renderIntro() {
   // A game that just ran its walkthrough has already been explained out loud.
   if (first && host.intro.known) { const was = host.intro; setTimeout(() => host.intro === was && !walk.on && say(line), 700); }
   const humans = host.players.filter(p => !p.bot);
-  app.innerHTML = `<div class="intro ${first ? 'enter' : ''}">
+  // The whole screen is this card's (Tom, 26 Dec: "a lot of wasted space and text kinda small"). The join code sits inside it,
+  // so nothing has to shrink to keep clear of the corner badge. Long names, long lines and full rooms take a smaller size.
+  const teams = !!game().meta.teams, n = teams ? host.players.length : humans.length;
+  const size = [m.name.length > 13 ? 'longname' : '', line.length > 95 ? 'longline' : line.length > 62 ? 'midline' : '', n > 12 ? 'crowd' : n > 6 ? 'many' : '', teams ? 'sided' : ''].join(' ');
+  app.innerHTML = `<div class="intro ${size} ${first ? 'enter' : ''}">
     <div class="introart">${art(id, ICONS[id])}</div>
-    <div class="introtext"><p class="introkick">${sides ? 'Pick your teams' : 'Ready to play?'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p><p class="introline">${esc(line)}</p></div>
-    <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
-      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${sides ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : 'Start here or on any phone.'} New to it? Try a sample round first.</p>
-      <div class="row"><button class="btn" data-host="start">▶ Start</button><button class="btn ghost" data-host="demo">Play a sample round</button><button class="btn ghost" data-host="lobby">← Back</button></div></div>
+    <div class="introtext"><p class="introkick">${sides ? 'Pick your teams' : 'Ready to play?'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p><p class="introline">${esc(line).replace(/\w+-\w+/g, '<span>$&</span>')}</p></div>
+    ${teams ? introTeams() : `<div class="introchips">${humans.map(introChip).join('')}</div>`}
+    <div class="introfoot">${host.settings.streamer ? '' : `<div class="introjoin"><div class="qr">${qr(joinUrl())}</div><span>Join or rejoin<b>${host.code}</b></span></div>`}
+      <div class="introready"><div class="row"><button class="btn" data-host="start">▶ Start</button><button class="btn ghost" data-host="demo">Play a sample round</button><button class="btn ghost" data-host="lobby">← Back</button></div>
+      <p class="introhint">${sides ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : 'Start here or on any phone.'}</p></div></div>
   </div>`;
 }
 // What a sample player's phone shows at this step of the sample round, for every phone in the room (Tom, 19 Dec:
@@ -4006,7 +4013,7 @@ function render0() {
   // The join code stays on screen all game, so anyone can join late or get back in after a dropped connection.
   let jq = document.getElementById('joinqr');
   if (!jq) { jq = Object.assign(document.createElement('div'), { id: 'joinqr' }); document.body.append(jq); }
-  jq.hidden = !onStage || !!host.settings.streamer;
+  jq.hidden = !onStage || !!host.settings.streamer || !!app.querySelector('.introjoin');   // the ready screen has its own, bigger
   // During play it shrinks to a small corner tag, so the game can use the room it took (Tom, 10 Dec: "use more of the
   // full screen"). Full size again at the end, when people come and go.
   jq.classList.toggle('mini', !!host.state && host.state.phase !== 'over');

@@ -8576,3 +8576,12 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   you type in are left alone.
 - Checked: unit tests; test/noselect-e2e.mjs (new; fails on the old styles) at 390x780 and 375x667; the join page in Safari's engine, typing
   included. Not checked: a real iPhone. The TV page is unchanged.
+
+## 26 Dec: the TV's ready screen fills the screen (Tom's photo, Rope a Point: "a lot of wasted space and text kinda small")
+- Cause: the card shrank to keep clear of the join code in the corner, and shrank more with every player and team box. Every game had it.
+- Now the card is the whole screen (`.intro` in css/app.css, `renderIntro` in js/tv.js) with the join code inside it, bigger. On a TV app's 960x540
+  with eight players the game's line, the names, the facts and the buttons are about one and a half to two times larger. Team games show each name once,
+  inside its team, with the ready tick. The "New to it?" sentence went: the button beside it says it.
+- Long names, long lines and rooms of 7 and 13 or more take a smaller size (`longname`, `midline`, `longline`, `many`, `crowd`).
+- Checked: unit tests, intro-e2e, walk-e2e (it seated five for Werewolf, whose minimum is six since today; now six), every game's ready screen measured at
+  960x540 with eight players, and pictures of a sample at 1920x1080, 1024x768 and upright 768x1024, 1 to 20 players. Not checked: a real TV.
