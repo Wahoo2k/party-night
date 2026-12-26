@@ -4,13 +4,15 @@
 // The start screen, scanner, vibration and links are the app's own; the controls themselves come from
 // couchcommotion.com, so a new game reaches players without a new App Store version.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Pressable, SafeAreaView, ScrollView, Settings, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Pressable, SafeAreaView, ScrollView, Settings, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { setAudioModeAsync } from 'expo-audio';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { where, roomIn, isOurs, roomUrl, cleanCode, PRIVACY } from './rules';
+import { usePage } from './page';
+import { PROBE } from './watch';
 
 const REJOIN_MS = 6 * 3600 * 1000;   // offer the last room for one evening
 const MAX_ZOOM = 0.6;                // expo-camera zoom runs 0 to 1; past this it is no use for a code on a TV
@@ -102,33 +104,15 @@ export default function App() {
 function Game({ code, name, onRoom, onHome }) {
   const web = useRef(null);
   const [life, setLife] = useState(0);     // bumping this throws away the web view and makes a fresh one
-  const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
   const at = useRef(code);                 // the TV can move everyone to a new room
-  const dead = useRef(false), pong = useRef(0);
   const [uri, setUri] = useState(roomUrl(code));
-  const revive = useCallback(() => { dead.current = false; setFailed(false); setReady(false); setUri(roomUrl(at.current)); setLife(n => n + 1); }, []);
-  // iOS may end the page while the app is in the background, which leaves an empty screen. Rebuild it when iOS says so,
-  // and on every real return check that the page still answers. The page then takes the player back to their seat.
-  useEffect(() => {
-    let wait, away = false;
-    const sub = AppState.addEventListener('change', s => {
-      clearTimeout(wait);
-      if (s === 'background') away = true;
-      if (s !== 'active') return;
-      if (dead.current) { away = false; return revive(); }
-      if (!away) return;   // a pulled-down Control Center or a permission question is not a real absence
-      away = false;
-      const asked = Date.now();
-      web.current?.injectJavaScript("try{window.ReactNativeWebView.postMessage('{\"t\":\"pong\"}')}catch(e){};true;");
-      wait = setTimeout(() => { if (pong.current < asked) revive(); }, 3000);
-    });
-    return () => { clearTimeout(wait); sub.remove(); };
-  }, [revive]);
+  // Never a bare blue screen: page.js rebuilds a page that iOS ended, that never arrived or that stopped answering. The page
+  // then takes the player back to their seat.
+  const [page, watch] = usePage(web, useCallback(() => { setUri(roomUrl(at.current)); setLife(n => n + 1); }, []));
   const onMessage = e => {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
-    if (m?.t === 'pong') pong.current = Date.now();
-    else if (m?.t === 'buzz') buzz(m.p);
+    if (watch.heard(m)) return;
+    if (m?.t === 'buzz') buzz(m.p);
     else if (m?.t === 'room' && /^[A-Z]{4}$/.test(m.code || '')) { at.current = m.code; onRoom(m.code, typeof m.name === 'string' ? m.name.slice(0, 24) : ''); }
     else if (m?.t === 'home') onHome(typeof m.note === 'string' ? m.note.slice(0, 160) : '', !!m.left);
   };
@@ -140,7 +124,7 @@ function Game({ code, name, onRoom, onHome }) {
         source={{ uri }}
         style={styles.fill}
         // js/play.js reads this instead of showing its own join form (search it for ccApp).
-        injectedJavaScriptBeforeContentLoaded={`window.ccApp=${JSON.stringify({ controller: 1, name }).replace(/</g, '\\u003c')};true;`}
+        injectedJavaScriptBeforeContentLoaded={`window.ccApp=${JSON.stringify({ controller: 1, name }).replace(/</g, '\\u003c')};${PROBE}`}
         originWhitelist={['*']}                     // every address goes through onShouldStartLoadWithRequest below
         onShouldStartLoadWithRequest={req => {
           const w = where(req.url, req.isTopFrame !== false);
@@ -158,17 +142,18 @@ function Game({ code, name, onRoom, onHome }) {
         setSupportMultipleWindows={false}
         applicationNameForUserAgent="CouchCommotionApp/3 PartyNightPhone"
         onMessage={onMessage}
-        onError={() => setFailed(true)}
-        onHttpError={e => { if (e.nativeEvent.statusCode >= 500) setFailed(true); }}
-        onLoad={() => { setFailed(false); setReady(true); }}
-        onContentProcessDidTerminate={() => { dead.current = true; if (AppState.currentState === 'active') revive(); }}
+        onLoadStart={watch.moving}
+        onLoad={watch.loaded}
+        onError={watch.failed}
+        onHttpError={watch.failed}
+        onContentProcessDidTerminate={watch.ended}
       />
-      {!ready && !failed && <View style={styles.cover} pointerEvents="none"><ActivityIndicator size="large" color="#FFC83D" /><Text style={styles.lead}>Joining {code}…</Text></View>}
-      {failed && (
+      {page === 'loading' && <View style={styles.cover} pointerEvents="none"><ActivityIndicator size="large" color="#FFC83D" /><Text style={styles.lead}>Joining {code}…</Text></View>}
+      {(page === 'failed' || page === 'slow') && (
         <View style={styles.cover}>
-          <Text style={styles.big}>Couch Commotion can't reach the internet.</Text>
+          <Text style={styles.big}>{page === 'failed' ? 'Couch Commotion can\'t reach the internet.' : 'This is taking longer than it should.'}</Text>
           <Text style={styles.lead}>Check your Wi-Fi or mobile data, then try again.</Text>
-          <Pressable accessibilityRole="button" style={styles.btn} onPress={revive}><Text style={styles.btnText}>Try again</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.btn} onPress={watch.retry}><Text style={styles.btnText}>Try again</Text></Pressable>
           <Pressable accessibilityRole="button" hitSlop={12} onPress={() => onHome('')}><Text style={styles.link}>Back to the start</Text></Pressable>
         </View>
       )}
@@ -251,7 +236,7 @@ const styles = StyleSheet.create({
   small: { color: '#B9B3E6', fontSize: 14, textAlign: 'center', marginTop: 8 },
   link: { color: '#D9D4F5', fontSize: 15, textDecorationLine: 'underline', textAlign: 'center', padding: 8 },
   big: { color: '#FFF4E0', fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  cover: { ...StyleSheet.absoluteFillObject, backgroundColor: '#14123A', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 },
+  cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#14123A', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 },
   scan: { flex: 1, backgroundColor: '#000', justifyContent: 'space-between', paddingTop: 70, paddingBottom: 50, paddingHorizontal: 20 },
   scanTop: { width: '100%', maxWidth: 440, alignSelf: 'center', backgroundColor: '#14123AD9', borderRadius: 16, padding: 16, gap: 6 },
   scanLow: { gap: 16, alignItems: 'center' },

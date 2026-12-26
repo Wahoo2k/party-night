@@ -34,6 +34,16 @@ without Tom's OK, and not before the developer account has moved to Toolshed App
 The controls stay on the website, so game changes reach the app without a new App Store version. Only changes to this folder need a
 new build.
 
+## Never a blank screen (both editions)
+
+- `watch.js` holds the rules, `page.js` ties them to React, `test/iosapp-page.test.js` runs them. Until the page says it has drawn
+  something, the app shows the couch and a spinner; then a message with "Try again". It rebuilds a page that never came, that iOS ended
+  or that stopped answering, and keeps trying while there is no connection.
+- `plugins/launch.js`: the couch on blue while iOS starts the app (it was black).
+- `WKAppBoundDomains` (app.json) is for the App Store edition only. With that list in Info.plist and a web view that doesn't keep to it,
+  iOS cuts the page off from the app: no scan button, no vibration, no AirPlay. `app.config.js` takes it out of the family edition.
+- React Native 0.88 has no `StyleSheet.absoluteFillObject`: spreading it does nothing, and a cover ends up under the page.
+
 ## AirPlay to a TV (family edition)
 
 - Pieces: `family/modules/tv-screen` (Swift: the page shown on the TV), `family/plugins/tv-screen.js` (tells iOS about the TV and keeps the app
@@ -84,6 +94,10 @@ xcodebuild -exportArchive -archivePath /tmp/CouchCommotion.xcarchive -exportOpti
 About 5 minutes; it ends with `EXPORT SUCCEEDED` and `UPLOADED`. The build number is the date and time, so it is
 always higher than the last one. "Upload Symbols Failed ... dSYM" warnings are harmless. The build appears in
 TestFlight about 10 minutes later.
+
+**The family edition** needs its Xcode project made afresh first, because the parts differ; do this before the block above, and put
+`DEVELOPMENT_TEAM=C3YYGV7Q8C` after the first `xcodebuild … archive` line (a fresh project has no team in it):
+`node edition.js family && npx expo prebuild --platform ios --clean && (cd ios && pod install)`.
 
 If a change adds a native module or changes `app.json` (permissions, icons, plugins), regenerate the Xcode project
 first: `npx expo prebuild --platform ios` then `cd ios && pod install`, and re-check signing in Xcode.

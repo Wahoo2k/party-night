@@ -6,13 +6,15 @@
 // stays awake while a game is on. And AirPlay: with Screen Mirroring on, the TV shows the game's TV page (modules/tv-screen)
 // while this phone joins as a player and works as the TV's remote.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Modal, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, Linking, Modal, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { setAudioModeAsync } from 'expo-audio';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import TvScreen from '../modules/tv-screen';
+import { usePage } from '../page';
+import { PROBE } from '../watch';
 
 const HOSTS = ['couchcommotion.com', 'www.couchcommotion.com'];
 const START = 'https://couchcommotion.com/start.html?app=ios';
@@ -44,39 +46,18 @@ export default function App() {
   const [uri, setUri] = useState(START);
   const [scanning, setScanning] = useState(false);
   const [scanNote, setScanNote] = useState('');
-  const [failed, setFailed] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const scanned = useRef(false);
   const [zoom, setZoom] = useState(0);  // expo-camera zoom: 0 = no zoom, 1 = the camera's maximum
   const pinch = useRef(null);           // { dist, zoom } at the start of a two-finger pinch
-  // Coming back after a while. iOS may end the web page's process while the app sits in the background; the app then
-  // shows only its blue backdrop and nothing responds (Tom: "the screen will be all blue and can't do anything").
-  // So: rebuild the page when iOS says it ended, and on every return to the front check the page still answers.
+  // The app must never sit on its bare blue backdrop (Tom, 10 and 25 Dec): not after a long time in the background, when iOS
+  // has ended the page, and not when it is opened with a slow or missing connection. page.js watches for both.
   const [life, setLife] = useState(0);  // bumping this throws away the web view and makes a fresh one
-  const here = useRef(START);           // the last of our pages that loaded, so a rebuild lands back on it
-  const dead = useRef(false);
-  const pong = useRef(0);
-  const revive = useCallback(() => {
-    dead.current = false; setFailed(false);
-    setUri(here.current || START); setLife(n => n + 1);
-  }, []);
-  useEffect(() => {
-    let wait, away = false;
-    const sub = AppState.addEventListener('change', s => {
-      clearTimeout(wait);
-      if (s === 'background') away = true;
-      if (s !== 'active') return;
-      if (dead.current) { away = false; return revive(); }
-      if (!away) return;  // a pulled-down Control Center or a permission alert is not a real absence
-      away = false;
-      // A live page answers at once. No answer in 3 s means the page is gone or frozen: rebuild it.
-      // (play.html keeps the room code and name, so a player lands back in their game.)
-      const asked = Date.now();
-      web.current?.injectJavaScript("try{window.ReactNativeWebView.postMessage('{\"t\":\"pong\"}')}catch(e){};true;");
-      wait = setTimeout(() => { if (pong.current < asked) revive(); }, 3000);
-    });
-    return () => { clearTimeout(wait); sub.remove(); };
-  }, [revive]);
+  const here = useRef(START);           // the last of our pages that was really on the screen, so a rebuild lands back on it
+  const next = useRef('');              // where a link or a scan is taking us, until that page is on the screen
+  const [page, watch] = usePage(web, useCallback(() => { setUri(next.current || here.current); setLife(n => n + 1); }, []));
+  // A fresh web view even when the address is the same as last time: scanning the same room twice would do nothing otherwise.
+  const go = useCallback(url => { next.current = url.replace(/^http:/i, 'https:'); watch.retry(); }, [watch]);
 
   // Game sounds play even when the ringer switch is off: people expect a game they opened to make noise.
   useEffect(() => { setAudioModeAsync({ playsInSilentMode: true }).catch(() => {}); }, []);
@@ -85,12 +66,12 @@ export default function App() {
   const openLink = useCallback(url => {
     if (!url) return;
     try {
-      if (ours(url)) return setUri(url);
+      if (ours(url)) return go(url);
       const m = /^couchcommotion:\/\/join\/?\?(.*)$/i.exec(url);
       const code = m && new URLSearchParams(m[1]).get('code');
-      if (code && /^[A-Za-z]{4}$/.test(code)) setUri('https://couchcommotion.com/play.html?code=' + code.toUpperCase());
+      if (code && /^[A-Za-z]{4}$/.test(code)) go('https://couchcommotion.com/play.html?code=' + code.toUpperCase());
     } catch {}
-  }, []);
+  }, [go]);
   useEffect(() => {
     Linking.getInitialURL().then(openLink).catch(() => {});
     const sub = Linking.addEventListener('url', e => openLink(e.url));
@@ -136,8 +117,9 @@ export default function App() {
   };
   const onMessage = e => {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
-    if (m?.t === 'pong') pong.current = Date.now();
-    else if (m?.t === 'buzz') buzz(m.p);
+    if (m?.t === 'up' && ours(m.url)) { here.current = m.url; next.current = ''; }
+    if (watch.heard(m)) return;
+    if (m?.t === 'buzz') buzz(m.p);
     else if (m?.t === 'scan') startScan();
     else if (m?.t === 'tvroom') setJoined(!!m.joined);
   };
@@ -155,7 +137,7 @@ export default function App() {
     if (!ours(data)) return setScanNote("That isn't a Couch Commotion code. Point at the code on the TV.");
     scanned.current = true;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setScanning(false); setUri(data);
+    setScanning(false); go(data);
   };
 
   return (
@@ -178,12 +160,12 @@ export default function App() {
         setSupportMultipleWindows={false}
         applicationNameForUserAgent={`CouchCommotionApp/${TvScreen ? 2 : 1} PartyNightPhone`}
         onMessage={onMessage}
-        onError={() => setFailed(true)}
-        onLoad={() => setFailed(false)}
-        onNavigationStateChange={n => { if (n.url && ours(n.url)) here.current = n.url; }}
-        // iOS ended the page's process (memory, or a long time in the background). Rebuild now if the app is in
-        // front; otherwise when it comes back, since a page built in the background can be ended again.
-        onContentProcessDidTerminate={() => { dead.current = true; if (AppState.currentState === 'active') revive(); }}
+        injectedJavaScriptBeforeContentLoaded={PROBE}
+        onLoadStart={watch.moving}
+        onLoad={watch.loaded}
+        onError={watch.failed}
+        onHttpError={watch.failed}
+        onContentProcessDidTerminate={watch.ended}
         // our own pages stay in the app; anything else opens in the browser
         onShouldStartLoadWithRequest={req => { if (ours(req.url) || req.url.startsWith('about:')) return true; Linking.openURL(req.url).catch(() => {}); return false; }}
       />
@@ -212,11 +194,17 @@ export default function App() {
           </View>
         </SafeAreaView>
       )}
-      {failed && (
+      {page !== 'up' && (
         <View style={styles.cover}>
-          <Text style={styles.big}>Couch Commotion can't reach the internet.</Text>
-          <Text style={styles.small}>Check your Wi-Fi or mobile data, then try again.</Text>
-          <Pressable style={styles.btn} onPress={() => { setFailed(false); web.current?.reload(); }}><Text style={styles.btnText}>Try again</Text></Pressable>
+          <Image source={require('../assets/couch.png')} style={styles.couch} accessible={false} />
+          {page === 'loading' ? <ActivityIndicator size="large" color="#FFC83D" accessibilityLabel="Opening Couch Commotion" /> : (
+            <>
+              <Text style={styles.big}>{page === 'failed' ? 'Couch Commotion can\'t reach the internet.' : 'This is taking longer than it should.'}</Text>
+              <Text style={styles.small}>Check your Wi-Fi or mobile data, then try again.</Text>
+              <Pressable accessibilityRole="button" style={styles.btn} onPress={watch.retry}><Text style={styles.btnText}>Try again</Text></Pressable>
+              {(next.current || here.current) !== START && <Pressable accessibilityRole="button" hitSlop={12} onPress={() => go(START)}><Text style={styles.link}>Back to the start</Text></Pressable>}
+            </>
+          )}
         </View>
       )}
       <Modal visible={scanning} animationType="slide" onRequestClose={() => setScanning(false)}>
@@ -243,7 +231,9 @@ export default function App() {
 }
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: '#14123A' },
-  cover: { ...StyleSheet.absoluteFillObject, backgroundColor: '#14123A', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 },
+  cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#14123A', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 },
+  couch: { width: 150, height: 95, resizeMode: 'contain' },
+  link: { color: '#D9D4F5', fontSize: 15, textDecorationLine: 'underline', textAlign: 'center', padding: 8 },
   big: { color: '#FFF4E0', fontSize: 24, fontWeight: '800', textAlign: 'center' },
   small: { color: '#D9D4F5', fontSize: 16, textAlign: 'center' },
   btn: { backgroundColor: '#FF5A4E', paddingVertical: 14, paddingHorizontal: 26, borderRadius: 16, minHeight: 48, justifyContent: 'center' },

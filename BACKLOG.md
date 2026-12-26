@@ -8492,3 +8492,13 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Ranch dressing (the recipe came from Alaska, before the dude ranch) and the 3,000-year-old tomb honey (no record of anyone tasting it) are no
   longer dealt: `off` in js/games/bluff-facts.js, with the reason. They keep their place and their recordings; delete `off` to bring one back.
 - Checked: unit tests (a new one holds that a retired fact is never dealt) and the Nice Try browser test.
+
+## 25 Dec: iPhone app, blank screen when starting (Tom)
+- Tom's phone has the 29 Nov build, so it never had the 10 Dec fix. That fix also covered only coming back from the background.
+- Shown in the simulator with a stand-in website that never answers: the old code sits on plain blue for good. Now both editions show the
+  couch and a spinner until the page has painted, try again by themselves, then say so with a "Try again" button (iosapp/watch.js, page.js).
+- Found on the way: the family edition since 23 Dec had no scan button, vibration or AirPlay, because of `WKAppBoundDomains`; the "can't reach
+  the internet" message sat under the page instead of over it (both editions); scanning the same room twice did nothing; the start was black.
+- Checked in the simulator (iPhone 18 Pro, 17, 17e): normal start, no answer, dropped connection and back, error 503, empty page, opening
+  from a link, the page ended in the background, AirPlay with the stand-in TV. Unit tests. Not checked: a real iPhone, a real Apple TV,
+  camera, vibration, sound; the App Store edition was not built again (its shared parts are the same files).

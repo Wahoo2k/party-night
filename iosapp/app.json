@@ -23,6 +23,7 @@
       }
     },
     "plugins": [
+      "./plugins/launch",
       [
         "expo-camera",
         {

@@ -22,6 +22,9 @@ assert.equal(roomIn('couchcommotion://join?code=ABCD'), 'ABCD');
 for (const no of [S + '/site/account.html?tv=1&code=ABCD', S + '/play.html?code=ABC', S + '/play.html', 'https://example.com/play.html?code=ABCD', 'ABCD', '', null]) assert.equal(roomIn(no), '', String(no));
 assert.ok(isOurs(S + '/site/account.html') && !isOurs('https://example.com') && !isOurs('hello'));
 assert.equal(where(roomUrl('ABCD')), 'in');
+// iOS cuts the page off from the app when app.json lists its sites and the web view does not keep to them (25 Dec).
+assert.ok(JSON.parse(fs.readFileSync(new URL('app.json', dir), 'utf8')).expo.ios.infoPlist.WKAppBoundDomains && /limitsNavigationsToAppBoundDomains/.test(fs.readFileSync(new URL('App.js', dir), 'utf8')));
+assert.ok(/delete config\.ios\.infoPlist\.WKAppBoundDomains/.test(fs.readFileSync(new URL('app.config.js', dir), 'utf8')), 'the family edition goes without the list');
 // Nothing of the family edition in the App Store one.
 const read = f => fs.readFileSync(new URL(f, dir), 'utf8');
 for (const f of ['App.js', 'app.json', 'package.json', 'index.js']) assert.ok(!/tv-screen|TvScreen|AirPlay|tv\.html|start\.html/i.test(read(f)), f + ' names the family edition');
