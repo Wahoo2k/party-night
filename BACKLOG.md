@@ -8502,3 +8502,6 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Checked in the simulator (iPhone 18 Pro, 17, 17e): normal start, no answer, dropped connection and back, error 503, empty page, opening
   from a link, the page ended in the background, AirPlay with the stand-in TV. Unit tests. Not checked: a real iPhone, a real Apple TV,
   camera, vibration, sound; the App Store edition was not built again (its shared parts are the same files).
+- Reopening (Tom, later that evening: "it was more about reopening it"): the 10 Dec fix did rebuild the page, but behind plain blue for up to a few
+  seconds. The couch now covers a page iOS ended before the app is even back, and one that hasn't answered within half a second; a page that
+  is fine shows no flicker. Checked in the simulator on film: page fine, page ended, page frozen. Not checked: a real iPhone.

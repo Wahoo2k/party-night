@@ -3,6 +3,7 @@ const TIMES = {
   quiet: 8000,     // no page at all by now: build it again, once, without a word
   slow: 20000,     // a page is there but has drawn nothing: say so and offer to try again
   answer: 3000,    // a living page answers a question at once
+  cover: 500,      // reopened and no answer by now: show the couch while waiting for the rest of that
   again: 8000,     // offline: keep trying behind the message
 };
 const REBUILDS = 1;   // quiet ones in a row before the player is told
@@ -25,7 +26,7 @@ function makeWatch({ show, ask, rebuild, set = setTimeout, clear = clearTimeout 
   const make = () => { off(); dead = broken = finished = false; rebuild(); begin(); };
   const quietly = () => { if (tries >= REBUILDS) return to('slow'); tries++; to(state === 'failed' ? 'failed' : 'loading'); make(); };
   // Ask the page; no answer means there is none, or it is frozen.
-  const question = (yes, no) => { asking = yes; ask(ASK); after(TIMES.answer, () => { asking = null; no(); }); };
+  const question = (yes, no, ms) => { asking = yes; ask(ASK); after(ms || TIMES.answer, () => { if (!ms) asking = null; no(); }); };
   function begin() {
     after(TIMES.quiet, () => question(m => { if (m.drawn) return up(); after(TIMES.slow - TIMES.quiet, () => to('slow')); }, () => (finished ? up() : quietly())));
   }
@@ -48,16 +49,18 @@ function makeWatch({ show, ask, rebuild, set = setTimeout, clear = clearTimeout 
     // No connection, or the website is having trouble.
     failed() { broken = true; to(tries ? 'failed' : 'loading'); after(tries ? TIMES.again : 1500, () => { tries++; make(); }); },
     // iOS ended the page. In the background a new one could be ended again, so that waits until the app is back.
-    ended() { dead = true; off(); if (!away) quietly(); },
+    ended() { dead = true; off(); if (away) to('loading'); else quietly(); },
     retry() { tries = 0; to('loading'); make(); },
     app(s) {
       if (s === 'background') { away = true; return off(); }
       if (s !== 'active') return;
       const was = away; away = false;
-      if (dead || (was && broken)) { tries = 0; return make(); }
+      if (dead || (was && broken)) { tries = 0; to('loading'); return make(); }
       if (!was) return;   // a pulled-down Control Center or a permission question is not a real absence
       if (state !== 'up') return begin();
-      question(m => { if (!m.drawn) begin(); }, () => { to('loading'); make(); });
+      // Reopened (Tom, 25 Dec: "it was more about reopening it"). A page that is fine answers before anyone sees a difference.
+      const slow = () => { to('loading'); after(TIMES.answer - TIMES.cover, () => { asking = null; make(); }); };
+      question(m => { if (m.drawn) return up(); to('loading'); begin(); }, slow, TIMES.cover);
     },
   };
 }

@@ -38,6 +38,11 @@ a = app(); a.w.ended(); assert.equal(a.built, 1, 'ended during the start'); for 
 a = app(); a.up(); a.w.app('background'); a.w.ended(); a.pass(1e6); assert.equal(a.built, 0, 'not in the background'); a.w.app('active'); assert.equal(a.built, 1);
 a = app(); a.up(); a.w.app('background'); a.page = { drawn: true }; a.w.app('active'); a.pass(1e5); assert.deepEqual([a.state, a.built], ['up', 0], 'a living page stays');
 a = app(); a.up(); a.w.app('background'); a.w.app('active'); a.pass(3100); assert.deepEqual([a.state, a.built], ['loading', 1], 'a frozen one does not');
+// Reopening it: the couch comes up at once, never plain blue.
+a = app(); a.up(); a.w.app('background'); a.w.ended(); assert.equal(a.state, 'loading', 'ended while away: covered before anyone looks'); a.w.app('active'); assert.deepEqual([a.state, a.built], ['loading', 1]); a.up(); a.pass(1e5); assert.deepEqual([a.state, a.built], ['up', 1]);
+a = app(); a.up(); a.w.app('background'); a.w.app('active'); a.pass(600); assert.deepEqual([a.state, a.built], ['loading', 0], 'no answer in half a second: covered');
+a.page = { drawn: true }; a.w.heard({ t: 'here', url: URL_, drawn: true }); a.pass(1e5); assert.deepEqual([a.state, a.built], ['up', 0], 'a late answer still counts, nothing is rebuilt');
+a = app(); a.up(); a.w.app('background'); a.page = { drawn: true }; a.seen.length = 0; a.w.app('active'); a.pass(1e5); assert.deepEqual(a.seen, [], 'a page that is fine: no flicker');
 a = app(); a.pass(5000); a.w.app('background'); a.pass(1e6); a.w.app('active'); a.pass(1000); assert.equal(a.built, 0, 'time in the background does not count');
 a = app(); a.up(); a.page = { drawn: true }; a.w.moving(); a.pass(1e5); assert.deepEqual([a.state, a.built], ['up', 0], 'a tap that leads nowhere');
 
