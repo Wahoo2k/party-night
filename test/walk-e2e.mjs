@@ -7,7 +7,7 @@ await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1&
 const ph = await ctx.newPage(); await ph.goto((process.env.BASE || 'http://localhost:8765/') + 'play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join');
 await tv.waitForTimeout(500);
 await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), game); await tv.waitForTimeout(600);
-for (let i = 0; i < 4; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
+for (let i = 0; i < 5; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
 await tv.click('[data-host=start]'); await tv.waitForSelector('.intro [data-host=demo]', { timeout: 12000 }); await tv.waitForTimeout(1000); await tv.click('.intro [data-host=demo]'); await tv.waitForSelector('.walkbar', { timeout: 12000 }).catch(() => {});
 const seen = []; let t0 = Date.now(), last = '';
 while (Date.now() - t0 < 70000) {

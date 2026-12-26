@@ -8583,3 +8583,5 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   with eight players the game's line, the names, the facts and the buttons are about one and a half to two times larger. Team games show each name once,
   inside its team, with the ready tick. The "New to it?" sentence went: the button beside it says it.
 - Long names, long lines and rooms of 7 and 13 or more take a smaller size (`longname`, `midline`, `longline`, `many`, `crowd`).
+- Checked: unit tests, intro-e2e, walk-e2e (it seated five for Werewolf, whose minimum is six since today; now six), every game's ready screen measured at
+  960x540 with eight players, and pictures of a sample at 1920x1080, 1024x768 and upright 768x1024, 1 to 20 players. Not checked: a real TV.
