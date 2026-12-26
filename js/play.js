@@ -216,6 +216,11 @@ function render0(v) {
   gameNow = v && typeof v.game === 'string' && known(v.game) ? v.game : gameNow;
   if (v) teamRoom(!!v._team);
   sideButton(v);
+  // The crown's Next and Pause belong to a game that is on: the ready screen, the lobby and the audience return early below, and
+  // the last game's buttons stayed up over their Start (Tom, 26 Dec). A game's own screen puts them back.
+  document.getElementById('hostfab')?.remove();
+  if (['intro', 'lobby'].includes(v?.phase)) remoteOpen = false;
+  document.body.classList.remove('crownopen');
   if (!joinTracked && v && !['kicked', 'full'].includes(v.phase)) { joinTracked = true; track('join'); }
   document.body.classList.toggle('paused', !!v._paused);
   document.body.classList.toggle('nodraw', !!v._nodraw);
@@ -374,14 +379,15 @@ function render0(v) {
   if (v._holdNext) { const b = document.createElement('button'); b.className = 'btn solvebig holdnext'; b.textContent = 'Next ▶'; b.onclick = () => { b.disabled = true; send({ type: '_host', a: 'next' }); }; wrap.prepend(b); }
   if (v._moment) { const b = document.createElement('button'); b.className = 'btn ghost small sharebtn'; b.textContent = '📸 Share this moment'; b.onclick = () => shareSheet(v._moment); wrap.append(b); }
   leaveFab();
-  document.getElementById('hostfab')?.remove();
   if (v._remote) {
     // Host controls live in a corner button, away from the play buttons, so nobody skips a round by mistake.
-    const r = document.createElement('div'); r.id = 'hostfab'; r.className = remoteOpen ? 'open' : '';
+    const r = document.createElement('div'); r.id = 'hostfab';
+    const crown = on => { remoteOpen = on; r.classList.toggle('open', on); document.body.classList.toggle('crownopen', on); };
+    crown(remoteOpen);
     r.innerHTML = `<div class="hostmenu">${v.phase === 'over' ? '<button class="btn small" data-rm="again">Play again</button><button class="btn ghost small" data-rm="lobby">All games</button>' : `<button class="btn small" data-rm="next">Next ⏭</button><button class="btn ghost small" data-rm="pause">${v._paused ? 'Resume ▶' : 'Pause ⏸'}</button>`}</div><button class="hostbtn" aria-label="Host controls">👑</button>`;
     document.body.append(r);
-    r.querySelector('.hostbtn').onclick = () => { remoteOpen = !remoteOpen; r.classList.toggle('open', remoteOpen); };
-    r.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => { send({ type: '_host', a: b.dataset.rm }); remoteOpen = false; r.classList.remove('open'); }));
+    r.querySelector('.hostbtn').onclick = () => crown(!remoteOpen);
+    r.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => { send({ type: '_host', a: b.dataset.rm }); crown(false); }));
   }
 }
 

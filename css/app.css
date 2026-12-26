@@ -5590,7 +5590,10 @@ body.phone.typing #hostbar{display:none}
 #hostfab{bottom:calc(1px + env(safe-area-inset-bottom,0px))}
 #flagbtn{bottom:calc(3px + env(safe-area-inset-bottom,0px))}
 #sidebtn{bottom:calc(2px + env(safe-area-inset-bottom,0px))}
-#hostfab .hostmenu{position:absolute;right:0;bottom:calc(100% + 8px)}
+/* Next and Pause open inside the bar, beside the crown, never over the game's buttons (Tom, 26 Dec); the flag steps aside meanwhile */
+#hostfab .hostmenu{position:absolute;right:calc(100% + 8px);bottom:2px;padding:0;border:0;background:none;box-shadow:none}
+#hostfab .hostmenu .btn{margin:0;padding:0 14px}
+body.crownopen #flagbtn{visibility:hidden}
 #leavefab .lfmenu .btn{display:block;width:100%;min-height:44px;margin:0 0 8px}
 /* Lobby: your character first; the remote's Start button stays at the bottom of the screen */
 body.phone .panel>.remote{position:sticky;bottom:calc(10px + var(--bar) + env(safe-area-inset-bottom,0px));z-index:5;margin-bottom:0;box-shadow:0 -8px 22px #0007}

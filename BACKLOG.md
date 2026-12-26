@@ -8562,3 +8562,10 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
   (with two, one rival can strike any word).
 - The menu, join screen, phones and website read it from the game. Also changed: two lines on the holiday page and the last seconds of the four live
   videos, whose end card shows the count (the unreleased games' videos too, outside the repo). A game going on after somebody leaves is unchanged.
+
+## 26 Dec: Next and Pause no longer cover Start on the host's phone (Tom's photo, Warmer Colder's ready screen)
+- Cause: the crown's Next and Pause stayed up from the game before, because the ready screen never cleared them. Now the ready screen, the lobby and
+  the audience screen have no crown; a game's own screen puts it back, closed (`render0` in js/play.js).
+- In every game, Next and Pause now open inside the bottom bar beside the crown, not over the game's buttons; the flag hides while they are open.
+- Checked: unit tests, test/remote-e2e.mjs, GOAT Toss pictures at 390, 375 and 320 wide, and ending a game with the menu open then starting the
+  next one. Not checked: a real phone.
