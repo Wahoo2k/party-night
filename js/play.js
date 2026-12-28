@@ -10,7 +10,7 @@ import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeek
 import { buzz, toApp } from './sfx.js';
 import { avatarUrl } from './avatars.js';
 import { reactPic } from './reactions.js';
-import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
+import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
 import { inviteCard } from './invite.js';
 import { twoBig } from './pick2.js';
@@ -110,6 +110,10 @@ function joinForm(err = '', hosting = params.has('host') && !code, left = false)
 // Private messages: this phone's key pair, and the TV's public key once we've heard from it.
 let keys = store.get('pg-keys');
 let hostPub = null;
+// A phone listens to one TV for as long as it is in a room: the first it hears, known by its key. If that TV is silent for
+// half a minute (it may have lost its key), the phone will take a new one.
+let trueAt = 0;
+const stranger = hp => !!hostPub && Date.now() - trueAt < 30000 && !samePub(hp, hostPub);
 let lastN = 0;
 let inQ = Promise.resolve();
 async function send(a) {
@@ -121,7 +125,7 @@ async function send(a) {
 }
 
 const OUTSIDE_ROOM = ['kicked', 'full'];
-function onMessage(m) {
+function onMessage(m, sealed = false) {
   // The TV moved to a new room and is taking everyone with it.
   if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
   if (m?.t === 'ok' && m.to === pid) { heard = Date.now(); return; }   // the TV is there and this screen is up to date
@@ -131,14 +135,15 @@ function onMessage(m) {
     // Decrypt in arrival order; drop anything older than what we've already shown.
     inQ = inQ.then(async () => {
       const hp = cleanPub(m.hpub);
-      if (!keys || !hp) return;
+      if (!keys || !hp || stranger(hp)) return;
       const d = await unseal(await sharedKey(keys.priv, hp), m.enc);
       if (!d || d.n < lastN) return;
-      lastN = d.n; hostPub = hp;
-      onMessage({ t: 'view', to: pid, view: d.view });
+      lastN = d.n; hostPub = hp; trueAt = Date.now();
+      onMessage({ t: 'view', to: pid, view: d.view }, true);
     }).catch(() => {});
     return;
   }
+  if (!sealed && m.view?.phase !== 'kicked' && stranger(null)) return;
   heard = Date.now();
   if (ccApp && appRoom !== code && !OUTSIDE_ROOM.includes(m.view?.phase)) { appRoom = code; toApp({ t: 'room', code, name }); }
   const s = JSON.stringify(m.view);
@@ -264,7 +269,7 @@ function render0(v) {
       ${v.ask ? `<div class="audask ${v.ask.options.length >= 6 && v.ask.options.filter(o => String(o.label).length <= 16).length > v.ask.options.length / 2 ? 'pairs' : ''}"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${String(o.label).length > 16 ? 'wide' : ''} ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
       ${v.players.length ? `<details class="lfold" id="audfold" ${foldOpen.audfold ? 'open' : ''}><summary>${v.fan ? `💖 Rooting for ${esc(v.fan)}` : '💖 Who are you rooting for?'}</summary><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div></details>` : ''}
       <p class="muted audcheer">Cheer! Your reactions float across the TV${v.fan ? ` from ${esc(v.fan)}` : ''}.</p>
-      <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${reactPic(e)}</button>`).join('')}</div>
+      <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${esc(e)}">${reactPic(e)}</button>`).join('')}</div>
       <button class="btn ghost" id="leave">Leave room</button></div>`;
     const af = app.querySelector('#audfold'); if (af) af.ontoggle = () => { foldOpen.audfold = af.open; fitReach(); };
     app.querySelectorAll('[data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e }); }));
@@ -307,12 +312,12 @@ function render0(v) {
     document.getElementById('leavefab')?.remove();   // the lobby has its own Leave button
     const typing = ['pt', 'tn'].includes(document.activeElement?.id) ? document.activeElement : null;   // someone joining redraws the lobby: a half-typed prompt or team name stays
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
-      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${(v._picks || NO_TV).filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">The host starts the game on the TV.</p>'}
+      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${(v._picks || NO_TV).filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${esc(v._need)} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">The host starts the game on the TV.</p>'}
       ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">${reactPic('👋')} Wave</button></div>` : ''}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
-      ${v.faces && faceOpen ? `<div class="facesheet"><div class="facepick"><div class="fshead"><b>Pick your character</b><button class="btn small" id="facedone" type="button">Done</button></div><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button></div></div>` : ''}
+      ${v.faces && faceOpen ? `<div class="facesheet"><div class="facepick"><div class="fshead"><b>Pick your character</b><button class="btn small" id="facedone" type="button">Done</button></div><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : esc(f)}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button></div></div>` : ''}
       ${v._night ? `<div class="lnight"><button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}</div>` : ''}
       ${v.canPrompt ? `<details class="lfold" id="pfold" ${foldOpen.pfold ? 'open' : ''}><summary>✍️ Add your own prompt <span class="muted small">· ${v.myPrompts.length} of 3</span></summary><form id="pf">${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form></details>` : ''}
       <div class="lobbyend"><button class="btn ghost" id="leave">Leave room</button>${reportOpen ? '' : `<button class="linkbtn" id="repopen">${reportSent ? 'Thanks, report sent. Report something else' : 'Report a problem'}</button>`}</div>
@@ -1047,7 +1052,7 @@ setInterval(tvBox, 1500);
 async function join() {
   stayAwake();
   const key = 'pg-pid-' + code;
-  pid = store.get(key) || uid();
+  pid = store.get(key) || uid(); hostPub = null; lastN = 0;
   store.set(key, pid);
   // A reload must come back to this room, not to the one in an older link (a typed code, or a TV that changed rooms).
   try { const u = new URL(location.href); if (u.searchParams.has('code') && u.searchParams.get('code') !== code) { u.searchParams.set('code', code); history.replaceState(null, '', u); } } catch {}
