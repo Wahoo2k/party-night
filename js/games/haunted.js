@@ -24,10 +24,10 @@ export const QUESTIONS = [
   ['What is the largest ocean on Earth?', ['Pacific', 'Atlantic', 'Indian', 'Arctic']], ['What do bees make?', ['Honey', 'Milk', 'Silk', 'Wax paper']],
   ['Which animal is the tallest in the world?', ['Giraffe', 'Elephant', 'Camel', 'Moose']], ['What gas do plants take in from the air?', ['Carbon dioxide', 'Oxygen', 'Helium', 'Nitrogen']],
   ['How many continents are there?', ['7', '5', '6', '8']], ['What is the freezing point of water in Celsius?', ['0°', '32°', '10°', '-10°']],
-  ['Which is the smallest planet in our solar system?', ['Mercury', 'Mars', 'Pluto', 'Venus']], ['What color do you get by mixing blue and yellow?', ['Green', 'Purple', 'Orange', 'Brown']],
+  ['Which is the smallest planet in our solar system?', ['Mercury', 'Mars', 'Neptune', 'Venus']], ['What color do you get by mixing blue and yellow?', ['Green', 'Purple', 'Orange', 'Brown']],
   ['Which bird is a symbol of the United States?', ['Bald eagle', 'Turkey', 'Robin', 'Hawk']], ['What is the hardest natural substance?', ['Diamond', 'Gold', 'Iron', 'Granite']],
   ['How many sides does a hexagon have?', ['6', '5', '7', '8']], ['Which instrument has 88 keys?', ['Piano', 'Organ', 'Accordion', 'Harp']],
-  ['In which country are the ancient pyramids of Giza?', ['Egypt', 'Mexico', 'Peru', 'Greece']], ['What is the largest mammal?', ['Blue whale', 'Elephant', 'Giraffe', 'Hippo']],
+  ['In which country are the ancient pyramids of Giza?', ['Egypt', 'Mexico', 'Peru', 'Greece']],
   ['Which body part has the most bones?', ['Hands and wrists', 'Skull', 'Spine', 'Ribs']], ['What is the capital of Japan?', ['Tokyo', 'Kyoto', 'Osaka', 'Seoul']],
   ['How many hours are in two days?', ['48', '24', '36', '72']], ['Which is NOT a primary color of light?', ['Yellow', 'Red', 'Green', 'Blue']],
   ['What do caterpillars turn into?', ['Butterflies or moths', 'Beetles', 'Bees', 'Spiders']], ['What is the longest river in South America?', ['Amazon', 'Nile', 'Mississippi', 'Danube']],
@@ -192,6 +192,9 @@ export const US_ONLY = new Set(['Which bird is a symbol of the United States?', 
 // levels (js/games/ladder-bank.js; 0 = a child knows it … 4 = expert), one per round. With children in the room it
 // starts a level lower. Settings -> Kids keeps the house's own easy list (QUESTIONS above) for the whole game.
 export const PLAN = { 8: [1, 1, 1, 2, 2, 2, 3, 3], 5: [1, 2, 2, 3, 3] }, PLAN_KIDS = { 8: [0, 0, 1, 1, 1, 2, 2, 2], 5: [0, 1, 1, 2, 2] };
+// What this game is asking right now, for the TV's shared "already asked" memory (js/tv.js noteAsked).
+export const askedNow = s => s?.asking || null;
+
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const n = opts.short ? 5 : PER_GAME;   // Short (6 Dec): five questions
   let qs, seenIdx = prev?.seenIdx || [];

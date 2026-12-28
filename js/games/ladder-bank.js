@@ -152,7 +152,7 @@ export const L2 = [
   ['What is the capital of Norway?', 'Oslo', 'Bergen', 'Stockholm', 'Copenhagen'],
   ['Who wrote "The Hobbit"?', 'J. R. R. Tolkien', 'C. S. Lewis', 'Lewis Carroll', 'Mark Twain'],
   ['Which desert covers much of northern Africa?', 'Sahara', 'Gobi', 'Kalahari', 'Mojave'],
-  ['Which blood cells fight infection?', 'White blood cells', 'Red blood cells', 'Platelets', 'Plasma cells'],
+  ['Which blood cells fight infection?', 'White blood cells', 'Red blood cells', 'Platelets', 'Nerve cells'],
   // Added 5 Dec (review #13: a bigger bank for the four games that share it).
   ["What is the capital of Germany?", "Berlin", "Munich", "Frankfurt", "Hamburg"],
   ["Which ocean is the smallest?", "Arctic", "Indian", "Atlantic", "Southern"],
@@ -356,7 +356,7 @@ export const L5 = [
   ["Which scientist first measured the charge of the electron with oil drops?", "Robert Millikan", "J. J. Thomson", "Ernest Rutherford", "Niels Bohr"],
   ["What is the capital of Uruguay?", "Montevideo", "Asunción", "Buenos Aires", "La Paz"],
   ["Which composer wrote \"The Rite of Spring\"?", "Igor Stravinsky", "Sergei Prokofiev", "Claude Debussy", "Maurice Ravel"],
-  ["Which of these countries has the most active volcanoes?", "Indonesia", "Japan", "Iceland", "Chile"],
+  ["Which of these countries has the most active volcanoes?", "Indonesia", "Italy", "Iceland", "Chile"],
 ];
 export const LEVELS = [L1, L2, L3, L4, L5];
 // Older names, used by other games that want three levels.
@@ -365,9 +365,9 @@ export const EASY = L1, MEDIUM = [...L2, ...L3], HARD = [...L4, ...L5];
 // Questions only someone who grew up in the U.S. is likely to know. For the US-content filter (5 Dec decision).
 // usOk(question row, noUS): false for a U.S.-only question when the filter is on. idxOk filters a bank's indexes.
 export const usOk = (row, noUS) => !noUS || !US_ONLY.has(row[0]);
-// One "already asked" memory for the four games on this bank (5 Dec, review #13): the TV keeps the last few hundred
-// questions asked by any of them and passes them as opts.asked; each game moves those to the back of its deck.
-export const askedLast = (deck, textOf, asked) => { if (!asked?.length) return deck; const a = new Set(asked); return [...deck.filter(x => !a.has(textOf(x))), ...deck.filter(x => a.has(textOf(x)))]; };
+// The "already asked" memory lives in cards.js now, so games that don't read this bank (Closest Wins, Trivia Board) can
+// share it without loading 34 KB of questions. Still exported here for the games that were using it from this file.
+export { askedLast } from './cards.js';
 export const usIdx = (bank, noUS) => bank.map((_, i) => i).filter(i => usOk(bank[i], noUS));
 export const US_ONLY = new Set([
   'How many stripes are on the U.S. flag?', 'Who was the second President of the United States?',

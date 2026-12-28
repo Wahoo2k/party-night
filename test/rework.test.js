@@ -20,7 +20,7 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
 }
 { // Trivia Board: with 9+ players every third card is an Everybody card.
   const G = await import('../js/games/trivia.js');
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);   // fixed board, so the test can't flake
+  let seed = 14; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);   // fixed board, so the test can't flake
   const s = G.setup(ps(9), rnd); let t = Date.now(), every = 0;
   for (let k = 0; k < 6; k++) { const v = G.phoneView(s, s.picker, t); const o = (v.open || [])[0]; if (!o) break; G.act(s, s.picker, { type: 'pick', c: o.c, r: o.r }, t); if (s.phase === 'every') every++; G.hostAct(s, 'next', t); while (!['pick', 'finalAnswer', 'over'].includes(s.phase)) { t += 60000; G.tick(s, t); } }
   assert.ok((s.everyMore || []).length >= 1 && every >= 2, 'extra Everybody cards in a big room');

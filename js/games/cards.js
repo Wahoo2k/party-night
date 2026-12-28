@@ -24,6 +24,15 @@ export function freshFirst(ids, recent, rnd = Math.random) {
 }
 // The list with these moved to the newest end (what a game adds to its memory once it has shown them).
 export const remember = (recent, shown, keep = 1000) => { const now = new Set(shown); return [...(Array.isArray(recent) ? recent : []).filter(x => !now.has(x)), ...shown].slice(-keep); };
+// One "already asked" memory for the games that share questions (5 Dec, review #13; widened 25 Dec to Trivia Board and
+// Closest Wins, which reuse questions from the shared quiz bank): the TV keeps the last few hundred questions asked by any
+// of them and passes them as opts.asked; each game moves those to the back of its deck. textOf turns a deck entry into the
+// question's text, which is the key the games share.
+export const askedLast = (deck, textOf, asked) => {
+  if (!asked?.length) return deck;
+  const a = new Set(asked), hit = x => { const t = textOf(x); return Array.isArray(t) ? t.some(q => a.has(q)) : a.has(t); };   // a whole category counts as asked if any one of its questions was
+  return [...deck.filter(x => !hit(x)), ...deck.filter(x => hit(x))];
+};
 // An order over n items with the ones this room hasn't seen first. 'use' is roughly how many a game goes through;
 // they're added to the seen list handed to the next game.
 export function freshOrder(n, prev, use, rnd = Math.random) {
