@@ -112,7 +112,7 @@ let keys = store.get('pg-keys');
 let hostPub = null;
 // A phone listens to one TV for as long as it is in a room: the first it hears, known by its key. If that TV is silent for
 // half a minute (it may have lost its key), the phone will take a new one.
-let trueAt = 0, opened = null;   // when it last sent a sealed screen, and that screen
+let trueAt = 0, opened = null, movesSealed = false;   // when it last sent a sealed screen, that screen, and whether it seals a move too
 const stranger = hp => !!hostPub && Date.now() - trueAt < 30000 && !samePub(hp, hostPub);
 let lastN = 0;
 let inQ = Promise.resolve();
@@ -125,9 +125,13 @@ async function send(a) {
 }
 
 const OUTSIDE_ROOM = ['kicked', 'full'];
+function moveTo(to) {
+  if (!room || !/^[A-Z]{4}$/.test(to || '')) return;
+  store.del('pg-pid-' + code); code = to; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; setTimeout(join, 900);
+}
 function onMessage(m) {
   // The TV moved to a new room and is taking everyone with it.
-  if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
+  if (m && m.t === 'move') return void (movesSealed || moveTo(m.code));   // a TV that seals this too is only believed when it does
   if (m?.t === 'ok' && m.to === pid) { heard = Date.now(); return; }   // the TV is there and this screen is up to date
   if (m?.t === 'shut') { inQ = inQ.then(shutScreen); return; }   // in turn with the sealed screens before it
   if (!m || m.t !== 'view' || m.to !== pid) return;
@@ -138,7 +142,8 @@ function onMessage(m) {
       if (!keys || !hp || stranger(hp)) return;
       const d = await unseal(await sharedKey(keys.priv, hp), m.enc);
       if (!d || d.n < lastN) return;
-      trueAt = Date.now(); opened = d.view;
+      trueAt = Date.now(); opened = d.view; if (d.mv) movesSealed = true;
+      if (d.view?.phase === 'move') return moveTo(d.view.code);
       lastN = d.n; hostPub = hp;
       onMessage({ t: 'view', to: pid, view: d.view });
     }).catch(() => {});
@@ -1053,7 +1058,7 @@ setInterval(tvBox, 1500);
 async function join() {
   stayAwake();
   const key = 'pg-pid-' + code;
-  pid = store.get(key) || uid(); hostPub = null; lastN = 0;
+  pid = store.get(key) || uid(); hostPub = null; lastN = 0; movesSealed = false;
   store.set(key, pid);
   // A reload must come back to this room, not to the one in an older link (a typed code, or a TV that changed rooms).
   try { const u = new URL(location.href); if (u.searchParams.has('code') && u.searchParams.get('code') !== code) { u.searchParams.set('code', code); history.replaceState(null, '', u); } } catch {}

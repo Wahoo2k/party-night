@@ -1580,7 +1580,7 @@ function sendView(p, view) {
   const n = (sentN[p.pid] = ++viewSeq);
   sendQ[p.pid] = (sendQ[p.pid] || Promise.resolve()).then(async () => {
     const key = await sharedKey(hostKeys.priv, p.pub);
-    toPhone(p.pid, { t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view }) });
+    toPhone(p.pid, { t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view, mv: 1 }) });   // mv: this TV seals "we are moving to a new room" as well
   }).catch(() => {});
 }
 
@@ -3285,6 +3285,7 @@ function hostAction(a) {
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };
+    for (const p of [...host.players, ...host.audience]) if (p.pub && !p.bot) sendView(p, { phase: 'move', code: next });   // sealed; the open one below is for phones that can't read it
     try { room?.send({ t: 'move', code: next }); lines?.all({ t: 'move', code: next }); } catch {}
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
