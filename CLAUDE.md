@@ -27,6 +27,12 @@ Add an entry there for anything you ship.
 ## Commands
 - Tests: `bash tools/unit.sh` (about a minute; all must pass before a push). GitHub runs them again on every push to `main`
   (`.github/workflows/release.yml`) and publishes the site only if they pass: after a push, check that the Release run is green.
+- Server tests: `test/server.test.js` runs every function in `supabase/functions/` against a throwaway Postgres made from
+  `supabase/party-schema.sql`, with stand-ins for sign-in, Stripe and email (needs `npm i --prefix /tmp/lab postgres@3.4.5` and Postgres's own
+  programs; without them, as on GitHub, only its first part runs). Run it after any change to a function, and keep party-schema.sql in step with the database.
+- Browser tests for rooms and the account page: `node test/room-e2e.mjs`, `node test/account-e2e.mjs` (local server).
+- play.html, watch.html and the account and admin pages list the scripts they may run (Content-Security-Policy). No code inside tags on them
+  (`onclick=`, `onerror=`): a picture that may not load gets `data-miss` (js/ui.js). After editing a script written in one of those pages, `test/csp.test.js` prints the new line.
 - Local run: `python3 tools/serve.py` (port 8765; the desktop app's "couch-local" in `.claude/launch.json`), then
   `tv.html?local=1` and `play.html?local=1` in the same browser. `&plainbots=1` names bots without "Bot" (for
   screenshots). Not `python3 -m http.server`: it queues only 5 connections and drops pages when several load at once.

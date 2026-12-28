@@ -8608,3 +8608,22 @@ Per game:
 - On hold (Tom): The Cookie Jar, The Moon Diamond, Warmer Colder.
 - Checked: unit tests; browser tests for the reel, Fair Point, Crowded Floe, the start flow and The Moon Diamond, and the drawing test up to its reveal; TV pictures at 1280x720 and phone
   pictures at 375x667 (Out You Go also 390x844). Not checked: a real TV or phone, or any sound by ear.
+
+## 27 Dec: a review of the server, the rooms and the account page (branch `claude/server-check`)
+- Payments (`party-stripe`): a refund or a chargeback closes the pack, a won dispute opens it again, and the order Stripe's messages arrive in no
+  longer matters. A message is saved completely or not at all, so a payment is never lost halfway.
+- Accounts (`party`): people using gift codes at the same moment no longer wait on each other; two gift passes add up; the screen limit is counted one
+  link at a time; the account page's Receipts button shows only for people Stripe keeps a page for (subscribers).
+- Limits (`party`, `party-ops`, `party-words`, `party-code`): counts, survey answers, words and code tries are limited per caller and in total, because
+  the database is shared with our other apps. The per-caller count lives in the function's memory and is never stored. The admin page says when the
+  room set aside for counts is full. The numbers are at the top of each function.
+- Email (`party-mail`, still off): one email per address and five an hour per caller, also when requests arrive together.
+- Account page: asks "Link this screen to your account?" unless you signed in just now to link it.
+- Phone, far-away screen, account and admin pages run only our own script files (`test/csp.test.js`).
+- Rooms: a phone keeps to the first TV it hears in a room, and only that TV can move it to a new code; a TV takes 100 watchers at most and draws them
+  together; the picture for far-away screens leaves out the code meant for the TV's owner.
+- `supabase/party-schema.sql`: the whole `party` schema's structure is in the repo for the first time, for tests. Nothing to run.
+- To go live: merge, then deploy all seven functions, and add `charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated` to the
+  Stripe endpoint's messages. No database change.
+- Checked: `test/server.test.js`, `test/csp.test.js`, `room-e2e`, `account-e2e`, `secure-e2e`, `remote-e2e`, two scenes of `lanes-e2e`, and whole games of
+  Brain Teasers, Werewolf, Sketch Telephone and Map Dart on the phone page. Not checked: the live server, a real TV, a real phone, our store apps.
