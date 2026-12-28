@@ -13,7 +13,7 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
 
 // These addresses are open to the whole internet, and the database is shared with our other apps, so nobody may fill it.
 // Two brakes: a count per caller, kept only in this function's memory (never stored), and a size past which nothing more is saved.
-// The caller is the address our host's front door saw (x-forwarded-for can hold anything the caller wrote). Without one, only the size counts.
+// The caller is the address our host's front door saw. Without one, only the size counts.
 const from = (req: Request) => req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
 const used = new Map<string, { n: number; until: number }>();
 function over(who: string, max: number, minutes: number, add = 1) {
@@ -40,8 +40,7 @@ Deno.serve(async (req) => {
       return json(req, { pass: !!p, until: p?.until || null });
     }
     if (b.action === "use") {
-      // A screen gets ten tries an hour, so codes cannot be guessed. The screen's id is whatever the caller says it is, so
-      // the place the call comes from gets a limit too, and all callers together get one.
+      // Codes cannot be guessed: tries are limited for each caller, for everyone together, and for each screen (ten an hour).
       if (over("c:" + from(req), 30, 60)) return json(req, { error: "Too many tries. Wait an hour and try again." }, 429);
       await sql`delete from party.code_tries where at < now() - interval '1 day'`;
       const [{ all }] = await sql`select count(*)::int as all from party.code_tries where at > now() - interval '1 hour'`;

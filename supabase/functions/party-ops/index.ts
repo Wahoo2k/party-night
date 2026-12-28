@@ -24,7 +24,7 @@ const short = (v: unknown, n: number) => (v === undefined || v === null ? null :
 
 // These addresses are open to the whole internet, and the database is shared with our other apps, so nobody may fill it.
 // Two brakes: a count per caller, kept only in this function's memory (never stored), and a size past which nothing more is saved.
-// The caller is the address our host's front door saw (x-forwarded-for can hold anything the caller wrote). Without one, only the size counts.
+// The caller is the address our host's front door saw. Without one, only the size counts.
 const from = (req: Request) => req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
 const used = new Map<string, { n: number; until: number }>();
 function over(who: string, max: number, minutes: number, add = 1) {

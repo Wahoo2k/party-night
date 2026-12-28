@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
       const tv = short(b.tv, 80);
       const [ok] = tv ? await sql`select 1 from party.tvs t join auth.users u on u.id = t.user_id join party.admins a on a.email = lower(u.email) where t.tv_id = ${tv} and u.email_confirmed_at is not null` : [];
       if (!ok) return json(req, { error: "Not a tester screen" }, 403);
-      // Only the letters a picture is made of: the admin page puts this in an <img>, and anything else could end the tag.
+      // Only the letters a picture is made of.
       const img = typeof b.img === "string" && b.img.length <= 700_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(b.img) ? b.img : null;
       const tags = Array.isArray(b.tags) ? b.tags.slice(0, 4).map((t: unknown) => short(t, 20)).filter(Boolean) : [];
       const [row] = await sql`insert into party.tester_flags (game, step, tags, note, img) values (${short(b.game, 30) || null}, ${short(b.step, 60) || null}, ${tags}, ${short(b.note, 400) || null}, ${img}) returning id`;

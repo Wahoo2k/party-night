@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   const ev = JSON.parse(body), o = ev.data?.object || {};
   try {
     // All or nothing: if this function is stopped halfway, the message is not marked as seen and Stripe's next try counts.
-    // It used to be marked first, so a stop between the two steps meant someone had paid and never got their games.
+    // Nobody can have paid and be left without their games.
     return await sql.begin(async (tx) => {
     const fresh = await tx`insert into party.stripe_events (id, type) values (${ev.id}, ${ev.type}) on conflict do nothing returning id`;
     if (!fresh.length) return new Response("seen", { status: 200 });   // Stripe repeats messages; each counts once

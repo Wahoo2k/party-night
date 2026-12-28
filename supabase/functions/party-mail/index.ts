@@ -77,10 +77,10 @@ Deno.serve(async (req) => {
 
     await sql`delete from party.mail_tries where at < now() - interval '1 day'`;
     await sql`delete from party.mail_list where not news and sent_at < now() - interval '7 days'`;
-    // The first name in x-forwarded-for is whatever the caller wrote there; these are filled in on the way to us.
+    // The address our host's front door saw.
     const ip = await hash(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop()!.trim() || "none");
-    // One request at a time from here to the claim: thirty sent at the same moment used to see the same empty list, and one
-    // stranger got 27 emails (27 Dec). The email is marked as sent before it goes out, and put back if it could not go.
+    // One request at a time from here to the claim, so the limits hold. The email is marked as sent before it goes out, and put
+    // back if it could not go.
     const row = await sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtext('party-mail'))`;
       const [{ mine }] = await tx`select count(*)::int as mine from party.mail_tries where ip_hash = ${ip} and at > now() - interval '1 hour'`;

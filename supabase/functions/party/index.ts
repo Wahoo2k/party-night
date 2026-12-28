@@ -58,8 +58,7 @@ async function userOf(req: Request) {
   const u = await r.json();
   return u?.id ? { id: u.id as string, email: (u.email || "") as string, sure: !!u.email_confirmed_at } : null;
 }
-// Our own people are matched by email, so the email must be proved (as in party-ops and party-testflags): an account
-// made with an admin's address that never confirmed it is nobody.
+// Our own people are matched by email, so the email must be a confirmed one (the same rule as party-ops and party-testflags).
 async function isAdmin(user: { email: string; sure: boolean }) {
   if (!user.sure || !user.email) return false;
   const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
@@ -90,7 +89,7 @@ const BRAND_VERSION = "2025-09-30.clover";
 const BRAND = { "branding_settings[display_name]": "Couch Commotion", "branding_settings[icon][type]": "url", "branding_settings[icon][url]": "https://couchcommotion.com/site/icon-512.png" };
 // These addresses are open to the whole internet, and the database is shared with our other apps, so nobody may fill it.
 // Two brakes: a count per caller, kept only in this function's memory (never stored), and a size past which nothing more is saved.
-// The caller is the address our host's front door saw (x-forwarded-for can hold anything the caller wrote). Without one, only the size counts.
+// The caller is the address our host's front door saw. Without one, only the size counts.
 const from = (req: Request) => req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
 const used = new Map<string, { n: number; until: number }>();
 function over(who: string, max: number, minutes: number, add = 1) {
@@ -141,7 +140,7 @@ Deno.serve(async (req) => {
       const q = String(b.q || "").slice(0, 140).trim();
       const list = Array.isArray((b as Record<string, unknown>).answers) ? ((b as Record<string, unknown>).answers as unknown[]).slice(0, 40) : [];
       if (q.length < 8 || !list.length) return json(req, { ok: false }, 400);
-      // A whole evening of one house's answers fits many times over; a script that makes answers up does not.
+      // A whole evening of one house's answers fits many times over.
       if (over("s:" + from(req), 1500, 60, list.length) || (await full("survey_answers", SURVEY_MB))) return json(req, { ok: false }, 429);
       let n = 0;
       for (const x of list) {
@@ -164,7 +163,7 @@ Deno.serve(async (req) => {
     if (b.action === "link") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
       const max = (await isAdmin(user)) ? ADMIN_SCREENS : MAX_SCREENS, label = String(b.label || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || null;
-      // One at a time for each account: twelve links sent at the same moment used to count the same free places and all get in.
+      // One at a time for each account, so the count is right.
       const linked = await sql.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(hashtext(${"party:" + user.id}))`;
         const [{ n }] = await tx`select count(*)::int as n from party.tvs where user_id = ${user.id} and tv_id <> ${tv}`;
@@ -229,9 +228,8 @@ Deno.serve(async (req) => {
     if (b.action === "redeem") {
       const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (code.length < 8 || code.length > 24) return json(req, { error: "That code does not look right. Check it and try again." }, 400);
-      // What they own is looked up before the locks below. It used to be asked in the middle, over a second connection:
-      // this function has two, so two people using a code at the same moment waited for each other for ever, and nobody
-      // else could sign in, link or start a paid game through that copy of the function.
+      // What they own is looked up before the locks below, never in the middle: this function has two database connections,
+      // and people using codes at the same moment must not wait for each other.
       const have = await owned(user.id);
       const msg = await sql.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(hashtext(${"party:" + user.id}))`;   // one code at a time for each account, so two passes add up

@@ -1,5 +1,5 @@
 // The server functions, really run: each one against a throwaway Postgres on this computer, with stand-ins for sign-in,
-// Stripe and email (test/_server.mjs). Written for the attacker's and customer's view of the server (27 Dec 2026).
+// Stripe and email (test/_server.mjs). What a customer is promised and what the limits promise us (27 Dec 2026).
 // Where Postgres or the "postgres" package is missing (GitHub's test run has no package) only the first part runs, and it says so:
 //   npm i --prefix /tmp/lab postgres@3.4.5 && node test/server.test.js
 import assert from 'node:assert';
@@ -8,9 +8,9 @@ import { canRun, startServer } from './_server.mjs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), FN = ['party', 'party-stripe', 'party-ops', 'party-mail', 'party-code', 'party-words', 'party-testflags'];
 for (const f of FN) assert.ok(!/error: e instanceof Error \? e\.message/.test(read(`supabase/functions/${f}/index.ts`)), f + ': a database or Stripe error is never read out to whoever asked');
-{ // A tester flag's picture goes into an <img> on the admin page: only a picture's own letters may be saved, and the page escapes it as well.
+{ // A tester flag's picture is a picture: only a picture's own letters are saved, and the admin page escapes it as everything else.
   const m = /\/\^data:image\\\/jpeg;base64,.*?\$\//.exec(read('supabase/functions/party-testflags/index.ts')); assert.ok(m, 'party-testflags checks the whole picture');
-  const ok = new RegExp(m[0].slice(1, -1)); assert.ok(ok.test('data:image/jpeg;base64,/9j/4AAQ==')); assert.ok(!ok.test('data:image/jpeg;base64,"><img src=x onerror=alert(1)>'));
+  const ok = new RegExp(m[0].slice(1, -1)); assert.ok(ok.test('data:image/jpeg;base64,/9j/4AAQ==')); assert.ok(!ok.test('data:image/jpeg;base64,not a picture'));
   assert.ok(!/src="\$\{r\.img\}"/.test(read('site/admin.js')), 'the admin page escapes the picture');
 }
 if (!canRun()) { console.log('ok server (first part only: Postgres or the "postgres" package is not here)'); process.exit(0); }
@@ -23,7 +23,7 @@ const count = async t => (await db.unsafe('select count(*)::int as n from ' + t)
 let bad = 0; const test = async (name, f) => { try { await f(); console.log('  ok', name); } catch (e) { bad++; console.log('  FAILED', name, '\n    ', e.message.split('\n').slice(0, 6).join('\n     ')); } };
 
 const tom = await s.person('tom@x.test', { admin: true });
-await test('someone who types an admin\'s address but never confirms it is not an admin', async () => {
+await test('only a confirmed address counts as an admin\'s', async () => {
   const fake = await s.person('boss@x.test', { admin: true, confirmed: false });
   assert.equal((await s.call('party', { action: 'mint', grants: 'everything' }, { as: fake.token })).status, 403); assert.equal((await s.call('party', { action: 'gifts' }, { as: fake.token })).status, 403);
   assert.equal((await me(fake)).admin, false); assert.equal(await count('party.gift_codes'), 0);
@@ -38,12 +38,12 @@ await test('only admins reach the admin actions', async () => {
     for (const action of ['gifts', 'mint']) assert.ok([401, 403].includes((await s.call('party', { action, grants: 'everything' }, { as })).status), action);
   }
 });
-await test('one made-up count cannot break the admin page', async () => {
+await test('the admin page opens whatever numbers were counted', async () => {
   for (const st of [1e12, -1e12, 1.5, '1']) await s.call('party-ops', { action: 'ev', sid: 'a', events: [{ k: 'fps', g: 'x', d: { ms: 1000, f: 1, st } }] });
   await db`insert into party.events (kind, game, data) values ('fps', 'x', '{"ms":1000,"f":1,"st":1000000000000}')`;   // one that got in before the fix
   const r = await s.call('party-ops', { action: 'overview', who: 'all' }, { as: tom.token }); assert.equal(r.status, 200); assert.equal(r.body.totals.full, false);
 });
-await test('a script cannot fill the database with counts, words or answers', async () => {
+await test('counts, words and answers have limits, per caller and in all', async () => {
   await db`truncate party.events`;
   for (let i = 0; i < 60; i++) await s.call('party-ops', { action: 'ev', sid: 'a', events: Array(25).fill({ k: 'report', label: 'x'.repeat(500) }) }, { ip: '198.51.100.7', headers: { 'x-forwarded-for': '10.0.0.' + i } });
   assert.ok(await count('party.events') <= 400, 'counts from one address in a minute');
@@ -55,30 +55,30 @@ await test('a script cannot fill the database with counts, words or answers', as
   const n = await count('party.events'); assert.equal((await s.call('party-ops', { action: 'ev', events: [{ k: 'view' }] }, { ip: '198.51.100.9' })).status, 200); assert.equal(await count('party.events'), n, 'full: nothing more is saved');
   assert.equal((await s.call('party-ops', { action: 'overview' }, { as: tom.token })).body.totals.full, true, 'and the admin page says so'); await db`truncate party.events`;
 });
-await test('access codes: a new screen id for every guess does not get past the limit', async () => {
+await test('access codes: tries are limited, and a one-use code opens one screen', async () => {
   await db`insert into party.screen_codes (code, max_uses) values ('REVIEWER22', 1)`; let let_in = 0;
   for (let i = 0; i < 100; i++) if ((await s.call('party-code', { action: 'use', tv: tvid('g' + i), code: 'GUESS' + i }, { ip: '198.51.100.20' })).status !== 429) let_in++;
   assert.equal(let_in, 30); const r = await many(5, i => s.call('party-code', { action: 'use', tv: tvid('r' + i), code: 'reviewer-22' }, { ip: '198.51.100.2' + (i + 1) }));
   assert.equal(r.filter(x => x.status === 200).length, 1, 'a one-use code opens one screen');
 });
-await test('twelve screens linked at the same moment: four get in', async () => {
+await test('the screen limit holds when links arrive together', async () => {
   const b = await s.person('b@x.test'), r = await many(12, i => s.call('party', { action: 'link', tv: tvid('L' + i), label: 'TV<b>' + i }, { as: b.token }));
   assert.equal(r.filter(x => x.status === 200).length, 4); assert.equal(await count(`party.tvs where user_id = '${b.id}'`), 4); assert.ok((await me(b)).tvs.every(t => /^TVb\d+$/.test(t.label)));
   const id = (await db`select tv_id from party.tvs where user_id = ${b.id} limit 1`)[0].tv_id; assert.equal((await s.call('party', { action: 'link', tv: id }, { as: b.token })).status, 200, 'linking one of them again is fine');
 });
-await test('gift codes: two people at once, one use; nothing hangs', async () => {
+await test('gift codes: a one-use code works once, and nobody waits for ever', async () => {
   await db`insert into party.gift_codes (code, grants, max_uses) values ('ONESHOT001', 'gamenight', 1), ('PACKCODE02', 'family', 10)`;
   const p = await many(8, i => s.person(`g${i}@x.test`)), r = await inTime(Promise.all(p.map(x => s.call('party', { action: 'redeem', code: 'ONESHOT001' }, { as: x.token }))));
-  assert.notEqual(r, HUNG, 'two at once used to wait for each other for ever'); assert.equal(r.filter(x => x.status === 200).length, 1);
+  assert.notEqual(r, HUNG, 'everyone gets an answer'); assert.equal(r.filter(x => x.status === 200).length, 1);
   const q = await Promise.all(p.map(x => s.call('party', { action: 'redeem', code: 'PACKCODE02' }, { as: x.token }))); assert.equal(q.filter(x => x.status === 200).length, 8);
   assert.match((await s.call('party', { action: 'redeem', code: 'PACKCODE02' }, { as: p[0].token })).body.error, /already used/);
 });
-await test('gift codes: one person, two 30-day passes at once add up to 60 days', async () => {
+await test('gift codes: two 30-day passes add up to 60 days', async () => {
   await db`insert into party.gift_codes (code, grants, days) values ('PASSCODE01', 'pass', 30), ('PASSCODE02', 'pass', 30)`; const c = await s.person('c@x.test');
   await Promise.all(['PASSCODE01', 'PASSCODE02'].map(code => s.call('party', { action: 'redeem', code }, { as: c.token })));
   assert.equal(Math.round((new Date((await me(c)).passEnds) - Date.now()) / 864e5), 60);
 });
-await test('email: one stranger cannot be mailed twice, one caller sends five an hour', async () => {
+await test('email: one to an address, five an hour from a caller', async () => {
   const r = await many(30, () => s.call('party-mail', { action: 'send', email: 'stranger@x.test' }, { ip: '198.51.100.40' })); assert.equal(s.out.mail.length, 1);
   assert.ok(r.every(x => !('again' in x.body)), 'nobody is told who is on the list');
   s.out.mail.length = 0; await many(20, i => s.call('party-mail', { action: 'send', email: `p${i}@x.test` }, { ip: '198.51.100.41', headers: { 'x-forwarded-for': `10.1.1.${i}` } })); assert.equal(s.out.mail.length, 5);
@@ -87,7 +87,7 @@ await test('email: one stranger cannot be mailed twice, one caller sends five an
 });
 await test('tester flags: only from an admin\'s screen, only a real picture', async () => {
   await db`insert into party.tvs (tv_id, user_id) values (${tvid('ADM')}, ${tom.id})`; assert.equal((await s.call('party-testflags', { action: 'add', tv: tvid('nobody') })).status, 403);
-  for (const img of ['data:image/jpeg;base64,"><img src=x onerror=alert(1)>', 'data:image/jpeg;base64,AAAA']) await s.call('party-testflags', { action: 'add', tv: tvid('ADM'), img });
+  for (const img of ['data:image/jpeg;base64,not a picture', 'data:image/jpeg;base64,AAAA']) await s.call('party-testflags', { action: 'add', tv: tvid('ADM'), img });
   assert.deepEqual((await db`select img from party.tester_flags order by id`).map(r => r.img), [null, 'data:image/jpeg;base64,AAAA']);
 });
 const buy = (id, who, item, more = {}) => ({ id: 'cs_' + id, metadata: { item, user_id: who.id }, payment_status: 'paid', payment_intent: 'pi_' + id, customer: null, ...more });
