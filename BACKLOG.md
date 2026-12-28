@@ -8358,6 +8358,39 @@ Tom said yes to items 1-5 and 7-9 of the list (knowledge/claude/93); Map Dart's 
 - Pull It Off: the box in the TV's corner is sized to the screen (its text is nearly twice as big on a 1920-wide TV) and covers a score chip or two while a claim is open, css/app.css `#sidebox`.
 - Checked: whole games of Real or Rubbish, Who Said That?, Trivia Board, Somewhere Between and the stopwatch game, TV beside phone at each step, and Pull It Off
   filmed again. No real TV or phone.
+
+## 24 Dec: play tickets (built, OFF for everyone; on branch `claude/server-unlock`, not merged, nothing deployed)
+- **What.** The server can now put what a screen may play into a short signed note, a play ticket. The TV keeps the newest one
+  and sends it with each paid game; a phone reads it before it shows that game. Free games carry none. The fields are listed
+  in `supabase/functions/party/ticket.js`; the browser's half is `js/ticket.js`.
+- **Off.** `TICKETS` in js/config.js is `'off'` and `TICKET_KEYS` is empty, so no page behaves differently. The `party`
+  function only makes tickets once the secret `PARTY_TICKET_KEY` is set, and only for a screen that asks for one.
+  `'watch'`: TVs send tickets and phones count the ones they could not use (kind `ticket` in party.events) but hold nothing.
+  `'on'`: a phone shows a paid game only with a good ticket. On localhost tickets stay off unless the address has `?tk=1`.
+- **Numbers to confirm (Tom).** A screen that cannot reach the server keeps playing what it owns for 7 days (`GRACE_DAYS`,
+  the same week as before). A pass that ends mid-game leaves 6 hours to finish (`END_SLACK_HOURS`). A free try is now
+  started by the server and stays open on that screen for 12 hours (`TRY_HOURS`); it needs the internet once, at the start.
+- **Unchanged.** Screen limits (4 linked, 2 playing), prices, the lock screens and their wording in store apps, the
+  account page, gift codes, access codes. A phone that is held says only that the TV has to check in: no prices, no link.
+- **New table.** `supabase/party-tries.sql` (`party.tries`: screen id, game, when its free try started). Not applied.
+- **Tools.** `tools/ticketkey.mjs` makes the signing key (Tom runs it; the private half never goes in the repo).
+  `tools/mockparty.mjs` is a stand-in server for local runs and tests.
+- **Turning it on** is several steps in a fixed order (table, key, function, then 'watch', then 'on'); Tom has them.
+- Checked: `test/ticket.test.js` (in the normal tests); `node test/ticket-e2e.mjs whole` against the stand-in server; the
+  `party` function itself run under Deno against a local database with the same tables. Not checked: the live server, a
+  real TV, a real phone.
+
+## 24 Dec: quiz content fact-checked, and six games with much more to play (branch claude/trivia-check)
+- Fact check of every bank that states a fact. Nice Try lost three facts that did not hold up; fakes in seven more were swapped because they were
+  arguably true. Trivia Board swapped six repeated questions for ones the host already has recorded, and accepts Loft, Glow worm and Acheron. Small
+  corrections in the shared quiz bank, Haunted Quiz, Sort It Out and Deep Cut. Real or Rubbish lost one repeat.
+- More to play, nothing new to record: Trivia Board 158 → 192 categories and 45 → 60 Last Cards, built from questions already recorded for the shared
+  quiz bank and Closest Wins (when Nugget Hunt or Closest Wins comes out, a family with both will meet the same question in both); Sketch Sprint
+  382 → 776 words; Picture Charades 702 → 1,025 cards; Odd Hand Out 120 → 300 pairs; Noise Complaint 565 → 681 situations with their fitting sounds;
+  Silly Story 79 → 95; Fill in the Funny pairs 110 → 150.
+- Trivia Board: a number typed with or without its comma counts the same ("1440", "1,440"), and a wrong one no longer passes as a typo.
+- Checked: unit tests. Not checked: a real TV or phone.
+
 ## 24 Dec: the website shows the games as they look now (Tom: "Does our website reflect the current look and feel?")
 - It didn't. The front page's live game and every "Watch it play live" ran the old drawn look: the website demo was left out when the new
   look went on for customers. It shows the new look now (`lookOut` and `clipsOn` in js/tv.js no longer skip the demo).

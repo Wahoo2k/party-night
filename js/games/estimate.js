@@ -3,7 +3,7 @@
 // the fewer people back a guess, the more it pays (from 2 up to 8). No "all too high" slot.
 import { esc } from '../ui.js';
 
-import { freshOrder } from './cards.js';
+import { freshOrder, askedLast } from './cards.js';
 import { line, winnerLine, winnerSay } from './say.js';
 import { own, skill, guessNumber } from './bot-brain.js';
 import { quote } from '../reel.js';
@@ -187,6 +187,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const fo = freshOrder(QUESTIONS.length, prev, PER_GAME, rnd);
   if (opts.kidsOn) { const keep = fo.seenIdx.slice(0, -PER_GAME); fo.order = [...fo.order.filter(i => kidQ(QUESTIONS[i])), ...fo.order.filter(i => !kidQ(QUESTIONS[i]))]; fo.seenIdx = [...new Set([...keep, ...fo.order.slice(0, PER_GAME)])]; }
   if (opts.noUS) { const keep = fo.seenIdx.slice(0, -PER_GAME); fo.order = [...fo.order.filter(i => !US_ONLY.has(QUESTIONS[i][0])), ...fo.order.filter(i => US_ONLY.has(QUESTIONS[i][0]))]; fo.seenIdx = [...new Set([...keep, ...fo.order.slice(0, PER_GAME)])]; }   // U.S. questions last: never reached
+  // Asked already tonight by one of the games that share these questions (Trivia Board, Nugget Hunt, Haunted Quiz): last.
+  if (opts.asked?.length) { const keep = fo.seenIdx.slice(0, -PER_GAME); fo.order = askedLast(fo.order, i => QUESTIONS[i][0], opts.asked); fo.seenIdx = [...new Set([...keep, ...fo.order.slice(0, PER_GAME)])]; }
   const s = {
     seenIdx: fo.seenIdx,
     game: 'estimate', players: players.map(p => ({ pid: p.pid, name: p.name })),
@@ -196,6 +198,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   start(s, Date.now());
   return s;
 }
+
+// What this game is asking right now, for the TV's shared "already asked" memory (js/tv.js noteAsked).
+export const askedNow = s => (s.phase && s.phase !== 'over' && Q(s) ? Q(s)[0] : null) || null;
 
 function start(s, now) { s.guesses = {}; s.bets = {}; s.result = null; s.phase = 'answer'; s.round++; s.deadline = now + TIMES.answer; }
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
