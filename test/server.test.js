@@ -122,6 +122,7 @@ await test('prices, products and the return address are the server\'s own', asyn
   const f = s.out.stripe[0][1]; assert.equal(f['line_items[0][price_data][unit_amount]'], '2999'); assert.equal(f['metadata[user_id]'], c.id); assert.equal(f['metadata[item]'], 'bundle');
   for (const x of [{ item: 'everything' }, { item: 'pass_year' }, { item: 'mystery' }, { item: 'constructor' }, { item: 'bundle', back: 'https://evil.test/' }, { item: 'bundle', back: 'javascript:alert(1)' }]) assert.equal((await go(x)).status, 400, JSON.stringify(x));
   assert.deepEqual((await me(c)).packs, [], 'opening the "bought" page gives nothing');
+  assert.equal((await me(c)).manage, false); await s.stripe('checkout.session.completed', buy('5', c, 'pass_year', { payment_intent: null, subscription: 'sub_5', customer: 'cus_5' })); assert.equal((await me(c)).manage, true, 'a subscriber has a Stripe page');
 });
 await test('empty and odd bodies get an answer, and other websites get no permission', async () => {
   for (const f of FN) for (const raw of ['', 'null', '[]', '7', '{"action":{}}']) { const r = await s.call(f, null, { raw }); assert.ok(r.status >= 400 && r.status < 500, `${f} ${raw}: ${r.status}`); }

@@ -158,7 +158,9 @@ Deno.serve(async (req) => {
     if (b.action === "me") {
       const tvs = await sql`select tv_id, label, linked_at, seen_at from party.tvs where user_id = ${user.id} order by linked_at desc`;
       const adm = await isAdmin(user);
-      return json(req, { email: user.email, admin: adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: adm ? ADMIN_SCREENS : MAX_SCREENS, atOnce: adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
+      // Stripe has a page to show only for people it keeps a customer for: those with a subscription, not a one-time buyer.
+      const [cust] = await sql`select 1 from party.purchases where user_id = ${user.id} and stripe_customer is not null limit 1`;
+      return json(req, { email: user.email, admin: adm, manage: !!cust, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: adm ? ADMIN_SCREENS : MAX_SCREENS, atOnce: adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
     }
     if (b.action === "link") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
