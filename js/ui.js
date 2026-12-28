@@ -62,6 +62,9 @@ if (typeof document !== 'undefined') try {
   if (localStorage.getItem('pg-seen-taboo')) { localStorage.setItem('pg-seen-dontsay', localStorage.getItem('pg-seen-taboo')); localStorage.removeItem('pg-seen-taboo'); }
 } catch {}
 
+// A picture that doesn't load gives way to its data-miss text (an emoji), or just goes when that is empty. A rule here and
+// not code inside the picture's tag, because the phone page runs only our own script files (its Content-Security-Policy).
+if (typeof document !== 'undefined') document.addEventListener('error', e => { const i = e.target; if (i?.tagName === 'IMG' && i.dataset.miss !== undefined) i.replaceWith(i.dataset.miss); }, true);
 export const uid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

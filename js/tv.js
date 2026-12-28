@@ -1580,7 +1580,7 @@ function sendView(p, view) {
   const n = (sentN[p.pid] = ++viewSeq);
   sendQ[p.pid] = (sendQ[p.pid] || Promise.resolve()).then(async () => {
     const key = await sharedKey(hostKeys.priv, p.pub);
-    toPhone(p.pid, { t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view }) });
+    toPhone(p.pid, { t: 'view', to: p.pid, hpub: hostKeys.pub, enc: await seal(key, { n, view, mv: 1 }) });   // mv: this TV seals "we are moving to a new room" as well
   }).catch(() => {});
 }
 
@@ -2077,13 +2077,20 @@ function fromRoom(m) {
   onMessage(m);
   if (m?.t === 'hello' && m.lane && typeof m.pid === 'string') offerLine(m);
 }
+const MAX_AUDIENCE = 100;
+// People arriving to watch are drawn together, a few times a second at most, not one full redraw for each.
+let crowdTimer = 0;
+const crowdSoon = () => { crowdTimer ||= setTimeout(() => { crowdTimer = 0; changed(); }, 150); };
 function onMessage(m, line = false) {
-  if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
+  // Only ids a phone makes for itself (js/ui.js uid): letters and numbers. "bot-…" ids are the TV's own.
+  if (!m || typeof m !== 'object' || typeof m.pid !== 'string' || !/^[a-z0-9]{3,40}$/i.test(m.pid) || Object.prototype[m.pid] !== undefined) return;
   lastSeen[m.pid] = Date.now();
   if (m.t !== 'bye') { const back = host.players.find(p => p.pid === m.pid && p.away); if (back) { back.away = back.left = false; changed(); } }   // back again: at once, not at the next check
   lastHuman = Date.now();   // a real phone spoke (bots never send messages)
   const raw = String(m.name || '').slice(0, 60);
   if (m.t === 'hello') {
+    // A room holds the players and MAX_AUDIENCE others, so a TV never has to draw and save more people than it can.
+    if (host.audience.length >= MAX_AUDIENCE && ![...host.players, ...host.audience].some(x => x.pid === m.pid) && (host.state || !seatFree())) return toPhone(m.pid, { t: 'view', to: m.pid, view: { phase: 'full' } });
     // The character this phone had last time (Tom, 30 Nov): it gets it back if nobody here has it.
     if (m.face && FACES.some(f => f[0] === m.face)) (host.wantFace ||= {})[m.pid] = m.face;
     if (typeof m.draw === 'string' && DRAW_OK.test(m.draw)) (host.wantDraw ||= {})[m.pid] = m.draw;
@@ -2107,7 +2114,7 @@ function onMessage(m, line = false) {
       host.audience = host.audience.filter(x => x !== aud);
       host.players.push((p = aud));
       play('join');
-    } else if (aud) { lastSent[aud.pid] = null; return changed(); }
+    } else if (aud) { lastSent[aud.pid] = null; return crowdSoon(); }
     if (!p && host.state && game().addPlayer && canSeat() && host.state.phase !== 'over' && host.players.length < game().meta.max) {
       const { name, changed: fixedName } = settleName(raw, others);
       host.players.push((p = { pid: m.pid, name, asked: raw, fixed: fixedName, pub }));
@@ -2122,7 +2129,7 @@ function onMessage(m, line = false) {
       host.audience.push({ pid: m.pid, name, asked: raw, fixed: fixedName, pub });
       play('join');
       lastSent[m.pid] = null;
-      return changed();
+      return crowdSoon();
     }
     let news = !!aud || !p?.face;
     if (!p && !host.state && host.players.length < game().meta.max) {
@@ -3278,6 +3285,7 @@ function hostAction(a) {
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };
+    for (const p of [...host.players, ...host.audience]) if (p.pub && !p.bot) sendView(p, { phase: 'move', code: next });   // sealed; the open one below is for phones that can't read it
     try { room?.send({ t: 'move', code: next }); lines?.all({ t: 'move', code: next }); } catch {}
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
@@ -3875,6 +3883,7 @@ function shareScreen(force) {
   clearTimeout(screenTimer);
   screenTimer = setTimeout(() => {
     const clone = app.cloneNode(true);
+    clone.querySelectorAll('.unlock .qr').forEach(e => (e.innerHTML = ''));   // the code for the TV's owner stays on the TV
     clone.querySelectorAll('.pvstage').forEach(e => (e.innerHTML = ''));   // the lobby's moving preview stays on the TV
     clone.querySelectorAll('.clock').forEach(c => (c.textContent = ''));     // each screen runs its own clock from the deadline
     const b = document.body;

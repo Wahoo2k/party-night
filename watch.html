@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only our own script files run on this page, and the small ones written below (by their fingerprint: test/csp.test.js gives the new one
+     after an edit). -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Cf2zuR8ZLw6ouMyNEfxZOw/COK0oW9l45inCXjPvUaU=' 'sha256-YTyZ0E4kqeBilbjGkGBjh3Gzpph9TuKG+hGWBBH/Y3k='; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Couch Commotion · Remote screen</title>
 <link rel="manifest" href="manifest.json">
