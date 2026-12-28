@@ -41,6 +41,7 @@ const OFF_SALE = new Set(["pass_year"]);
 const MAX_SCREENS = 4, PLAY_AT_ONCE = 2;
 // Accounts in party.admins (our own testing) get far more of both; customers keep the limits above.
 const ADMIN_SCREENS = 50, ADMIN_AT_ONCE = 20;
+const SURVEY_MB = 10;   // the most room the survey answers may take
 const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com", "https://partynight.toolshedapps.com"];
 
 const cors = (req: Request) => {
@@ -55,7 +56,14 @@ async function userOf(req: Request) {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { Authorization: `Bearer ${token}`, apikey: ANON } });
   if (!r.ok) return null;
   const u = await r.json();
-  return u?.id ? { id: u.id as string, email: (u.email || "") as string } : null;
+  return u?.id ? { id: u.id as string, email: (u.email || "") as string, sure: !!u.email_confirmed_at } : null;
+}
+// Our own people are matched by email, so the email must be proved (as in party-ops and party-testflags): an account
+// made with an admin's address that never confirmed it is nobody.
+async function isAdmin(user: { email: string; sure: boolean }) {
+  if (!user.sure || !user.email) return false;
+  const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
+  return !!adm;
 }
 // What an account can play right now: packs bought outright, and whether a pass is running.
 async function owned(userId: string) {
@@ -80,13 +88,31 @@ const stripe = async (path: string, form: Record<string, string>, version?: stri
 // not in the account's settings. Stripe takes these fields from this version on.
 const BRAND_VERSION = "2025-09-30.clover";
 const BRAND = { "branding_settings[display_name]": "Couch Commotion", "branding_settings[icon][type]": "url", "branding_settings[icon][url]": "https://couchcommotion.com/site/icon-512.png" };
+// These addresses are open to the whole internet, and the database is shared with our other apps, so nobody may fill it.
+// Two brakes: a count per caller, kept only in this function's memory (never stored), and a size past which nothing more is saved.
+// The caller is the address our host's front door saw (x-forwarded-for can hold anything the caller wrote). Without one, only the size counts.
+const from = (req: Request) => req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+const used = new Map<string, { n: number; until: number }>();
+function over(who: string, max: number, minutes: number, add = 1) {
+  if (who.endsWith(":")) return false;
+  const now = Date.now();
+  if (used.size > 5000) for (const [k, v] of used) if (v.until < now) used.delete(k);
+  if (used.size > 20000) used.clear();
+  const u = used.get(who);
+  if (!u || u.until < now) { used.set(who, { n: add, until: now + minutes * 60000 }); return add > max; }
+  return (u.n += add) > max;
+}
+async function full(table: string, mb: number) {
+  const [r] = await sql`select pg_total_relation_size(to_regclass(${"party." + table})) > ${mb * 1048576}::bigint as x`;
+  return !!r?.x;
+}
 const okReturn = (u: string) => { try { const x = new URL(u); return ORIGINS.includes(x.origin) || x.hostname === "localhost" ? x.origin + x.pathname : null; } catch { return null; } };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "POST only" }, 405);
   let b: Record<string, string> = {};
-  try { b = await req.json(); } catch { /* empty body */ }
+  try { b = (await req.json()) || {}; } catch { /* empty body */ }
   const tv = typeof b.tv === "string" && /^[A-Za-z0-9_-]{20,64}$/.test(b.tv) ? b.tv : null;
   try {
     // The TV asks what it may play. It proves nothing but its own id, which only it and its linked account know.
@@ -104,7 +130,7 @@ Deno.serve(async (req) => {
       // told so; it finishes the game it is in and cannot start another paid one until a screen frees up.
       const [others] = await sql`select count(*)::int as n from party.tvs where user_id = ${row.user_id} and tv_id <> ${tv} and playing_at > now() - interval '3 minutes'`;
       // A screen linked to an admin account also shows the held-back packs (for testing before their release).
-      const [adm] = await sql`select 1 from party.admins a join auth.users u on lower(u.email) = a.email where u.id = ${row.user_id}`;
+      const [adm] = await sql`select 1 from party.admins a join auth.users u on lower(u.email) = a.email where u.id = ${row.user_id} and u.email_confirmed_at is not null`;
       const atOnce = adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE;
       return json(req, { linked: true, admin: !!adm, ...(await owned(row.user_id)), busy: others.n >= atOnce, atOnce });
     }
@@ -115,6 +141,8 @@ Deno.serve(async (req) => {
       const q = String(b.q || "").slice(0, 140).trim();
       const list = Array.isArray((b as Record<string, unknown>).answers) ? ((b as Record<string, unknown>).answers as unknown[]).slice(0, 40) : [];
       if (q.length < 8 || !list.length) return json(req, { ok: false }, 400);
+      // A whole evening of one house's answers fits many times over; a script that makes answers up does not.
+      if (over("s:" + from(req), 1500, 60, list.length) || (await full("survey_answers", SURVEY_MB))) return json(req, { ok: false }, 429);
       let n = 0;
       for (const x of list) {
         const t = String((x as Record<string, unknown>)?.t ?? "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 30);
@@ -130,17 +158,22 @@ Deno.serve(async (req) => {
     if (!user) return json(req, { error: "Please sign in." }, 401);
     if (b.action === "me") {
       const tvs = await sql`select tv_id, label, linked_at, seen_at from party.tvs where user_id = ${user.id} order by linked_at desc`;
-      const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
-      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: adm ? ADMIN_SCREENS : MAX_SCREENS, atOnce: adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
+      const adm = await isAdmin(user);
+      return json(req, { email: user.email, admin: adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: adm ? ADMIN_SCREENS : MAX_SCREENS, atOnce: adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
     }
     if (b.action === "link") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
-      const n = await sql`select count(*)::int as n from party.tvs where user_id = ${user.id}`;
-      const [mine] = await sql`select 1 from party.tvs where tv_id = ${tv} and user_id = ${user.id}`;
-      const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
-      const max = adm ? ADMIN_SCREENS : MAX_SCREENS;
-      if (!mine && n[0].n >= max) return json(req, { error: `This account already has ${max} screens linked. Remove one on your account page first.` }, 400);
-      await sql`insert into party.tvs (tv_id, user_id, label) values (${tv}, ${user.id}, ${String(b.label || "").slice(0, 40) || null}) on conflict (tv_id) do update set user_id = excluded.user_id, linked_at = now(), label = coalesce(excluded.label, party.tvs.label)`;
+      const max = (await isAdmin(user)) ? ADMIN_SCREENS : MAX_SCREENS, label = String(b.label || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || null;
+      // One at a time for each account: twelve links sent at the same moment used to count the same free places and all get in.
+      const linked = await sql.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(hashtext(${"party:" + user.id}))`;
+        const [{ n }] = await tx`select count(*)::int as n from party.tvs where user_id = ${user.id} and tv_id <> ${tv}`;
+        const [mine] = await tx`select 1 from party.tvs where tv_id = ${tv} and user_id = ${user.id}`;
+        if (!mine && n >= max) return false;
+        await tx`insert into party.tvs (tv_id, user_id, label) values (${tv}, ${user.id}, ${label}) on conflict (tv_id) do update set user_id = excluded.user_id, linked_at = now(), label = coalesce(excluded.label, party.tvs.label)`;
+        return true;
+      });
+      if (!linked) return json(req, { error: `This account already has ${max} screens linked. Remove one on your account page first.` }, 400);
       return json(req, { ok: true });
     }
     // The account page lets people give a screen their own name ("Living room TV").
@@ -154,7 +187,7 @@ Deno.serve(async (req) => {
       return json(req, { ok: true });
     }
     if (b.action === "checkout") {
-      const item = ITEMS[b.item];
+      const item = Object.hasOwn(ITEMS, String(b.item)) ? ITEMS[b.item] : null;
       if (!item || OFF_SALE.has(b.item)) return json(req, { error: "That is not on sale. Packs, the launch bundle and the weekend pass are." }, 400);
       if (!onSale(b.item)) return json(req, { error: "This pack is not on sale yet." }, 400);
       if (!STRIPE) return json(req, { error: "Buying is not open yet." }, 503);
@@ -196,7 +229,12 @@ Deno.serve(async (req) => {
     if (b.action === "redeem") {
       const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (code.length < 8 || code.length > 24) return json(req, { error: "That code does not look right. Check it and try again." }, 400);
+      // What they own is looked up before the locks below. It used to be asked in the middle, over a second connection:
+      // this function has two, so two people using a code at the same moment waited for each other for ever, and nobody
+      // else could sign in, link or start a paid game through that copy of the function.
+      const have = await owned(user.id);
       const msg = await sql.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(hashtext(${"party:" + user.id}))`;   // one code at a time for each account, so two passes add up
         const [g] = await tx`select * from party.gift_codes where code = ${code} for update`;
         if (!g) return "We could not find that code. Check it and try again.";
         if (g.expires_at && new Date(g.expires_at).getTime() < Date.now()) return "That code has expired.";
@@ -212,7 +250,6 @@ Deno.serve(async (req) => {
           if (old) await tx`update party.purchases set period_end = ${end}, gift_code = ${code}, updated_at = now() where id = ${old.id}`;
           else await tx`insert into party.purchases (user_id, item, status, livemode, period_end, gift_code) values (${user.id}, 'pass_gift', 'active', true, ${end}, ${code})`;
         } else {
-          const have = await owned(user.id);
           if (g.grants === "everything" ? have.packs.length === PACKS.length : g.grants === "bundle" ? LAUNCH.every((p) => have.packs.includes(p)) : have.packs.includes(g.grants)) return "You already own what this code gives.";
           await tx`insert into party.purchases (user_id, item, status, livemode, gift_code) values (${user.id}, ${g.grants}, 'paid', true, ${code})`;
         }
@@ -225,8 +262,7 @@ Deno.serve(async (req) => {
     }
     // Making and listing gift codes: only for the people in party.admins.
     if (b.action === "gifts" || b.action === "mint") {
-      const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
-      if (!adm) return json(req, { error: "Not allowed." }, 403);
+      if (!(await isAdmin(user))) return json(req, { error: "Not allowed." }, 403);
       if (b.action === "mint") {
         const x = b as Record<string, unknown>;
         const grants = String(x.grants || ""), n = Math.min(200, Math.max(1, Number(x.count) || 1));
@@ -257,6 +293,6 @@ Deno.serve(async (req) => {
     return json(req, { error: "Unknown action." }, 400);
   } catch (e) {
     console.error(e);
-    return json(req, { error: e instanceof Error ? e.message : "Something went wrong." }, 500);
+    return json(req, { error: "Something went wrong. Try again in a minute." }, 500);   // the details are for our log, not for whoever asked
   }
 });

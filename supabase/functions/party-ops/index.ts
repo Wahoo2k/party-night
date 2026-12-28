@@ -22,6 +22,26 @@ const cors = (req: Request) => {
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 const short = (v: unknown, n: number) => (v === undefined || v === null ? null : String(v).replace(/[\u0000-\u001f]/g, " ").slice(0, n) || null);
 
+// These addresses are open to the whole internet, and the database is shared with our other apps, so nobody may fill it.
+// Two brakes: a count per caller, kept only in this function's memory (never stored), and a size past which nothing more is saved.
+// The caller is the address our host's front door saw (x-forwarded-for can hold anything the caller wrote). Without one, only the size counts.
+const from = (req: Request) => req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+const used = new Map<string, { n: number; until: number }>();
+function over(who: string, max: number, minutes: number, add = 1) {
+  if (who.endsWith(":")) return false;
+  const now = Date.now();
+  if (used.size > 5000) for (const [k, v] of used) if (v.until < now) used.delete(k);
+  if (used.size > 20000) used.clear();
+  const u = used.get(who);
+  if (!u || u.until < now) { used.set(who, { n: add, until: now + minutes * 60000 }); return add > max; }
+  return (u.n += add) > max;
+}
+async function full(table: string, mb: number) {
+  const [r] = await sql`select pg_total_relation_size(to_regclass(${"party." + table})) > ${mb * 1048576}::bigint as x`;
+  return !!r?.x;
+}
+const EVENTS_MB = 60;   // the most room usage counts may take
+
 async function userOf(req: Request) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token || token === ANON) return null;
@@ -49,19 +69,21 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "POST only" }, 405);
   // deno-lint-ignore no-explicit-any
   let b: any = {};
-  try { b = JSON.parse(await req.text()); } catch { /* empty body */ }
+  try { b = JSON.parse(await req.text()) || {}; } catch { /* empty body */ }
   try {
     // Anyone: what is switched off, and the banner.
     if (b.action === "flags") return json(req, await flags());
     // Anyone: usage counts. At most 25 events a call, every field cut short, unknown kinds dropped.
     if (b.action === "ev") {
       const sid = short(b.sid, 40);
-      const list = Array.isArray(b.events) ? b.events.slice(0, 25) : [];
+      let list = Array.isArray(b.events) ? b.events.slice(0, 25) : [];
+      // The busiest minute so far had 42 counts from all screens together and the busiest day 657 (27 Dec).
+      if (list.length && (over("m:" + from(req), 400, 1, list.length) || over("d:" + from(req), 8000, 1440, list.length) || (await full("events", EVENTS_MB)))) list = [];
       for (const e of list) {
         if (!KINDS.includes(e?.k)) continue;
         let data = e.d && typeof e.d === "object" && !Array.isArray(e.d) && JSON.stringify(e.d).length <= 600 ? e.d : null;
         // The admin page's queries read these as numbers; one text value would break the whole page, so drop them.
-        if (data && Object.keys(data).some((k) => ["f", "ms", "low", "st", "secs"].includes(k) && data[k] !== null && !(typeof data[k] === "number" && Number.isFinite(data[k])))) data = null;
+        if (data && Object.keys(data).some((k) => ["f", "ms", "low", "st", "secs"].includes(k) && data[k] !== null && !(typeof data[k] === "number" && Math.abs(data[k]) < 1e9))) data = null;
         if (data && data.st != null && !Number.isInteger(data.st)) data = null;
         await sql`insert into party.events (kind, sid, game, n, dev, os, app, page, label, data, team)
                   values (${e.k}, ${sid}, ${short(e.g, 24)}, ${Number.isFinite(+e.n) ? Math.round(+e.n) : null}, ${short(e.dev, 12)}, ${short(e.os, 16)}, ${short(e.app, 16)}, ${short(e.page, 40)}, ${short(e.label, e.k === "report" ? 500 : 160)}, ${data ? sql.json(data) : null}, ${e.t === 1})`.catch(() => {});
@@ -122,12 +144,12 @@ Deno.serve(async (req) => {
             order by m.first_at desc limit 500`,
         sql`select count(*) as n from party.purchases where livemode and stripe_session is not null ${pu}`,
         flags(),
-        sql`select count(*) as events, min(at) as first, count(*) filter (where team) as team from party.events`,
+        sql`select count(*) as events, min(at) as first, count(*) filter (where team) as team, pg_total_relation_size('party.events') > ${EVENTS_MB * 1048576}::bigint as full from party.events`,
         // Frame rates from our own test screens (js/fpsmeter.js): each game step on each kind of box, slowest first.
         // Only admin-linked screens send these, so the "whose counts" switch doesn't apply.
         sql`select game, page as step, coalesce(data->>'m', os, '?') as box, app,
                    round(sum((data->>'f')::numeric) * 1000 / nullif(sum((data->>'ms')::numeric), 0)) as avg,
-                   min((data->>'low')::numeric) as low, sum((data->>'st')::int) as freezes,
+                   min((data->>'low')::numeric) as low, sum((data->>'st')::numeric) as freezes,
                    round(sum((data->>'ms')::numeric) / 1000) as secs, count(distinct sid) as screens, max(at) as last
             from party.events where kind = 'fps' and at > ${since} and (data->>'ms')::numeric > 0
             group by 1, 2, 3, 4 order by 6 asc nulls last, 5 asc limit 300`,
@@ -179,6 +201,6 @@ Deno.serve(async (req) => {
     return json(req, { error: "Unknown action." }, 400);
   } catch (e) {
     console.error(e);
-    return json(req, { error: e instanceof Error ? e.message : "Something went wrong." }, 500);
+    return json(req, { error: "Something went wrong. The function's log in Supabase says what." }, 500);
   }
 });
