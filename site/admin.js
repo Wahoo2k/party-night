@@ -164,7 +164,7 @@ function draw() {
     <div id="codes"><p class="fine">Loading codes…</p></div>
 
     <h2>Running costs</h2>
-    <p class="fine">${num(d.totals?.events).toLocaleString()} counts stored${d.totals?.first ? ' since ' + esc(dayOf(d.totals.first)) : ''}; counts older than a year are deleted. Data transfer against the plan limit is on <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">Supabase's usage page</a> (it cannot be read from here).</p>`;
+    <p class="fine">${num(d.totals?.events).toLocaleString()} counts stored${d.totals?.first ? ' since ' + esc(dayOf(d.totals.first)) : ''}; counts older than a year are deleted.${d.totals?.full ? ' <b class="bad">The room set aside for counts is full, so nothing new is being counted.</b>' : ''} Data transfer against the plan limit is on <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">Supabase's usage page</a> (it cannot be read from here).</p>`;
   testerFlags();
   msg = '';
 
@@ -205,6 +205,6 @@ async function testerFlags() {
   el.querySelectorAll('details').forEach(dt => dt.addEventListener('toggle', async () => {
     if (!dt.open || dt.dataset.done) return; dt.dataset.done = 1;
     const p = dt.querySelector('p'); if (!p || p.textContent === 'No picture.') return;
-    try { const r = await call(TFLAGS, 'img', { id: +dt.dataset.id }); p.outerHTML = r.img ? `<img src="${r.img}" alt="The TV when this was flagged" style="width:100%;border-radius:10px;margin-top:8px">` : '<p class="dim">No picture.</p>'; } catch { p.textContent = 'Could not load the picture.'; }
+    try { const r = await call(TFLAGS, 'img', { id: +dt.dataset.id }); p.outerHTML = r.img ? `<img src="${esc(r.img)}" alt="The TV when this was flagged" style="width:100%;border-radius:10px;margin-top:8px">` : '<p class="dim">No picture.</p>'; } catch { p.textContent = 'Could not load the picture.'; }
   }));
 }

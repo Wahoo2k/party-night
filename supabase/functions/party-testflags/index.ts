@@ -31,16 +31,19 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "POST only" }, 405);
   // deno-lint-ignore no-explicit-any
   let b: any = {};
-  try { b = JSON.parse(await req.text()); } catch { /* empty */ }
+  try { b = JSON.parse(await req.text()) || {}; } catch { /* empty */ }
   try {
     if (b.action === "add") {
       const tv = short(b.tv, 80);
       const [ok] = tv ? await sql`select 1 from party.tvs t join auth.users u on u.id = t.user_id join party.admins a on a.email = lower(u.email) where t.tv_id = ${tv} and u.email_confirmed_at is not null` : [];
       if (!ok) return json(req, { error: "Not a tester screen" }, 403);
-      const img = typeof b.img === "string" && b.img.startsWith("data:image/jpeg;base64,") && b.img.length <= 700_000 ? b.img : null;
+      // Only the letters a picture is made of.
+      const img = typeof b.img === "string" && b.img.length <= 700_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(b.img) ? b.img : null;
       const tags = Array.isArray(b.tags) ? b.tags.slice(0, 4).map((t: unknown) => short(t, 20)).filter(Boolean) : [];
       const [row] = await sql`insert into party.tester_flags (game, step, tags, note, img) values (${short(b.game, 30) || null}, ${short(b.step, 60) || null}, ${tags}, ${short(b.note, 400) || null}, ${img}) returning id`;
       await sql`delete from party.tester_flags where id <= ${row.id} - 300`;
+      // 300 of the largest pictures would be 210 MB of a database three apps share. Past 60 MB the oldest pictures go; their notes stay.
+      await sql`update party.tester_flags set img = null where img is not null and id in (select id from (select id, sum(length(img)) over (order by id desc) as mb from party.tester_flags where img is not null) x where mb > 60000000)`;
       return json(req, { ok: true, id: row.id });
     }
     if (!(await adminOf(req))) return json(req, { error: "Admins only" }, 403);

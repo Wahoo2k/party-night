@@ -5,6 +5,7 @@ import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, NIGHT_DAYS, IN_APP, PASS_ON_SAL
 import { track } from '../js/track.js';
 
 const FN = SUPABASE_URL + '/functions/v1/party';
+let signedHere = /[#&?](access_token|code|token_hash)=/.test(location.href);   // came back from the sign-in email just now
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'party-night-account' } });
 const box = document.querySelector('#acct'), title = document.querySelector('#acctitle');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,8 +17,14 @@ const here = location.origin + location.pathname;
 // The TV's id and the pack someone came for survive the trip out to email and back.
 const q = new URLSearchParams(location.search);
 const keep = k => { const v = q.get(k); try { if (v) sessionStorage.setItem('pn-' + k, v), localStorage.setItem('pn-' + k, v); return v || sessionStorage.getItem('pn-' + k) || localStorage.getItem('pn-' + k); } catch { return v; } };
+const keepNow = k => { try { localStorage.setItem('pn-' + k, String(Date.now())); } catch { /* private window */ } };
 const drop = k => { try { sessionStorage.removeItem('pn-' + k); localStorage.removeItem('pn-' + k); } catch { /* fine */ } };
-let tv = keep('tv'); const tvName = keep('name'); const want = keep('want'), bought = q.get('bought');
+let tv = keep('tv'); if (q.has('tv')) keepNow('tv-at');
+// Someone who signs in to link a screen gets it linked at once. Someone who was signed in already, or whose code is from
+// earlier, is asked first: the screen in the address may not be theirs.
+const tvFresh = () => { try { return Date.now() - Number(localStorage.getItem('pn-tv-at') || 0) < 30 * 60000; } catch { return false; } };
+let tvYes = false;
+const tvName = keep('name'); const want = keep('want'), bought = q.get('bought');
 // Counts for the admin page: someone arrived from a locked game's code, or came back from paying.
 if (q.has('tv') && (q.has('want') || q.has('g'))) track('unlock', { g: (q.get('g') || '').slice(0, 24) || undefined, label: (q.get('want') || '').slice(0, 24) });
 if (bought) track('bought', { label: bought.slice(0, 24) });
@@ -56,8 +63,8 @@ function signedOut(sentTo) {
   };
   const f2 = box.querySelector('#f2');
   if (f2) f2.onsubmit = async e => {
-    e.preventDefault(); const { error } = await sb.auth.verifyOtp({ email: sentTo, token: box.querySelector('#cd').value.trim(), type: 'email' });
-    if (error) { say('That code did not work. Check it, or ask for a new email.', true); signedOut(sentTo); }
+    e.preventDefault(); signedHere = true; const { error } = await sb.auth.verifyOtp({ email: sentTo, token: box.querySelector('#cd').value.trim(), type: 'email' });
+    if (error) { signedHere = false; say('That code did not work. Check it, or ask for a new email.', true); signedOut(sentTo); }
   };
 }
 
@@ -69,7 +76,7 @@ async function signedInNow() {
   if (!signinSeen) { signinSeen = true; track('signin'); fetch(SUPABASE_URL + '/functions/v1/party-ops', { method: 'POST', headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + ((await sb.auth.getSession()).data.session?.access_token || '') }, body: JSON.stringify({ action: 'hello' }) }).catch(() => {}); }
   let me;
   try {
-    if (tv) { await call('link', { tv, label: tvName || '' }); drop('name'); say('Your TV is linked. Anything you own is unlocking on it now.'); drop('tv'); tv = null; }
+    if (tv && (tvYes || (signedHere && tvFresh()))) { await call('link', { tv, label: tvName || '' }); drop('name'); say('Your TV is linked. Anything you own is unlocking on it now.'); drop('tv'); tv = null; }
     me = await call('me');
   } catch (e) { box.innerHTML = `<p class="note bad">${esc(e.message)}</p><p><button class="btn ghost" id="out">Sign out</button></p>`; box.querySelector('#out').onclick = () => sb.auth.signOut(); return; }
   if (bought && !note) say(me.pass || me.packs.length ? (me.tvs.length ? 'Thank you! Your games are unlocked.' : 'Thank you! One step left: on your TV, choose “Already bought? Link this screen” and scan the code it shows. Your games open there by themselves.') : 'Thank you! Your payment is being confirmed; this page will update in a moment.');
@@ -82,9 +89,11 @@ async function signedInNow() {
   const buy = (item, label, disabled, why) => `<button class="btn ${disabled ? 'ghost' : ''}" data-buy="${item}" ${disabled ? 'disabled' : ''}>${esc(disabled ? why : label)}</button>`;
   const closed = !me.selling;
   const tryNote = off => off || closed ? '' : '<p class="trynote">Try each game free first</p>';   // every paid game has one free try; said beside each Buy button until it is owned
-  box.innerHTML = `${note}
+  const askTv = tv ? `<div class="card" id="asktv"><b>Link this screen to your account?</b><p class="fine">${tvName ? `“${esc(tvName)}”. ` : ''}It will play what you own. Say yes only if you just scanned the code on a screen of yours.</p>
+      <div class="cta"><button class="btn" id="tvyes">Link it</button><button class="btn ghost" id="tvno">Not mine</button></div></div>` : '';
+  box.innerHTML = `${note}${askTv}
     <div class="card row"><div><b>${esc(me.email)}</b><p class="fine">${me.pass ? (me.passItem === 'pass_gift' ? 'Gift pass active' : me.passItem === 'pass_night' ? 'Weekend pass active' : 'Party Pass active') + (me.passEnds ? (me.passItem === 'pass_gift' || me.passItem === 'pass_night' ? ', until ' : ', renews or ends ') + new Date(me.passEnds).toLocaleDateString() : '') : all ? 'You own every pack.' : PACKS.some(p => has(p.id)) ? `You own ${PACKS.filter(p => has(p.id)).length} of ${PACKS.length} packs.` : 'Nothing bought yet. The free games are yours to play.'}</p></div>
-      <div class="cta">${me.pass || me.packs.length ? `<button class="btn ghost small" id="manage">${me.passItem === 'pass_year' || me.passItem === 'pass_month' ? 'Receipts & subscription' : 'Receipts'}</button>` : ''}<button class="btn ghost small" id="out">Sign out</button></div></div>
+      <div class="cta">${me.manage ?? (me.pass || me.packs.length) ? `<button class="btn ghost small" id="manage">${me.passItem === 'pass_year' || me.passItem === 'pass_month' ? 'Receipts & subscription' : 'Receipts'}</button>` : ''}<button class="btn ghost small" id="out">Sign out</button></div></div>
     ${me.test ? '<p class="note">Test mode: no real money moves. Use card 4242 4242 4242 4242 with any future date and any CVC.</p>' : ''}
     ${closed ? '<p class="note shopnote">Buying opens soon. Your account is ready for when it does.</p>' : ''}
     <div id="shop"><h2 class="h">Get more games</h2>
@@ -118,6 +127,7 @@ async function signedInNow() {
       <p class="fine">A linked screen (a TV, laptop or tablet) plays what you own. You can link up to ${me.maxScreens || 4}, and ${me.atOnce || 2} can play paid games at the same time. Remove one to free its place.</p></div>`;
   if (quiet) box.querySelectorAll('#shop, #manage, .note.shopnote').forEach(el => el.remove());
   box.querySelector('#out').onclick = () => sb.auth.signOut();
+  if (tv) { box.querySelector('#tvyes').onclick = e => { e.target.disabled = true; tvYes = true; signedIn(); }; box.querySelector('#tvno').onclick = () => { drop('tv'); drop('name'); tv = null; signedIn(); }; }
   const mg = box.querySelector('#manage'); if (mg) mg.onclick = async () => { try { location.href = (await call('portal', { back: here })).url; } catch (e) { say(e.message, true); signedIn(); } };
   box.querySelectorAll('[data-buy]').forEach(b => (b.onclick = async () => { track('checkout', { label: b.dataset.buy }); b.disabled = true; b.textContent = 'Opening checkout…'; try { location.href = (await call('checkout', { item: b.dataset.buy, back: here })).url; } catch (e) { say(e.message, true); signedIn(); } }));
   box.querySelector('#gift').onsubmit = async e => {
