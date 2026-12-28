@@ -387,7 +387,7 @@ export function renderPhone(v, el, send) {
   const c = el.querySelector('#card');
   if (c) {
     const face = c.querySelector('.face');
-    const show = e => { e && e.preventDefault(); c.classList.add('on'); face.innerHTML = `<img class="rolepic" src="art/werewolf-role-${v.role}.jpg" alt="" onerror="this.remove()"><svg viewBox="0 0 100 100">${roleIcon(v.role)}</svg><div class="rn">${ROLES[v.role].name}</div><p>${ROLES[v.role].text}</p>${v.pack ? `<p class="muted">${v.pack.length ? 'Your pack: ' + v.pack.map(esc).join(', ') : 'You hunt alone.'}</p>` : ''}`; };
+    const show = e => { e && e.preventDefault(); c.classList.add('on'); face.innerHTML = `<img class="rolepic" src="art/werewolf-role-${v.role}.jpg" alt="" data-miss=""><svg viewBox="0 0 100 100">${roleIcon(v.role)}</svg><div class="rn">${ROLES[v.role].name}</div><p>${ROLES[v.role].text}</p>${v.pack ? `<p class="muted">${v.pack.length ? 'Your pack: ' + v.pack.map(esc).join(', ') : 'You hunt alone.'}</p>` : ''}`; };
     const hide = () => { c.classList.remove('on'); face.innerHTML = '<p class="say">Hold to see your role</p>'; };
     c.addEventListener('pointerdown', show);
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => c.addEventListener(e, hide));

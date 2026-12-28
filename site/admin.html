@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only our own script files run on this page, and the small ones written below (by their fingerprint: test/csp.test.js gives the new one
+     after an edit). -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin: Couch Commotion</title>
 <meta name="robots" content="noindex, nofollow">

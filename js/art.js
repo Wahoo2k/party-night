@@ -76,4 +76,4 @@ export const art = (id, emoji = '🎲') => (PAINTED.includes(id) ? `<img class="
 
 // Painted picture cards for the little-kid games. A missing file falls back to the emoji.
 const PIC = { '🐶': 'dog', '🐱': 'cat', '🐸': 'frog', '🐷': 'pig', '🐮': 'cow', '🐵': 'monkey', '🦁': 'lion', '🐧': 'penguin', '🐢': 'turtle', '🐙': 'octopus', '🦄': 'unicorn', '🐝': 'bee', '🦖': 'dino', '🐰': 'rabbit', '🦊': 'fox' };
-export const pic = e => (PIC[e] ? `<img class="picimg" src="art/pic-${PIC[e]}.jpg" alt="${e}" onerror="this.replaceWith('${e}')">` : e);
+export const pic = e => (PIC[e] ? `<img class="picimg" src="art/pic-${PIC[e]}.jpg" alt="${e}" data-miss="${e}">` : e);
