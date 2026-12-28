@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "POST only" }, 405);
   // deno-lint-ignore no-explicit-any
   let b: any = {};
-  try { b = JSON.parse(await req.text()); } catch { /* empty body */ }
+  try { b = JSON.parse(await req.text()) || {}; } catch { /* empty body */ }
   try {
     if (b.action === "unsub") {
       const t = String(b.t || "");
@@ -77,26 +77,37 @@ Deno.serve(async (req) => {
 
     await sql`delete from party.mail_tries where at < now() - interval '1 day'`;
     await sql`delete from party.mail_list where not news and sent_at < now() - interval '7 days'`;
-    const ip = await hash((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "none");
-    const [{ mine }] = await sql`select count(*)::int as mine from party.mail_tries where ip_hash = ${ip} and at > now() - interval '1 hour'`;
-    const [{ sentday }] = await sql`select count(*)::int as sentday from party.mail_list where sent_at > now() - interval '1 day'`;
-    if (mine >= PER_IP_HOUR || sentday >= PER_DAY) return json(req, { error: "Too many emails right now. Use Share instead." }, 429);
-    await sql`insert into party.mail_tries (ip_hash) values (${ip})`;
-
-    // An address already sent to in the last week isn't sent again (stops one person filling someone else's inbox).
-    const [row] = await sql`insert into party.mail_list (email, news, source) values (${email}, ${news}, ${source})
-      on conflict (email) do update set news = party.mail_list.news or excluded.news
-      returning token, news, sent_at`;
-    if (row.sent_at && new Date(row.sent_at).getTime() > Date.now() - 7 * 864e5) return json(req, { ok: true, again: true });
+    // The first name in x-forwarded-for is whatever the caller wrote there; these are filled in on the way to us.
+    const ip = await hash(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop()!.trim() || "none");
+    // One request at a time from here to the claim: thirty sent at the same moment used to see the same empty list, and one
+    // stranger got 27 emails (27 Dec). The email is marked as sent before it goes out, and put back if it could not go.
+    const row = await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtext('party-mail'))`;
+      const [{ mine }] = await tx`select count(*)::int as mine from party.mail_tries where ip_hash = ${ip} and at > now() - interval '1 hour'`;
+      const [{ sentday }] = await tx`select count(*)::int as sentday from party.mail_list where sent_at > now() - interval '1 day'`;
+      if (mine >= PER_IP_HOUR || sentday >= PER_DAY) return null;
+      await tx`insert into party.mail_tries (ip_hash) values (${ip})`;
+      const [was] = await tx`insert into party.mail_list (email, news, source) values (${email}, ${news}, ${source})
+        on conflict (email) do update set news = party.mail_list.news or excluded.news
+        returning token, news, sent_at`;
+      const again = !!was.sent_at && new Date(was.sent_at).getTime() > Date.now() - 7 * 864e5;
+      if (!again) await tx`update party.mail_list set sent_at = now() where email = ${email}`;
+      return { token: was.token as string, news: was.news as boolean, before: was.sent_at as Date | null, again };
+    });
+    if (!row) return json(req, { error: "Too many emails right now. Use Share instead." }, 429);
+    // An address already sent to in the last week isn't sent again (stops one person filling someone else's inbox). The
+    // answer is the same as for a sent one: whether an address is on our list is nobody else's business.
+    if (row.again) return json(req, { ok: true });
 
     const m = letter(row.token, row.news);
+    const undo = () => row.before ? sql`update party.mail_list set sent_at = ${row.before} where email = ${email}` : sql`delete from party.mail_list where email = ${email}`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: FROM, to: [email], reply_to: "support@toolshedapps.com", subject: "Your Couch Commotion link", text: m.text, html: m.html, headers: { "List-Unsubscribe": `<${m.unsub}>` } }),
-    });
-    if (!r.ok) { console.error("resend", r.status, await r.text()); if (!row.sent_at) await sql`delete from party.mail_list where email = ${email} and sent_at is null`; return json(req, { error: "Couldn't send right now. Use Share instead." }, 502); }
-    await sql`update party.mail_list set sent_at = now(), sends = sends + 1 where email = ${email}`;
+    }).catch(async (e) => { await undo(); throw e; });
+    if (!r.ok) { console.error("resend", r.status, await r.text()); await undo(); return json(req, { error: "Couldn't send right now. Use Share instead." }, 502); }
+    await sql`update party.mail_list set sends = sends + 1 where email = ${email}`;
     return json(req, { ok: true });
   } catch (e) {
     console.error(e);
