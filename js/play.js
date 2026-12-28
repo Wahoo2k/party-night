@@ -112,7 +112,7 @@ let keys = store.get('pg-keys');
 let hostPub = null;
 // A phone listens to one TV for as long as it is in a room: the first it hears, known by its key. If that TV is silent for
 // half a minute (it may have lost its key), the phone will take a new one.
-let trueAt = 0;
+let trueAt = 0, opened = null;   // when it last sent a sealed screen, and that screen
 const stranger = hp => !!hostPub && Date.now() - trueAt < 30000 && !samePub(hp, hostPub);
 let lastN = 0;
 let inQ = Promise.resolve();
@@ -125,7 +125,7 @@ async function send(a) {
 }
 
 const OUTSIDE_ROOM = ['kicked', 'full'];
-function onMessage(m, sealed = false) {
+function onMessage(m) {
   // The TV moved to a new room and is taking everyone with it.
   if (m && m.t === 'move' && room && /^[A-Z]{4}$/.test(m.code || '')) { store.del('pg-pid-' + code); code = m.code; store.set('pg-code', code); try { room.close(); } catch {} room = null; lastView = ''; heard = 0; return void setTimeout(join, 900); }
   if (m?.t === 'ok' && m.to === pid) { heard = Date.now(); return; }   // the TV is there and this screen is up to date
@@ -138,12 +138,13 @@ function onMessage(m, sealed = false) {
       if (!keys || !hp || stranger(hp)) return;
       const d = await unseal(await sharedKey(keys.priv, hp), m.enc);
       if (!d || d.n < lastN) return;
-      lastN = d.n; hostPub = hp; trueAt = Date.now();
-      onMessage({ t: 'view', to: pid, view: d.view }, true);
+      trueAt = Date.now(); opened = d.view;
+      lastN = d.n; hostPub = hp;
+      onMessage({ t: 'view', to: pid, view: d.view });
     }).catch(() => {});
     return;
   }
-  if (!sealed && m.view?.phase !== 'kicked' && stranger(null)) return;
+  if (m.view !== opened && m.view?.phase !== 'kicked' && stranger(null)) return;
   heard = Date.now();
   if (ccApp && appRoom !== code && !OUTSIDE_ROOM.includes(m.view?.phase)) { appRoom = code; toApp({ t: 'room', code, name }); }
   const s = JSON.stringify(m.view);
