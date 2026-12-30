@@ -1,82 +1,138 @@
-// Lob Squad's hillside and throws, with no page and no clock in it. The hill is worked out from a seed, so the TV and
-// every phone draw the same one without sending it. One call plays one throw; the same throw always lands the same way.
-// Lengths: the hillside is 100 wide; heights go up from 0.
-export const W = 100, G = 30, VMAX = 54, WIND = 3.6;   // gravity, a full-power throw, and the push of one step of wind
+// Lob Squad's forts and throws, with no page and no clock in it. Two forts face each other across a dip in the snow.
+// A fort is a grid of blocks; every player has a room in it. The same throws at the same forts always do the same
+// damage, so the TV can work a whole turn out in one go and then play it again block by block.
+// Lengths: the field is 100 wide, heights go up from 0. Inside a fort: c counts blocks from the back wall to the front
+// (the front faces the other fort), r counts rows up from the snow. A block is 1 wide and CH high.
+export const W = 100, G = 30, VMAX = 56, GROUND = 9, CH = 0.8, ROOM = 3, RH = 3;
 export const STEPS = 60, MAX_T = 6;
 export const THROWS = {
-  splat: { name: 'Big Splat', icon: '💥', how: 'Wide splash. 75 a hit.', pts: 75, r: 5.8, ball: 1.25 },
-  bounce: { name: 'Bouncer', icon: '🟠', how: 'Skips once. 50 a hit.', pts: 50, r: 0.6, ball: 0.85 },
-  ice: { name: 'Ice Ball', icon: '🧊', how: 'Small, but it freezes. 150 a hit.', pts: 150, r: 0.6, ball: 0.8 },
+  splat: { name: 'Big Splat', icon: '💥', how: 'Wide. Ice blocks stand up to it.', r: 1.7, ice: 0.5, ball: 1.25 },
+  bounce: { name: 'Bouncer', icon: '🟠', how: 'Hits twice: once, then further in.', r: 0.8, ice: 0.75, ball: 0.9 },
+  ice: { name: 'Ice Ball', icon: '🧊', how: 'Breaks ice, and freezes who it hits.', r: 1.24, ice: 1, ball: 0.85 },
 };
 export const KINDS = Object.keys(THROWS);
-export const FAR = [[55, 100], [28, 50]];              // this far away or more: this many extra points
-export const farBonus = d => (FAR.find(f => Math.abs(d) >= f[0]) || [0, 0])[1];
-export const fortR = n => (n <= 5 ? 4.4 : n <= 8 ? 3.6 : 2.9);   // how big a target a fort (with its player) is
+export const PTS = { block: 10, person: 50, ice: 100 };   // a block, a person hit or dropped a floor, a person frozen
 
 // A small seeded random, the same on every device.
 export function rng(seed) { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// The hillside for a room of n: { x: where each fort stands, h: heights every half unit }.
-const HILLS = new Map();
-export function hill(seed, n) {
-  const key = seed + '.' + n; let H = HILLS.get(key); if (H) return H;
-  const r = rng(seed * 31 + n), edge = 5.5, gap = (W - edge * 2) / (n - 1), R = fortR(n), x = [];
-  for (let i = 0; i < n; i++) x.push(+(edge + gap * i + (i && i < n - 1 ? (r() - 0.5) * gap * 0.24 : 0)).toFixed(2));
-  const p1 = r() * 7, p2 = r() * 7, a1 = 2.6 + r() * 2.4, f1 = 1 + r() * 0.8, tilt = (r() - 0.5) * 7;
-  const bumps = x.slice(1).map((b, i) => { const g = b - x[i]; return { c: (b + x[i]) / 2 + (r() - 0.5) * g * 0.16, w: g * 0.2, a: Math.min(11, (g - R * 2) * 0.55) * (0.45 + r() * 0.55) }; });
-  const h = [];
-  for (let k = 0; k <= W * 2; k++) {
-    const q = k / 2; let y = 12.5 + tilt * (q / W - 0.5) + a1 * Math.sin((q / W) * 6.283 * f1 + p1) + 0.7 * Math.sin(q * 0.31 + p2);
-    for (const b of bumps) y += b.a * Math.exp(-(((q - b.c) / b.w) ** 2));
-    h.push(Math.max(4, y));
-  }
-  // A level spot under every fort, eased into the slope around it.
-  const raw = [...h];
-  x.forEach(c => { const lv = raw[Math.round(c * 2)]; for (let k = Math.max(0, Math.ceil((c - R * 1.6) * 2)); k <= Math.min(W * 2, (c + R * 1.6) * 2); k++) { const q = Math.min(1, Math.max(0, (Math.abs(k / 2 - c) / R - 1) / 0.6)), e = q * q * (3 - 2 * q); h[k] = lv + (h[k] - lv) * e; } });
-  h.forEach((y, k) => { h[k] = +y.toFixed(2); });
-  H = { x, h }; if (HILLS.size > 30) HILLS.clear(); HILLS.set(key, H); return H;
+// The plan for a team of up to n: rooms in each tower from the back, and how big a block is drawn.
+const COLS = { 1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [3, 2], 6: [3, 3] };
+const PLANS = new Map();
+export function plan(n) {
+  n = Math.max(1, Math.min(6, n)); let p = PLANS.get(n); if (p) return p;
+  const cols = COLS[n], u = [0, 3.8, 3.8, 3.35, 3.35, 2.85, 2.85][n], w = cols.length * (ROOM + 1) + 1, rooms = [], towers = [];
+  cols.forEach((k, i) => { const c = i * (ROOM + 1); towers.push({ c, h: k * (RH + 1), wall: Math.max(k, cols[i + 1] || 0) * (RH + 1) }); for (let q = 0; q < k; q++) rooms.push({ c: c + 1, r: q * (RH + 1), t: i }); });
+  p = { n, cols, u, w, rooms, towers, x0: Math.max(3, 20.5 - (w * u) / 2), per: n <= 3 ? 4 : 3 }; PLANS.set(n, p); return p;
 }
-export function ground(H, x) { const k = Math.max(0, Math.min(W * 2 - 0.001, x * 2)), i = Math.floor(k); return H.h[i] + (H.h[i + 1] - H.h[i]) * (k - i); }
+const key = (c, r) => c * 64 + r;
+// A new fort. Blocks: w snow, i ice (what players add), l the logs of a floor.
+export function build(n, side) {
+  const p = plan(n), f = { n, side, cells: new Map(), crew: [] }, set = (c, r, t) => f.cells.set(key(c, r), { c, r, t });
+  p.towers.forEach((T, i) => {
+    for (let r = 0; r < Math.max(T.h, i ? p.towers[i - 1].h : 0); r++) set(T.c, r, 'w');
+    for (let r = RH; r < T.h; r += RH + 1) for (let j = 1; j <= ROOM; j++) set(T.c + j, r, 'l');
+    if (i === p.towers.length - 1) for (let r = 0; r < T.h; r++) set(T.c + ROOM + 1, r, 'w');
+  });
+  f.full = f.cells.size; return f;
+}
+export const has = (f, c, r) => f.cells.has(key(c, r));
+export const worldX = (f, c) => { const p = plan(f.n), x = p.x0 + c * p.u; return f.side ? W - x : x; };
+export const worldY = (f, y) => GROUND + y * plan(f.n).u;
+const localC = (f, x) => ((f.side ? W - x : x) - plan(f.n).x0) / plan(f.n).u, localY = (f, y) => (y - GROUND) / plan(f.n).u;
 
-// Where a throw leaves from: just over the wall. And the middle of a fort, for hits.
-export const handAt = (H, x, R) => [x, ground(H, x) + R * 1.75];
-export const heartAt = (H, x, R) => [x, ground(H, x) + R * 0.8];
-
-// The dotted line on the phone: points along the first half of the time in the air, wind and all (never the landing).
-export function preview(H, x0, R, dx, dy, wind) {
-  const [x, y] = handAt(H, x0, R), vx = dx * VMAX, vy = dy * VMAX; let t = 0;
-  for (; t < MAX_T; t += 0.05) { const X = x + vx * t + (wind * WIND * t * t) / 2, Y = y + vy * t - (G * t * t) / 2; if (X < 0 || X > W || Y <= ground(H, X)) break; }
-  const out = [], end = t / 2; for (let i = 1; i <= 14; i++) { const q = (end * i) / 14; out.push([x + vx * q + (wind * WIND * q * q) / 2, y + vy * q - (G * q * q) / 2]); }
+// Where a player may add a block: two columns out in front, and up on the roofs, always touching something that stands.
+export function slots(f) {
+  const p = plan(f.n), out = [];
+  for (let c = 0; c <= p.w + 1; c++) {
+    const T = p.towers[Math.min(p.towers.length - 1, Math.floor(c / (ROOM + 1)))], prev = p.towers[p.towers.indexOf(T) - 1], roof = c >= p.w ? 0 : c % (ROOM + 1) === 0 ? Math.max(T.h, prev?.h || 0) : T.h;
+    const top = c >= p.w ? p.towers.at(-1).h : c === p.w - 1 ? p.towers.at(-1).h : roof;
+    for (let r = c >= p.w ? 0 : top; r < top + (c >= p.w ? 0 : 2); r++) if (!has(f, c, r) && (r === 0 || has(f, c, r - 1) || (c >= p.w && has(f, c - 1, r)))) out.push([c, r]);
+  }
   return out;
 }
+export const add = (f, c, r, by) => { if (!slots(f).some(q => q[0] === c && q[1] === r)) return false; f.cells.set(key(c, r), { c, r, t: 'i', by }); return true; };
+export function remove(f, c, r) { const k = key(c, r), q = f.cells.get(k); if (q?.t !== 'i') return false; f.cells.delete(k); if (loose(f).length) { f.cells.set(k, q); return false; } return true; }
+// The square for a bot, or for somebody who ran out of time: mostly the front wall from the bottom up, now and then a roof.
+export function pickSlot(f, rnd) { const p = plan(f.n), all = slots(f), front = all.filter(q => q[0] >= p.w), roof = all.filter(q => q[0] < p.w), l = front.length && (rnd() < 0.72 || !roof.length) ? front : roof.length ? roof : all; return l.length ? l.sort((a, b) => a[1] - b[1] || a[0] - b[0])[Math.floor(rnd() * Math.min(4, l.length))] : null; }
 
-// One throw. forts: [{ pid, x }]; from: the thrower's pid; (dx, dy) up to length 1; k: which snowball.
-// Gives { k, pts: [x, y, x, y…] (tenths, 30 a second), ms, bangs: [{ t, x, y, hit: [pid], near }] , out: left the hillside }.
-export function fly(H, forts, R, { from, k, dx, dy }, wind) {
-  const T = THROWS[k], me = forts.find(f => f.pid === from), dt = 1 / STEPS;
-  let [x, y] = handAt(H, me.x, R), vx = dx * VMAX, vy = dy * VMAX, clear = false, skipped = false, last = null, out = false, i = 0;
-  const pts = [], bangs = [], hearts = forts.map(f => ({ pid: f.pid, x: f.x, c: heartAt(H, f.x, R) }));
-  const bang = t => {
-    const hit = hearts.filter(f => Math.hypot(x - f.c[0], y - f.c[1]) <= R + T.r + 0.35).map(f => f.pid), oth = hearts.filter(f => f.pid !== from && !hit.includes(f.pid)).map(f => [f.pid, Math.hypot(x - f.c[0], y - f.c[1]) - R - T.r]).sort((a, b) => a[1] - b[1])[0];
-    bangs.push({ t: +t.toFixed(3), x: +x.toFixed(1), y: +y.toFixed(1), hit, ...(oth && oth[1] < 3 ? { near: oth[0] } : {}) });
-  };
-  for (; i <= MAX_T * STEPS; i++) {
-    if (i % 2 === 0) pts.push(Math.round(x * 10), Math.round(y * 10));
-    vx += wind * WIND * dt; vy -= G * dt; x += vx * dt; y += vy * dt; const t = (i + 1) * dt;
-    if (x < -3 || x > W + 3) { out = true; break; }
-    if (!clear && Math.hypot(x - me.x, y - heartAt(H, me.x, R)[1]) > R + 0.9) clear = true;
-    const f = hearts.find(q => (q.pid !== from || clear) && q.pid !== last && Math.hypot(x - q.c[0], y - q.c[1]) <= R), g = ground(H, x), down = y <= g;
-    if (!f && !down) continue;
-    if (down) y = g;
-    bang(t);
-    if (k !== 'bounce' || skipped) break;
-    // The skip: off the snow (or off a fort) once, on in the same direction, lower and slower.
-    skipped = true; last = f ? f.pid : bangs[0].hit[0] || null;
-    const s = (ground(H, x + 0.6) - ground(H, x - 0.6)) / 1.2, nl = Math.hypot(1, s), nx = -s / nl, ny = 1 / nl;
-    if (f) { vx *= 0.55; vy = Math.max(11, Math.abs(vy) * 0.6); }
-    else { const vn = vx * nx + vy * ny; vx = (vx - 1.62 * vn * nx) * 0.86; vy = (vy - 1.62 * vn * ny) * 0.86; vy = Math.max(vy, 6); y = g + 0.2; }
-    clear = true;
+// Blocks nothing holds up any more: held means resting on the snow, or on a held block, or out to the side of one by at
+// most two. So a floor hangs on by one end for two logs and no further, and with the bottom gone the top comes down.
+function loose(f) {
+  const ok = new Map(), Q = []; for (const q of f.cells.values()) if (q.r === 0) { ok.set(key(q.c, 0), 0); Q.push([q, 0]); }
+  for (let i = 0; i < Q.length; i++) { const [q, s] = Q[i]; if (ok.get(key(q.c, q.r)) < s) continue; for (const [dc, dr] of [[0, 1], [1, 0], [-1, 0]]) { const k = key(q.c + dc, q.r + dr), z = f.cells.get(k), n = dr ? s : s + 1; if (z && n <= 2 && (ok.get(k) ?? 9) > n) { ok.set(k, n); Q.push([z, n]); } } }
+  return [...f.cells.values()].filter(q => !ok.has(key(q.c, q.r)));
+}
+const floorAt = (f, m) => { for (let r = m.r; r > 0; r--) { if (has(f, Math.floor(m.c - 0.4), r - 1) || has(f, Math.floor(m.c + 0.4), r - 1)) return r; } return 0; };
+// Everyone with nothing under them drops to the next floor that holds, and people who end up together stand side by side.
+function settle(f) {
+  const p = plan(f.n), fell = []; for (const m of f.crew) { const r = floorAt(f, m); if (r < m.r) { m.r = r; fell.push(m.pid); } }
+  if (fell.length) stand(f, p); return fell;
+}
+function stand(f, p = plan(f.n)) {
+  const by = {}; for (const m of f.crew) (by[m.t + '.' + m.r] ||= []).push(m);
+  for (const l of Object.values(by)) { const n = l.length, gap = Math.min(1.15, 2.7 / n), mid = p.towers[l[0].t].c + 1 + ROOM / 2; l.sort((a, b) => a.c - b.c || (a.pid < b.pid ? -1 : 1)).forEach((m, i) => { m.c = +(mid + (i - (n - 1) / 2) * gap).toFixed(2); }); }
+}
+// Put people in rooms (any spare rooms stay empty). A latecomer goes to the emptiest room on their side.
+export function crew(f, pids) { const p = plan(f.n); pids.forEach(pid => { const used = p.rooms.map(m => f.crew.filter(z => z.t === m.t && z.r === m.r).length), i = used.indexOf(Math.min(...used)), m = p.rooms[i]; f.crew.push({ pid, t: m.t, r: m.r, c: m.c + ROOM / 2 }); stand(f, p); }); settle(f); }
+
+// Between throws everybody runs to another room that still has a floor, so the same aim again comes down somewhere else.
+export function swap(f, rnd) {
+  const p = plan(f.n), seen = new Set(), all = []; for (const m of p.rooms) { const r = floorAt(f, { r: m.r, c: m.c + ROOM / 2 }); if (!seen.has(m.t + '.' + r)) { seen.add(m.t + '.' + r); all.push({ t: m.t, r, c: m.c + ROOM / 2 }); } }
+  const n = all.map(() => 0); for (const m of [...f.crew].map(q => [rnd(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1])) {
+    const i = all.map((z, j) => [n[j] + (z.t === m.t && z.r === m.r ? 0.9 : 0) + rnd() * 0.5, j]).sort((a, b) => a[0] - b[0])[0][1]; n[i]++; Object.assign(m, all[i]); }
+  stand(f, p); settle(f);
+}
+
+// A snowball lands at (c, y), in blocks from the back and up from the snow. Takes out what is near, then what that held up.
+export function hit(f, k, c, y) {
+  const T = THROWS[k], out = [], dist = q => Math.hypot(q.c + 0.5 - c, (q.r + 0.5) * CH - y);
+  for (const q of [...f.cells.values()]) if (dist(q) < T.r * (q.t === 'i' ? T.ice : 1)) { f.cells.delete(key(q.c, q.r)); out.push({ ...q, b: 1 }); }
+  if (out.length) for (const q of loose(f)) { f.cells.delete(key(q.c, q.r)); out.push(q); }
+  const bonk = f.crew.filter(m => Math.hypot(m.c - c, m.r * CH + 1 - y) < T.r + 0.45).map(m => m.pid);
+  return { gone: out, bonk, fell: out.length ? settle(f) : [] };
+}
+
+export const handOf = (f, pid) => { const m = f.crew.find(z => z.pid === pid); return m ? [worldX(f, m.c), worldY(f, m.r * CH + 1.9)] : [f.side ? 80 : 20, 20]; };
+const copy = f => ({ ...f, cells: new Map([...f.cells].map(([k, q]) => [k, q])), crew: f.crew.map(m => ({ ...m })) });
+export { copy };
+
+// The dotted line on the phone: points along the first half of the time in the air, never the landing.
+export function preview(hand, dx, dy) {
+  const [x, y] = hand, vx = dx * VMAX, vy = dy * VMAX; let t = 0; while (t < MAX_T && y + vy * t - (G * t * t) / 2 > GROUND && Math.abs(x + vx * t - 50) < 50) t += 0.05;
+  return Array.from({ length: 14 }, (_, i) => { const q = ((t / 2) * (i + 1)) / 14; return [x + vx * q, y + vy * q - (G * q * q) / 2]; });
+}
+
+// All the throws of a turn together, step by step, at the two forts (which it changes). shots: [{ pid, side, k, dx, dy, at }];
+// `at` is a head start in seconds for the second of two. A throw passes over its own side and can only hit the other.
+// Gives { shots: [{ pid, side, k, dx, at, pts (tenths, 30 a second), end, bangs: [i] }], bangs: [{ t, i, k, x, y, side?, c, h, n, bonk, fell }] , ms }.
+export function volley(forts, list) {
+  const dt = 1 / STEPS, bangs = [], S = list.map(q => { const h = handOf(forts[q.side], q.pid); return { q, x: h[0], y: h[1], vx: q.dx * VMAX, vy: q.dy * VMAX, pts: [], live: true, skip: q.k !== 'bounce', deaf: 0, n: 0 }; });
+  for (let i = 0; i < (MAX_T + 1) * STEPS && S.some(b => b.live); i++) {
+    const t = i * dt; for (let j = 0; j < S.length; j++) {
+      const b = S[j], { q } = b; if (!b.live || t < q.at) continue;
+      if (b.n++ % 2 === 0) b.pts.push(Math.round(b.x * 10), Math.round(b.y * 10));
+      b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.deaf > 0) b.deaf -= dt;
+      if (b.x < -4 || b.x > W + 4) { b.live = false; b.pts.push(Math.round(b.x * 10), Math.round(b.y * 10)); b.end = t; continue; }
+      const f = forts[1 - q.side], c = localC(f, b.x), y = localY(f, b.y), down = b.y <= GROUND, r = Math.floor(y / CH);
+      const near = c > -1 && c < plan(f.n).w + 3, wall = near && y >= 0 && b.deaf <= 0 && has(f, Math.floor(c), r), who = near && b.deaf <= 0 && f.crew.some(m => Math.hypot(m.c - c, m.r * CH + 1 - y) < 0.75);
+      if (!wall && !who && !down) continue;
+      if (down) b.y = GROUND;
+      const cc = +c.toFixed(2), hh = +Math.max(0, y).toFixed(2), h = near ? hit(f, q.k, cc, hh) : { gone: [], bonk: [], fell: [] };
+      bangs.push({ t: +t.toFixed(3), i: j, k: q.k, x: +b.x.toFixed(1), y: +b.y.toFixed(1), ...(near ? { side: f.side, c: cc, h: hh } : {}), n: h.gone.length, bonk: h.bonk, fell: h.fell });
+      if (b.skip) { b.live = false; b.end = t; b.pts.push(Math.round(b.x * 10), Math.round(b.y * 10)); continue; }
+      // The Bouncer goes on: off the snow it skips up, in a fort it carries on through the hole it made.
+      b.skip = true; b.deaf = 0.09; if (down && !wall) { b.vx *= 0.72; b.vy = Math.max(9, Math.abs(b.vy) * 0.42); b.y = GROUND + 0.2; } else { b.vx *= 0.62; b.vy *= 0.5; }
+    }
   }
-  pts.push(Math.round(x * 10), Math.round(y * 10));
-  return { k, pts, ms: Math.round((i / STEPS) * 1000), bangs, ...(out ? { out: true } : {}) };
+  const end = Math.max(0.4, ...S.map(b => b.end || 0));
+  return { shots: S.map(b => ({ pid: b.q.pid, side: b.q.side, k: b.q.k, dx: +b.q.dx.toFixed(3), at: b.q.at, end: +(b.end || MAX_T).toFixed(3), pts: b.pts })), bangs, ms: Math.round(end * 1000) };
+}
+
+// A fort as a short string for the phones and the TV: "side.n.full|blocks|people", and back.
+export const enc = f => `${f.side}.${f.n}.${f.full}|${[...f.cells.values()].map(q => q.t + String.fromCharCode(65 + q.c) + String.fromCharCode(65 + q.r)).join('')}|${f.crew.map(m => `${m.pid},${m.t},${m.r},${m.c}`).join(';')}`;
+export function dec(str) {
+  const [a, b, c] = str.split('|'), [side, n, full] = a.split('.').map(Number), f = { side, n, full, cells: new Map(), crew: c ? c.split(';').map(q => { const z = q.split(','); return { pid: z[0], t: +z[1], r: +z[2], c: +z[3] }; }) : [] };
+  for (let i = 0; i < b.length; i += 3) { const x = b.charCodeAt(i + 1) - 65, r = b.charCodeAt(i + 2) - 65; f.cells.set(key(x, r), { c: x, r, t: b[i] }); }
+  return f;
 }

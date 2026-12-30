@@ -8660,3 +8660,17 @@ Per game:
   Stripe endpoint's messages. No database change.
 - Checked: `test/server.test.js`, `test/csp.test.js`, `room-e2e`, `account-e2e`, `secure-e2e`, `remote-e2e`, two scenes of `lanes-e2e`, and whole games of
   Brain Teasers, Werewolf, Sketch Telephone and Map Dart on the phone page. Not checked: the live server, a real TV, a real phone, our store apps.
+
+## 30 Dec: Lob Squad rebuilt as two big team forts (admin TVs only)
+- Tom, 29 Dec, wanted forts you build, crews inside and walls that come down; picked "Two big team forts" over a small fort each. Our own snow art and characters.
+- Two teams (picked on the phones, evened out to within one), one fort each, a room per player. First everyone adds ice blocks to their own fort (tap a
+  dashed square), then all throw at once. Blocks that nothing holds up fall, so hitting low brings the top down. 10 a block, 50 a person hit or dropped,
+  100 a person frozen; the team's score is its players' added up. Two matches of four throws, the last one double. Nobody is ever out.
+- One short: that team shares out the same number of blocks, and somebody different throws two each turn, so both sides always get the same.
+- Wind is gone (Tom never noticed it). In its place everybody runs to another room between throws, so the same aim again seldom works.
+- Bouncer hits twice (then further in), Big Splat is wide but ice blocks stand up to it, Ice Ball breaks ice and freezes.
+- Code: `js/games/lob-sim.js` (forts, what falls, a whole turn in one call; the TV plays the same sums again), `js/games/lob.js`, `css/lob.css`,
+  `art/lob/blocks.webp` from `tools/clips/snowfort.py`. `test/lob.test.js` runs the same random games every time.
+- Bots: forts end a match about 15% standing; the three snowballs pay within 25% of each other; repeating an aim pays about a fifth less; never aiming pays nothing.
+- Checked: unit tests, `lob-e2e`, TV pictures at 3, 8, 10 and 12 players, phone pictures at 390x780, every phone step at 375x667 (nothing scrolls).
+  Computer slowed 6x, Smooth mode: 46 to 53 fps through the crashes with 8 and 12. Not checked: a real phone, sounds by ear. New host lines are not recorded (silent).
