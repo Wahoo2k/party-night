@@ -40,6 +40,7 @@ SETS = {
     'split': ('gold', 'leather', '#17184A', '#2F3188', 'stitch'), 'estimate': ('brass', 'velvet', '#0E3E1C', '#1C6E34', 'none'), 'hide': ('brass', 'wood', '#1A3A1E', '#356A3A', 'none'), 'thinice': ('chrome', 'marble', '#10304C', '#24587F', 'none'),
     # lab: the six with a live scene of their own (23 Dec)
     'bridge': ('iron', 'metal', '#2A2F36', '#5A6470', 'screw'), 'medals': ('gold', 'marble', '#131B3A', '#2C3E78', 'none'), 'lob': ('steel', 'stone', '#1D2F52', '#48689C', 'none'),
+    'flashlight': ('brass', 'velvet', '#1B1438', '#3A2C66', 'stud'),
     'groan': ('iron', 'wood', '#16241A', '#3A5638', 'screw'), 'bumpoff': ('chrome', 'enamel', '#0B4460', '#15789C', 'none'), 'getaway': ('gold', 'velvet', '#4A0E16', '#8A1E2C', 'stud'),
     # verdicts, shared by every game (plate only)
     'x-good': ('brass', 'enamel', '#0C5A34', '#1E9A5C', 'none'), 'x-bad': ('brass', 'enamel', '#6A1220', '#B02A3A', 'none'), 'x-gold': ('gold', 'enamel', '#F0B033', '#FFDC78', 'none'), 'x-dark': ('iron', 'slate', '#14151B', '#24262F', 'none'), 'x-coral': ('chrome', 'enamel', '#B23A22', '#F0694B', 'none'), 'x-paper': ('brass', 'velvet', '#E9DDBF', '#FBF3DE', 'none'),

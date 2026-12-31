@@ -34,6 +34,7 @@ const V = {
   fairpoint: '96d0b559',
   faker: 'a7d15adc',
   fib: '13cad52c',
+  flashlight: '1b51daa5',
   freeze: '52f014bf',
   funny: '23644aff',
   getaway: '16a6d2c7',

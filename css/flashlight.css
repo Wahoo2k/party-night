@@ -1,0 +1,27 @@
+/* Flashlight Tag (js/games/flashlight.js): a dark mansion. The house is one canvas drawn by the game; words sit over it. */
+body[data-game=flashlight]:not(.phone),.pvbox[data-game=flashlight],.ring[data-game=flashlight]{--panel:#1d1833;--line:#c99b45;--moon:#ffe27a;--dim:#d9d2ee;--pat:linear-gradient(#2c2450,#0c0a1c)}
+.pvstage[data-game=flashlight],body.phone[data-g=flashlight]{--panel:#1d1833;--line:#c99b45;--moon:#ffe27a;--dim:#d9d2ee}
+.tcard.tg-flashlight h2,.ceremony[data-game=flashlight] h2,.standings[data-game=flashlight] h2{color:#ffe27a}
+body[data-game=flashlight] #backdrop{display:none}
+/* The house takes the screen; the points run down the right side. It stays put from turn to turn. */
+body.onstage .stage.ftstage.railed,.stage.ftstage{grid-template-columns:minmax(0,1fr) 240px;gap:14px;--stage-w:1500;width:100%;max-width:none}
+.stage.ftstage.enter .panel{animation:none}
+body.onstage .stage.ftstage.railed>.scores{display:grid;align-content:start;gap:7px}
+body.onstage .stage.ftstage.railed>.scores .srow{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:none;min-width:0;padding:6px 14px 6px 8px;font-size:20px}
+body.onstage .stage.ftstage.railed>.scores .srow>span:first-child{flex-direction:row;gap:8px;min-width:0}
+body.onstage .stage.ftstage.railed>.scores .srow .pface{width:42px;height:42px;flex:none}
+.ftstage .ftpanel{position:relative;width:100%;height:770px;padding:0;overflow:hidden;border-radius:26px;border-color:#6d5428;background:#0b0d16}
+.fthouse{position:absolute;inset:0}
+.ftcanvas{position:absolute;inset:0;display:block}
+.fthead{position:absolute;left:14px;top:10px;right:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+.fthead .ftchip{margin:0;padding:3px 18px;border-radius:99px;background:#0c0a1c;color:#fff;font:800 24px/1.3 Outfit,sans-serif}
+.fthead .ftcall{flex-basis:auto;margin:0 0 0 8px;font:900 36px/1.15 Outfit,sans-serif;text-align:left;color:#fff;text-shadow:0 0 4px #0c0a1c,0 2px 0 #0c0a1c,0 -2px 0 #0c0a1c,2px 0 0 #0c0a1c,-2px 0 0 #0c0a1c,0 4px 6px #0c0a1c}
+.ftfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+/* phone */
+.ftscore small{display:block;font-size:15px;opacity:.9;color:#ffe27a}
+.ftpad{position:relative;width:100%;height:300px;min-height:226px;margin:4px auto 8px;border-radius:18px;overflow:hidden;background:#0b0d16;border:2px solid #6d5428}
+.ftphcanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.fttabs .btn{min-height:50px}
+.fttab.on{background:#ffe27a;color:#1d1833;border-color:#ffe27a}
+.ftrow .btn{min-height:56px}
+@media (max-height:700px){.ftpad{height:214px;min-height:186px}}

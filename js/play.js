@@ -234,7 +234,7 @@ let faceOpen = false;
 // The game's own materials on the phone (css/phone-plates.css, 22 Dec): only when the TV shows the game's rendered place.
 const PLATES_V = 2, PHONE_PLATES_V = 5;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
 // Games without a rendered place of their own yet borrow the nearest materials (all of them are on admin-linked TVs only).
-const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', stunt: 'auction', groan: 'haunted', bridge: 'control', getaway: 'auction' };
+const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', stunt: 'auction', groan: 'haunted', flashlight: 'haunted', bridge: 'control', getaway: 'auction' };
 let platesFor = '';
 function plates(id, wv) {
   if (id === platesFor) return;

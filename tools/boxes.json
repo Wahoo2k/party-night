@@ -486,6 +486,17 @@
 "motif": "",
 "scene": "../art/box/getaway.jpg"
 },
+"flashlight": {
+"small": "FLASHLIGHT",
+"big": "TAG",
+"tag": "Lights out. Hands off the ruby.",
+"art": "../art/box/flashlight.jpg",
+"spine": "#17122e",
+"top": "#ffe27a",
+"accent": "#FFE27A",
+"motif": "",
+"scene": "../art/box/flashlight.jpg"
+},
 "groan": {
 "small": "GROAN",
 "big": "TOWN",

@@ -26,6 +26,7 @@ export const INFO = {
   fairpoint: ["Fair Point", 4, 10],
   faker: ["Odd Hand Out", 4, 12],
   fib: ["Real or Rubbish", 1, 20],
+  flashlight: ["Flashlight Tag", 3, 12],
   freeze: ["Freeze Dance", 1, 20],
   funny: ["Fill in the Funny", 4, 10],
   getaway: ["Slow Getaway", 3, 8],

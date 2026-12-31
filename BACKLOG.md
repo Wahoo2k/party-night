@@ -8704,3 +8704,17 @@ Per game:
 - Checked: unit tests, `stunt-e2e` (three phones), TV pictures with 5 and 12, phone pictures at 390x844, every phone step at 375x667 with 10 (nothing scrolls).
   Computer slowed 4x: 58 frames a second through the flight in Smooth mode, 36 without it. Not checked: a real TV or phone, sounds by ear.
 - Open: host lines are not recorded (silent), the name is not checked, no title clip or winners' stage of its own.
+
+## 31 Dec: Flashlight Tag, a new game (`flashlight`, admin TVs only, New Kinds lab pack)
+- Tom, 31 Dec: build all three ideas, decide later which to keep. This one is meant for Mystery Night; 3 to 12 players.
+- A dark mansion, seen from above. Each turn everybody secretly picks a square to sneak to and which way to point their flashlight. The lights go out,
+  everyone moves, and all the beams snap on at once. 100 for each person in your light, 200 off a mirror, 50 for not being caught. A ruby pays 100 a turn to
+  whoever still has it (double on the last floor), slows them by a square, and goes to whoever catches them. Three floors of four turns. Nobody is ever out.
+- Walls and furniture block light, mirrors bounce it, it carries 12 squares, and beams are narrower in bigger rooms (or everybody was caught every turn).
+- Code: `js/games/flashlight-map.js` (floors, light, reach, bots; the art script reads the floors from it too), `js/games/flashlight.js`,
+  `css/flashlight.css`, `art/flashlight/` from `tools/clips/mansion.py` (every floor has a moonlit and a lit picture; a beam shows the lit one).
+- Moving a piece of furniture means running `mansion.py` again, or the light and the picture disagree.
+- Bots: 1.6 to 6.8 people caught a turn from 3 to 12 players, the ruby changes hands about every other turn, and staying put pays less than moving.
+- Checked: unit tests, `flashlight-e2e` (four phones), whole games with 8 (first floor) and 12 (to the podium), TV pictures, phone pictures at
+  390x844, every phone step at 375x667 with 10 (nothing scrolls). Computer slowed 6x with 12 players: 39 to 52 fps, 18 while the points are counted;
+  Smooth mode 44 to 57. Not checked: a real TV or phone, sounds by ear, the name. Its own host lines are not recorded (silent).

@@ -63,6 +63,7 @@ body.world[data-game=thinice]{--chip:url(../art/plates/thinice-chip.webp?v=2);--
 body.world[data-game=bridge]{--chip:url(../art/plates/bridge-chip.webp?v=2);--plate:url(../art/plates/bridge-plate.webp?v=2);--frame:url(../art/plates/bridge-frame.webp?v=2)}
 body.world[data-game=medals]{--chip:url(../art/plates/medals-chip.webp?v=2);--plate:url(../art/plates/medals-plate.webp?v=2);--frame:url(../art/plates/medals-frame.webp?v=2)}
 body.world[data-game=lob]{--chip:url(../art/plates/lob-chip.webp?v=2);--plate:url(../art/plates/lob-plate.webp?v=2);--frame:url(../art/plates/lob-frame.webp?v=2)}
+body.world[data-game=flashlight]{--chip:url(../art/plates/flashlight-chip.webp?v=2);--plate:url(../art/plates/flashlight-plate.webp?v=2);--frame:url(../art/plates/flashlight-frame.webp?v=2)}
 body.world[data-game=groan]{--chip:url(../art/plates/groan-chip.webp?v=2);--plate:url(../art/plates/groan-plate.webp?v=2);--frame:url(../art/plates/groan-frame.webp?v=2)}
 body.world[data-game=bumpoff]{--chip:url(../art/plates/bumpoff-chip.webp?v=2);--plate:url(../art/plates/bumpoff-plate.webp?v=2);--frame:url(../art/plates/bumpoff-frame.webp?v=2)}
 body.world[data-game=getaway]{--chip:url(../art/plates/getaway-chip.webp?v=2);--plate:url(../art/plates/getaway-plate.webp?v=2);--frame:url(../art/plates/getaway-frame.webp?v=2)}
@@ -491,15 +492,15 @@ body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .knknext{positio
 body.world.onstage[data-game=knockout]:not(.phone) .stage .bare .guide{margin:752px 0 0}
 
 /* ---- the games with a live scene of their own (23 Dec): the place around the picture, a rendered frame, players on plates down the side ---- */
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare){border:0!important;border-radius:14px!important;overflow:visible!important;box-shadow:none!important}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare)>:is(.lqhill,.gttown,.bopool,.gwhall){border-radius:14px;overflow:hidden}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare)::before{inset:-13px;border-image-width:40px;z-index:1}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage :is(.lqhead,.gthead,.gwhead,.bohead){left:32px;top:26px}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed{gap:30px!important}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores{gap:9px!important}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow{flex:none!important;max-width:none!important;padding:8px 18px 8px 12px!important;border-radius:16px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;font-size:21px!important;font-weight:700}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow .pface{margin:0;width:46px;height:46px}
-body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow b{font-size:25px}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare){border:0!important;border-radius:14px!important;overflow:visible!important;box-shadow:none!important}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare)>:is(.lqhill,.gttown,.fthouse,.bopool,.gwhall){border-radius:14px;overflow:hidden}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage .panel:not(.bare)::before{inset:-13px;border-image-width:40px;z-index:1}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage :is(.lqhead,.gthead,.fthead,.gwhead,.bohead){left:32px;top:26px}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed{gap:30px!important}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores{gap:9px!important}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow{flex:none!important;max-width:none!important;padding:8px 18px 8px 12px!important;border-radius:16px;border:0 solid transparent;border-image:var(--plate) 34 fill/18px;font-size:21px!important;font-weight:700}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow .pface{margin:0;width:46px;height:46px}
+body.world.onstage:is([data-game=lob],[data-game=groan],[data-game=flashlight],[data-game=bumpoff],[data-game=getaway]):not(.phone) .stage.railed>.scores .srow b{font-size:25px}
 body.world.onstage[data-game=getaway]:not(.phone) .stage.railed>.scores .srow{padding:7px 14px 10px 12px!important}
 body.world.onstage[data-game=getaway]:not(.phone) .stage.railed>.scores.many .srow .pface{width:34px;height:34px}
 

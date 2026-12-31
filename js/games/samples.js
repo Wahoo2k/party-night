@@ -273,6 +273,11 @@ export const SAMPLES = {
     { phase: 'go', stay: 4, text: 'If two people play the same card, only the one furthest back gets through. Then the lowest card goes first.' },
     { phase: 'pick', stay: 1, text: 'Land on somebody and they go back three spaces. The first one to the van wins.' },
   ],
+  flashlight: [
+    { phase: 'pick', text: 'You are in a dark mansion with a flashlight. On your phone, pick a spot to sneak to and point your light. Nobody else can see it.' },
+    { phase: 'go', stay: 6, text: 'Then everyone moves in the dark, and all the lights come on at once.' },
+    { phase: 'result', stay: 1, text: 'You score for everyone in your light, and for not being caught. Hold on to the ruby and it pays you every turn.' },
+  ],
   groan: [
     { phase: 'pick', text: 'One neighbor is a zombie. On your phone, pick to stay put or go one street over. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then the whole town moves at once.' },
