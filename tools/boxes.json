@@ -519,6 +519,17 @@
 "motif": "",
 "scene": "../art/box/stunt.jpg"
 },
+"boat": {
+"small": "PARTY",
+"big": "BOAT",
+"tag": "Hold on tight.",
+"art": "../art/box/boat.jpg",
+"spine": "#232a6e",
+"top": "#ffc98a",
+"accent": "#FFD24A",
+"motif": "",
+"scene": "../art/box/boat.jpg"
+},
 "lob": {
 "small": "LOB",
 "big": "SQUAD",

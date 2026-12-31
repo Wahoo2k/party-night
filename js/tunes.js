@@ -57,6 +57,7 @@ export const TUNES = {
   meld: L([T('meld'), B('paper-4'), T('shade-2')], B('show-4')),
   split: L([T('split'), T('debate')], B('teams')),
   estimate: L([T('estimate'), T('fib')], T('trivia-2')),
+  boat: L([T('ducks-2'), T('charades')], B('teams-2')),
   // New Kinds (test pack)
   hide: L([T('caption'), B('sketch')], T('dash')),
   thinice: L([T('trapdoor'), B('kids-3')], T('clash-2')),
@@ -97,7 +98,7 @@ const LAST = {
   monster: s => s.r === s.rounds - 1, debate: s => s.i === s.pairs.length - 1, knockout: s => !!s.duel, fairpoint: s => /^final/.test(s.phase), alibi: s => !!s.final,
   deepcut: at, lineup: s => /^final/.test(s.phase), letters: s => s.round === s.letters.length - 1, gold: s => /stake|drop/.test(s.phase),
   rebus: s => s.r === s.rounds?.length - 1, control: s => s.sh === s.shifts - 1, split: s => s.r === 1, estimate: s => s.q === s.qs.length - 1, wordhunt: s => s.r === s.rounds - 1,
-  thinice: s => s.n >= s.max, bumpoff: s => s.rd === s.rounds - 1, lob: s => s.rd === s.rounds - 1, stunt: s => s.rd === s.rounds - 1, groan: s => s.rd === s.rounds - 1, flashlight: s => s.rd === s.rounds - 1, bridge: s => s.r === s.rounds - 1,
+  thinice: s => s.n >= s.max, bumpoff: s => s.rd === s.rounds - 1, lob: s => s.rd === s.rounds - 1, boat: s => s.rd === s.rounds - 1, stunt: s => s.rd === s.rounds - 1, groan: s => s.rd === s.rounds - 1, flashlight: s => s.rd === s.rounds - 1, bridge: s => s.r === s.rounds - 1,
   getaway: s => s.phase === 'escape' || Math.max(...Object.values(s.pos)) >= LAST_SPOT - 6, ducks: s => Object.values(s.scores || {}).some(x => x >= 90),
   crew: s => s.i === s.words.length - 1, whosaid: s => /^lie/.test(s.phase),
   fib: s => s.n >= s.max, rps: s => s.n >= s.max, haunted: s => s.q === s.qs.length - 1,

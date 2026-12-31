@@ -63,7 +63,7 @@ export const PACKS = [
   // 18 Dec (Tom): two of the games cut on 11 Dec come back for a look, admin-linked TVs only. Under his 17 Dec rule shared
   // rules are fine; what counts is name, look and wording, and both already had their own (knowledge doc 36).
   // Team Night (19 Dec, was the lab pack "Back for a Look"): still admin-linked TVs only until Tom clears it.
-  { id: 'team', name: 'Team Night', blurb: 'Pull together, or split the room down the middle.', lab: true, games: ['agents', 'crew', 'meld', 'split', 'estimate'] },
+  { id: 'team', name: 'Team Night', blurb: 'Pull together, or split the room down the middle.', lab: true, games: ['agents', 'crew', 'meld', 'split', 'estimate', 'boat'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'rebus'] },
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them

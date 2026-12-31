@@ -5,6 +5,7 @@ export const INFO = {
   auction: ["Going Once", 3, 8],
   bluff: ["Nice Try", 3, 12],
   bluffcards: ["Face Down", 3, 8],
+  boat: ["Party Boat", 4, 12],
   bowl: ["Name Jar", 4, 20],
   bracket: ["Bracket Battle", 4, 16],
   bridge: ["Bridge Out", 2, 12],

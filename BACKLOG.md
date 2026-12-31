@@ -8718,3 +8718,19 @@ Per game:
 - Checked: unit tests, `flashlight-e2e` (four phones), whole games with 8 (first floor) and 12 (to the podium), TV pictures, phone pictures at
   390x844, every phone step at 375x667 with 10 (nothing scrolls). Computer slowed 6x with 12 players: 39 to 52 fps, 18 while the points are counted;
   Smooth mode 44 to 57. Not checked: a real TV or phone, sounds by ear, the name. Its own host lines are not recorded (silent).
+
+## 31 Dec: Party Boat, a new Team Night game (admin TVs only)
+Tom: build all three proposed games, he decides later which to keep. `js/games/boat.js`, sums in `boat-sim.js`, `css/boat.css`, art in `art/boat/`
+(`tools/clips/boat.py`). In the Team Night lab pack, so customers can't get it. 4 to 12 players, about 7 minutes (an estimate from the timers, not from people).
+- Two teams share one deck of nine places. Each turn everybody secretly picks a place to run to, or something on wheels to shove, or hangs on. Then it all
+  happens at once, the deck leans to the heavy side, and everything loose slides. Overboard is 100 to the other team; you climb back on at the rail.
+- To keep it from being Bump Off: nobody can push anybody. Weight counts for more the further out it stands. Presents (50 to 200) sit mostly on one side and
+  pay everybody who gets there and stays dry, so a crowd round a big present is what sinks it.
+- The buffet and piano weigh two and three people, roll a place further than feet slide, and take whoever is in the way. Hanging on stops a slide, not wheels,
+  and not two turns running. An odd team has one anchor a turn: that person weighs and counts double.
+- Three trips of four turns: calm, the piano, then a wave announced each turn. The last turn is double with a huge wave.
+- Phones show the lean if nobody else moved, with teammates who are locked in counted, so a team can plan a tip.
+- Bots, 4 to 12 players: about 1 in 5 people overboard a turn, a third of those because of furniture, and neither side wins more.
+- Checked: unit tests, `boat-e2e` (four phones, start to winner), TV pictures with 4, 5, 8 and 12, phone pictures at 390x844 and 375x667 (nothing scrolls),
+  join screen, sample round. Computer slowed 6x with 8 players: 38 to 48 fps, from 15 before empty parts of the pictures were left out.
+- Not checked: a real TV or phone, sounds by ear, the name. Host lines are written but not recorded (silent).

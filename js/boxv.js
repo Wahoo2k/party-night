@@ -9,6 +9,7 @@ const V = {
   blackjack: '743914bb',
   bluff: '851e5fb9',
   bluffcards: '70bffdf0',
+  boat: '136c296c',
   bowl: 'f7c8d4ce',
   bracket: 'e409019a',
   bridge: '96b4fa6c',

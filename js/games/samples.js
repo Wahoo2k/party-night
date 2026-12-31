@@ -283,6 +283,11 @@ export const SAMPLES = {
     { phase: 'go', stay: 3, text: 'Then the whole town moves at once.' },
     { phase: 'result', stay: 1, text: 'If you end up with a zombie, you become one and hunt. Survivors score every hour, and zombies score for every bite.' },
   ],
+  boat: [
+    { phase: 'aim', text: 'Two teams share one deck. On your phone, pick where to run. Presents near the rails are worth more, but the further out you stand, the more you tip the boat.' },
+    { phase: 'go', stay: 3, text: 'Then everybody runs at once, the deck leans to the heavy side, and everything loose slides.' },
+    { phase: 'result', stay: 1, text: 'Stay dry next to a present and you keep it. Everyone who goes overboard is 100 for the other team, and climbs back on next turn.' },
+  ],
   lob: [
     { phase: 'build', stay: 2, text: 'Two teams, two snow forts, and everybody has a room inside. First, hide your crown in one of the chests and add blocks to your fort.' },
     { phase: 'aim', text: 'Then drag on your phone to aim, and pick one of three snowballs. Nobody else can see it.' },
