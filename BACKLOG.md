@@ -8674,3 +8674,19 @@ Per game:
 - Bots: forts end a match about 15% standing; the three snowballs pay within 25% of each other; repeating an aim pays about a fifth less; never aiming pays nothing.
 - Checked: unit tests, `lob-e2e`, TV pictures at 3, 8, 10 and 12 players, phone pictures at 390x780, every phone step at 375x667 (nothing scrolls).
   Computer slowed 6x, Smooth mode: 46 to 53 fps through the crashes with 8 and 12. Not checked: a real phone, sounds by ear. New host lines are not recorded (silent).
+
+## 31 Dec: Lob Squad gets a hidden crown, avalanches and a giant last snowball (admin TVs only)
+- Tom said yes to these three, to give people something to plot and argue about. Not built: patching walls, and the loser picking the next battlefield.
+- Crown: a chest in every room, the team's crown in one of them. Anybody on the team can move it while building; only that team's phones show where it is.
+  People change rooms between throws, chests never move, so an empty chest is a clue and blocks round the wrong room are a bluff. Finding it pays 300.
+  One nobody found is shown on the TV at the end of the match.
+- Avalanche: two teammates landing on the same spot in the same turn bring down a lot more, and both score all of it. One a team a turn. "The same spot" is
+  tighter for bigger teams, or it happened by luck every turn. Phones show the first half of the throws teammates have locked in. A team of one can't make one.
+- Giant snowball: the last throw of the game, in place of double points. Both forts go back up as built, no chests. Each team aims one ball together (the
+  average of its players' aims; bots only count if no person aimed) and shares the points evenly.
+- Bots, 3 to 12 players: about 6 in 10 crowns get found, most on the second or third throw; 0.3 to 1.3 avalanches a turn over both teams; the giant is worth
+  about one to two normal turns.
+- Art: `art/lob/crown.webp` from `tools/clips/snowfort.py <folder> crown`.
+- Found by `lob-e2e`, which now plays the giant throw too: real phones' aims for the giant snowball were refused, though bots' were not. Fixed.
+- Checked: unit tests, `lob-e2e`, TV pictures with 8 and 12, phone pictures at 390x780 and 375x667, every phone step at 375x667 with 10 (nothing scrolls).
+  Computer slowed 6x, Smooth mode: 43 to 53 fps. Not checked: a real TV or phone, sounds by ear. The new host lines are not recorded (silent).

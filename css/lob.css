@@ -22,6 +22,7 @@ body.onstage .stage.lqstage .lqpanel .lqhead,.lqhead{position:absolute;left:22px
 .lqhead .lqchip em{font-style:normal;color:#ffe14d}
 .lqhead .lqcall{margin:0;font:900 36px/1.12 Outfit,sans-serif;text-align:center;color:#fff;text-wrap:balance;text-shadow:0 0 4px #12305c,0 2px 0 #12305c,0 -2px 0 #12305c,2px 0 0 #12305c,-2px 0 0 #12305c,0 4px 6px #12305c}
 .lqfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.lqcrown{display:inline-block;width:1.15em;height:1.15em;margin-right:.25em;vertical-align:-.2em;background:url(../art/lob/crown.webp) 100% 0/300% 100%}.lqcrown.lost{filter:grayscale(1) brightness(.75);opacity:.55}
 /* phone */
 .lqscore small{display:block;font-size:15px;opacity:.9;color:#ffe14d}
 .lqdot{display:inline-block;width:.75em;height:.75em;margin-right:.35em;border-radius:50%;background:#ff8a3d}.lqdot.t1{background:#a493ff}

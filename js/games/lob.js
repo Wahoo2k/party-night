@@ -1,7 +1,14 @@
 // Lob Squad (21 Dec; admin-linked TVs only; rebuilt 30 Dec): two teams, two big snow forts, everybody inside. First you
 // all add ice blocks to your fort on your phones, then everyone throws at once and the TV shows both forts come down.
-// Knock out the bottom and the top falls. Two matches of four throws; the last throw counts double. Nobody is ever out:
-// lose your floor and you drop to the next one and keep throwing.
+// Knock out the bottom and the top falls. Two matches of four throws. Nobody is ever out: lose your floor and you drop to
+// the next one and keep throwing.
+//   31 Dec (Tom said yes to these three): a hidden crown, avalanches, and one giant snowball each at the end.
+//   Crown: every room has a chest, one of them holds the team's crown, and anybody on the team can move it while building.
+//   People change rooms between throws but chests never move, so a chest that opens empty is a clue, and piling blocks round
+//   the wrong room is a bluff. Whoever opens the right one gets 300. A crown nobody found is shown at the end of the match.
+//   Avalanche: two teammates landing on the same spot in the same turn. The second one brings a lot more down and both score it.
+//   Giant snowball: the very last throw. Fresh forts, no chests; each team aims one ball together (the average of its
+//   players' aims, bots only if no person aimed) and shares out what it knocks down. It took the place of double points.
 //   (Tom, 29 Dec: "more of the style I was thinking" about forts you build with a crew inside; then picked two big team
 //   forts. The wind went with it: "I didn't even notice wind being displayed or a factor", 22 Dec.)
 //   10 a block you knock loose, falling ones too; 50 for each person hit or dropped; an Ice Ball pays 100 a person.
@@ -17,8 +24,8 @@ import { esc, payCard, nameList } from '../ui.js';
 import { quote } from '../reel.js';
 import { nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
-import { W, GROUND, CH, ROOM, RH, THROWS, KINDS, PTS, plan, build, has, slots, add, remove, pickSlot, crew, swap, hit, handOf, worldX, worldY, preview, volley, copy, enc, dec, rng } from './lob-sim.js';
-export const REV = '2026-12-30-forts';
+import { W, GROUND, CH, ROOM, RH, THROWS, KINDS, PTS, plan, build, has, slots, add, remove, pickSlot, crew, swap, hit, handOf, giantHand, chestAt, GIANT, worldX, worldY, preview, volley, copy, enc, dec, rng } from './lob-sim.js';
+export const REV = '2026-12-31-crown';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=lob]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/lob.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'lob'; document.head.append(l); }
 
 export const meta = {
@@ -28,17 +35,17 @@ export const meta = {
   min: 3,
   max: 12,
   kids: true,
-  blurb: 'Two teams, two snow forts. Build yours up, then knock theirs down.',
+  blurb: 'Two teams, two snow forts. Hide your crown, then knock theirs down.',
 };
 export const CAST = true;   // phones get everyone's character and colour
 
 export const TURNS = 4;     // throws in each match
 export const HILLS = {
-  day: { name: 'Sunny Side', icon: '⛄', how: 'Add blocks to your fort. Then knock theirs down!' },
-  dusk: { name: 'After Dark', icon: '🌙', how: 'New forts, new rooms. Same grudge.' },
+  day: { name: 'Sunny Side', icon: '⛄', how: 'Hide your crown, build your fort, then knock theirs down!' },
+  dusk: { name: 'After Dark', icon: '🌙', how: 'New forts, new hiding place. Same grudge.' },
 };
 export const PLAN = ['day', 'dusk'], SHORT_PLAN = ['day'];
-export const TIMES = { firstIntro: 7000, intro: 5000, firstBuild: 30000, build: 20000, firstAim: 30000, aim: 18000, allIn: 700, lead: 2300, after: 2300, result: 4800 };
+export const TIMES = { firstIntro: 7000, intro: 5000, firstBuild: 38000, build: 25000, built: 4000, firstAim: 30000, aim: 18000, giant: 25000, allIn: 700, lead: 2300, after: 2300, result: 4800 };
 export const MIN_POWER = 0.12;
 export const TEAMS = ['Team Sun', 'Team Moon'], COLORS = ['#ff8a3d', '#7d6bf2'];
 export const TIMESUP_CLIP = [];       // no Time's up clip: the throws start right then
@@ -52,13 +59,14 @@ const side = (s, t) => s.players.filter(p => s.teamOf[p.pid] === t);
 const big = s => Math.max(side(s, 0).length, side(s, 1).length);
 const teamScore = (s, t) => side(s, t).reduce((n, p) => n + s.scores[p.pid], 0);
 const forts = s => s.f.map(dec), keep = (s, F) => { s.f = F.map(enc); };
+const crownTurn = s => !isFinal(s);   // no crown on the giant snowball's fresh forts
 export const left = f => (f.full ? Math.round((100 * f.cells.size) / f.full) : 100);
 
 // Where the aim starts until a player has aimed in this match: up and over, into the dip between the forts. It throws a
 // real snowball, so nobody is left out, but it pays nothing to somebody who isn't aiming.
 export function startAim(s, pid) {
-  const F = forts(s), t = s.teamOf[pid], [hx, hy] = handOf(F[t], pid), dir = t ? -1 : 1, a = 0.9; let best = null, low = Infinity;
-  for (let p = 0.25; p < 0.8; p += 0.01) { const vy = Math.sin(a) * p * 56, d = (vy + Math.sqrt(vy * vy + 60 * (hy - GROUND))) / 30, off = Math.abs(hx + dir * Math.cos(a) * p * 56 * d - 50); if (off < low) { low = off; best = { k: 'splat', dx: +(Math.cos(a) * p * dir).toFixed(3), dy: +(Math.sin(a) * p).toFixed(3) }; } }
+  const F = forts(s), t = s.teamOf[pid], [hx, hy] = isFinal(s) ? giantHand(F[t]) : handOf(F[t], pid), dir = t ? -1 : 1, a = 0.9; let best = null, low = Infinity;
+  for (let p = 0.25; p < 0.8; p += 0.01) { const vy = Math.sin(a) * p * 56, d = (vy + Math.sqrt(vy * vy + 60 * (hy - GROUND))) / 30, off = Math.abs(hx + dir * Math.cos(a) * p * 56 * d - 50); if (off < low) { low = off; best = { k: isFinal(s) ? 'giant' : 'splat', dx: +(Math.cos(a) * p * dir).toFixed(3), dy: +(Math.sin(a) * p).toFixed(3) }; } }
   return best;
 }
 
@@ -76,13 +84,14 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   intro(s, Date.now());
   return s;
 }
-const stat0 = () => ({ blocks: 0, people: 0, froze: 0, got: 0, best: 0 });
+const stat0 = () => ({ blocks: 0, people: 0, froze: 0, got: 0, best: 0, crown: 0, slide: 0 });
 function intro(s, now) {
   s.phase = 'site'; s.round++;   // never 'intro': the shell's Ready screen has that name, and phones would show Start again
   s.turn = 0; s.deadline = now + (s.rd ? TIMES.intro : TIMES.firstIntro);
-  s.last = {}; s.mv = {}; s.own = {}; s.lock = {}; s.cold = {}; s.go = null; s.was = null; s.res = null; s.blk = {}; s.mine = {};
+  s.last = {}; s.mv = {}; s.own = {}; s.lock = {}; s.cold = {}; s.go = null; s.was = null; s.res = null; s.blk = {}; s.mine = {}; s.gone = [0, 0];
   const r = rng(s.seed + s.rd * 7), n = big(s);
   keep(s, [0, 1].map(t => { const f = build(n, t); crew(f, side(s, t).map(p => p.pid).sort((a, b) => (a < b ? -1 : 1)).map(pid => [r(), pid]).sort((a, b) => a[0] - b[0]).map(q => q[1])); return f; }));
+  s.crown = [0, 1].map(() => Math.floor(r() * n)); s.base = null;   // it starts somewhere, so a team that forgets still has one hidden
   // Both forts get the same number of extra blocks, however many there are to place them.
   for (const t of [0, 1]) { const l = side(s, t), all = plan(n).per * n; l.forEach((p, i) => { s.blk[p.pid] = Math.floor(all / l.length) + (i < all % l.length ? 1 : 0); s.mine[p.pid] = []; }); }
 }
@@ -90,34 +99,56 @@ function building(s, now) { s.phase = 'build'; s.round++; s.deadline = now + (s.
 function aim(s, now) {
   if (s.phase === 'build') {   // blocks nobody placed go up by themselves
     const F = forts(s), r = rng(s.seed + s.rd * 11 + 3); s.players.forEach(p => { while (s.blk[p.pid] > 0) { const f = F[s.teamOf[p.pid]], q = pickSlot(f, r); if (q) add(f, q[0], q[1]); s.blk[p.pid]--; } });
-    F.forEach(f => { f.full = f.cells.size; }); keep(s, F);
-  } else { const F = forts(s), r = rng(s.seed * 3 + turnNo(s)); F.forEach(f => swap(f, r)); keep(s, F); }
+    F.forEach(f => { f.full = f.cells.size; }); keep(s, F); s.base = [...s.f];
+  }
+  if (isFinal(s)) {   // the giant snowball: both forts as they were built, everybody back in a room, no chests
+    keep(s, s.base.map((q, t) => { const f = dec(q); f.crew = []; f.box = []; crew(f, side(s, t).map(p => p.pid)); return f; })); s.own = {}; s.cold = {}; s.last = {};
+  } else if (s.phase !== 'build') { const F = forts(s), r = rng(s.seed * 3 + turnNo(s)); F.forEach(f => swap(f, r)); keep(s, F); }
   s.phase = 'aim'; s.round++; s.lock = {};
   // A side with fewer people throws just as many snowballs: somebody different throws two each turn.
-  s.two = {}; const n = big(s); for (const t of [0, 1]) { const l = side(s, t); for (let i = l.length; l.length && i < n; i++) { const p = l[(turnNo(s) + i) % l.length].pid; s.two[p] = Math.min(2, (s.two[p] || 0) + 1); } }
+  s.two = {}; const n = big(s); if (!isFinal(s)) for (const t of [0, 1]) { const l = side(s, t); for (let i = l.length; l.length && i < n; i++) { const p = l[(turnNo(s) + i) % l.length].pid; s.two[p] = Math.min(2, (s.two[p] || 0) + 1); } }
   s.mv = Object.fromEntries(s.players.map(p => [p.pid, s.own[p.pid] ? s.mv[p.pid] : startAim(s, p.pid)])); s.start = { ...s.mv };   // last throw's aim, ready to go again
-  s.deadline = now + (turnNo(s) === 0 ? TIMES.firstAim : TIMES.aim);
+  s.deadline = now + (isFinal(s) ? TIMES.giant : turnNo(s) === 0 ? TIMES.firstAim : TIMES.aim);
+}
+// Where a team's giant snowball is pointed: the average of everybody who has aimed it. Bots count only if no person has.
+const bot = pid => String(pid).startsWith('bot-');
+export function teamAim(s, t) {
+  const l = side(s, t).map(p => p.pid), own = l.filter(p => s.own[p]), who = own.some(p => !bot(p)) ? own.filter(p => !bot(p)) : own, use = who.length ? who : l.slice(0, 1);
+  return { dx: use.reduce((n, p) => n + s.mv[p].dx, 0) / use.length, dy: use.reduce((n, p) => n + s.mv[p].dy, 0) / use.length, n: who.length };
 }
 // Every throw at once, worked out whole; the TV then plays them (lead: 3, 2, 1).
 function go(s, now) {
   const F = forts(s), list = []; s.was = [...s.f];
-  s.players.forEach(p => { const m = s.mv[p.pid]; if (m) for (let i = 0; i <= (s.two[p.pid] || 0); i++) list.push({ pid: p.pid, side: s.teamOf[p.pid], k: m.k, dx: m.dx * (1 - i * 0.06), dy: m.dy * (1 - i * 0.06), at: i * 0.4 }); });
+  if (isFinal(s)) { for (const t of [0, 1]) if (side(s, t).length) { const a = teamAim(s, t); list.push({ pid: '', side: t, k: 'giant', dx: a.dx, dy: a.dy, at: 0 }); } }
+  else s.players.forEach(p => { const m = s.mv[p.pid]; if (m) for (let i = 0; i <= (s.two[p.pid] || 0); i++) list.push({ pid: p.pid, side: s.teamOf[p.pid], k: m.k, dx: m.dx * (1 - i * 0.06), dy: m.dy * (1 - i * 0.06), at: i * 0.4 }); });
+  if (crownTurn(s)) F.forEach((f, t) => { if (!s.gone[t]) f.crown = s.crown[t]; });
   s.go = volley(F, list); keep(s, F);
   s.phase = 'go'; s.round++; s.deadline = now + TIMES.lead + s.go.ms + TIMES.after;
 }
 function score(s, now) {
-  const x = isFinal(s) ? 2 : 1, rows = {}; s.cold = {};
+  const rows = {}, G = isFinal(s) ? [0, 1].map(() => ({ n: 0, who: [], got: 0 })) : null; s.cold = {}; s.giants = G;
   s.players.forEach(p => { rows[p.pid] = { pid: p.pid, k: s.mv[p.pid]?.k || '', n: 0, who: [], ice: [], by: [], down: false, near: false, got: 0 }; });
   for (const b of s.go.bangs) {
-    const q = s.go.shots[b.i], me = rows[q.pid]; if (!me) continue; me.n += b.n; me.got += b.n * PTS.block * x; s.stat[q.pid].blocks += b.n; if (b.side !== undefined) me.near = true;
-    for (const v of new Set([...b.bonk, ...b.fell])) {
-      const cold = q.k === 'ice' && b.bonk.includes(v); me.got += (cold ? PTS.ice : PTS.person) * x; if (!me.who.includes(v)) me.who.push(v); s.stat[q.pid].people++;
-      if (b.fell.includes(v) && rows[v]) rows[v].down = true; if (!rows[v]) continue; if (!rows[v].by.includes(q.pid)) rows[v].by.push(q.pid); s.stat[v].got++;
-      if (cold) { if (!rows[v].ice.includes(q.pid)) rows[v].ice.push(q.pid); s.cold[v] = 1; s.stat[q.pid].froze++; }
+    const q = s.go.shots[b.i];
+    if (G) {   // the team's own: counted whole here, shared out below
+      const g = G[q.side], hit = new Set([...b.bonk, ...b.fell]); g.n += b.n; g.got += b.n * PTS.block + hit.size * PTS.person; if (b.side !== undefined) g.near = 1;
+      for (const v of hit) { if (!g.who.includes(v)) g.who.push(v); if (rows[v]) { rows[v].giant = 1; if (b.fell.includes(v)) rows[v].down = true; } } continue;
+    }
+    if (b.crown !== undefined) { s.gone[b.side] = 1; if (rows[q.pid]) { rows[q.pid].crown = 1; rows[q.pid].got += PTS.crown; s.stat[q.pid].crown++; } }
+    const pal = b.pal === undefined ? '' : s.go.shots[b.pal].pid;
+    for (const pid of pal && pal !== q.pid ? [q.pid, pal] : [q.pid]) {   // both halves of an avalanche score all of it
+      const me = rows[pid]; if (!me) continue; me.n += b.n; me.got += b.n * PTS.block; s.stat[pid].blocks += b.n; if (b.side !== undefined) me.near = true;
+      if (pal) { me.pal = pid === pal ? q.pid : pal; s.stat[pid].slide++; }
+      for (const v of new Set([...b.bonk, ...b.fell])) {
+        const cold = q.k === 'ice' && b.bonk.includes(v); me.got += cold ? PTS.ice : PTS.person; if (!me.who.includes(v)) me.who.push(v); s.stat[pid].people++;
+        if (b.fell.includes(v) && rows[v]) rows[v].down = true; if (!rows[v]) continue; if (!rows[v].by.includes(pid)) { rows[v].by.push(pid); s.stat[v].got++; }
+        if (cold) { if (!rows[v].ice.includes(pid)) rows[v].ice.push(pid); s.cold[v] = 1; s.stat[pid].froze++; }
+      }
     }
   }
+  if (G) G.forEach((g, t) => { const l = side(s, t), each = l.length ? Math.round(g.got / l.length / 5) * 5 : 0; l.forEach(p => { Object.assign(rows[p.pid], { k: 'giant', n: g.n, who: [...g.who], near: !!g.near, got: each }); }); });
   for (const q of s.go.shots) s.last[q.pid] ||= null; for (const q of [...s.go.shots].reverse()) s.last[q.pid] = q.pts.slice(-2);
-  for (const r of Object.values(rows)) { s.scores[r.pid] += r.got; s.stat[r.pid].best = Math.max(s.stat[r.pid].best, r.got); if (r.n > 5) (s.reel ||= []).push({ kind: 'blocks', pid: r.pid, n: r.n, got: r.got }); if (r.who.length > 1) (s.reel ||= []).push({ kind: 'people', pid: r.pid, who: r.who, got: r.got }); }
+  for (const r of Object.values(rows)) { s.scores[r.pid] += r.got; s.stat[r.pid].best = Math.max(s.stat[r.pid].best, r.got); if (!G && r.n > 5) (s.reel ||= []).push({ kind: 'blocks', pid: r.pid, n: r.n, got: r.got }); if (!G && r.who.length > 1) (s.reel ||= []).push({ kind: 'people', pid: r.pid, who: r.who, got: r.got }); }
   if (s.reel) { const best = (k, by) => s.reel.filter(q => q.kind === k).sort(by)[0]; s.reel = [best('people', (a, b) => b.who.length - a.who.length || b.got - a.got), best('blocks', (a, b) => b.n - a.n)].filter(Boolean); }   // only the best of each is kept
   s.res = Object.values(rows); s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
@@ -140,39 +171,43 @@ export function hostAct(s, a, now = Date.now()) {
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
 
 // Building: { type: 'block', n: the match, c, r } adds a block there, or takes back your own; 'back' takes back your last
-// one; 'fill' puts the rest up for you.
+// one; 'fill' puts the rest up for you; 'crown' with i hides
+// your team's crown in room i's chest.
 function lay(s, pid, a, now) {
   if (s.phase !== 'build' || a.n !== s.rd || s.blk[pid] === undefined) return;
+  if (a.type === 'crown') { const f = dec(s.f[s.teamOf[pid]]); if (f.box.includes(a.i)) { s.crown[s.teamOf[pid]] = a.i; if (Object.values(s.blk).every(n => !n)) s.deadline = Math.max(s.deadline, now + TIMES.built); } return; }
   const t = s.teamOf[pid], f = dec(s.f[t]), mine = s.mine[pid], at = (c, r) => mine.findIndex(q => q[0] === c && q[1] === r);
   const back = i => { if (i >= 0 && remove(f, ...mine[i])) { mine.splice(i, 1); s.blk[pid]++; return true; } return false; };
   if (a.type === 'back') { for (let i = mine.length - 1; i >= 0 && !back(i); i--); }
   else if (a.type === 'fill') while (s.blk[pid] > 0) { const q = pickSlot(f, Math.random); s.blk[pid]--; if (q) { add(f, ...q); mine.push(q); } }
   else if (Number.isInteger(a.c) && Number.isInteger(a.r) && !back(at(a.c, a.r)) && s.blk[pid] > 0 && add(f, a.c, a.r)) { mine.push([a.c, a.r]); s.blk[pid]--; }
-  s.f[t] = enc(f); if (Object.values(s.blk).every(n => !n)) s.deadline = Math.min(s.deadline, now + 1600);
+  s.f[t] = enc(f); if (Object.values(s.blk).every(n => !n)) s.deadline = Math.min(s.deadline, now + TIMES.built);
 }
 // A phone's throw: { type: 'move', n: the turn it is for, k: which snowball, x, y (y up; length 1 is full power), lock }.
 // Whatever a player's aim is when the time runs out gets thrown, locked in or not.
 function setMove(s, pid, a) {
-  if (s.phase !== 'aim' || s.scores[pid] === undefined || s.lock[pid] || a.n !== turnNo(s) || !KINDS.includes(a.k)) return false;
+  if (s.phase !== 'aim' || s.scores[pid] === undefined || s.lock[pid] || a.n !== turnNo(s) || (!isFinal(s) && !KINDS.includes(a.k))) return false;
   let x = Number(a.x), y = Number(a.y); if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   const m = Math.hypot(x, y); if (m < MIN_POWER) return false; if (m > 1) { x /= m; y /= m; }
-  s.mv[pid] = { k: a.k, dx: x, dy: y }; s.own[pid] = 1; return true;
+  s.mv[pid] = { k: isFinal(s) ? 'giant' : a.k, dx: x, dy: y }; s.own[pid] = 1; return true;
 }
 export function act(s, pid, a, now = Date.now()) {
-  if (a?.type === 'block' || a?.type === 'back' || a?.type === 'fill') { lay(s, pid, a, now); return s; }
+  if (a?.type === 'block' || a?.type === 'back' || a?.type === 'fill' || a?.type === 'crown') { lay(s, pid, a, now); return s; }
   if (a?.type === 'undo' && s.phase === 'aim' && a.n === turnNo(s) && s.lock[pid]) { delete s.lock[pid]; return s; }
   if (a?.type !== 'move' || !setMove(s, pid, a)) return s;
   if (a.lock) { s.lock[pid] = 1; if (s.players.every(p => s.lock[p.pid])) s.deadline = Math.min(s.deadline, now + TIMES.allIn); }
   return s;
 }
-// Aim that isn't locked in yet changes nothing anybody can see, so it skips the full update.
-export function liveAct(s, pid, a) { if (a?.type !== 'move' || a.lock) return false; setMove(s, pid, a); return true; }
+// Aim that isn't locked in yet changes nothing anybody can see, so it skips the full update. (The giant snowball is the
+// team's: they all see it turn.)
+export function liveAct(s, pid, a) { if (a?.type !== 'move' || a.lock || isFinal(s)) return false; setMove(s, pid, a); return true; }
 
 export function endAwards(s) {
   if (turnNo(s) < 2) return [];
   const out = [], top = (k, min) => { const r = [...s.players].sort((a, b) => s.stat[b.pid][k] - s.stat[a.pid][k]), n = s.stat[r[0].pid][k]; return n >= min && s.stat[r[1].pid][k] < n ? [r[0].name, n] : null; };
   const pts = [...s.players].sort((a, b) => s.scores[b.pid] - s.scores[a.pid]); if (s.scores[pts[0].pid] > s.scores[pts[1].pid]) out.push(['🎯 Best Arm', pts[0].name, `scored ${s.scores[pts[0].pid]} on their own`]);
   let t; if ((t = top('blocks', 12))) out.push(['🧱 Demolition Crew', t[0], `knocked out ${t[1]} blocks`]);
+  if ((t = top('crown', 1))) out.push(['👑 Crown Hunter', t[0], `found ${t[1] > 1 ? `${t[1]} hidden crowns` : 'a hidden crown'}`]);
   if ((t = top('froze', 2))) out.push(['🧊 Ice Cold', t[0], `froze people ${t[1]} times`]);
   if ((t = top('got', 4))) out.push(['⛄ Snow Magnet', t[0], `got hit ${t[1]} times and kept throwing`]);
   return out;
@@ -180,11 +215,14 @@ export function endAwards(s) {
 
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
-  day: ['Two teams, two snow forts. Add your blocks first. Then everybody throws.'],
-  dusk: ['New forts, new rooms. Same grudge.'],
+  day: ['Two teams, two snow forts, two hidden crowns. Hide yours well.'],
+  dusk: ['New forts, new hiding place. Same grudge.'],
   build: ['Build it like somebody is about to knock it down. Somebody is.'],
   aim: ['Pick your spot.', 'Hit it low and the top comes down too.', 'Same aim, or something braver?', 'Line it up.', 'Aim for a wall. Or a person. I am not your coach.'],
-  last: ['Last throw, and it counts double.'],
+  last: ['Fresh forts. One giant snowball each. Aim it together.'],
+  crown: ['They found the crown!', 'So that is where it was.', 'Crown down! Somebody hid that very badly.'],
+  slide: ['Avalanche!', 'Two on one spot, and down it all comes.'],
+  giant: ['That was a very large snowball.'],
   go: ['Three, two, one, throw!', 'Snowballs away!', 'Heads down!', 'Incoming!'],
   many: ['That fort is mostly a memory now.', 'Somebody is going to need a bigger shovel.', 'I hope nobody left their lunch in there.'],
   one: ['There goes a wall.', 'That one was holding something up.', 'It was a nice fort while it lasted.'],
@@ -198,7 +236,7 @@ export function narration(s) {
   if (s.phase === 'build') return s.rd ? '' : SAY.build[0];
   if (s.phase === 'aim') return isFinal(s) ? SAY.last[0] : nth(SAY.aim, turnNo(s));
   if (s.phase === 'go') return nth(SAY.go, turnNo(s));
-  if (s.phase === 'result') return nth(SAY[mood(s)], turnNo(s));
+  if (s.phase === 'result') return s.giants?.some(g => g.n) ? SAY.giant[0] : nth(SAY[(s.res || []).some(r => r.crown) ? 'crown' : (s.res || []).some(r => r.pal) ? 'slide' : mood(s)], turnNo(s));
   if (s.phase === 'over') return winners(s).length > 1 ? "It's a tie!" : 'We have a snowball champion!';
   return '';
 }
@@ -211,7 +249,7 @@ export function cue(s) {
 }
 export function moments(v) {
   if (v.phase !== 'result') return [];
-  return v.res.flatMap(r => (r.who.length > 1 || r.n > 9 ? [[r.name, 'wow', 1]] : r.got ? [[r.name, 'happy', 0]] : r.by.length ? [[r.name, 'sad', 0]] : []));
+  return v.res.flatMap(r => (r.who.length > 1 || r.n > 9 || r.crown ? [[r.name, 'wow', 1]] : r.got ? [[r.name, 'happy', 0]] : r.by.length ? [[r.name, 'sad', 0]] : []));
 }
 
 // ---------- bots ----------
@@ -220,10 +258,15 @@ export function moments(v) {
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'build') { const q = v.blk ? pickSlot(dec(v.f), rnd) : null; return q ? { type: 'block', n: v.n, c: q[0], r: q[1] } : null; }
   if (v.phase !== 'aim' || v.lock) return null;
+  if (v.giant) {   // one snowball for the whole team: bots agree on a middling arc, so their average is still a throw
+    const F = v.f.map(dec), dir = v.side ? -1 : 1; let best = [0.5, 0.7], top = 0;
+    for (let i = 0; i < 16; i++) { const a = 0.35 + rnd() * 0.3, p = 0.4 + rnd() * 0.6, g = volley(F.map(copy), [{ pid: '', side: v.side, k: 'giant', dx: Math.cos(a) * p * dir, dy: Math.sin(a) * p, at: 0 }]), pts = g.bangs.reduce((n, b) => n + b.n + b.bonk.length * 5, 0) + rnd() * 25; if (pts > top) { top = pts; best = [a, p]; } }
+    return { type: 'move', n: v.n, k: 'splat', x: Math.cos(best[0]) * best[1] * dir, y: Math.sin(best[0]) * best[1], lock: 1 };
+  }
   const F = v.f.map(dec), dir = v.side ? -1 : 1, k = KINDS[Math.floor(rnd() * KINDS.length)]; let best = [0.9, 0.7], top = 0;
   for (let i = 0; i < 24; i++) {
     const a = 0.15 + rnd() * 1.15, p = 0.45 + rnd() * 0.55, g = volley(F.map(copy), [{ pid: v.me, side: v.side, k, dx: Math.cos(a) * p * dir, dy: Math.sin(a) * p, at: 0 }]);
-    const pts = g.bangs.reduce((n, b) => n + b.n * PTS.block + new Set([...b.bonk, ...b.fell]).size * PTS.person, 0) + rnd() * 30; if (pts > top) { top = pts; best = [a, p]; }
+    const pts = g.bangs.reduce((n, b) => n + b.n * PTS.block + new Set([...b.bonk, ...b.fell]).size * PTS.person + (b.open?.length || 0) * (PTS.crown / Math.max(1, F[1 - v.side].box.length)), 0) + rnd() * 30; if (pts > top) { top = pts; best = [a, p]; }
   }
   const shake = v.cold ? 0.34 : 0.2, a = best[0] + (rnd() + rnd() - 1) * shake, p = Math.max(0.25, Math.min(1, best[1] + (rnd() + rnd() - 1) * shake * 0.7));
   return { type: 'move', n: v.n, k, x: Math.cos(a) * p * dir, y: Math.sin(a) * p, lock: 1 };
@@ -237,8 +280,10 @@ export function tvView(s) {
     teams: [0, 1].map(t => ({ name: T(s)[t], members: side(s, t).map(p => p.name), score: teamScore(s, t) })),
     f: s.phase === 'go' ? s.was : s.f, left: s.phase === 'site' || s.phase === 'build' ? [100, 100] : F ? (s.phase === 'go' ? s.was.map(dec) : F).map(left) : [0, 0],
     floor: s.players.map(p => ({ pid: p.pid, name: p.name, t: s.teamOf[p.pid], ...((s.phase === 'aim' || s.phase === 'result') && s.cold[p.pid] ? { cold: 1 } : {}), ...((s.phase === 'aim' && s.lock[p.pid]) || (s.phase === 'build' && !s.blk[p.pid]) ? { in: 1 } : {}) })),
+    crowns: s.gone.map(n => (s.rd >= s.rounds || isFinal(s) ? -1 : n ? 0 : 1)), ...(isFinal(s) ? { giant: 1, ...(s.phase === 'result' ? { giants: s.giants.map(g => ({ ...g, who: g.who.map(q => nameOf(s, q)) })) } : {}) } : {}),
+    ...(s.phase === 'result' && !isFinal(s) && s.turn === TURNS - (s.rd === s.rounds - 1 ? 2 : 1) ? { safe: s.gone.map((n, t) => (n ? -1 : s.crown[t])) } : {}),
     go: s.phase === 'go' ? s.go : null,
-    res: s.phase === 'result' ? s.res.map(r => ({ ...r, name: nameOf(s, r.pid), who: r.who.map(q => nameOf(s, q)), by: r.by.map(q => nameOf(s, q)) })) : null,
+    res: s.phase === 'result' ? s.res.map(r => ({ ...r, name: nameOf(s, r.pid), who: r.who.map(q => nameOf(s, q)), by: r.by.map(q => nameOf(s, q)), ...(r.pal ? { pal: nameOf(s, r.pal) } : {}) })) : null,
     ...(s.phase === 'over' ? { win: winText(s), top: [...s.players].map(p => ({ name: p.name, n: s.scores[p.pid] })).sort((a, b) => b.n - a.n).slice(0, 3) } : {}),
   };
 }
@@ -246,17 +291,17 @@ export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const f = HILLS[kindOf(s)], t = s.teamOf[pid], v = { phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: Math.min(s.turn + 1, TURNS), turns: TURNS, n: s.phase === 'build' ? s.rd : turnNo(s), kind: kindOf(s), final: isFinal(s), score: s.scores[pid], me: pid, side: t, team: T(s)[t], key: s.seed + '.' + turnNo(s) };
   if (s.phase === 'site') Object.assign(v, { name: f.name, icon: f.icon, how: f.how, mates: side(s, t).filter(p => p.pid !== pid).map(p => p.name) });
-  if (s.phase === 'build') Object.assign(v, { f: s.f[t], blk: s.blk[pid], mine: s.mine[pid], ...(s.blk[pid] ? {} : { wait: Object.values(s.blk).filter(Boolean).length }) });
-  if (s.phase === 'aim') { const m = s.mv[pid]; Object.assign(v, { f: s.f, two: s.two[pid] || 0, cold: !!s.cold[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: [m.k, +m.dx.toFixed(3), +m.dy.toFixed(3)] } : {}), ...(s.last[pid] && !s.cold[pid] ? { last: s.last[pid] } : {}), start: [s.start[pid].k, +s.start[pid].dx.toFixed(3), +s.start[pid].dy.toFixed(3)], ...(s.own[pid] && s.turn ? { again: 1 } : {}) }); }
-  if (s.phase === 'go') { v.did = s.go.shots.some(q => q.pid === pid) ? s.mv[pid].k : ''; if (!s.lock[pid]) v.auto = 1; }
-  if (s.phase === 'result') { const r = s.res.find(q => q.pid === pid), nm = l => l.map(q => nameOf(s, q)); Object.assign(v, r ? { k: r.k, blocks: r.n, who: nm(r.who), by: nm(r.by), ice: nm(r.ice), down: r.down, near: r.near, got: r.got } : { k: '', blocks: 0, who: [], by: [], ice: [], got: 0 }); v.lastThrow = isFinal(s); }
+  if (s.phase === 'build') Object.assign(v, { f: s.f[t], crown: s.crown[t], blk: s.blk[pid], mine: s.mine[pid], ...(s.blk[pid] ? {} : { wait: Object.values(s.blk).filter(Boolean).length }) });
+  if (s.phase === 'aim') { const m = s.mv[pid]; Object.assign(v, { f: s.f, ...(isFinal(s) ? { giant: 1, tug: (a => [+a.dx.toFixed(3), +a.dy.toFixed(3), a.n])(teamAim(s, t)), of1: side(s, t).length } : { ...(s.gone[t] ? {} : { crown: s.crown[t] }), mates: side(s, t).filter(p => p.pid !== pid && s.lock[p.pid]).map(p => [p.pid, +s.mv[p.pid].dx.toFixed(2), +s.mv[p.pid].dy.toFixed(2)]) }), two: s.two[pid] || 0, cold: !!s.cold[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: [m.k, +m.dx.toFixed(3), +m.dy.toFixed(3)] } : {}), ...(s.last[pid] && !s.cold[pid] ? { last: s.last[pid] } : {}), start: [s.start[pid].k, +s.start[pid].dx.toFixed(3), +s.start[pid].dy.toFixed(3)], ...(s.own[pid] && s.turn ? { again: 1 } : {}) }); }
+  if (s.phase === 'go') { if (isFinal(s)) v.giant = 1; v.did = isFinal(s) || s.go.shots.some(q => q.pid === pid) ? s.mv[pid].k : ''; if (!s.lock[pid]) v.auto = 1; }
+  if (s.phase === 'result') { const r = s.res.find(q => q.pid === pid), nm = l => l.map(q => nameOf(s, q)); Object.assign(v, r ? { k: r.k, blocks: r.n, who: nm(r.who), by: nm(r.by), ice: nm(r.ice), down: r.down, near: r.near, got: r.got, ...(r.crown ? { crown: 1 } : {}), ...(r.pal ? { pal: nameOf(s, r.pal) } : {}), ...(r.giant ? { giant: 1 } : {}), ...(s.go.bangs.some(b => b.crown !== undefined && b.side === t) ? { lost: 1 } : {}) } : { k: '', blocks: 0, who: [], by: [], ice: [], got: 0 }); v.lastThrow = isFinal(s); }
   if (s.phase === 'over') { const w = winners(s); v.won = w.includes(t); v.place = v.won ? 1 : 2; v.tied = w.length > 1; v.winLine = winText(s); v.stat = s.stat[pid]; }
   return v;
 }
 export function phoneHelp(v) {
   if (v.phase === 'site') return { wait: true, calm: true };
-  if (v.phase === 'build') return v.blk ? { now: 'Add blocks to your fort.' } : { wait: true, now: 'All your blocks are up.' };
-  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Thrown. Waiting for the others.' } : { now: 'Aim, then press Throw.' };
+  if (v.phase === 'build') return v.blk ? { now: 'Hide the crown and add blocks.' } : { wait: true, now: 'All your blocks are up.' };
+  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Thrown. Waiting for the others.' } : { now: v.giant ? 'Aim the giant snowball together.' : 'Aim, then press Throw.' };
   if (v.phase === 'go' || v.phase === 'result') return { wait: true, calm: true };
   return null;
 }
@@ -266,18 +311,21 @@ const E = { cv: null, ctx: null, raf: 0, v: null, A: new Map(), key: '', t0: 0, 
 // The story of the turn in one line: the best thing that happened.
 export function headline(v) {
   if (v.phase === 'site') return v.how;
-  if (v.phase === 'build') return 'Tap your phone to add blocks!';
-  if (v.phase === 'aim') return v.final ? 'Last throw! Everything counts double.' : v.n === 0 ? 'Aim on your phone!' : 'Take aim!';
-  if (v.phase === 'go') return 'Everybody throw!';
+  if (v.phase === 'build') return 'Hide your crown and add blocks!';
+  if (v.phase === 'aim') return v.final ? 'One giant snowball each. Aim it together!' : v.n === 0 ? 'Aim on your phone!' : 'Take aim!';
+  if (v.phase === 'go') return v.giant ? 'Here they come!' : 'Everybody throw!';
+  if (v.giants) { const t = v.giants[0].got >= v.giants[1].got ? 0 : 1, g = v.giants[t]; return g.got ? `${v.teams[t].name} knocked out ${g.n} blocks${g.who.length ? ` and got ${g.who.length} ${g.who.length > 1 ? 'people' : 'person'}` : ''}!` : 'Both giants missed!'; }
   const r = v.res || [], a = [...r].sort((p, q) => q.got - p.got)[0];
+  const c = r.find(q => q.crown); if (c) return `${c.name} found the crown!`;
   if (!a?.got) return 'Everybody missed!';
+  if (a.pal) return `Avalanche! ${a.name} and ${a.pal} hit the same spot!`;
   if (a.who.length > 2) return `${a.name} got ${a.who.length} people!`;
   if (a.n > 7) return `${a.name} knocked out ${a.n} blocks!`;
   if (a.who.length) return a.ice?.length || a.k !== 'ice' ? `${a.name} got ${nameList(a.who)}!` : `${a.name} froze ${nameList(a.who)}!`;
   return `${a.name} knocked out ${a.n} block${a.n === 1 ? '' : 's'}!`;
 }
-const teamHtml = (v, t) => `<div class="lqteam t${t}"><b>${esc(v.teams[t].name)}</b><span class="lqbar"><i style="width:${v.left[t]}%"></i><em>${v.left[t]}%</em></span><strong>${v.teams[t].score}<small> points</small></strong></div>`;
-const headHtml = v => `${teamHtml(v, 0)}<div class="lqmid"><p class="lqchip">${v.phase === 'site' || v.phase === 'build' ? (v.of > 1 ? `Match ${v.rd} of ${v.of}` : esc(v.name)) : `Throw ${v.turn} of ${v.turns}${v.final ? ' · <em>double points</em>' : ''}`}</p><h2 class="lqcall">${esc(headline(v))}</h2></div>${teamHtml(v, 1)}`;
+const teamHtml = (v, t) => `<div class="lqteam t${t}"><b>${v.crowns[t] < 0 ? '' : `<i class="lqcrown${v.crowns[t] ? '' : ' lost'}"></i>`}${esc(v.teams[t].name)}</b><span class="lqbar"><i style="width:${v.left[t]}%"></i><em>${v.left[t]}%</em></span><strong>${v.teams[t].score}<small> points</small></strong></div>`;
+const headHtml = v => `${teamHtml(v, 0)}<div class="lqmid"><p class="lqchip">${v.phase === 'site' || v.phase === 'build' ? (v.of > 1 ? `Match ${v.rd} of ${v.of}` : esc(v.name)) : `Throw ${v.turn} of ${v.turns}${v.final ? ' · <em>giant snowball</em>' : ''}`}</p><h2 class="lqcall">${esc(headline(v))}</h2></div>${teamHtml(v, 1)}`;
 const panelKey = v => `${v.seed}.${v.floor.length}`;
 export function renderTV(v, el) {
   if (v.phase === 'over') {
@@ -314,11 +362,11 @@ function stopHill() { if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; E.key =
 const blocksOf = f => [...f.cells.keys()].sort((a, b) => a - b).join();
 function sync(v) {
   v.f.forEach((str, t) => {
-    const f = dec(str), was = E.F[t], fresh = !was || was.n !== f.n || v.phase === 'site' || was.rd !== v.rd;
-    if (fresh) { E.F[t] = { ...f, rd: v.rd, bits: [], heap: {}, men: new Map(), dirty: true, pop: new Map() }; }
+    const f = dec(str), was = E.F[t], fresh = !was || was.n !== f.n || v.phase === 'site' || was.rd !== v.rd || was.giant !== !!v.giant;
+    if (fresh) { E.F[t] = { ...f, rd: v.rd, giant: !!v.giant, bits: [], heap: {}, men: new Map(), dirty: true, pop: new Map() }; }
     else {
       if (blocksOf(was) !== blocksOf(f)) { if (v.phase === 'build') for (const k of f.cells.keys()) if (!was.cells.has(k)) was.pop.set(k, performance.now()); was.cells = f.cells; was.dirty = true; }
-      was.full = f.full; was.crew = f.crew;
+      if (was.box.join() !== f.box.join()) { was.box = f.box; was.dirty = true; } was.full = f.full; was.crew = f.crew;
     }
     men(E.F[t], fresh, v.phase === 'aim');
   });
@@ -328,7 +376,8 @@ function men(f, now, run) { for (const m of f.crew) { let q = f.men.get(m.pid); 
 
 // A landing on the fort being drawn: the same sum the game did, and the blocks it took out fly or drop.
 function smash(f, b) {
-  const r = hit(f, b.k, b.c, b.h);
+  const slide = b.pal !== undefined, r = hit(f, b.k, b.c, b.h, slide ? 1 : 0); if (b.crown !== undefined) f.box = [];
+  if (slide) for (let i = 0; i < 12; i++) f.bits.push({ t: 'w', k: i % 3, c: b.c + (((i * 7) % 9) - 4) * 0.42, y: b.h + 3 + i * 0.4, vx: (i % 3) - 1, vy: -7, a: i, va: (i % 5) - 2, wait: i * 0.02, s: 0.55 });
   r.gone.forEach((q, i) => {
     const y = (q.r + 0.5) * CH, a = Math.atan2(y - b.h, q.c + 0.5 - b.c), p = q.b ? 5 + (i % 4) : 0;
     f.bits.push({ t: q.t, k: (q.c * 2 + q.r) % 3, c: q.c + 0.5, y, vx: Math.cos(a) * p * 0.7 - (q.b ? 3 : 0) + (((i * 7) % 5) - 2) * 0.25, vy: Math.sin(a) * p + (q.b ? 4 : 0), a: 0, va: (((i * 13) % 7) - 3) * (q.b ? 1.6 : 0.5), wait: q.b ? 0 : 0.05 + q.r * 0.015, s: q.b && i % 3 ? 0.62 : 1 });
@@ -351,7 +400,7 @@ const ART = {}; let BODY = null;
 export function loadArt() {
   if (BODY !== null || typeof Image === 'undefined') return; BODY = 0;
   const at = n => new URL(`../../art/lob/${n}?v=${REV}`, import.meta.url).href;
-  for (const n of ['day', 'dusk', 'blocks', 'balls', 'burst', 'body', 'tint']) { const im = new Image(); im.onload = () => { ART[n] = im; E.F.forEach(f => { f.dirty = true; }); if (PH.cv?.isConnected) { PH.bgKey = ''; drawPad(); } }; im.src = at(n + '.webp'); }
+  for (const n of ['day', 'dusk', 'blocks', 'crown', 'balls', 'burst', 'body', 'tint']) { const im = new Image(); im.onload = () => { ART[n] = im; E.F.forEach(f => { f.dirty = true; }); if (PH.cv?.isConnected) { PH.bgKey = ''; drawPad(); } }; im.src = at(n + '.webp'); }
   fetch(at('body.json')).then(r => r.json()).then(j => { BODY = j; }).catch(() => { BODY = null; });
 }
 // Every strip is redrawn once at the size it is shown, so a frame only copies pixels and never scales them.
@@ -409,6 +458,8 @@ function block(x, n, px, X, Y) {
   const im = ART.blocks; if (im) return void x.drawImage(fit('blocks', im, BLOCKS, px), n * px, 0, px, px, Math.round(X - px / 2), Math.round(Y - px / 2), px, px);
   const s = px / 1.5; x.fillStyle = n === 6 ? '#8a5a34' : n > 3 ? '#7fd6f7' : '#eef6ff'; x.fillRect(X - s / 2, Y - s * 0.4, s, s * 0.8);
 }
+// A chest (0 shut, 1 open) or the crown (2), standing at X with its foot at Y.
+const chestOn = (x, n, px, X, Y) => { if (ART.crown) x.drawImage(fit('crown', ART.crown, 3, px), n * px, 0, px, px, Math.round(X - px / 2), Math.round(Y - px * 0.79), px, px); };
 const shade = (h, k) => { const n = parseInt(h.slice(1), 16); return `rgb(${[16, 8, 0].map(q => Math.round(((n >> q) & 255) * k)).join()})`; };
 // Everything of a fort that stands still. px, py turn a place in the fort into a place in the picture; cu is one block.
 function paintFort(x, f, cu, px, py) {
@@ -425,6 +476,7 @@ function paintFort(x, f, cu, px, py) {
     x.fillStyle = '#7a4826'; x.fillRect(X - 0.06 * cu, Y - P, 0.13 * cu, P); x.fillStyle = color; x.strokeStyle = INK; x.lineWidth = Math.max(1, cu * 0.07);
     x.beginPath(); x.moveTo(X, Y - P); x.quadraticCurveTo(X + 0.8 * d, Y - P - 0.25 * cu, X + 1.6 * d, Y - P + 0.2 * cu); x.lineTo(X + 1.15 * d, Y - P + 0.55 * cu); x.lineTo(X + 1.6 * d, Y - P + cu); x.quadraticCurveTo(X + 0.8 * d, Y - P + 0.75 * cu, X, Y - P + 1.05 * cu); x.closePath(); x.fill(); x.stroke();
   }
+  const cs = Math.round(cu * 1.35); if (ART.crown) for (const i of f.box) { const q = chestAt(f, i); chestOn(x, 0, cs, px(q.c), py(q.r * CH)); }
   for (const q of [...f.cells.values()].sort((a, b) => a.r - b.r)) block(x, picOf(f, q), S, px(q.c + 0.5), py((q.r + 0.5) * CH));
 }
 const picOf = (f, q) => { const cap = !has(f, q.c, q.r + 1); return q.t === 'l' ? CELL.l : q.t === 'i' ? (cap ? CELL.icap : CELL.i) : cap ? CELL.wcap : CELL['w' + ((q.c * 2 + q.r) % 3)]; };
@@ -445,7 +497,7 @@ function still(v, w, h, U) {
   field(x, U, w, h, v.kind); E.bg = c; E.bgKey = key; return c;
 }
 const FLAKES = Array.from({ length: 40 }, (_, i) => [((i * 61) % 97) / 97, ((i * 37) % 89) / 89, 0.6 + ((i * 13) % 10) / 12, i]);
-const BALLN = { splat: 0, bounce: 1, ice: 2 };
+const BALLN = { splat: 0, bounce: 1, ice: 2, giant: 0 };
 function ballOn(x, k, X, Y, r, rot = 0) {
   const im = ART.balls, S = Math.max(4, Math.round((r * 2.3) / 0.92)); if (!im) { x.fillStyle = k === 'ice' ? '#7be3ff' : k === 'bounce' ? '#ff9b3d' : '#fff'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); return; }
   x.save(); x.translate(X, Y); x.rotate(rot); x.drawImage(fit('balls', im, 3, S), BALLN[k] * S, 0, S, S, -S / 2, -S / 2, S, S); x.restore();
@@ -469,10 +521,12 @@ function frame(t) {
 
   if (G) {
     while (E.b < G.bangs.length && G.bangs[E.b].t <= T0) {
-      const b = G.bangs[E.b++], hitIt = b.n || b.bonk.length; if (b.side !== undefined && E.F[b.side]) smash(E.F[b.side], b);
-      const word = b.bonk.length ? (b.k === 'ice' ? 'FROZEN!' : 'SPLAT!') : b.n > 7 ? 'CRASH!' : ''; E.fx.push({ k: b.k, x: b.x, y: b.y, hit: hitIt, word, t0: t, big: b.k === 'splat' ? 1.45 : 1 });
-      if (hitIt) E.shake = Math.min(1, E.shake + (b.n > 7 ? 0.8 : 0.35));
-      if (t - (E.thud || 0) > 70) { E.thud = t; snd(b.n > 9 ? 'noise-crash' : b.bonk.length && b.k === 'ice' ? 'ice-crack' : hitIt ? SMACK[E.b % SMACK.length] : 'pop'); }
+      const b = G.bangs[E.b++], hitIt = b.n || b.bonk.length; const f = E.F[b.side];
+      if (f) { const open = smash(f, b).open; for (const i of open) { const z = chestAt(f, i), win = i === b.crown; E.fx.push({ chest: 1, win, by: win ? v.floor.find(p => p.pid === G.shots[b.i].pid)?.name : '', x: worldX(f, z.c), y: worldY(f, z.r * CH), u: plan(f.n).u, t0: t, ms: win ? 2600 : 1100 }); } }
+      if (b.crown !== undefined) { snd('fanfare'); const c = E.cv.closest('.lqpanel')?.querySelector(`.lqteam.t${b.side} .lqcrown`); c?.classList.add('lost'); E.head = ''; }
+      const word = b.pal !== undefined ? 'AVALANCHE!' : b.k === 'giant' && hitIt ? (b.n > 7 ? 'BOOM!' : '') : b.bonk.length ? (b.k === 'ice' ? 'FROZEN!' : 'SPLAT!') : b.n > 7 ? 'CRASH!' : ''; E.fx.push({ k: b.k, x: b.x, y: b.y, hit: hitIt, word, t0: t, big: b.pal !== undefined || b.k === 'giant' ? 2.3 : b.k === 'splat' ? 1.45 : 1 });
+      if (hitIt) E.shake = Math.min(1, E.shake + (b.pal !== undefined || b.k === 'giant' ? 1 : b.n > 7 ? 0.8 : 0.35));
+      if (t - (E.thud || 0) > 70) { E.thud = t; snd(b.n > 9 || b.pal !== undefined || (b.k === 'giant' && hitIt) ? 'noise-crash' : b.bonk.length && b.k === 'ice' ? 'ice-crack' : hitIt ? SMACK[E.b % SMACK.length] : 'pop'); }
       bars();
     }
     if (T0 >= 0 && !E.done.has('away')) { E.done.add('away'); snd('noise-whip'); }
@@ -499,7 +553,7 @@ function frame(t) {
     const F = Math.round(cu * 3.05), np = Math.round(Math.max(h * 0.026, cu * 0.6));
     for (const m of f.crew) {
       const q = f.men.get(m.pid), a = faceFor(m.pid), i = v.floor.find(z => z.pid === m.pid), r = v.res?.find(z => z.pid === m.pid); if (!q || !i) continue;
-      const mine = G?.shots.filter(z => z.pid === m.pid) || [], since = G ? Math.min(...G.bangs.filter((z, j) => j < E.b && z.bonk.includes(m.pid)).map(z => T0 - z.t), 9) : 9;
+      const mine = G?.shots.filter(z => z.pid === m.pid || (z.k === 'giant' && z.side === f.side)) || [], since = G ? Math.min(...G.bangs.filter((z, j) => j < E.b && z.bonk.includes(m.pid)).map(z => T0 - z.t), 9) : 9;
       const iced = i.cold || (G && G.bangs.some((z, j) => j < E.b && z.k === 'ice' && z.bonk.includes(m.pid)));
       let pose = 'idle'; if (q.fell > 0 || since < 0.9 || iced) pose = 'hit'; else if (mine.length) pose = T0 < 0 ? (T0 > -0.75 ? 'wind' : 'idle') : mine.some(z => T0 >= z.at && T0 < z.at + 0.35) ? 'throw' : 'idle'; else if (r?.got) pose = 'cheer';
       const by = iced ? 0 : pose === 'cheer' ? Math.abs(Math.sin(ts * 7 + a.bob)) * 0.22 : pose === 'idle' ? Math.abs(Math.sin(ts * 2.2 + a.bob)) * 0.05 : 0, X0 = X(q.c), Y0 = Y(q.y + by + 0.04), Sh = sheet(COLORS[f.side], F); let hx = X0, hy = Y0 - cu * 1.5;
@@ -512,22 +566,32 @@ function frame(t) {
   });
   const spots = []; for (const [s, X, Y, np] of tags) { let y = Y; while (spots.some(q => Math.abs(q[0] - X) < np * 2.6 && Math.abs(q[1] - y) < np * 0.95)) y += np * 0.95; spots.push([X, y]); put(x, tag(s, np), X, y); }
 
+  // Each team's giant snowball sits on top of its fort until it goes.
+  if (v.giant && (v.phase === 'aim' || (G && T0 < 0))) for (const f of E.F) { const [gx, gy] = giantHand(f), k = v.phase === 'aim' ? 0.25 + 0.75 * ease(clamp(el / 1.4)) : 1, sway = Math.sin(ts * 2 + f.side * 2) * (G ? 0.12 : 0.05); ballOn(x, 'giant', (gx + sway * 6) * U, h - (gy - GIANT.ball * (1 - k)) * U, GIANT.ball * 1.15 * k * U, sway); }
   // The throws in the air, each trailing its team's colour.
   if (G && T0 >= 0) for (const q of G.shots) {
     const at = T0 - q.at; if (at < 0 || T0 > q.end) continue;
-    const [bx, by] = along(q.pts, at), X = bx * U, Y = h - by * U, br = THROWS[q.k].ball * U;
+    const [bx, by] = along(q.pts, at), X = bx * U, Y = h - by * U, br = (q.k === 'giant' ? GIANT : THROWS[q.k]).ball * U;
     x.strokeStyle = COLORS[q.side]; x.lineCap = 'round'; for (let i = 5; i > 0; i--) { const A = along(q.pts, Math.max(0, at - i * 0.045)), B = along(q.pts, Math.max(0, at - (i - 1) * 0.045)); x.globalAlpha = 0.95 - i * 0.14; x.lineWidth = br * (1.5 - i * 0.2); x.beginPath(); x.moveTo(A[0] * U, h - A[1] * U); x.lineTo(B[0] * U, h - B[1] * U); x.stroke(); } x.globalAlpha = 1;
     if (Y < -br) { x.fillStyle = COLORS[q.side]; x.strokeStyle = INK; x.lineWidth = U * 0.25; x.beginPath(); x.moveTo(X, U * 0.6); x.lineTo(X - U * 1.3, U * 2.8); x.lineTo(X + U * 1.3, U * 2.8); x.closePath(); x.stroke(); x.fill(); }   // too high to see: a pointer along the top
     else ballOn(x, q.k, X, Y, br * 1.2, ts * 5 * Math.sign(q.dx || 1));
   }
   // Puffs of snow and the words over them.
-  E.fx = E.fx.filter(e => t - e.t0 < 760);
+  E.fx = E.fx.filter(e => t - e.t0 < (e.ms || 760));
   for (const e of E.fx) {
-    const q = (t - e.t0) / 760, X = e.x * U, Y = h - e.y * U, S = U * (e.hit ? 9.5 : 6) * e.big * (0.45 + 0.75 * ease(q));
+    if (e.chest) continue; const q = (t - e.t0) / 760, X = e.x * U, Y = h - e.y * U, S = U * (e.hit ? 9.5 : 6) * e.big * (0.45 + 0.75 * ease(q));
     if (ART.burst) { x.globalAlpha = 0.9 * (1 - q ** 2); x.drawImage(ART.burst, X - S / 2, Y - S * 0.62, S, S); }
     x.fillStyle = e.k === 'ice' ? '#7be3ff' : '#fff'; x.globalAlpha = 1 - q; for (let i = 0; i < (lite ? 4 : 8); i++) { const an = 0.3 + i * 0.36, d = U * (2.4 + (i % 3) * 1.6) * e.big * ease(q) * 1.5; x.fillRect(X + Math.cos(an) * d, Y - Math.sin(an) * d + q * q * U * 5, U * 0.5, U * 0.5); } x.globalAlpha = 1;
     if (e.word) put(x, tag(e.word, Math.round(h * 0.05), e.word === 'FROZEN!' ? '#7be3ff' : '#ffe14d'), X, Y - U * (4 + 3 * q), 0.6 + 0.4 * ease(clamp(q * 4)), 1 - q ** 3);
   }
+  // Chests that open: empty ones just say so; the crown comes up out of its chest for everybody to see.
+  for (const e of E.fx) {
+    if (!e.chest) continue; const q = (t - e.t0) / e.ms, X = e.x * U, Y = h - e.y * U, S = Math.round(e.u * U * 1.35); x.globalAlpha = clamp((1 - q) * 4); chestOn(x, 1, S, X, Y); x.globalAlpha = 1;
+    if (!e.win) { put(x, tag('Empty!', Math.round(h * 0.032)), X, Y - S * (0.9 + 0.4 * q), 0.7 + 0.3 * ease(clamp(q * 5)), clamp((1 - q) * 4)); continue; }
+    const k = ease(clamp(q * 3)), C = Math.round(h * 0.15), cy = Y - S * 0.4 - k * h * 0.12, cx = Math.max(w * 0.12, Math.min(w * 0.88, X)); x.globalAlpha = clamp((1 - q) * 5); if (ART.crown) { const z = C * (0.35 + 0.65 * k); x.drawImage(fit('crown', ART.crown, 3, C), 2 * C, 0, C, C, cx - z / 2, cy - z / 2, z, z); } x.globalAlpha = 1;
+    put(x, tag('CROWN FOUND!', Math.round(h * 0.06), '#ffe14d'), cx, cy - C * 0.72, 0.5 + 0.5 * k, clamp((1 - q) * 5)); if (e.by) put(x, tag(e.by, Math.round(h * 0.042)), cx, cy + C * 0.62, k, clamp((1 - q) * 5));
+  }
+  if (v.safe) E.F.forEach((f, t) => { if (v.safe[t] < 0 || !f.box.includes(v.safe[t])) return; const q = chestAt(f, v.safe[t]), S = Math.round(plan(f.n).u * U * 1.9), X = worldX(f, q.c) * U, Y = h - worldY(f, q.r * CH + 0.9) * U, k = ease(clamp((el - 0.5) / 0.4)); if (k <= 0) return; const z = S * k; if (ART.crown) x.drawImage(fit('crown', ART.crown, 3, S), 2 * S, 0, S, S, X - z / 2, Y - z * 0.8, z, z); put(x, tag('Safe!', Math.round(h * 0.036), '#7bf08a'), X, Y - S * 0.85, k); });
   if (!lite) { x.fillStyle = '#ffffff'; x.globalAlpha = 0.75; for (const [fx, fy, z, i] of FLAKES) { const X = (fx + Math.sin(ts * 0.5 + i) * 0.012 + 1) % 1, Y = (fy + ts * 0.045 * z) % 1, s = U * 0.32 * z; x.fillRect(X * w, Y * h, s, s); } x.globalAlpha = 1; }
 
   const said = [], bg = Math.round(h * 0.056);
@@ -550,11 +614,11 @@ const PH = { key: '', v: null, cv: null, aim: null, k: 'splat', send: null, face
 export function renderPhone(v, el, send) {
   PH.send = send; PH.v = v;
   if (v.phase === 'spectate') { el.innerHTML = '<h2>⛄ Watch the forts</h2><p class="say">You are watching this game.</p>'; return; }
-  let h = `<p class="kidscore lqscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Lob Squad' : `<i class="lqdot t${v.side}"></i>${esc(v.team)}${v.phase === 'site' ? '' : v.phase === 'build' ? ' · build' : ` · throw ${v.turn} of ${v.turns}`}${v.final ? ' · double points' : ''}`}</small></p>`;
+  let h = `<p class="kidscore lqscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Lob Squad' : `<i class="lqdot t${v.side}"></i>${esc(v.team)}${v.phase === 'site' ? '' : v.phase === 'build' ? ' · build' : v.final ? ' · giant snowball' : ` · throw ${v.turn} of ${v.turns}`}`}</small></p>`;
   if (v.phase === 'site') h += `<div class="huntbig ready">${v.icon}<b>You're on ${esc(v.team)}</b></div><p class="say center">${v.mates.length ? `With ${esc(nameList(v.mates))}.` : 'All by yourself, so you throw two.'}</p><p class="say center">${esc(v.how)}</p>`;
   else if (v.phase === 'build') h += `<div class="lqpad lqbuild" id="lqpad" data-grow data-key="${esc('b' + v.key)}"></div><p class="say center lqsay" id="lqsay"></p><div class="row lqrow" id="lqrow"></div>`;
   else if (v.phase === 'aim') h += `<div class="lqpad" id="lqpad" data-grow data-key="${esc(v.key)}"></div><p class="say center lqsay" id="lqsay"></p><div class="lqkinds" id="lqkinds" role="group" aria-label="Pick a snowball"></div><div class="row lqrow" id="lqrow"></div>`;
-  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did ? 'Snowballs away!' : 'Heads down!'}</b></div><p class="say center">${v.did ? (v.auto ? 'Time was up, so yours went as it was aimed.' : 'Watch the TV.') : 'You throw from the next turn.'}</p>`;
+  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did ? (v.giant ? 'Here it goes!' : 'Snowballs away!') : 'Heads down!'}</b></div><p class="say center">${v.did ? (v.giant ? 'Watch the TV.' : v.auto ? 'Time was up, so yours went as it was aimed.' : 'Watch the TV.') : 'You throw from the next turn.'}</p>`;
   else if (v.phase === 'result') h += resultCard(v);
   else if (v.phase === 'over') h += `<h2 class="${v.won ? 'win' : ''}">${v.won ? (v.tied ? '🏆 Tied!' : '🏆 Your team won!') : '⛄ Good throwing!'}</h2>${v.won && !v.tied ? '' : `<p class="say">${esc(v.winLine)}</p>`}<p class="say center">You knocked out ${v.stat?.blocks || 0} block${v.stat?.blocks === 1 ? '' : 's'} and got ${v.stat?.people || 0} ${v.stat?.people === 1 ? 'person' : 'people'}.</p>`;
   el.innerHTML = h;
@@ -571,9 +635,11 @@ export function patchPhone(v, panel, send) {
   PH.send = send; PH.v = v; if (v.mv) { PH.k = v.mv[0]; PH.aim = [v.mv[1], v.mv[2]]; } controls(panel); drawPad(); return true;
 }
 function resultCard(v) {
-  const n = v.blocks, w = v.who.length, ice = v.ice, by = v.by, took = ice.length ? `${nameList(ice)} froze you${v.lastThrow ? '!' : ': no dotted line next throw.'}` : v.down ? 'Your floor went, so you dropped. Keep throwing!' : by.length ? `${by.length > 3 ? `${by.length} players` : nameList(by)} got you.` : '';
-  if (v.got) return payCard(v.key, `You ${n ? `knocked out ${n} block${n === 1 ? '' : 's'}` : ''}${n && w ? ' and ' : ''}${w ? `got ${w > 2 ? `${w} people` : nameList(v.who)}` : ''}!`, v.got, true, took);
-  return payCard(v.key, !v.k ? 'No throw this turn' : v.near ? 'So close!' : 'Missed!', 0, false, took || 'Nobody got you, either.');
+  if (v.k === 'giant') { const w = v.who.length; return payCard(v.key, v.got ? `Your giant snowball knocked out ${v.blocks} block${v.blocks === 1 ? '' : 's'}${w ? ` and got ${w > 2 ? `${w} people` : nameList(v.who)}` : ''}!` : 'Your giant snowball missed!', v.got, !!v.got, v.got ? 'Your share of the points.' : v.giant ? 'Theirs got you, though.' : 'It was still very big.'); }
+  const n = v.blocks, w = v.who.length, ice = v.ice, by = v.by, took = ice.length ? `${nameList(ice)} froze you${v.lastThrow ? '!' : ': no dotted line next throw.'}` : v.down ? 'Your floor went, so you dropped. Keep throwing!' : by.length ? `${by.length > 3 ? `${by.length} players` : nameList(by)} got you.` : '', more = [v.pal ? `Avalanche with ${v.pal}!` : '', v.lost ? 'They found your crown.' : '', took].filter(Boolean).slice(0, 2).join(' ');
+  if (v.crown) return payCard(v.key, 'You found their crown!', v.got, true, more);
+  if (v.got) return payCard(v.key, `You ${n ? `knocked out ${n} block${n === 1 ? '' : 's'}` : ''}${n && w ? ' and ' : ''}${w ? `got ${w > 2 ? `${w} people` : nameList(v.who)}` : ''}!`, v.got, true, more);
+  return payCard(v.key, !v.k ? 'No throw this turn' : v.near ? 'So close!' : 'Missed!', 0, false, more || 'Nobody got you, either.');
 }
 const move = lock => { const [x, y] = PH.aim; PH.send({ type: 'move', n: PH.v.n, k: PH.k, x: +x.toFixed(3), y: +y.toFixed(3), ...(lock ? { lock: 1 } : {}) }); };
 function controls(el) {
@@ -582,18 +648,25 @@ function controls(el) {
   const words = (stat, on, t) => { const html = `<b class="lqstat${on ? ' in' : ''}">${stat}</b><span>${t}</span>`; if (say.dataset.h !== html) { say.dataset.h = html; say.innerHTML = html; } };
   if (v.phase === 'build') {
     set(row, v.blk ? '<button class="btn ghost" data-lq="fill">Place them for me</button>' : '<button class="btn ghost" data-lq="back">Take one back</button>', b => PH.send({ type: b.dataset.lq, n: v.n }));
-    return words(v.blk ? `${v.blk} block${v.blk === 1 ? '' : 's'} left` : '✓ All your blocks are up', !v.blk, v.blk ? 'Tap a dashed square to add a block.' : v.wait ? 'Waiting for the others.' : 'Get ready to throw!');
+    return words(v.blk ? `${v.blk} block${v.blk === 1 ? '' : 's'} left` : '✓ All your blocks are up', !v.blk, v.blk ? 'Tap a chest to hide your crown. Tap a dashed square to add a block.' : 'Tap a chest if you want to move the crown.');
+  }
+  if (v.giant) {
+    set(row, v.lock ? '<button class="btn ghost" data-lq="undo">Aim again</button>' : '<button class="btn" data-lq="lock" data-autolock>Ready!</button>', b => { if (b.dataset.lq === 'undo') PH.send({ type: 'undo', n: PH.v.n }); else move(true); });
+    return words(v.lock ? '✓ Ready' : 'One giant snowball', v.lock, v.of1 < 2 ? 'Drag to aim it, then press Ready.' : v.tug[2] > 1 ? 'The big arrow is where your team is aiming it.' : 'Your whole team aims this one. Drag to pull it your way.');
   }
   set(kinds, KINDS.map(k => `<button class="btn ghost lqkind${PH.k === k ? ' on' : ''}" data-lqk="${k}" aria-pressed="${PH.k === k}" ${v.lock && PH.k !== k ? 'disabled' : ''}><i class="lqball b${BALLN[k]}"></i>${THROWS[k].name}</button>`).join(''), b => { if (PH.v.lock) return; PH.k = b.dataset.lqk; PH.touched = true; controls(el); drawPad(); move(); });
   set(row, v.lock ? '<button class="btn ghost" data-lq="undo">Take it back</button>' : `<button class="btn" data-lq="lock" data-autolock>Throw${v.two ? (v.two > 1 ? ' three' : ' two') : ''}!</button>`, b => { if (b.dataset.lq === 'undo') PH.send({ type: 'undo', n: PH.v.n }); else move(true); });
   words(v.lock ? '✓ Thrown' : 'Not thrown yet', v.lock, v.lock ? 'Waiting for the others.' : v.cold ? 'Brrr! No dotted line this time.' : PH.touched ? THROWS[PH.k].how : !v.again ? 'Drag or tap to aim, then press Throw.' : v.two ? 'Your team is one short, so you throw two.' : 'You moved, so aim again. Hit it low!');
 }
+const phHand = v => { const f = dec(v.f[v.side]); return v.giant ? giantHand(f) : handOf(f, v.me); };
 const full = cv => Math.min(150, cv.clientWidth * 0.4);   // this long a drag is full power
 // Where things are on the build pad: your fort as big as it fits, with room for two more columns and rows.
 function buildBox(v, W0, H0) { const f = dec(v.f), p = plan(f.n), rows = Math.max(...p.towers.map(t => t.h)) + 3, cu = Math.min((W0 - 16) / (p.w + 2.6), (H0 - 26) / (rows * CH)), x0 = (W0 - (p.w + 2) * cu) / 2; return { f, p, cu, X: c => (f.side ? W0 - x0 - c * cu : x0 + c * cu), Y: y => H0 - 18 - y * cu }; }
 function tapBuild(e, cv) {
   const v = PH.v, b = cv.getBoundingClientRect(), B = buildBox(v, b.width, b.height), all = [...(v.blk ? slots(B.f) : []), ...v.mine]; let best = null, low = Math.max(30, B.cu * 0.95);
   for (const [c, r] of all) { const d = Math.hypot(B.X(c + 0.5) - (e.clientX - b.left), B.Y((r + 0.5) * CH) - (e.clientY - b.top)); if (d < low) { low = d; best = [c, r]; } }
+  let room = -1; for (const i of B.f.box) { const q = chestAt(B.f, i), m = plan(B.f.n).rooms[i]; for (const [c, y] of [[q.c, q.r * CH + 0.5], [m.c + 1.5, m.r * CH + 1.1]]) { const d = Math.hypot(B.X(c) - (e.clientX - b.left), B.Y(y) - (e.clientY - b.top)); if (d < low) { low = d; room = i; } } }
+  if (room >= 0) return PH.send({ type: 'crown', n: v.n, i: room });
   if (best) PH.send({ type: 'block', n: v.n, c: best[0], r: best[1] });
 }
 function bind(cv) {
@@ -607,7 +680,7 @@ function bind(cv) {
     if (v.phase === 'build') { if (e.type === 'pointerup') tapBuild(e, cv); return; }
     if (!d.moved && e.type === 'pointerup') {   // a tap: throw toward that spot, harder the further it is from you
       if (v.lock || v.phase !== 'aim') return;
-      const b = cv.getBoundingClientRect(), U = b.width / W, [hx, hy] = handOf(dec(v.f[v.side]), v.me); let x = (e.clientX - b.left - hx * U) / full(cv), y = (b.bottom - hy * U - e.clientY) / full(cv); const m = Math.hypot(x, y); if (m < MIN_POWER) return; if (m > 1) { x /= m; y /= m; }
+      const b = cv.getBoundingClientRect(), U = b.width / W, [hx, hy] = phHand(v); let x = (e.clientX - b.left - hx * U) / full(cv), y = (b.bottom - hy * U - e.clientY) / full(cv); const m = Math.hypot(x, y); if (m < MIN_POWER) return; if (m > 1) { x /= m; y /= m; }
       PH.touched = true; PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#lqpad').parentElement);
     }
     if (d.moved && PH.aim && PH.v.phase === 'aim' && !PH.v.lock) move(); };
@@ -627,15 +700,17 @@ function head(x, v, m, X, Y, rr, sd) {
 }
 // Sky, snow, forts and faces: painted once, and again only when something on them changes.
 function padBack(v, W0, H0, dpr) {
-  const key = `${v.phase}.${v.kind}.${v.f}.${W0}x${H0}.${ART.blocks ? 1 : 0}`; if (PH.bgKey === key) return PH.bg;
+  const key = `${v.phase}.${v.kind}.${v.f}.${v.crown}.${W0}x${H0}.${ART.blocks ? 1 : 0}${ART.crown ? 1 : 0}`; if (PH.bgKey === key) return PH.bg;
   const c = PH.bg || document.createElement('canvas'); c.width = Math.round(W0 * dpr); c.height = Math.round(H0 * dpr); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.imageSmoothingQuality = 'high';
   const g = x.createLinearGradient(0, 0, 0, H0); (v.kind === 'day' ? ['#3f9fe8', '#cdeaff'] : ['#1d2360', '#a5669a']).forEach((q, i) => g.addColorStop(i, q)); x.fillStyle = g; x.fillRect(0, 0, W0, H0);
   if (v.phase === 'build') {
     const B = buildBox(v, W0, H0); x.fillStyle = SNOW[v.kind][1]; x.fillRect(0, B.Y(0), W0, H0); paintFort(x, B.f, B.cu, B.X, B.Y);
     for (const m of B.f.crew) head(x, v, m, B.X(m.c), B.Y(m.r * CH + 0.95), Math.min(17, B.cu * 0.72), B.f.side);
+    if (B.f.box.includes(v.crown)) { const q = chestAt(B.f, v.crown), S = Math.round(B.cu * 1.5); chestOn(x, 2, S, B.X(q.c), B.Y(q.r * CH + 0.85)); }
   } else {
     const U = W0 / W; field(x, U, W0, H0, v.kind);
-    for (const f of v.f.map(dec)) { paintFort(x, f, plan(f.n).u * U, q => worldX(f, q) * U, q => H0 - worldY(f, q) * U); for (const m of f.crew) head(x, v, m, worldX(f, m.c) * U, H0 - worldY(f, m.r * CH + 1) * U, 8.5, f.side); }
+    for (const f of v.f.map(dec)) { paintFort(x, f, plan(f.n).u * U, q => worldX(f, q) * U, q => H0 - worldY(f, q) * U); for (const m of f.crew) head(x, v, m, worldX(f, m.c) * U, H0 - worldY(f, m.r * CH + 1) * U, 8.5, f.side);
+      for (const i of f.box) { const q = chestAt(f, i), X = worldX(f, q.c) * U, Y = H0 - worldY(f, q.r * CH + 1.6) * U; if (f.side !== v.side) write(x, '?', X, Y, 12, '#ffe14d'); else if (i === v.crown) chestOn(x, 2, 15, X, Y + 5); } }
   }
   PH.bg = c; PH.bgKey = key; return c;
 }
@@ -661,9 +736,16 @@ function drawPad() {
     for (const [c, r] of v.mine) sq(c, r, '', '#ffe14d');
     const m = B.f.crew.find(q => q.pid === v.me); if (m) write(x, 'YOU', B.X(m.c), B.Y(m.r * CH + 0.95) + Math.min(17, B.cu * 0.72) + 5, 13, '#ffe14d'); return;
   }
-  const U = W0 / W, [hx, hy] = handOf(dec(v.f[v.side]), v.me), X = hx * U, Y = H0 - hy * U, PY = q => H0 - q * U;
+  const U = W0 / W, [hx, hy] = phHand(v), X = hx * U, Y = H0 - hy * U, PY = q => H0 - q * U;
   if (v.last && !v.lock) { const lx = Math.max(18, Math.min(W0 - 18, (v.last[0] / 10) * U)), ly = Math.min(H0 - 10, PY(v.last[1] / 10)); for (const [lw, c] of [[7, INK], [3.5, '#ffb27a']]) { x.strokeStyle = c; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx - 5, ly - 5); x.lineTo(lx + 5, ly + 5); x.moveTo(lx + 5, ly - 5); x.lineTo(lx - 5, ly + 5); x.stroke(); } write(x, 'last', lx, ly - 15, 12, '#ffb27a'); }
-  if (PH.aim) {
+  // Teammates who have already thrown: the first half of theirs, so two of you can go for the same spot.
+  if (v.mates?.length) { const F = dec(v.f[v.side]); x.fillStyle = COLORS[v.side]; for (const [pid, mx, my] of v.mates) for (const [px, py] of preview(handOf(F, pid), mx, my)) { x.beginPath(); x.arc(px * U, PY(py), 1.9, 0, 7); x.fill(); } }
+  if (v.giant) {   // the ball, the team's big arrow and where that one goes; your own pull is the thin line
+    const [tx, ty] = v.tug[2] > 1 || v.lock || !PH.touched ? v.tug : PH.aim, R = GIANT.ball * U * 1.1; for (const [px, py] of preview([hx, hy], tx, ty)) { x.beginPath(); x.arc(px * U, PY(py), 4, 0, 7); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(px * U, PY(py), 2.7, 0, 7); x.fillStyle = '#ffe14d'; x.fill(); }
+    ballOn(x, 'giant', X, Y, R); const L = 28 + Math.hypot(tx, ty) * 52, an = Math.atan2(-ty, tx);
+    if (v.tug[2] > 1 && PH.touched) { const [dx, dy] = PH.aim, l = 28 + Math.hypot(dx, dy) * 52, a = Math.atan2(-dy, dx); x.lineCap = 'round'; for (const [lw, c] of [[5, INK], [2.5, '#fff']]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); x.stroke(); } write(x, 'you', X + Math.cos(a) * (l + 12), Y + Math.sin(a) * (l + 12), 12, '#fff'); }
+    padArrow(x, X, Y, L, an, '#ff5f57'); if (!PH.touched && !v.lock) { showHow(x, X, Y, Math.cos(an) * L, Math.sin(an) * L); padLoop(); }
+  } else if (PH.aim) {
     const [dx, dy] = PH.aim, L = 24 + Math.hypot(dx, dy) * 46, an = Math.atan2(-dy, dx);
     if (!v.cold) for (const [px, py] of preview([hx, hy], dx, dy)) { x.beginPath(); x.arc(px * U, PY(py), 3.4, 0, 7); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(px * U, PY(py), 2.2, 0, 7); x.fillStyle = '#ffe14d'; x.fill(); }
     padArrow(x, X, Y, L, an, v.cold ? '#9be8ff' : '#ff5f57'); ballOn(x, PH.k, X, Y, 6.5); write(x, 'YOU', X, Y + 26, 12, '#ffe14d'); write(x, `Power ${Math.round(Math.hypot(dx, dy) * 100)}%`, W0 / 2, 14, 14, '#ffe14d');

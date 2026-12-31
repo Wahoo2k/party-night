@@ -279,10 +279,10 @@ export const SAMPLES = {
     { phase: 'result', stay: 1, text: 'If you end up with a zombie, you become one and hunt. Survivors score every hour, and zombies score for every bite.' },
   ],
   lob: [
-    { phase: 'build', stay: 2, text: 'Two teams, two snow forts, and everybody has a room inside. First, everyone adds blocks to their own fort.' },
+    { phase: 'build', stay: 2, text: 'Two teams, two snow forts, and everybody has a room inside. First, hide your crown in one of the chests and add blocks to your fort.' },
     { phase: 'aim', text: 'Then drag on your phone to aim, and pick one of three snowballs. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'All the snowballs fly at once. Knock out the bottom and the top comes down.' },
-    { phase: 'result', stay: 1, text: 'You score for every block that comes loose, and for everyone you hit or drop. Nobody is ever out.' },
+    { phase: 'result', stay: 1, text: 'You score for every block that comes loose, and for everyone you hit or drop. Find their crown for a lot more. Nobody is ever out.' },
   ],
   bumpoff: [
     { phase: 'aim', text: 'Everyone is on one float. Tap where you want to charge on your phone, or brace. Nobody else can see it.' },
