@@ -1,0 +1,34 @@
+/* Stunt Show (js/games/stunt.js): a theater stage with cannons in the wings. The stage is one canvas drawn by the game; words sit over it. */
+body[data-game=stunt]:not(.phone),.pvbox[data-game=stunt],.ring[data-game=stunt]{--panel:#2a1238;--line:#ffc23d;--moon:#ffd24a;--dim:#f2dcec;--pat:linear-gradient(#8f1029,#1d1650)}
+.pvstage[data-game=stunt],body.phone[data-g=stunt]{--panel:#2a1238;--line:#ffc23d;--moon:#ffd24a;--dim:#f2dcec}
+.tcard.tg-stunt h2,.ceremony[data-game=stunt] h2,.standings[data-game=stunt] h2{color:#ffd24a}
+body[data-game=stunt] #backdrop{display:none}
+/* The stage takes the screen, the points run down the right side. It stays put from act to act. */
+body.onstage .stage.ssstage.railed,.stage.ssstage{grid-template-columns:minmax(0,1fr) 210px;gap:14px;--stage-w:1500;width:100%;max-width:none}
+.stage.ssstage.enter .panel{animation:none}
+body.onstage .stage.ssstage.railed>.scores{display:grid;align-content:start;gap:7px}
+body.onstage .stage.ssstage.railed>.scores .srow{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:none;min-width:0;padding:6px 14px 6px 8px;font-size:20px}
+body.onstage .stage.ssstage.railed>.scores .srow>span:first-child{flex-direction:row;gap:8px;min-width:0}
+body.onstage .stage.ssstage.railed>.scores .srow .pface{width:42px;height:42px;flex:none}
+.ssstage .sspanel{position:relative;width:100%;height:714px;padding:0;overflow:hidden;border-radius:26px;background:#17123c}
+.sshall{position:absolute;inset:0}
+.sscanvas{position:absolute;inset:0;display:block}
+body.onstage .stage.ssstage .sspanel .sshead,.sshead{position:absolute;left:0;right:0;top:12px;display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:none}
+.sshead .sschip{margin:0;padding:4px 18px;border-radius:99px;background:#1a1030;color:#fff;font:800 24px/1.3 Outfit,sans-serif;white-space:nowrap}
+.sshead .sschip em{font-style:normal;color:#ffd24a}
+.sshead .sscall{margin:0;max-width:62%;font:900 34px/1.1 Outfit,sans-serif;text-align:center;color:#fff;text-wrap:balance;text-shadow:0 0 4px #1a1030,0 2px 0 #1a1030,0 -2px 0 #1a1030,2px 0 0 #1a1030,-2px 0 0 #1a1030,0 4px 6px #1a1030}
+.ssfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+/* phone */
+.ssscore small{display:block;font-size:15px;opacity:.9;color:#ffd24a}
+.sspad{position:relative;width:100%;height:230px;margin:4px auto 6px;border-radius:18px;overflow:hidden;background:#17123c;touch-action:none}
+.ssphcanvas{display:block;width:100%;height:100%;touch-action:none}
+.sssay{min-height:3.4em;margin:4px 0;display:grid;justify-items:center;align-content:center;gap:4px}
+.ssstat{padding:2px 14px;border-radius:99px;background:#ffd24a;color:#1a1030;font-weight:900}
+.ssstat.in{background:#7bf08a}
+.sscards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.sscards[hidden]{display:none}
+.sscards .sscard{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;width:100%;min-height:84px;margin:0;padding:6px 2px;font-size:14px;line-height:1.1}
+.sscards .sscard canvas{width:52px;height:52px}
+.sscards .sscard.on{background:#ffd24a;color:#1a1030;border-color:#ffd24a}
+.ssrow .btn{min-height:56px}
+@media (max-height:700px){.ssscore{white-space:nowrap}.ssscore small{display:inline;margin-left:10px;font-size:13px}.sspad{margin:2px auto}.sssay{min-height:0;margin:2px 0;font-size:15px;line-height:1.25;gap:2px}.ssstat{padding:1px 14px;font-size:15px}.sscards{margin-bottom:2px}.sscards .sscard{min-height:58px;padding:3px 2px;font-size:13px;gap:0}.sscards .sscard canvas{width:30px;height:30px}.ssrow .btn{min-height:48px}}

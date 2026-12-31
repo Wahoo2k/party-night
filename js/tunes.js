@@ -62,6 +62,7 @@ export const TUNES = {
   thinice: L([T('trapdoor'), B('kids-3')], T('clash-2')),
   medals: L([B('teams'), B('teams-2'), B('show-3')], '', 1.7),   // picks its own, one per event (`music` in js/games/medals.js)
   bumpoff: L([T('shake'), T('quick-2')], N('bumpoff-final')),
+  stunt: L([T('bingo'), T('charades')], T('tower')),
   lob: L([T('ladder'), T('bowl-2')], N('lob-final')),
   groan: L([N('groan'), T('bomb'), T('haunted')], T('potato')),
   bridge: L([T('gofish'), B('paper-3')], T('ducks')),
@@ -95,7 +96,7 @@ const LAST = {
   monster: s => s.r === s.rounds - 1, debate: s => s.i === s.pairs.length - 1, knockout: s => !!s.duel, fairpoint: s => /^final/.test(s.phase), alibi: s => !!s.final,
   deepcut: at, lineup: s => /^final/.test(s.phase), letters: s => s.round === s.letters.length - 1, gold: s => /stake|drop/.test(s.phase),
   rebus: s => s.r === s.rounds?.length - 1, control: s => s.sh === s.shifts - 1, split: s => s.r === 1, estimate: s => s.q === s.qs.length - 1, wordhunt: s => s.r === s.rounds - 1,
-  thinice: s => s.n >= s.max, bumpoff: s => s.rd === s.rounds - 1, lob: s => s.rd === s.rounds - 1, groan: s => s.rd === s.rounds - 1, bridge: s => s.r === s.rounds - 1,
+  thinice: s => s.n >= s.max, bumpoff: s => s.rd === s.rounds - 1, lob: s => s.rd === s.rounds - 1, stunt: s => s.rd === s.rounds - 1, groan: s => s.rd === s.rounds - 1, bridge: s => s.r === s.rounds - 1,
   getaway: s => s.phase === 'escape' || Math.max(...Object.values(s.pos)) >= LAST_SPOT - 6, ducks: s => Object.values(s.scores || {}).some(x => x >= 90),
   crew: s => s.i === s.words.length - 1, whosaid: s => /^lie/.test(s.phase),
   fib: s => s.n >= s.max, rps: s => s.n >= s.max, haunted: s => s.q === s.qs.length - 1,

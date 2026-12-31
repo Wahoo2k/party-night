@@ -8690,3 +8690,17 @@ Per game:
 - Found by `lob-e2e`, which now plays the giant throw too: real phones' aims for the giant snowball were refused, though bots' were not. Fixed.
 - Checked: unit tests, `lob-e2e`, TV pictures with 8 and 12, phone pictures at 390x780 and 375x667, every phone step at 375x667 with 10 (nothing scrolls).
   Computer slowed 6x, Smooth mode: 43 to 53 fps. Not checked: a real TV or phone, sounds by ear. The new host lines are not recorded (silent).
+
+## 31 Dec: Stunt Show, a new game (admin TVs only)
+- Tom said to build all three new ideas and decide later which to keep. This is the first: everybody is a human cannonball. Meant for the Showtime pack; it sits in New Kinds until he decides.
+- Each act everybody secretly puts out one prop (three to pick from: trampoline, wall of pies, fan, drum, ring of fire, magnet, backfire cannon) and aims
+  themselves at the cushion. Then every prop appears and everybody is fired at once. Where you END counts, so people can be knocked off the cushion again.
+- 50, 100 or 200 on the cushion, 50 a ring of fire. Miss, and whoever touched you last (in person or with a prop) gets 75. Props stay for later acts and break
+  on the second hit. Four acts: Opening Night, The High Dive, Moving Target, Grand Finale (double). Another cannon every act. 3 to 12 players.
+- Aim shows the first half of your own flight over the props you know about, never the landing. Whatever the phone shows when time runs out counts.
+- Code: `js/games/stunt-sim.js` (stage and flights, a whole act in one call), `js/games/stunt.js`, `css/stunt.css`, art from `tools/clips/stunt.py`.
+- Bots, 3 to 12 players: about a third of all landings come off, most misses are somebody's doing, a flight takes 7 to 9 seconds.
+- Found by the tests: with three players everybody kept the same cannon all show; props moved a hair when two were close. Both fixed.
+- Checked: unit tests, `stunt-e2e` (three phones), TV pictures with 5 and 12, phone pictures at 390x844, every phone step at 375x667 with 10 (nothing scrolls).
+  Computer slowed 4x: 58 frames a second through the flight in Smooth mode, 36 without it. Not checked: a real TV or phone, sounds by ear.
+- Open: host lines are not recorded (silent), the name is not checked, no title clip or winners' stage of its own.

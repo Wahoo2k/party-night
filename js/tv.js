@@ -1227,8 +1227,8 @@ if (host.intro?.titling) { host.intro.titling = false; host.intro.at = Date.now(
 const introOpen = () => !!host.intro && !host.state && !host.intro.titling && !walk.on && Date.now() - host.intro.at > 700;   // 700 ms: a double press on Skip or Start
 // The newer games live in no theme family, so their titles borrowed the night village's sting (Werewolf's). Each gets one
 // that fits until it has its own (22 Dec). OWN_CARD: games whose box picture already carries the name.
-const OWN_STING = { medals: 'show', bumpoff: 'comic', lob: 'kids', groan: 'noir', bridge: 'teams', getaway: 'noir', pie: 'comic', hide: 'kids', thinice: 'kids' };
-const OWN_CARD = new Set(['medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway', 'story', 'alibi']);
+const OWN_STING = { stunt: 'show', medals: 'show', bumpoff: 'comic', lob: 'kids', groan: 'noir', bridge: 'teams', getaway: 'noir', pie: 'comic', hide: 'kids', thinice: 'kids' };
+const OWN_CARD = new Set(['stunt', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway', 'story', 'alibi']);
 function introTitle() {
   const I = host.intro, G = game(), id = host.gameId, th = THEME_OF[id] || 'night';
   const done = () => { if (host.intro !== I || !I.titling) return; I.titling = false; I.at = Date.now(); lastSent = {}; changed(); };
@@ -1681,7 +1681,7 @@ function bindSettings() {
 // the screen waits until everyone is in (the game moves on by itself then) or someone presses Next. Only the first
 // clock of each screen is held: when a game sets a short one because everyone has answered, that one runs.
 // Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
-const CLOCK_GAMES = ['getaway', 'groan', 'lob', 'hide', 'potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'medals', 'pie', 'bumpoff', 'bridge', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
+const CLOCK_GAMES = ['stunt', 'getaway', 'groan', 'lob', 'hide', 'potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'medals', 'pie', 'bumpoff', 'bridge', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
 const HELD = 3600e3;
 let heldKey = '', stretchedFor = 0, hurrySaid = 0;
 const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
@@ -2505,7 +2505,7 @@ const reelOn = () => (owned().admin || tq.has('reel') || lookOut()) && !tq.has('
 // A reel is worth watching when it brings back what people wrote, drew or answered. In these games the best moment is an
 // action, and all the reel could show was a number on a card (Tom, 26 Dec, Tucked Away and Crowded Floe: "Highlights
 // don't work"), so they go straight from the podium to the results. Each still has its reel(s), ready for a real replay.
-const NO_REEL = new Set(['hide', 'thinice', 'bumpoff', 'bridge', 'bluffcards', 'bowl', 'clock', 'cookiejar', 'copycat', 'ducks', 'freeze', 'getaway', 'gold', 'groan', 'hunt', 'lob', 'medals', 'memory', 'rps']);
+const NO_REEL = new Set(['stunt', 'hide', 'thinice', 'bumpoff', 'bridge', 'bluffcards', 'bowl', 'clock', 'cookiejar', 'copycat', 'ducks', 'freeze', 'getaway', 'gold', 'groan', 'hunt', 'lob', 'medals', 'memory', 'rps']);
 function reelOf() {
   if (!reelOn() || !game().reel) return null;
   if (NO_REEL.has(host.gameId)) return null;
@@ -3232,7 +3232,7 @@ function startGame(again) {
 // screen the clock waits and phones' taps are ignored until the host's opening line is done (25 s at most), like a
 // pause. Phones show "Listen to the host".
 let openHold = null;
-const OWN_GO = new Set(['groan', 'lob', 'faker', 'bumpoff', 'knockout']);   // games with their own 3, 2, 1 or opening moment (Groan Town turns somebody green): no opening countdown clip
+const OWN_GO = new Set(['stunt', 'groan', 'lob', 'faker', 'bumpoff', 'knockout']);   // games with their own 3, 2, 1 or opening moment (Groan Town turns somebody green): no opening countdown clip
 // Games that open on a screen you only read while the host talks. Its clock was held for the talk and then ran again in
 // full, so the first round took twice as long to start (26 Dec, Tom, Out You Go: "first rounds take way too long to load";
 // The Moon Diamond: "too much time after seeing secret card"). This much of it is left once he has finished, in ms.
@@ -3481,7 +3481,7 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', medals: '🏅', pie: '🥧', bumpoff: '🌃', lob: '⛄', groan: '🧟', getaway: '🚐', bridge: '🌉', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { stunt: '🎪', alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', medals: '🏅', pie: '🥧', bumpoff: '🌃', lob: '⛄', groan: '🧟', getaway: '🚐', bridge: '🌉', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 ICONS.fairpoint = '📰';   // Fair Point (19 Dec)
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
@@ -4572,7 +4572,7 @@ setInterval(holdBar, 1000);
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling', 'bingo'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
   hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], thinice: ['jump'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
-  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'], bumpoff: ['go'], lob: ['go'], groan: ['go'], getaway: ['go'] };
+  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'], bumpoff: ['go'], lob: ['go'], stunt: ['go'], groan: ['go'], getaway: ['go'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
 const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
 // The time left on the phones too (Tom, 1 Dec: carried over from Hue Knew? to every game where people are answering

@@ -284,6 +284,11 @@ export const SAMPLES = {
     { phase: 'go', stay: 3, text: 'All the snowballs fly at once. Knock out the bottom and the top comes down.' },
     { phase: 'result', stay: 1, text: 'You score for every block that comes loose, and for everyone you hit or drop. Find their crown for a lot more. Nobody is ever out.' },
   ],
+  stunt: [
+    { phase: 'aim', text: 'You are a human cannonball. On your phone, put one prop on the stage, then aim yourself at the cushion. Nobody else can see it.' },
+    { phase: 'go', stay: 4, text: 'Then all the new props appear, and everybody gets fired at once.' },
+    { phase: 'result', stay: 1, text: 'You score for ending up on the cushion, more in the middle. If you miss, whoever touched you last gets the points, even if it was only their prop.' },
+  ],
   bumpoff: [
     { phase: 'aim', text: 'Everyone is on one float. Tap where you want to charge on your phone, or brace. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then everyone goes at once, and nobody knows what will happen until it does.' },

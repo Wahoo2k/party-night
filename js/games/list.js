@@ -57,6 +57,7 @@ export const INFO = {
   split: ["House Divided", 4, 16],
   story: ["Silly Story", 3, 12],
   straight: ["Stone Face", 3, 12],
+  stunt: ["Stunt Show", 3, 12],
   thinice: ["Crowded Floe", 3, 12],
   tower: ["Top of the List", 1, 16],
   trivia: ["Trivia Board", 2, 12],

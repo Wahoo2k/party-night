@@ -71,6 +71,7 @@ const V = {
   split: '6b4201a4',
   story: '6d8e11d0',
   straight: '5863e35c',
+  stunt: '3ee256d4',
   thinice: '509b6050',
   tower: '725660dc',
   trivia: 'd5dc4e24',

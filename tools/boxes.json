@@ -497,6 +497,17 @@
 "motif": "",
 "scene": "../art/box/groan.jpg"
 },
+"stunt": {
+"small": "STUNT",
+"big": "SHOW",
+"tag": "You are the cannonball.",
+"art": "../art/box/stunt.jpg",
+"spine": "#8f1029",
+"top": "#ffe6c4",
+"accent": "#FFD24A",
+"motif": "",
+"scene": "../art/box/stunt.jpg"
+},
 "lob": {
 "small": "LOB",
 "big": "SQUAD",
