@@ -289,10 +289,10 @@ export const SAMPLES = {
     { phase: 'result', stay: 1, text: 'Stay dry next to a present and you keep it. Everyone who goes overboard is 100 for the other team, and climbs back on next turn.' },
   ],
   lob: [
-    { phase: 'build', stay: 2, text: 'Two teams, two snow forts, and everybody has a room inside. First, hide your crown in one of the chests and add blocks to your fort.' },
-    { phase: 'aim', text: 'Then drag on your phone to aim, and pick one of three snowballs. Nobody else can see it.' },
-    { phase: 'go', stay: 3, text: 'All the snowballs fly at once. Knock out the bottom and the top comes down.' },
-    { phase: 'result', stay: 1, text: 'You score for every block that comes loose, and for everyone you hit or drop. Find their crown for a lot more. Nobody is ever out.' },
+    { phase: 'build', stay: 2, text: 'One against one. Your snow fort has a weapon in every room. On your phone, move them around and add some blocks.' },
+    { phase: 'aim', text: 'Then pick a weapon and drag to aim. Nobody else can see it. Throw through the ring and your snowball gets better.' },
+    { phase: 'go', stay: 3, text: 'All the snowballs fly at once, in every battle. Knock out the bottom and the top comes down.' },
+    { phase: 'result', stay: 1, text: 'You score for blocks, for hitting your rival and for burying weapons. Bring the whole fort down for a lot more. Nobody is ever out.' },
   ],
   stunt: [
     { phase: 'aim', text: 'You are a human cannonball. On your phone, put one prop on the stage, then aim yourself at the cushion. Nobody else can see it.' },

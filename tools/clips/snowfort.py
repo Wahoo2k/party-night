@@ -1,7 +1,7 @@
 # Lob Squad's fort blocks (30 Dec): snow in three shades, a snow cap, ice, an ice cap and the logs of a floor, one block a
 # picture. Run: python3 tools/clips/snowfort.py <folder> (pip install bpy), then put the seven side by side, 150 px each, in
 # this order, as art/lob/blocks.webp: snow0 snow1 snow2 snowcap ice0 icecap log. The hidden crown (31 Dec), 240 px each,
-# goes in art/lob/crown.webp: chest, chestopen, crown. Only those: python3 tools/clips/snowfort.py <folder> crown
+# goes in art/lob/crown.webp: chest, chestopen, crown. Only those: python3 tools/clips/snowfort.py <folder> crown Not used since 2 Jan.
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, snow as S, pool as P

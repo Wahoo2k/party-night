@@ -4572,7 +4572,7 @@ setInterval(holdBar, 1000);
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling', 'bingo'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
   hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], thinice: ['jump'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
-  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'], bumpoff: ['go'], lob: ['go'], boat: ['go'], stunt: ['go'], groan: ['go'], flashlight: ['go'], getaway: ['go'] };
+  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'], bumpoff: ['go'], lob: ['site', 'go', 'best'], boat: ['go'], stunt: ['go'], groan: ['go'], flashlight: ['go'], getaway: ['go'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
 const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
 // The time left on the phones too (Tom, 1 Dec: carried over from Hue Knew? to every game where people are answering

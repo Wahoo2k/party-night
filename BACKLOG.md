@@ -8734,3 +8734,19 @@ Tom: build all three proposed games, he decides later which to keep. `js/games/b
 - Checked: unit tests, `boat-e2e` (four phones, start to winner), TV pictures with 4, 5, 8 and 12, phone pictures at 390x844 and 375x667 (nothing scrolls),
   join screen, sample round. Computer slowed 6x with 8 players: 38 to 48 fps, from 15 before empty parts of the pictures were left out.
 - Not checked: a real TV or phone, sounds by ear, the name. Host lines are written but not recorded (silent).
+
+## 2 Jan: Lob Squad is one against one (admin TVs only)
+Tom: make it one against one, show every battle on the TV, better boards and weapons, and deal with odd numbers. Third version: the two team forts,
+the hidden crown and the avalanche are gone. `js/games/lob.js`, sums in `lob-sim.js`, `css/lob.css`, new art from `tools/clips/snowarms.py`.
+- 2 to 12 players. Three battles against three rivals, four throws each, everybody at once. The TV has a tile for each battle (one, two side by side,
+  then two rows), and after each turn plays the best throw again full screen. The last battle pairs people by points.
+- Four of seven weapons are dealt for each battle, the same to both, one in each room of the fort: Bouncer, Icicle, Triple, Popper, Roller, Boomerang, Ice Ball.
+  Phones swap rooms and add ice blocks first. A weapon takes a turn to reload and is gone when its room is hit. Big Splat is always there.
+- Battlefields: Sunny Pass, The Ridge (a hill), Ice Cave (a roof), Snow Moon (low gravity). A ring over the snow makes a snowball three, or bigger.
+- A fort with no weapons left, or under 36% standing, comes down (200) and a new one goes up. Winning a battle is 300. Last throw: a giant snowball each.
+- Odd number: one battle is two against one. The one throws two, both sides' throwing points are halved, and it is somebody else's turn next battle.
+  Bots: 195 points a turn alone, 190 for the two.
+- Bots, 2 to 12 players: weapons pay 139 to 237 a throw, 2.4 forts down a battle. About 6 minutes (from the timers, not from people).
+- Checked: unit tests, `lob-e2e` (three phones, setup to the end), TV pictures with 2, 3, 5, 8, 11 and 12, every phone step at 375x667 (nothing scrolls).
+  Computer slowed 6x, Smooth mode: 46 to 52 fps with 8 players, 44 to 54 with 12.
+- Not checked: a real TV or phone, sounds by ear. The new host lines are not recorded (silent).
